@@ -1,16 +1,13 @@
 //! Các khối của trang chủ. Mỗi khối gắn với một tính năng (`crate::apps::FEATURES`) và CHỈ được dựng khi người dùng
 //! được dùng tính năng đó: tính năng bị tắt thì khối ẩn hẳn và không gọi dữ liệu của nó.
 use leptos::prelude::*;
-use leptos_router::components::A;
 
-use super::config::SHORTCUTS;
 use super::kpi::KpiRow;
 use crate::api::apps::home_recent_activity;
 use crate::api::dashboard::{dashboard_data, DashboardData};
 use crate::components::cards::ChartCard;
 use crate::components::charts::{BarChart, GroupDonut};
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
-use crate::components::icons::Icon;
 use crate::components::year_select::YearSelect;
 use crate::event_visual::api::{load_week, upcoming_banquet, EventSummary};
 use crate::pages::dashboard::{overdue_list, recent_list, upcoming_list};
@@ -73,32 +70,7 @@ pub fn HomeBlocks(features: Vec<String>) -> impl IntoView {
     let banquet = has("banquet.view");
     let events = has("events.week");
 
-    let tiles = SHORTCUTS
-        .iter()
-        .filter(|s| s.features.iter().any(|k| has(k)))
-        .map(|s| {
-            view! {
-                <A
-                    href=s.href
-                    attr:class="flex items-center gap-3 rounded-xl border border-white/10 bg-slate-900/60 px-3.5 py-3 transition hover:border-cyan-400/40 hover:bg-slate-900"
-                >
-                    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-cyan-400/15 text-cyan-300">
-                        <Icon kind=s.icon class="size-5" />
-                    </span>
-                    <span class="min-w-0">
-                        <span class="block text-sm font-semibold text-slate-100">{s.label}</span>
-                        <span class="block text-xs text-slate-400">{s.desc}</span>
-                    </span>
-                </A>
-            }
-        })
-        .collect_view();
-    let has_tiles = SHORTCUTS.iter().any(|s| s.features.iter().any(|k| has(k)));
-
     view! {
-        {has_tiles.then(|| view! {
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{tiles}</div>
-        })}
         {overview.then(|| view! { <OverviewBlocks data=data /> })}
         <div class="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
             {overview.then(|| view! { <GroupCard data=data /> })}
