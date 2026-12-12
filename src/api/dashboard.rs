@@ -30,6 +30,17 @@ pub struct UpcomingItem {
     pub week_label: String,
 }
 
+/// Số thiết bị theo nhóm của các thẻ "Công việc ..." (tháng đang chọn). Mỗi thiết bị tính một lần trong mỗi danh sách.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MonthGroups {
+    /// Có ít nhất một lượt đã bảo trì trong tháng.
+    pub done: Vec<GroupCount>,
+    /// Có ít nhất một lượt chưa hoàn thành trong tháng (gồm cả quá hạn).
+    pub pending: Vec<GroupCount>,
+    /// Có ít nhất một lượt quá hạn trong tháng.
+    pub overdue: Vec<GroupCount>,
+}
+
 /// Thiết bị có kỳ đã đến hạn trong năm đang chọn mà chưa có bản ghi thực hiện trong kỳ đó.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct OverdueItem {
@@ -61,6 +72,8 @@ pub struct DashboardData {
     pub year_plan: PlanStats,
     /// Kế hoạch tự tính của tháng đang chọn (lượt = ô thiết bị × tuần ISO).
     pub month_plan: PlanStats,
+    /// Số thiết bị theo nhóm cho các thẻ công việc của tháng đang chọn.
+    pub month_groups: MonthGroups,
     /// Các tuần của tháng đang chọn (biểu đồ "Kế hoạch bảo trì theo tuần").
     pub week_plan: Vec<WeekBar>,
     /// 12 phần tử: số thiết bị có ngày đã bảo trì hoặc đến kỳ trong từng tháng (kế hoạch tự tính).
@@ -86,6 +99,7 @@ pub async fn dashboard_data(year: i32, month: Option<i32>) -> Result<DashboardDa
     use chrono::{Datelike, Duration, NaiveDate};
 
     use crate::api::auth::require_user;
+    use crate::api::plan::PlanCell;
     use crate::server::auto_plan as plan;
     use crate::server::db;
 
@@ -135,7 +149,7 @@ pub async fn dashboard_data(year: i32, month: Option<i32>) -> Result<DashboardDa
     let monthly_plan = plan::devices_per_cell(&year_items, 12);
 
     // Tháng đang chọn: các tuần có ngày trong tháng, mỗi tuần chỉ tính phần ngày thuộc tháng
-    let (month_plan, week_plan) = match month_span {
+    let (month_plan, week_plan, month_groups) = match month_span {
         Some(_) => {
             let devices = month_devices;
             let items = plan::compute(devices, &plan::week_ranges(&weeks, year, month as u32), today);
@@ -150,9 +164,17 @@ pub async fn dashboard_data(year: i32, month: Option<i32>) -> Result<DashboardDa
                     current: w.start <= today && today <= w.end,
                 })
                 .collect();
-            (plan::stats(&items), bars)
+            let to_groups = |v: Vec<(String, i64)>| -> Vec<GroupCount> {
+                v.into_iter().map(|(name, count)| GroupCount { name, count }).collect()
+            };
+            let groups = MonthGroups {
+                done: to_groups(plan::devices_by_group(&items, |c| matches!(c, PlanCell::Done { .. }))),
+                pending: to_groups(plan::devices_by_group(&items, |c| matches!(c, PlanCell::Due { .. }))),
+                overdue: to_groups(plan::devices_by_group(&items, |c| matches!(c, PlanCell::Due { overdue: true, .. }))),
+            };
+            (plan::stats(&items), bars, groups)
         }
-        _ => (PlanStats::default(), Vec::new()),
+        _ => (PlanStats::default(), Vec::new(), MonthGroups::default()),
     };
 
     // Sắp đến hạn: kỳ đầu tiên sau lần bảo trì gần nhất (gần nhất + tần suất) rơi vào từ hôm nay đến 30 ngày tới.
@@ -210,6 +232,7 @@ pub async fn dashboard_data(year: i32, month: Option<i32>) -> Result<DashboardDa
             .collect(),
         year_plan,
         month_plan,
+        month_groups,
         week_plan,
         monthly_plan,
         upcoming,

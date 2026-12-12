@@ -2,20 +2,17 @@ use leptos::prelude::*;
 
 use crate::api::equipment::equipment_filter_options;
 use crate::api::export::monthly_query;
-use crate::api::monthly::{current_month, list_monthly_grid, month_calendar, MonthlyFilter};
+use crate::api::monthly::{current_month, list_monthly_grid, month_calendar, monthly_status_counts, MonthlyFilter};
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::export_links::ExportLinks;
 use crate::components::icons::{Icon, IconKind};
 use crate::components::monthly_grid::{CalendarBoard, MonthlyGridTable};
 use crate::components::page::PageHeader;
-use crate::components::plan_filters::PlanFilters;
+use crate::components::plan_filters::PlanFilterBar;
 use crate::components::segmented::Segmented;
 use crate::state::{AppState, YEARS};
 
 static MODES: &[&str] = &["Bảng", "Lịch"];
-
-/// (mã lọc, nhãn). Mã khớp `api::plan::STATUS_*`.
-const STATUS_OPTIONS: &[(&str, &str)] = &[("pending", "Có kỳ chưa làm"), ("overdue", "Đã quá hạn")];
 
 /// Lịch bảo trì tháng: chỉ xem, tự tính từ tần suất và Lịch sử bảo trì (xem `server/auto_plan.rs`).
 #[component]
@@ -30,6 +27,16 @@ pub fn MonthlyPage() -> impl IntoView {
     let filter = RwSignal::new(MonthlyFilter::default());
     let mode = RwSignal::new(0usize);
     let options = Resource::new(|| (), |_| equipment_filter_options());
+    // Số lượt theo trạng thái của tháng đang xem (theo nhóm, không phụ thuộc nút trạng thái)
+    let counts = Resource::new(
+        move || (state.year.get(), shown_month(), filter.with(|f| f.group.clone())),
+        |(year, month, group)| async move {
+            match month {
+                Some(m) => monthly_status_counts(year, m, group).await.map(Some),
+                None => Ok(None),
+            }
+        },
+    );
 
     // Đổi năm hoặc tháng: về trang đầu
     Effect::new(move |previous: Option<(i32, i32)>| {
@@ -112,16 +119,31 @@ pub fn MonthlyPage() -> impl IntoView {
             </Suspense>
         </PageHeader>
 
-        <PlanFilters
+        <PlanFilterBar
             groups=groups
+            month=Signal::derive(move || shown_month().unwrap_or(0))
+            month_all_label=None
             group=Signal::derive(move || filter.with(|f| f.group.clone()))
             status=Signal::derive(move || filter.with(|f| f.status.clone()))
-            status_all_label="Tất cả thiết bị trong tháng"
-            status_options=STATUS_OPTIONS
-            on_apply=Callback::new(move |(group, status): (String, String)| {
+            counts=Signal::derive(move || counts.get().and_then(|r| r.ok()).flatten())
+            on_month=Callback::new(move |m: i32| {
+                if (1..=12).contains(&m) {
+                    month_sel.set(Some(m));
+                }
+            })
+            on_group=Callback::new(move |g: String| filter.update(|f| {
+                f.group = g;
+                f.page = 1;
+            }))
+            on_status=Callback::new(move |s: String| filter.update(|f| {
+                f.status = s;
+                f.page = 1;
+            }))
+            on_clear=Callback::new(move |_| {
+                month_sel.set(None);
                 filter.update(|f| {
-                    f.group = group;
-                    f.status = status;
+                    f.group.clear();
+                    f.status.clear();
                     f.page = 1;
                 })
             })

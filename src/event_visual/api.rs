@@ -45,6 +45,40 @@ pub struct WeekView {
     pub next_year: (i32, u32),
 }
 
+/// Một ngày có tiệc trong lịch tháng.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct MonthDay {
+    /// 1..=31
+    pub day: u32,
+    pub events: i64,
+    /// Tổng số khách (tiệc không ghi số khách thì tính 0).
+    pub guests: i64,
+    /// Số tiệc bắt đầu trước 14:30 (SÁNG) và từ 14:30 (CHIỀU).
+    pub morning: i64,
+    pub afternoon: i64,
+    /// Số tiệc theo sảnh (viết hoa), nhiều nhất trước.
+    pub halls: Vec<(String, i64)>,
+    /// Tuần ISO (năm, tuần) chứa ngày này, để mở trang Banquet theo tuần.
+    pub iso_week: (i32, u32),
+}
+
+/// Lịch tháng từ bảng tiệc Banquet. `days` chỉ gồm các ngày CÓ tiệc.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct MonthView {
+    pub year: i32,
+    pub month: u32,
+    /// YYYY-MM-DD theo giờ Việt Nam
+    pub today: String,
+    /// Thứ của ngày mùng 1: 0 = Thứ 2 ... 6 = CN
+    pub first_weekday: u32,
+    pub days_in_month: u32,
+    pub days: Vec<MonthDay>,
+    pub total_events: i64,
+    pub total_guests: i64,
+    pub prev: (i32, u32),
+    pub next: (i32, u32),
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct EventDetail {
     pub id: i64,
@@ -152,6 +186,14 @@ pub async fn load_banquet_week(
 ) -> Result<WeekView, ServerFnError> {
     crate::event_visual::server::auth::require_user().await?;
     crate::event_visual::server::banquet::week_view_db(year, week).await
+}
+
+/// Lịch tháng của trang Lịch và trang chủ, dựng từ bảng tiệc Banquet (số tiệc, khách, sáng/chiều, sảnh theo ngày).
+/// Thuộc tính năng "Lịch" (`events.week`), không phải tính năng Banquet.
+#[server(prefix = "/api/events")]
+pub async fn load_banquet_month(year: Option<i32>, month: Option<u32>) -> Result<MonthView, ServerFnError> {
+    crate::event_visual::server::auth::require_user().await?;
+    crate::event_visual::server::banquet::month_view(year, month).await
 }
 
 /// Tiệc Banquet trong `days` ngày tới (kể từ hôm nay, giờ Việt Nam), cho trang chủ.

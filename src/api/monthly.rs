@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::api::plan::{PlanCell, PlanStats};
+use crate::api::plan::{PlanCell, PlanStats, StatusCounts};
 
 pub const DEFAULT_MONTHLY_PAGE_SIZE: i64 = 30;
 #[cfg(feature = "ssr")]
@@ -15,7 +15,7 @@ pub struct MonthlyFilter {
     pub search: String,
     /// Tên nhóm; rỗng = tất cả
     pub group: String,
-    /// "" | "pending" | "overdue" (xem `api::plan`)
+    /// "" | "planned" | "overdue" | "done" | "pending" (xem `api::plan`)
     pub status: String,
     /// Bắt đầu từ 1
     pub page: i64,
@@ -142,6 +142,25 @@ pub async fn current_month() -> Result<i32, ServerFnError> {
 
     require_user().await?;
     Ok(crate::server::auto_plan::today_vn().month() as i32)
+}
+
+/// Số lượt theo trạng thái cho các nút lọc của Lịch tháng (theo nhóm; không phụ thuộc nút trạng thái đang chọn).
+#[server(prefix = "/api/maintenance")]
+pub async fn monthly_status_counts(year: i32, month: i32, group: String) -> Result<StatusCounts, ServerFnError> {
+    use crate::api::auth::require_user;
+    use crate::server::auto_plan as plan;
+    use crate::server::db;
+
+    require_user().await?;
+    let info = month_weeks(year, month)?;
+    let (Some(first), Some(last)) = (info.first(), info.last()) else {
+        return Err(ServerFnError::new("Tháng không có tuần nào"));
+    };
+    let pool = db::pool();
+    let today = plan::today(pool).await.map_err(db_error)?;
+    let devices = plan::load_devices(pool, "", &group, first.start, last.end).await.map_err(db_error)?;
+    let all = plan::compute(devices, &plan::week_ranges(&info, year, month as u32), today);
+    Ok(plan::status_counts(&all, None))
 }
 
 /// Lưới lịch tháng tự tính: mỗi thiết bị đến kỳ (hoặc đã bảo trì) trong tháng một dòng, mỗi tuần một ô.

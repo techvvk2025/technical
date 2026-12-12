@@ -1,9 +1,7 @@
 //! Trang chủ ("/", cũng mở được ở "/overview"): thanh trên, menu, rồi các khối theo tính năng người dùng được dùng
-//! (lối tắt, thẻ số, biểu đồ tuần, sắp đến hạn, theo nhóm, lịch tiệc, sự kiện tuần, hoạt động gần đây), chân trang.
+//! (thẻ số, biểu đồ tuần, sắp đến hạn, theo nhóm, lịch tiệc, sự kiện tuần, hoạt động gần đây), chân trang.
 pub mod blocks;
 pub mod config;
-pub mod kpi;
-pub mod widgets;
 
 use leptos::prelude::*;
 

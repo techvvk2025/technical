@@ -18,7 +18,10 @@ use std::collections::HashMap;
 use chrono::{Datelike, Months, NaiveDate};
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
-use crate::api::plan::{normalize_status, PlanCell, PlanStats, STATUS_NO_HISTORY, STATUS_OVERDUE, STATUS_PENDING};
+use crate::api::plan::{
+    normalize_status, PlanCell, PlanStats, StatusCounts, STATUS_DONE, STATUS_NO_HISTORY, STATUS_OVERDUE, STATUS_PENDING,
+    STATUS_PLANNED,
+};
 use crate::server::weeks::WeekInfo;
 
 /// Số kỳ tối đa dò cho một thiết bị (chặn vòng lặp vô hạn; 1 tháng × 1200 = 100 năm).
@@ -185,12 +188,57 @@ pub fn week_ranges(weeks: &[WeekInfo], year: i32, month: u32) -> Vec<(NaiveDate,
 
 /// Thiết bị có khớp bộ lọc trạng thái không.
 pub fn matches_status(c: &Computed, status: &str) -> bool {
+    matches_status_in(c, status, None)
+}
+
+/// Như `matches_status`, nhưng chỉ xét ô số `only` (0 = ô đầu) khi có; khi đó "tất cả" cũng đòi ô đó không trống.
+pub fn matches_status_in(c: &Computed, status: &str, only: Option<usize>) -> bool {
+    let cells: &[PlanCell] = match only {
+        Some(i) => c.cells.get(i..=i).unwrap_or(&[]),
+        None => &c.cells,
+    };
     match normalize_status(status) {
-        STATUS_PENDING => c.cells.iter().any(|x| matches!(x, PlanCell::Due { .. })),
-        STATUS_OVERDUE => c.cells.iter().any(|x| matches!(x, PlanCell::Due { overdue: true, .. })),
+        STATUS_PLANNED => cells.iter().any(|x| matches!(x, PlanCell::Due { overdue: false, .. })),
+        STATUS_DONE => cells.iter().any(|x| matches!(x, PlanCell::Done { .. })),
+        STATUS_PENDING => cells.iter().any(|x| matches!(x, PlanCell::Due { .. })),
+        STATUS_OVERDUE => cells.iter().any(|x| matches!(x, PlanCell::Due { overdue: true, .. })),
         STATUS_NO_HISTORY => c.device.last.is_none(),
-        _ => true,
+        _ => only.is_none() || cells.iter().any(|x| !x.is_empty()),
     }
+}
+
+/// Số lượt (ô) theo trạng thái; `only` = chỉ đếm ô số đó (một tháng của kế hoạch năm).
+pub fn status_counts(items: &[Computed], only: Option<usize>) -> StatusCounts {
+    let mut s = StatusCounts::default();
+    for c in items {
+        let cells: &[PlanCell] = match only {
+            Some(i) => c.cells.get(i..=i).unwrap_or(&[]),
+            None => &c.cells,
+        };
+        for cell in cells {
+            match cell {
+                PlanCell::Empty => {}
+                PlanCell::Done { .. } => s.done += 1,
+                PlanCell::Due { overdue: true, .. } => s.overdue += 1,
+                PlanCell::Due { overdue: false, .. } => s.planned += 1,
+            }
+        }
+    }
+    s.all = s.done + s.overdue + s.planned;
+    s
+}
+
+/// Số thiết bị có ít nhất một ô thỏa `pred`, gộp theo nhóm thiết bị (nhiều nhất trước, cùng số thì theo tên).
+pub fn devices_by_group(items: &[Computed], pred: impl Fn(&PlanCell) -> bool) -> Vec<(String, i64)> {
+    let mut map: std::collections::BTreeMap<String, i64> = std::collections::BTreeMap::new();
+    for c in items {
+        if c.cells.iter().any(&pred) {
+            *map.entry(c.device.group_name.clone()).or_insert(0) += 1;
+        }
+    }
+    let mut v: Vec<(String, i64)> = map.into_iter().collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    v
 }
 
 pub fn stats(items: &[Computed]) -> PlanStats {
@@ -532,6 +580,29 @@ mod tests {
         assert_eq!(a.iter().filter(|c| matches_status(c, "no_history")).count(), 1);
         assert_eq!(a.iter().filter(|c| matches_status(c, "")).count(), 3);
         assert_eq!(devices_per_cell(&a, 12)[11], 2);
+    }
+
+    #[test]
+    fn status_counts_split_cells_and_respect_month() {
+        let today = d(2026, 12, 12);
+        let a = compute(
+            vec![
+                dev(1, Some(d(2026, 11, 14)), &[d(2026, 11, 14)]), // T11 Done, T12 Due (chưa quá hạn)
+                dev(6, Some(d(2026, 6, 3)), &[d(2026, 6, 3)]),     // T6 Done, T12 Due quá hạn
+            ],
+            &month_ranges(2026),
+            today,
+        );
+        let all = status_counts(&a, None);
+        assert_eq!((all.done, all.planned, all.overdue, all.all), (2, 1, 1, 4));
+        let dec = status_counts(&a, Some(11));
+        assert_eq!((dec.done, dec.planned, dec.overdue, dec.all), (0, 1, 1, 2));
+        // lọc theo trạng thái trong một tháng
+        assert_eq!(a.iter().filter(|c| matches_status_in(c, "planned", Some(11))).count(), 1);
+        assert_eq!(a.iter().filter(|c| matches_status_in(c, "done", Some(11))).count(), 0);
+        assert_eq!(a.iter().filter(|c| matches_status_in(c, "done", None)).count(), 2);
+        assert_eq!(a.iter().filter(|c| matches_status_in(c, "", Some(5))).count(), 1);
+        assert_eq!(a.iter().filter(|c| matches_status_in(c, "", None)).count(), 2);
     }
 
     #[test]

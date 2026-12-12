@@ -61,8 +61,23 @@ impl PlanStats {
     }
 }
 
+/// Số lượt (ô) theo trạng thái trong kỳ đang xem, cho các nút lọc "Tất cả / Đã lên kế hoạch / Quá hạn / Hoàn thành".
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StatusCounts {
+    /// Tổng = planned + overdue + done.
+    pub all: i64,
+    /// Đến kỳ nhưng chưa tới hạn (chưa quá hạn, chưa làm).
+    pub planned: i64,
+    pub overdue: i64,
+    pub done: i64,
+}
+
 /// Bộ lọc trạng thái dùng chung cho hai trang.
 pub const STATUS_ALL: &str = "";
+/// Đã lên kế hoạch: ô đến kỳ, chưa quá hạn.
+pub const STATUS_PLANNED: &str = "planned";
+/// Hoàn thành: ô đã có ngày bảo trì.
+pub const STATUS_DONE: &str = "done";
 pub const STATUS_PENDING: &str = "pending";
 pub const STATUS_OVERDUE: &str = "overdue";
 pub const STATUS_NO_HISTORY: &str = "no_history";
@@ -70,6 +85,8 @@ pub const STATUS_NO_HISTORY: &str = "no_history";
 /// Giá trị hợp lệ của bộ lọc trạng thái (chuỗi lạ bị coi là "tất cả").
 pub fn normalize_status(s: &str) -> &'static str {
     match s {
+        STATUS_PLANNED => STATUS_PLANNED,
+        STATUS_DONE => STATUS_DONE,
         STATUS_PENDING => STATUS_PENDING,
         STATUS_OVERDUE => STATUS_OVERDUE,
         STATUS_NO_HISTORY => STATUS_NO_HISTORY,
@@ -83,6 +100,8 @@ mod tests {
 
     #[test]
     fn status_is_normalized() {
+        assert_eq!(normalize_status("planned"), "planned");
+        assert_eq!(normalize_status("done"), "done");
         assert_eq!(normalize_status("pending"), "pending");
         assert_eq!(normalize_status("overdue"), "overdue");
         assert_eq!(normalize_status("no_history"), "no_history");

@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::api::plan::{PlanCell, PlanStats};
+use crate::api::plan::{PlanCell, PlanStats, StatusCounts};
 
 pub const DEFAULT_ANNUAL_PAGE_SIZE: i64 = 30;
 
@@ -13,8 +13,10 @@ pub struct AnnualFilter {
     pub search: String,
     /// Tên nhóm; rỗng = tất cả
     pub group: String,
-    /// "" | "pending" | "overdue" | "no_history" (xem `api::plan`)
+    /// "" | "planned" | "overdue" | "done" | "pending" | "no_history" (xem `api::plan`)
     pub status: String,
+    /// 1..=12 = chỉ xét tháng đó; 0 = cả năm.
+    pub month: i32,
     /// Bắt đầu từ 1
     pub page: i64,
     pub page_size: i64,
@@ -26,6 +28,7 @@ impl Default for AnnualFilter {
             search: String::new(),
             group: String::new(),
             status: String::new(),
+            month: 0,
             page: 1,
             page_size: DEFAULT_ANNUAL_PAGE_SIZE,
         }
@@ -79,6 +82,31 @@ fn db_error(e: sqlx::Error) -> ServerFnError {
     ServerFnError::new("Lỗi hệ thống, vui lòng thử lại sau.")
 }
 
+/// Chỉ số ô (0..12) của tháng được chọn; `None` = cả năm.
+#[cfg(feature = "ssr")]
+fn month_index(month: i32) -> Option<usize> {
+    (1..=12).contains(&month).then(|| (month - 1) as usize)
+}
+
+/// Số lượt theo trạng thái cho các nút lọc: trên các thiết bị khớp nhóm, trong tháng chọn (0 = cả năm).
+/// Không phụ thuộc nút trạng thái đang chọn. Mọi vai trò đều được xem.
+#[server(prefix = "/api/maintenance")]
+pub async fn annual_status_counts(year: i32, month: i32, group: String) -> Result<StatusCounts, ServerFnError> {
+    use crate::api::auth::require_user;
+    use crate::server::auto_plan as plan;
+    use crate::server::db;
+
+    require_user().await?;
+    let Some((from, to)) = plan::year_bounds(year).filter(|_| (2000..=2100).contains(&year)) else {
+        return Err(ServerFnError::new("Năm không hợp lệ"));
+    };
+    let pool = db::pool();
+    let today = plan::today(pool).await.map_err(db_error)?;
+    let devices = plan::load_devices(pool, "", &group, from, to).await.map_err(db_error)?;
+    let all = plan::compute(devices, &plan::month_ranges(year), today);
+    Ok(plan::status_counts(&all, month_index(month)))
+}
+
 /// Lưới kế hoạch năm tự tính: mỗi thiết bị CÓ tần suất một dòng, 12 ô tháng (ngày đã bảo trì, "X" hoặc trống).
 /// Mọi vai trò đều được xem.
 #[server(prefix = "/api/maintenance")]
@@ -99,10 +127,11 @@ pub async fn list_annual_plan(year: i32, filter: AnnualFilter) -> Result<AnnualR
         .map_err(db_error)?;
     let all = plan::compute(devices, &plan::month_ranges(year), today);
     let stats = plan::stats(&all);
+    let only = month_index(filter.month);
 
     let matching: Vec<plan::Computed> = all
         .into_iter()
-        .filter(|c| plan::matches_status(c, &filter.status))
+        .filter(|c| plan::matches_status_in(c, &filter.status, only))
         .collect();
     let total = matching.len() as i64;
     let page_size = filter.page_size.clamp(10, 100);
