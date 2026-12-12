@@ -6,4 +6,4 @@
 
 pub const APP_NAME: &str = "TECH // VẬN HÀNH";
 pub const SUBTITLE: &str = "// BẢO TRÌ & SỰ KIỆN";
-pub const FOOTER_RIGHT: &str = "TECH-GOP-NEW // TRANG CHỦ";
+pub const FOOTER_RIGHT: &str = "Bộ phận Kỹ Thuật";
