@@ -61,6 +61,34 @@ pub fn CardNote(#[prop(into)] text: String) -> impl IntoView {
     view! { <p class="pt-1 text-[11px] leading-snug text-slate-500">{text}</p> }
 }
 
+/// Danh sách số thiết bị theo nhóm bên dưới một thẻ số (tối đa `limit` nhóm, còn lại gộp thành một dòng "và N nhóm khác").
+#[component]
+pub fn GroupList(groups: Vec<crate::api::dashboard::GroupCount>, #[prop(default = 5)] limit: usize) -> impl IntoView {
+    if groups.is_empty() {
+        return ().into_any();
+    }
+    let hidden = groups.len().saturating_sub(limit);
+    let rows = groups
+        .into_iter()
+        .take(limit)
+        .map(|g| {
+            view! {
+                <div class="flex items-baseline justify-between gap-3 text-sm">
+                    <span class="uppercase text-slate-300">{g.name}</span>
+                    <span class="text-slate-400">{format!("{} thiết bị", fmt_int(g.count))}</span>
+                </div>
+            }
+        })
+        .collect_view();
+    view! {
+        <div class="space-y-1.5 border-t border-white/10 pt-3">
+            {rows}
+            {(hidden > 0).then(|| view! { <p class="text-xs text-slate-500">{format!("và {hidden} nhóm khác")}</p> })}
+        </div>
+    }
+    .into_any()
+}
+
 /// Khung chứa biểu đồ hoặc danh sách: tiêu đề + nội dung bên trong.
 #[component]
 pub fn ChartCard(

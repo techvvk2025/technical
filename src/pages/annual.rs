@@ -1,22 +1,15 @@
 use leptos::prelude::*;
 
-use crate::api::annual::{list_annual_plan, AnnualFilter};
+use crate::api::annual::{annual_status_counts, list_annual_plan, AnnualFilter};
 use crate::api::equipment::equipment_filter_options;
 use crate::api::export::annual_query;
 use crate::components::annual_grid::AnnualGrid;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::export_links::ExportLinks;
 use crate::components::page::PageHeader;
-use crate::components::plan_filters::PlanFilters;
+use crate::components::plan_filters::PlanFilterBar;
 use crate::components::year_select::YearSelect;
 use crate::state::AppState;
-
-/// (mã lọc, nhãn). Mã khớp `api::plan::STATUS_*`.
-const STATUS_OPTIONS: &[(&str, &str)] = &[
-    ("pending", "Có kỳ chưa làm"),
-    ("overdue", "Đã quá hạn"),
-    ("no_history", "Chưa bảo trì"),
-];
 
 /// Kế hoạch bảo trì năm: chỉ xem, tự tính từ tần suất và Lịch sử bảo trì (xem `server/auto_plan.rs`).
 #[component]
@@ -29,6 +22,11 @@ pub fn AnnualPage() -> impl IntoView {
         |(year, f)| list_annual_plan(year, f),
     );
     let options = Resource::new(|| (), |_| equipment_filter_options());
+    // Số lượt theo trạng thái: phụ thuộc năm, tháng và nhóm, KHÔNG phụ thuộc nút trạng thái đang chọn
+    let counts = Resource::new(
+        move || (state.year.get(), filter.with(|f| (f.month, f.group.clone()))),
+        |(year, (month, group))| annual_status_counts(year, month, group),
+    );
 
     // Đổi năm: về trang đầu
     Effect::new(move |previous: Option<i32>| {
@@ -52,19 +50,31 @@ pub fn AnnualPage() -> impl IntoView {
             <ExportLinks dataset="annual" query=Signal::derive(move || annual_query(state.year.get(), &filter.get())) />
         </PageHeader>
 
-        <PlanFilters
+        <PlanFilterBar
             groups=groups
+            month=Signal::derive(move || filter.with(|f| f.month))
+            month_all_label=Some("Cả năm")
             group=Signal::derive(move || filter.with(|f| f.group.clone()))
             status=Signal::derive(move || filter.with(|f| f.status.clone()))
-            status_all_label="Tất cả thiết bị có tần suất"
-            status_options=STATUS_OPTIONS
-            on_apply=Callback::new(move |(group, status): (String, String)| {
-                filter.update(|f| {
-                    f.group = group;
-                    f.status = status;
-                    f.page = 1;
-                })
-            })
+            counts=Signal::derive(move || counts.get().and_then(|r| r.ok()))
+            on_month=Callback::new(move |m: i32| filter.update(|f| {
+                f.month = m;
+                f.page = 1;
+            }))
+            on_group=Callback::new(move |g: String| filter.update(|f| {
+                f.group = g;
+                f.page = 1;
+            }))
+            on_status=Callback::new(move |s: String| filter.update(|f| {
+                f.status = s;
+                f.page = 1;
+            }))
+            on_clear=Callback::new(move |_| filter.update(|f| {
+                f.month = 0;
+                f.group.clear();
+                f.status.clear();
+                f.page = 1;
+            }))
         />
 
         <div class="mt-4">

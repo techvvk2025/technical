@@ -14,6 +14,8 @@ const USER: &[&str] = &[
     "get_equipment_detail",
     "list_annual_plan",
     "current_month",
+    "annual_status_counts",
+    "monthly_status_counts",
     "list_monthly_grid",
     "month_calendar",
     "dashboard_data",

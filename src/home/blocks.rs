@@ -1,15 +1,17 @@
 //! Các khối của trang chủ. Mỗi khối gắn với một tính năng (`crate::apps::FEATURES`) và CHỈ được dựng khi người dùng
 //! được dùng tính năng đó: tính năng bị tắt thì khối ẩn hẳn và không gọi dữ liệu của nó.
 use leptos::prelude::*;
+use leptos_router::components::A;
 
-use super::kpi::KpiRow;
 use crate::api::apps::home_recent_activity;
 use crate::api::dashboard::{dashboard_data, DashboardData};
-use crate::components::cards::ChartCard;
+use crate::components::cards::{CardNote, ChartCard, GroupList, SourceLine, StatCard};
 use crate::components::charts::{BarChart, GroupDonut};
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
+use crate::components::icons::IconKind;
 use crate::components::year_select::YearSelect;
-use crate::event_visual::api::{load_week, upcoming_banquet, EventSummary};
+use crate::components::format::fmt_int;
+use crate::event_visual::api::{load_banquet_month, upcoming_banquet, EventSummary};
 use crate::pages::dashboard::{overdue_list, recent_list, upcoming_list};
 use crate::state::AppState;
 
@@ -75,8 +77,8 @@ pub fn HomeBlocks(features: Vec<String>) -> impl IntoView {
         <div class="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
             {overview.then(|| view! { <GroupCard data=data /> })}
             {banquet.then(|| view! { <BanquetCard /> })}
-            {events.then(|| view! { <WeekEventsCard /> })}
             <ActivityCard />
+            {events.then(|| view! { <MonthCard /> })}
         </div>
     }
 }
@@ -111,7 +113,7 @@ fn OverviewBlocks(data: Resource<Result<Option<DashboardData>, ServerFnError>>) 
                         let overdue_total = d.overdue_total;
                         let year_label = d.year;
                         view! {
-                            <KpiRow data=d />
+                            <DetailCards data=d.clone() />
                             <div class="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
                                 <div class="lg:col-span-2">
                                     <ChartCard
@@ -140,6 +142,71 @@ fn OverviewBlocks(data: Resource<Result<Option<DashboardData>, ServerFnError>>) 
                 })
             }}
         </Transition>
+    }
+}
+
+/// Sáu thẻ chi tiết: tổng thiết bị, cần bảo trì trong năm và tháng, công việc đã hoàn thành / chưa hoàn thành / quá hạn
+/// (ba thẻ cuối kèm số thiết bị theo nhóm). Số liệu lấy từ kế hoạch tự tính của năm và tháng đang chọn.
+#[component]
+fn DetailCards(data: DashboardData) -> impl IntoView {
+    let (year, month) = (data.year, data.month);
+    let yp = data.year_plan.clone();
+    let mp = data.month_plan.clone();
+    let has_year = yp.devices_with_frequency > 0;
+    let empty_year = "Chưa có thiết bị nào có tần suất bảo trì";
+    let no_history = yp.no_history;
+    let (in_a, in_b, in_c) = {
+        let t = format!("Trong tháng {month}/{year}");
+        (t.clone(), t.clone(), t)
+    };
+    let month_has = mp.devices_with_frequency > 0;
+    let groups = data.month_groups.clone();
+    let (m_in_period, m_total, m_done, m_pending, m_overdue) = (mp.devices_in_period, mp.total(), mp.done, mp.pending, mp.overdue);
+    let (y_devices, y_total) = (yp.devices_with_frequency, yp.total());
+    view! {
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+            <StatCard label="Tổng số thiết bị" icon=IconKind::Equipment tile_class="bg-cyan-400/15 text-cyan-300">
+                <SourceLine source="Đang quản lý" value=Some(data.equipment_total) empty="" unit="thiết bị" />
+                <CardNote text=format!("{} nhóm thiết bị", data.groups.len()) />
+            </StatCard>
+
+            <StatCard
+                label=format!("Cần bảo trì trong năm {year}")
+                icon=IconKind::CalendarYear
+                tile_class="bg-blue-400/15 text-blue-300"
+            >
+                <SourceLine source="Thiết bị có tần suất" value=has_year.then_some(y_devices) empty=empty_year unit="thiết bị" />
+                <SourceLine source="Kế hoạch năm" value=has_year.then_some(y_total) empty="" unit="lượt" />
+                {(has_year && no_history > 0).then(|| view! {
+                    <CardNote text=format!("{no_history} thiết bị chưa có lịch sử nên chưa tính được kỳ") />
+                })}
+            </StatCard>
+
+            <StatCard
+                label=format!("Cần bảo trì trong tháng {month}/{year}")
+                icon=IconKind::CalendarMonth
+                tile_class="bg-violet-400/15 text-violet-300"
+            >
+                <SourceLine source="Thiết bị đến kỳ" value=month_has.then_some(m_in_period) empty=empty_year unit="thiết bị" />
+                <SourceLine source="Lượt trong tháng" value=month_has.then_some(m_total) empty="" unit="lượt" />
+            </StatCard>
+
+            <StatCard label="Công việc đã hoàn thành" icon=IconKind::Check tile_class="bg-emerald-400/15 text-emerald-300">
+                <SourceLine source=in_a value=month_has.then_some(m_done) empty=empty_year unit="việc" />
+                <GroupList groups=groups.done />
+            </StatCard>
+
+            <StatCard label="Công việc chưa hoàn thành" icon=IconKind::History tile_class="bg-amber-400/15 text-amber-300">
+                <SourceLine source=in_b value=month_has.then_some(m_pending) empty=empty_year unit="việc" />
+                <GroupList groups=groups.pending />
+            </StatCard>
+
+            <StatCard label="Công việc quá hạn" icon=IconKind::Alert tile_class="bg-rose-400/15 text-rose-300">
+                <SourceLine source=in_c value=month_has.then_some(m_overdue) empty=empty_year unit="việc" />
+                {month_has.then(|| view! { <CardNote text="Kỳ đã qua mà chưa có thực hiện (nằm trong công việc chưa hoàn thành)." /> })}
+                <GroupList groups=groups.overdue />
+            </StatCard>
+        </div>
     }
 }
 
@@ -173,22 +240,84 @@ fn BanquetCard() -> impl IntoView {
     }
 }
 
+/// Lịch tháng gọn của trang chủ: cùng dữ liệu với trang Lịch (`load_banquet_month`), có nút chuyển tháng ngay tại chỗ.
 #[component]
-fn WeekEventsCard() -> impl IntoView {
-    let week = Resource::new(|| (), |_| load_week(None, None));
+fn MonthCard() -> impl IntoView {
+    let ym = RwSignal::new((None::<i32>, None::<u32>));
+    let data = Resource::new(move || ym.get(), |(y, m)| load_banquet_month(y, m));
+    let go = move |prev: bool| {
+        if let Some(Ok(m)) = data.get_untracked() {
+            let (y, mo) = if prev { m.prev } else { m.next };
+            ym.set((Some(y), Some(mo)));
+        }
+    };
     view! {
-        <ChartCard title="Lịch sự kiện tuần này" subtitle="Từ mục Lịch, từ hôm nay trở đi">
+        <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-5 xl:col-span-3 md:col-span-2">
             <Transition fallback=|| view! { <p class="py-8 text-center text-sm text-slate-500">"Đang tải..."</p> }>
-                {move || week.get().map(|r| match r {
-                    Ok(w) => {
-                        let today = w.today.clone();
-                        let items: Vec<EventSummary> = w.events.into_iter().filter(|e| e.date >= today).take(6).collect();
-                        event_list(items, "Không còn sự kiện nào trong tuần này.", true)
+                {move || data.get().map(|r| match r {
+                    Ok(m) => {
+                        let first = m.first_weekday as usize;
+                        let today = m.today.clone();
+                        let (year, month) = (m.year, m.month);
+                        let heads = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+                            .map(|h| view! { <div class="pb-1 text-center text-[11px] font-semibold text-slate-400">{h}</div> })
+                            .into_iter()
+                            .collect_view();
+                        let blanks = (0..first).map(|_| view! { <div></div> }).collect_view();
+                        let days = (1..=m.days_in_month)
+                            .map(|day| {
+                                let date = format!("{year:04}-{month:02}-{day:02}");
+                                let ring = if date == today { " ring-2 ring-rose-400" } else { "" };
+                                match m.days.iter().find(|d| d.day == day) {
+                                    Some(d) => {
+                                        let href = format!("/events/banquet?y={}&w={}", d.iso_week.0, d.iso_week.1);
+                                        let n_txt = format!("{} tiệc", d.events);
+                                        let guests = (d.guests > 0).then(|| {
+                                            let g = fmt_int(d.guests);
+                                            view! { <span class="block text-amber-300">{g}</span> }
+                                        });
+                                        view! {
+                                            <A
+                                                href=href
+                                                attr:class=format!("block min-h-[3.4rem] rounded-md border border-white/10 border-t-2 border-t-cyan-400 bg-slate-950/40 p-1 text-[11px] leading-tight hover:bg-slate-900{ring}")
+                                            >
+                                                <i class="block text-[10px] not-italic text-slate-500">{day}</i>
+                                                <b class="block text-cyan-300">{n_txt}</b>
+                                                {guests}
+                                            </A>
+                                        }
+                                        .into_any()
+                                    }
+                                    None => view! {
+                                        <div class=format!("min-h-[3.4rem] rounded-md border border-white/10 bg-slate-950/40 p-1{ring}")>
+                                            <i class="block text-[10px] not-italic text-slate-500">{day}</i>
+                                        </div>
+                                    }
+                                    .into_any(),
+                                }
+                            })
+                            .collect_view();
+                        view! {
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <h2 class="text-base font-semibold text-white">{format!("Lịch tiệc tháng {}/{}", m.month, m.year)}</h2>
+                                    <p class="mb-3 mt-0.5 text-xs text-slate-400">
+                                        {format!("{} tiệc · {} khách", fmt_int(m.total_events), fmt_int(m.total_guests))}
+                                    </p>
+                                </div>
+                                <div class="flex shrink-0 gap-1">
+                                    <button type="button" aria-label="Tháng trước" class="rounded-lg border border-white/10 px-2.5 py-1 text-slate-300 hover:bg-white/5" on:click=move |_| go(true)>"◀"</button>
+                                    <button type="button" aria-label="Tháng sau" class="rounded-lg border border-white/10 px-2.5 py-1 text-slate-300 hover:bg-white/5" on:click=move |_| go(false)>"▶"</button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1">{heads}{blanks}{days}</div>
+                        }
+                        .into_any()
                     }
                     Err(_) => view! { <p class="py-8 text-center text-sm text-slate-500">{NOT_LOADED}</p> }.into_any(),
                 })}
             </Transition>
-        </ChartCard>
+        </div>
     }
 }
 

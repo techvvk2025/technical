@@ -2,8 +2,6 @@
 //! (thẻ số, biểu đồ tuần, sắp đến hạn, theo nhóm, lịch tiệc, sự kiện tuần, hoạt động gần đây), chân trang.
 pub mod blocks;
 pub mod config;
-pub mod kpi;
-pub mod widgets;
 
 use leptos::prelude::*;
 

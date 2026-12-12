@@ -1,6 +1,6 @@
 use super::{internal, pool};
 use leptos::prelude::ServerFnError;
-use crate::event_visual::api::{DayCol, EventSummary, WeekView};
+use crate::event_visual::api::{DayCol, EventSummary, MonthDay, MonthView, WeekView};
 use chrono::{Datelike, Duration, NaiveDate, Utc, Weekday};
 /// Các cột cần hiển thị, theo thứ tự hiển thị (A=0, B=1, C=2, ...).
 /// C=DATE, D=TIME, E=SỰ KIỆN, G=SẢNH, F=SỐ LƯỢNG KHÁCH
@@ -433,6 +433,94 @@ pub async fn week_view_db(year: Option<i32>, week: Option<u32>) -> Result<WeekVi
     })
 }
 
+/// Số khách ở đầu chuỗi ("80", "1.200", "150 khách"); không đọc được thì 0.
+pub fn parse_guests(s: &str) -> i64 {
+    let run: String = s
+        .trim()
+        .chars()
+        .skip_while(|c| !c.is_ascii_digit())
+        .take_while(|c| c.is_ascii_digit() || *c == '.' || *c == ',')
+        .filter(|c| c.is_ascii_digit())
+        .collect();
+    run.parse().unwrap_or(0)
+}
+
+/// Tiệc bắt đầu trước 14:30 là SÁNG, còn lại là CHIỀU (cùng quy tắc chia buổi của lịch tuần Banquet).
+const MORNING_BEFORE_MINUTES: i32 = 14 * 60 + 30;
+
+/// Gộp các tiệc (ngày, phút bắt đầu, sảnh, khách) của một tháng thành số liệu từng ngày. Hàm thuần, không đụng database.
+pub fn aggregate_month(year: i32, month: u32, today: NaiveDate, rows: &[(NaiveDate, i32, String, String)]) -> Option<MonthView> {
+    let first = NaiveDate::from_ymd_opt(year, month, 1)?;
+    let next_first = if month == 12 { NaiveDate::from_ymd_opt(year + 1, 1, 1)? } else { NaiveDate::from_ymd_opt(year, month + 1, 1)? };
+    let days_in_month = (next_first - first).num_days() as u32;
+    let prev_first = if month == 1 { (year - 1, 12) } else { (year, month - 1) };
+    let mut days: Vec<MonthDay> = Vec::new();
+    for day in 1..=days_in_month {
+        let date = NaiveDate::from_ymd_opt(year, month, day)?;
+        let of_day: Vec<&(NaiveDate, i32, String, String)> = rows.iter().filter(|r| r.0 == date).collect();
+        if of_day.is_empty() {
+            continue;
+        }
+        let mut halls: Vec<(String, i64)> = Vec::new();
+        for r in &of_day {
+            let hall = r.2.trim().to_uppercase();
+            if hall.is_empty() {
+                continue;
+            }
+            match halls.iter_mut().find(|h| h.0 == hall) {
+                Some(h) => h.1 += 1,
+                None => halls.push((hall, 1)),
+            }
+        }
+        halls.sort_by(|a, b| b.1.cmp(&a.1)); // sắp ổn định: cùng số tiệc thì giữ thứ tự xuất hiện
+        let morning = of_day.iter().filter(|r| r.1 < MORNING_BEFORE_MINUTES).count() as i64;
+        days.push(MonthDay {
+            day,
+            events: of_day.len() as i64,
+            guests: of_day.iter().map(|r| parse_guests(&r.3)).sum(),
+            morning,
+            afternoon: of_day.len() as i64 - morning,
+            halls,
+            iso_week: iso(date),
+        });
+    }
+    Some(MonthView {
+        year,
+        month,
+        today: today.format("%Y-%m-%d").to_string(),
+        first_weekday: first.weekday().num_days_from_monday(),
+        days_in_month,
+        total_events: days.iter().map(|d| d.events).sum(),
+        total_guests: days.iter().map(|d| d.guests).sum(),
+        days,
+        prev: prev_first,
+        next: (next_first.year(), next_first.month()),
+    })
+}
+
+/// Lịch tháng từ bảng banquet_events. Không truyền năm/tháng (hoặc ngoài khoảng cho phép) thì lấy tháng hiện tại (giờ Việt Nam).
+pub async fn month_view(year: Option<i32>, month: Option<u32>) -> Result<MonthView, ServerFnError> {
+    let today = today_vn();
+    let (year, month) = match (year, month) {
+        (Some(y), Some(m)) if (2000..=2100).contains(&y) && (1..=12).contains(&m) => (y, m),
+        _ => (today.year(), today.month()),
+    };
+    let first = NaiveDate::from_ymd_opt(year, month, 1).ok_or_else(|| ServerFnError::new("Tháng không hợp lệ."))?;
+    let last = if month == 12 { NaiveDate::from_ymd_opt(year + 1, 1, 1) } else { NaiveDate::from_ymd_opt(year, month + 1, 1) }
+        .and_then(|d| d.pred_opt())
+        .ok_or_else(|| ServerFnError::new("Tháng không hợp lệ."))?;
+    let rows: Vec<(NaiveDate, i32, String, String)> = sqlx::query_as(
+        "SELECT event_date, start_minutes, hall, guests FROM banquet_events \
+         WHERE event_date BETWEEN $1 AND $2 ORDER BY event_date, start_minutes, id",
+    )
+    .bind(first)
+    .bind(last)
+    .fetch_all(&pool())
+    .await
+    .map_err(internal)?;
+    aggregate_month(year, month, today, &rows).ok_or_else(|| ServerFnError::new("Tháng không hợp lệ."))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -471,6 +559,44 @@ mod tests {
         assert_eq!(parsed[0].date, NaiveDate::from_ymd_opt(2026, 1, 3).unwrap());
         assert_eq!(parsed[0].start_minutes, 18 * 60 + 30);
         assert_eq!(parsed[0].hall, "Sảnh 1");
+    }
+
+    #[test]
+    fn guests_are_read_from_the_start_of_the_text() {
+        assert_eq!(parse_guests("80"), 80);
+        assert_eq!(parse_guests(" 1.200 khách"), 1200);
+        assert_eq!(parse_guests("khoảng 150"), 150);
+        assert_eq!(parse_guests(""), 0);
+        assert_eq!(parse_guests("n/a"), 0);
+    }
+
+    #[test]
+    fn month_view_counts_events_guests_slots_and_halls() {
+        let d = |m, day| NaiveDate::from_ymd_opt(2026, m, day).unwrap();
+        let rows = vec![
+            (d(12, 12), 11 * 60, "Nora".to_string(), "300".to_string()),
+            (d(12, 12), 18 * 60, "Nora".to_string(), "250".to_string()),
+            (d(12, 12), 18 * 60 + 30, "Felix".to_string(), "100".to_string()),
+            (d(12, 20), 14 * 60 + 30, "Felix".to_string(), "".to_string()),
+        ];
+        let v = aggregate_month(2026, 12, d(12, 12), &rows).unwrap();
+        assert_eq!((v.first_weekday, v.days_in_month), (1, 31)); // 01/12/2026 là Thứ 3
+        assert_eq!((v.total_events, v.total_guests), (4, 650));
+        assert_eq!(v.days.len(), 2);
+        let a = &v.days[0];
+        assert_eq!((a.day, a.events, a.guests, a.morning, a.afternoon), (12, 3, 650, 1, 2));
+        assert_eq!(a.halls, vec![("NORA".to_string(), 2), ("FELIX".to_string(), 1)]);
+        let b = &v.days[1];
+        assert_eq!((b.events, b.guests, b.morning, b.afternoon), (1, 0, 0, 1)); // đúng 14:30 là CHIỀU
+        assert_eq!((v.prev, v.next), ((2026, 11), (2027, 1)));
+    }
+
+    #[test]
+    fn month_view_wraps_january_back_to_december() {
+        let today = NaiveDate::from_ymd_opt(2026, 1, 5).unwrap();
+        let v = aggregate_month(2026, 1, today, &[]).unwrap();
+        assert_eq!((v.prev, v.next), ((2025, 12), (2026, 2)));
+        assert!(v.days.is_empty());
     }
 
     #[test]

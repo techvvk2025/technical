@@ -85,8 +85,123 @@ fn Protected(#[prop(optional)] admin: bool, children: ChildrenFn) -> impl IntoVi
 
 // ---------------------------------------------------------------- Lịch tuần
 
+/// Trang Lịch (`/events`): lịch THÁNG dựng từ bảng tiệc Banquet (số tiệc, khách, sáng/chiều, sảnh theo ngày).
 #[component]
 pub fn HomePage() -> impl IntoView {
+    let query = use_query_map();
+    let data = Resource::new(
+        move || {
+            let q = query.get();
+            (q.get("y").and_then(|v| v.parse::<i32>().ok()), q.get("m").and_then(|v| v.parse::<u32>().ok()))
+        },
+        |(y, m)| load_banquet_month(y, m),
+    );
+    view! {
+        <Protected>
+            <Transition fallback=|| view! { <p class="loading">"ĐANG TẢI LỊCH THÁNG…"</p> }>
+                {move || Suspend::new(async move {
+                    match data.await {
+                        Ok(m) => view! { <MonthPage m/> }.into_any(),
+                        Err(e) => view! { <p class="error">{err_text(&e)}</p> }.into_any(),
+                    }
+                })}
+            </Transition>
+        </Protected>
+    }
+}
+
+/// Số khách có dấu chấm ngăn cách hàng nghìn: 11572 -> "11.572".
+fn thousands(n: i64) -> String {
+    crate::components::format::fmt_int(n)
+}
+
+#[component]
+fn MonthPage(m: MonthView) -> impl IntoView {
+    let link = |(y, mo): (i32, u32)| format!("/events?y={y}&m={mo}");
+    let first = m.first_weekday as usize;
+    let cells_total = (first + m.days_in_month as usize).div_ceil(7) * 7;
+    let today = m.today.clone();
+    let (year, month) = (m.year, m.month);
+    let cells = (0..cells_total)
+        .map(|i| {
+            let day = i as i64 - first as i64 + 1;
+            if day < 1 || day > m.days_in_month as i64 {
+                return view! { <td class="empty"></td> }.into_any();
+            }
+            let day = day as u32;
+            let date = format!("{year:04}-{month:02}-{day:02}");
+            let is_today = if date == today { " today" } else { "" };
+            match m.days.iter().find(|d| d.day == day) {
+                None => view! { <td class=format!("mday{is_today}")><span class="d">{day}</span></td> }.into_any(),
+                Some(d) => {
+                    let slots = [(d.morning, "SÁNG"), (d.afternoon, "CHIỀU")]
+                        .iter()
+                        .filter(|(n, _)| *n > 0)
+                        .map(|(n, l)| format!("{n} {l}"))
+                        .collect::<Vec<_>>()
+                        .join("/");
+                    let halls = d.halls.iter().map(|(h, n)| format!("{n} {h}")).collect::<Vec<_>>().join("/");
+                    let href = format!("/events/banquet?y={}&w={}", d.iso_week.0, d.iso_week.1);
+                    let n_txt = format!("{} TIỆC", d.events);
+                    let guests = (d.guests > 0).then(|| {
+                        let g = format!("{} khách", thousands(d.guests));
+                        view! { <span class="g">{g}</span> }
+                    });
+                    view! {
+                        <td class=format!("mday has{is_today}")>
+                            <A href=href attr:class="mcell">
+                                <span class="d">{day}</span>
+                                <b class="n">{n_txt}</b>
+                                {guests}
+                                <span class="s">{slots}</span>
+                                <span class="s">{halls}</span>
+                            </A>
+                        </td>
+                    }
+                    .into_any()
+                }
+            }
+        })
+        .collect::<Vec<_>>();
+    let rows = cells_total / 7;
+    let mut it = cells.into_iter();
+    let body = (0..rows)
+        .map(|_| {
+            let row: Vec<_> = it.by_ref().take(7).collect();
+            view! { <tr>{row}</tr> }
+        })
+        .collect_view();
+    view! {
+        <div class="toolbar">
+            <div class="pager">
+                <A href=link(m.prev) attr:class="btn" attr:aria-label="Tháng trước">"◀"</A>
+                <span class="pager-label">{format!("THÁNG {}/{}", m.month, m.year)}</span>
+                <A href=link(m.next) attr:class="btn" attr:aria-label="Tháng sau">"▶"</A>
+            </div>
+            <A href="/events" attr:class="btn ghost">"HÔM NAY"</A>
+            <A href="/events/week" attr:class="btn ghost">"XEM THEO TUẦN"</A>
+        </div>
+        <h2 class="month-title">
+            {format!("THÁNG {}/{} · {} TIỆC · {} KHÁCH", m.month, m.year, m.total_events, thousands(m.total_guests))}
+        </h2>
+        <div class="table-wrap">
+            <table class="month">
+                <thead>
+                    <tr>
+                        {["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"].map(|l| view! { <th>{l}</th> }).into_iter().collect_view()}
+                    </tr>
+                </thead>
+                <tbody>{body}</tbody>
+            </table>
+        </div>
+    }
+}
+
+// ---------------------------------------------------------------- Lịch tuần (từ email)
+
+/// Lịch tuần cũ (sự kiện lấy từ email), mở từ nút "XEM THEO TUẦN" của trang Lịch.
+#[component]
+pub fn WeekHomePage() -> impl IntoView {
     let query = use_query_map();
     let data = Resource::new(
         move || {

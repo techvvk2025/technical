@@ -86,6 +86,8 @@ Dùng khi có bản code mới trên GitHub và muốn xem trên máy mình. Ch�
 
 ## Cách đổi giao diện
 
+> Lưu ý (12/12/2026): các bảng tra bên dưới nhắc `src/home/kpi.rs`, `src/home/widgets.rs` và `KPIS` — các file/hằng này đã bị xóa khi trang chủ đổi sang 6 thẻ chi tiết (`DetailCards` trong `src/home/blocks.rs`). Phần hướng dẫn chưa được viết lại theo cấu trúc mới.
+
 Phần này dành cho việc tự sửa chữ, màu, thứ tự thẻ… trên máy mình. Trước khi sửa, hãy **kéo code mới về** (xem [Đồng bộ code về máy](#đồng-bộ-code-về-máy)) và báo nhóm để bot không sửa cùng file lúc đó.
 
 Mẹo tìm nhanh: trong VS Code bấm **Ctrl+P** gõ tên file để mở; trong file bấm **Ctrl+F** gõ tên (vd `APP_NAME`). Số dòng ghi bên dưới chỉ để tham khảo, có thể lệch khi code đổi.
@@ -501,6 +503,7 @@ Mỗi lần đẩy code thêm một dòng ở **trên cùng** của bảng.
 
 | Ngày | Task | Màn | Thay đổi nhìn thấy | File chính | Cách kiểm nhanh |
 |---|---|---|---|---|---|
+| 2026-12-12 | — | /, /events, Kế hoạch năm, Lịch tháng bảo trì, Lịch sử | Trang chủ: bỏ 8 lối tắt, thay 4 thẻ số bằng 6 thẻ chi tiết, lịch tuần thành lịch tháng (dữ liệu Banquet); trang Lịch `/events` thành lịch tháng (lịch tuần cũ ở `/events/week`); Kế hoạch năm và Lịch tháng bảo trì: bộ lọc Tháng / Nhóm / Xóa bộ lọc + 4 nút Tất cả, Đã lên kế hoạch, Quá hạn, Hoàn thành kèm số lượt, áp dụng ngay (bỏ nút "Xem kết quả"); bỏ ô tìm kiếm ở Lịch sử | `src/home/{blocks,config,mod}.rs` (đã xóa `kpi.rs`, `widgets.rs`), `src/event_visual/{app,api}.rs`, `src/event_visual/server/banquet.rs`, `src/components/plan_filters.rs`, `src/api/{annual,monthly,plan,dashboard}.rs`, `src/server/auto_plan.rs`, `src/pages/{annual,monthly,history}.rs`, `public/event-visual.css` | Trang chủ: 6 thẻ + lịch tháng có nút ◀ ▶; `/events`: lịch tháng, bấm ngày mở tuần Banquet; Kế hoạch năm: chọn Tháng 12 → số trong các nút đổi, bấm "Quá hạn" chỉ còn thiết bị có ô quá hạn |
 | 2026-12-12 | — | / (trang chủ); Kế hoạch năm, Lịch tháng, Lịch sử | Thêm thẻ **Quá hạn** dưới "Sắp đến hạn" ở trang chủ (mã, tên, ngày đến hạn đầu tiên chưa thực hiện, số ngày trễ, số kỳ); dòng lịch sử có ngày sau hôm nay giờ được tính là đã thực hiện (bỏ nhãn vàng "chưa tính vào kế hoạch") | `src/server/auto_plan.rs`, `src/api/dashboard.rs`, `src/pages/dashboard.rs`, `src/home/blocks.rs`, `src/components/history_table.rs`, `src/server/history.rs`, `src/api/history.rs` | Trang chủ: thẻ Quá hạn liệt kê thiết bị có kỳ quá hạn trong năm đang chọn; nhập lịch sử ngày mai (qua Google Sheet) thì ô tháng đó hiện ngày, không phải X |
 | 2026-12-12 | — | mọi trang (nhất là `/`, `/dashboard`, `/equipment`, `/settings`, `/apps`) | Sửa lỗi vòng xoay "đang tải" hiện mãi ở góc phải dưới dù dữ liệu đã có (không liên quan Neon, không có yêu cầu mạng nào): vòng xoay giờ chỉ hiện khi khung xương thật sự nằm trên màn hình ≥ 2 giây và tắt ngay khi hết | `src/components/slow_hint.rs`, `src/components/equipment_table.rs`, `src/app.rs` | Mở `/`, `/equipment`, `/dashboard` rồi chờ 10 giây: không có vòng xoay; làm chậm server thì vòng hiện sau 2 giây và tắt khi có dữ liệu |
 | 2026-12-12 | — | /settings | Bỏ tiêu đề "Cài đặt" và dòng mô tả ở đầu trang Cài đặt (tên trang đã có ở menu) | `src/pages/settings.rs`, `src/components/settings_sources.rs` | Mở Cài đặt → Nguồn dữ liệu: không còn tiêu đề "Cài đặt" và "Google Sheet", chỉ còn dòng mô tả; nhóm Mail vẫn có tiêu đề để tách nhóm |

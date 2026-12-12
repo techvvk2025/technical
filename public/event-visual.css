@@ -358,3 +358,27 @@
 .event-visual:not([data-theme="dark"]) tr.pm{ --row: #3730a3; --row-bg: #d9defc; }
 .event-visual:not([data-theme="dark"]) .btn.ghost{ clip-path: none; }
 .event-visual .login .theme-toggle{ margin-bottom: 18px; }
+
+/* ------------------------------------------------ lịch tháng (trang Lịch) */
+.event-visual .month-title{ margin: 18px 0 12px; font-size: 1.15rem; letter-spacing: 0.2em; color: var(--yellow); }
+.event-visual table.month{ width: 100%; border-collapse: collapse; table-layout: fixed; }
+.event-visual table.month th{
+  background: rgba(139, 92, 246, 0.18); color: var(--text); padding: 10px 6px;
+  border: 1px solid var(--line); letter-spacing: 0.15em; font-size: 0.85rem;
+}
+.event-visual table.month td{ border: 1px solid var(--line); height: 112px; vertical-align: top; padding: 0; background: var(--panel); }
+.event-visual table.month td.empty{ background: rgba(0, 0, 0, 0.4); }
+.event-visual table.month td.has{ border-top: 3px solid var(--cyan); }
+.event-visual table.month td.today{ outline: 2px solid var(--pink); outline-offset: -2px; }
+.event-visual table.month .mcell{ display: block; height: 100%; padding: 6px 8px; }
+.event-visual table.month td.mday:not(.has){ padding: 6px 8px; }
+.event-visual table.month .mcell:hover{ background: rgba(5, 217, 232, 0.08); }
+.event-visual table.month .d{ display: block; color: var(--dim); font-size: 0.8rem; }
+.event-visual table.month .n{ display: block; color: var(--cyan); font-size: 1.15rem; letter-spacing: 0.05em; }
+.event-visual table.month .g{ display: block; color: var(--yellow); font-size: 0.95rem; }
+.event-visual table.month .s{ display: block; color: var(--cyan); font-size: 0.72rem; letter-spacing: 0.08em; font-weight: 700; }
+@media (max-width: 700px){
+  .event-visual table.month td{ height: 92px; }
+  .event-visual table.month .n{ font-size: 0.95rem; }
+  .event-visual table.month .g, .event-visual table.month .s{ font-size: 0.65rem; }
+}
