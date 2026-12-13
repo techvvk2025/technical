@@ -65,7 +65,16 @@ const ADMIN: &[&str] = &[
     "list_apps_admin",
     "set_app_enabled",
     "set_app_roles", "set_feature_enabled", "set_feature_roles",
+    "list_departments",
+    "create_department",
+    "update_department",
+    "set_department_active",
+    "delete_department",
+    "set_account_department",
 ];
+
+/// Người đã đăng nhập; quyền trưởng bộ phận do chính hàm kiểm trong cơ sở dữ liệu (không dựa vào phiên).
+const HEAD: &[&str] = &["my_department", "head_candidates", "head_add_member", "head_remove_member"];
 
 struct ServerFn {
     name: String,
@@ -133,6 +142,7 @@ fn every_server_function_is_classified_and_guarded() {
         .chain(USER)
         .chain(EDITOR)
         .chain(ADMIN)
+        .chain(HEAD)
         .copied()
         .collect();
     let expected: BTreeSet<&str> = classified.iter().copied().collect();
@@ -154,7 +164,7 @@ fn every_server_function_is_classified_and_guarded() {
             Some("require_admin().await")
         } else if EDITOR.contains(&name) {
             Some("require_editor().await")
-        } else if USER.contains(&name) {
+        } else if USER.contains(&name) || HEAD.contains(&name) {
             Some("require_user().await")
         } else {
             None

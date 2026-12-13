@@ -43,9 +43,10 @@ pub const MAINTENANCE_SUB: [SubItem; 7] = [
 
 /// Hàng menu con của QUẢN TRỊ (chỉ ADMIN) = các tab của trang Cài đặt. Tab được chọn theo `?tab=<khóa>` trên URL
 /// nên đường dẫn mở thẳng được một tab, và menu trên máy tính lẫn thanh dưới điện thoại dùng chung danh sách này.
-pub const SETTINGS_TABS: [SubItem; 7] = [
+pub const SETTINGS_TABS: [SubItem; 8] = [
     SubItem { label: "Tài khoản của tôi", href: "/settings?tab=account" },
     SubItem { label: "Người dùng", href: "/settings?tab=users" },
+    SubItem { label: "Bộ phận", href: "/settings?tab=departments" },
     SubItem { label: "Nhật ký thay đổi", href: "/settings?tab=audit" },
     SubItem { label: "Nhật ký tải dữ liệu", href: "/settings?tab=exports" },
     SubItem { label: "Nhật ký đăng nhập", href: "/settings?tab=logins" },
@@ -161,7 +162,7 @@ mod tests {
         assert_eq!(settings_tab_key(None), "users");
         assert_eq!(settings_tab_key(Some("sources")), "sources");
         assert_eq!(settings_tab_key(Some("khong-co")), "users");
-        let sources = &SETTINGS_TABS[5];
+        let sources = SETTINGS_TABS.iter().find(|t| t.href.ends_with("tab=sources")).unwrap();
         assert!(sub_item_active("/settings", Some("sources"), sources));
         assert!(!sub_item_active("/settings", None, sources));
         assert!(sub_item_active("/settings", None, &SETTINGS_TABS[1]));
@@ -174,7 +175,7 @@ mod tests {
         assert_eq!(sub_items(Some(1)).len(), 7);
         // QUẢN TRỊ: hàng menu con là các tab của /settings
         assert_eq!(SECTIONS[SETTINGS_SECTION].href, "/settings");
-        assert_eq!(sub_items(Some(SETTINGS_SECTION)).len(), 7);
+        assert_eq!(sub_items(Some(SETTINGS_SECTION)).len(), 8);
         for i in [Some(0), Some(2), Some(3), None] {
             assert!(sub_items(i).is_empty());
         }

@@ -92,6 +92,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/maintenance/repairs") view=RepairsPage/>
                     <Route path=path!("/import-export") view=ImportExportPage/>
                     <Route path=path!("/settings") view=SettingsPage/>
+                    <Route path=path!("/my-department") view=crate::pages::my_department::MyDepartmentPage/>
                 </ParentRoute>
                 // Hồ sơ kỹ thuật: bố cục riêng (như Lịch tiệc), dùng chung Router và đăng nhập
                 <Route path=path!("/ho-so") view=crate::ho_so::pages::HoSoListPage/>

@@ -2,10 +2,12 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
 
 use crate::api::auth::CurrentUser;
+use crate::api::departments::my_department;
 use crate::api::settings::{role_badge_class, role_label};
 use crate::components::equipment_table::TableSkeleton;
 use crate::components::settings_accounts::AccountsPanel;
 use crate::components::settings_apps::AppsPanel;
+use crate::components::settings_departments::DepartmentsPanel;
 use crate::components::settings_logs::{AuditPanel, ExportLogPanel, LoginLogPanel};
 use crate::components::nav::settings_tab_key;
 use crate::components::settings_sources::DataSourcesPanel;
@@ -44,6 +46,7 @@ pub fn SettingsPage() -> impl IntoView {
 fn MyAccount(user: CurrentUser) -> impl IntoView {
     let role_text = role_label(&user.role);
     let role_class = role_badge_class(&user.role);
+    let mine = Resource::new(|| (), |_| my_department());
     view! {
         <div class="max-w-xl rounded-2xl border border-white/10 bg-slate-900/60 p-6">
             <div class="flex items-center gap-4">
@@ -61,6 +64,18 @@ fn MyAccount(user: CurrentUser) -> impl IntoView {
                     <dd><span class=role_class>{role_text}</span></dd>
                 </div>
             </dl>
+            <Suspense fallback=|| ()>
+                {move || mine.get().and_then(|r| r.ok()).flatten().map(|d| view! {
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm">
+                        <span class="text-slate-300">
+                            "Bộ phận: "
+                            <span class="font-semibold text-white">{d.name.clone()}</span>
+                            {d.is_head.then(|| " ★ trưởng bộ phận")}
+                        </span>
+                        <a href="/my-department" class="text-cyan-300 hover:text-cyan-200">"Bộ phận của tôi ▸"</a>
+                    </div>
+                })}
+            </Suspense>
             <a
                 href="/change-password"
                 class="mt-4 inline-flex h-10 items-center rounded-xl bg-cyan-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
@@ -89,6 +104,7 @@ fn AdminSettings(user: CurrentUser) -> impl IntoView {
                 "logins" => view! { <LoginLogPanel /> }.into_any(),
                 "sources" => view! { <DataSourcesPanel /> }.into_any(),
                 "apps" => view! { <AppsPanel /> }.into_any(),
+                "departments" => view! { <DepartmentsPanel /> }.into_any(),
                 _ => view! { <AccountsPanel /> }.into_any(),
             }
         }}
