@@ -169,38 +169,44 @@ fn MonthBody(pm: PartyMonth, refetch: Callback<()>) -> impl IntoView {
     };
 
     view! {
-        <div class="lt-mb">
-            <A href=format!("/events?y={}&m={}", m.prev.0, m.prev.1) attr:class="lt-nav" attr:aria-label="Tháng trước">
-                <span>"◀"</span>
-            </A>
-            <div class="lt-month">
-                {format!("THÁNG {month}/{year} ▾")}
-                <input
-                    type="month"
-                    aria-label="Chọn tháng"
-                    prop:value=format!("{year:04}-{month:02}")
-                    on:change=on_pick
-                />
+        <div class="lt-split">
+            <div class="lt-cal">
+                <div class="lt-calhead">
+                    <div class="lt-mb">
+                        <A href=format!("/events?y={}&m={}", m.prev.0, m.prev.1) attr:class="lt-nav" attr:aria-label="Tháng trước">
+                            <span>"◀"</span>
+                        </A>
+                        <div class="lt-month">
+                            {format!("THÁNG {month}/{year} ▾")}
+                            <input
+                                type="month"
+                                aria-label="Chọn tháng"
+                                prop:value=format!("{year:04}-{month:02}")
+                                on:change=on_pick
+                            />
+                        </div>
+                        <A href=format!("/events?y={}&m={}", m.next.0, m.next.1) attr:class="lt-nav" attr:aria-label="Tháng sau">
+                            <span>"▶"</span>
+                        </A>
+                    </div>
+                    <div class="lt-sum">
+                        <b>{format!("{} tiệc", thousands(m.total_events))}</b>
+                        " - "
+                        <b>{format!("{} khách", thousands(m.total_guests))}</b>
+                    </div>
+                    <div class="lt-dow">
+                        {WEEKDAYS.map(|l| view! { <div>{l.replace("THỨ ", "T")}</div> }).into_iter().collect_view()}
+                    </div>
+                </div>
+                <div class="lt-grid">{cells}</div>
+                <div class="lt-legend">
+                    <span><u class="am"></u>"Sáng"</span>
+                    <span><u class="pm"></u>"Chiều"</span>
+                    <span>"Số trong vòng tròn = số tiệc"</span>
+                </div>
             </div>
-            <A href=format!("/events?y={}&m={}", m.next.0, m.next.1) attr:class="lt-nav" attr:aria-label="Tháng sau">
-                <span>"▶"</span>
-            </A>
+            <div class="lt-side">{panel}</div>
         </div>
-        <div class="lt-sum">
-            <b>{format!("{} tiệc", thousands(m.total_events))}</b>
-            " - "
-            <b>{format!("{} khách", thousands(m.total_guests))}</b>
-        </div>
-        <div class="lt-dow">
-            {WEEKDAYS.map(|l| view! { <div>{l.replace("THỨ ", "T")}</div> }).into_iter().collect_view()}
-        </div>
-        <div class="lt-grid">{cells}</div>
-        <div class="lt-legend">
-            <span><u class="am"></u>"Sáng"</span>
-            <span><u class="pm"></u>"Chiều"</span>
-            <span>"Số trong vòng tròn = số tiệc"</span>
-        </div>
-        {panel}
         {move || {
             sheet
                 .get()
@@ -513,6 +519,59 @@ fn slot_row(label: &'static str, cls: &'static str, cards: Vec<BeoCard>, year: i
     }
 }
 
+/// Một ngày còn hiệu lực (hôm nay hoặc sắp tới): tiêu đề ngày, hàng Sáng và hàng Chiều.
+#[component]
+fn DayBlock(d: BeoDay, year: i32, week: u32) -> impl IntoView {
+    let title = if d.is_today {
+        format!("HÔM NAY · {} · {}", d.label, d.display)
+    } else {
+        format!("{} · {}", d.label, d.display)
+    };
+    let n = format!("{} phiếu", d.cards.len());
+    let (am, pm): (Vec<BeoCard>, Vec<BeoCard>) = d.cards.into_iter().partition(|c| c.morning);
+    view! {
+        <div class="lt-day">
+            <div class=if d.is_today { "lt-dh today" } else { "lt-dh" }><b>{title}</b><span>{n}</span></div>
+            {slot_row("SÁNG", "a", am, year, week)}
+            {slot_row("CHIỀU", "p", pm, year, week)}
+        </div>
+    }
+}
+
+/// Ngày đã qua: mặc định chỉ một dòng thu gọn (thứ, ngày, số phiếu); bấm mới mở ra để người dùng tập trung vào hôm nay.
+#[component]
+fn PastDay(d: BeoDay, year: i32, week: u32) -> impl IntoView {
+    let open = RwSignal::new(false);
+    let title = format!("{} · {}", d.label, d.display);
+    let n = format!("{} phiếu", d.cards.len());
+    let cards = d.cards;
+    view! {
+        <div class="lt-day">
+            <button
+                type="button"
+                class="lt-past"
+                aria-expanded=move || if open.get() { "true" } else { "false" }
+                on:click=move |_| open.update(|o| *o = !*o)
+            >
+                <span>{move || if open.get() { "▾" } else { "▸" }}</span>
+                <b>{title}</b>
+                <span class="n">{n}</span>
+                <span class="go">{move || if open.get() { "THU GỌN" } else { "XEM" }}</span>
+            </button>
+            {move || {
+                open.get()
+                    .then(|| {
+                        let (am, pm): (Vec<BeoCard>, Vec<BeoCard>) = cards.iter().cloned().partition(|c| c.morning);
+                        view! {
+                            {slot_row("SÁNG", "a", am, year, week)}
+                            {slot_row("CHIỀU", "p", pm, year, week)}
+                        }
+                    })
+            }}
+        </div>
+    }
+}
+
 #[component]
 fn WeekBody(w: BeoWeek) -> impl IntoView {
     let link = |(y, wk): (i32, u32)| format!("/events/week?y={y}&w={wk}");
@@ -523,36 +582,38 @@ fn WeekBody(w: BeoWeek) -> impl IntoView {
         let empty = w.days.iter().all(|d| d.cards.is_empty()).then(|| {
             view! { <p class="lt-empty">"Chưa có phiếu trong tuần này."</p> }
         });
-        let days = w
-            .days
-            .iter()
-            .cloned()
-            .map(|d| {
-                let title = if d.is_today {
-                    format!("HÔM NAY · {} · {}", d.label, d.display)
-                } else {
-                    format!("{} · {}", d.label, d.display)
-                };
-                let n = format!("{} phiếu", d.cards.len());
-                let (am, pm): (Vec<_>, Vec<_>) = d.cards.into_iter().partition(|c| c.morning);
-                view! {
-                    <div class=if d.is_today { "lt-dh today" } else { "lt-dh" }><b>{title}</b><span>{n}</span></div>
-                    {slot_row("SÁNG", "a", am, year, week)}
-                    {slot_row("CHIỀU", "p", pm, year, week)}
-                }
-            })
-            .collect_view();
-        view! { {empty}{days} }.into_any()
+        // Ngày đã qua (nhỏ hơn hôm nay) thu gọn; còn lại: HÔM NAY luôn đứng đầu, rồi các ngày sắp tới theo thứ tự ngày.
+        let (mut live, past): (Vec<BeoDay>, Vec<BeoDay>) = w.days.iter().cloned().partition(|d| d.date >= w.today);
+        live.sort_by_key(|d| (!d.is_today, d.date.clone()));
+        let live_view = (!live.is_empty()).then(|| {
+            view! {
+                <div class="lt-days">
+                    {live.into_iter().map(|d| view! { <DayBlock d year week/> }).collect_view()}
+                </div>
+            }
+        });
+        let past_view = (!past.is_empty()).then(|| {
+            let head = format!("NGÀY ĐÃ QUA ({}) · BẤM ĐỂ XEM", past.len());
+            view! {
+                <div class="lt-pasthead">{head}</div>
+                <div class="lt-days">
+                    {past.into_iter().map(|d| view! { <PastDay d year week/> }).collect_view()}
+                </div>
+            }
+        });
+        view! { {empty}{live_view}{past_view} }.into_any()
     };
     view! {
-        <div class="lt-btnrow">
-            <A href=link(w.prev) attr:class="lt-btn">"◀ TUẦN TRƯỚC"</A>
-            <A href="/events/week" attr:class="lt-btn">"HÔM NAY"</A>
-            <A href=link(w.next) attr:class="lt-btn">"TUẦN SAU ▶"</A>
-        </div>
-        <div class="lt-wk">
-            <span>{format!("TUẦN {} · {} – {}", w.week, w.from, w.to)}</span>
-            <span>{format!("{} PHIẾU", w.total)}</span>
+        <div class="lt-stk">
+            <div class="lt-btnrow">
+                <A href=link(w.prev) attr:class="lt-btn">"◀ TUẦN TRƯỚC"</A>
+                <A href="/events/week" attr:class="lt-btn">"HÔM NAY"</A>
+                <A href=link(w.next) attr:class="lt-btn">"TUẦN SAU ▶"</A>
+            </div>
+            <div class="lt-wk">
+                <span>{format!("TUẦN {} · {} – {}", w.week, w.from, w.to)}</span>
+                <span>{format!("{} PHIẾU", w.total)}</span>
+            </div>
         </div>
         {body}
     }

@@ -375,3 +375,11 @@ Cập nhật theo lần chạy gần nhất; xem lịch sử commit để biết
 - Truy vấn và dựng dữ liệu ở `src/event_visual/server/parties.rs`; giao diện ở `src/event_visual/party.rs` (Lịch tháng, Lịch tuần, cửa sổ quản trị). Lịch tuần chỉ liệt kê phiếu trong khoảng hôm nay ±30 ngày.
 - Trang chi tiết `/events/:id` nhận `?from=month&y&m&d` hoặc `?from=week&y&w` để « QUAY LẠI đúng thẻ; không có thì về Lịch tuần của tuần chứa tiệc.
 - Chưa làm (để task sau): tự quét mail theo giờ đặt (mặc định 00:00); nút QUÉT NGAY vẫn dùng như cũ. Trang `/events/banquet` cũ và app `banquet` đã xóa.
+
+## Quy tắc giao diện bắt buộc (người dùng yêu cầu 13/12/2026)
+
+- Mọi cửa sổ, popup, hộp xem (modal, sheet) nằm **giữa màn hình** trên cả máy tính và điện thoại, không dính đáy, không bị che; nội dung dài thì cuộn bên trong hộp (`src/components/modal.rs`, `.lt-sh` trong `public/event-visual.css`).
+- Giao diện **tự thích ứng** máy tính và điện thoại, không cố định một bề rộng hẹp cho mọi thiết bị.
+- Lịch và danh sách theo ngày: mục **HÔM NAY luôn hiện đầu tiên**; Lịch tuần thu gọn các ngày đã qua (bấm mới mở).
+- Bảng nhiều dòng: cố định dòng tiêu đề khi cuộn (lớp `sticky-head` trong `style/tailwind.css`, khung cuộn cao tối đa theo màn hình từ cỡ `md` trở lên). Trên điện thoại chưa cố định theo chiều dọc vì bảng đã cuộn ngang (chưa kiểm tra trên điện thoại thật).
+- Lịch Tuần: `BeoWeek.today` (giờ Việt Nam) cho biết ngày nào đã qua; ngày nhỏ hơn hôm nay thu gọn, tuần đã qua hoàn toàn thì mọi ngày là dòng thu gọn.

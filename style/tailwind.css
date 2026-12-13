@@ -171,3 +171,17 @@ html:not([data-hydrated]) body::before {
   border-top: 3px solid #f59e0b;
 }
 .crash-banner a { color: #fbbf24; font-weight: 700; text-decoration: underline; margin-left: 6px; }
+
+
+/* Cố định dòng tiêu đề của bảng nhiều dòng (máy tính): bảng nằm trong khung cuộn có chiều cao tối đa theo màn hình,
+   nên dòng tiêu đề (và cột ID nếu có) đứng yên khi cuộn. Viết ngoài @layer để thắng các lớp tiện ích. */
+.sticky-head thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: #17213a;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.sticky-head thead th.sticky {
+  z-index: 30 !important;
+}

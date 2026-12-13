@@ -101,7 +101,7 @@ fn RepairTable(items: Vec<RepairItem>) -> impl IntoView {
         })
         .collect_view();
     view! {
-        <div class="overflow-x-auto rounded-2xl border border-white/10 bg-slate-900/60">
+        <div class="sticky-head overflow-auto rounded-2xl border border-white/10 bg-slate-900/60 md:max-h-[calc(100dvh-11rem)]">
             <table class="min-w-full text-left text-sm">
                 <thead class="text-xs text-slate-400">
                     <tr>
