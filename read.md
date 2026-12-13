@@ -14,7 +14,7 @@ Hệ thống gồm ba lớp:
 | Lớp | Là gì | Bật/tắt được? |
 |---|---|---|
 | **Lõi** | Đăng nhập, đổi mật khẩu, trang danh sách ứng dụng `/apps`, Cài đặt `/settings`, các hàm dùng chung (`current_user`, `current_month`, …) | Không. Để quản trị viên không tự khóa mình ra khỏi hệ thống |
-| **App** | Một nhóm trang + một nhóm hàm server. Hiện có 4: `maintenance`, `events`, `banquet`, `mail` | Có, và có vai trò được dùng |
+| **App** | Một nhóm trang + một nhóm hàm server. Hiện có 3: `maintenance`, `events`, `mail` | Có, và có vai trò được dùng |
 | **Tính năng** | Một phần nhỏ trong app (ví dụ "Sửa lịch tháng", "Đồng bộ Google Sheet") | Có, và có vai trò được dùng |
 
 Quy tắc quyết định (một chỗ duy nhất: `decide` trong `src/server/apps.rs`):
@@ -69,11 +69,10 @@ Nguồn duy nhất: `src/apps.rs` (`APPS`, `ROUTE_RULES`). Phần dưới là b�
 |---|---|---|---|
 | `maintenance` | Bảo trì thiết bị | `/dashboard` | ADMIN, EDITOR, VIEWER |
 | `events` | Lịch tiệc | `/events` | ADMIN, EDITOR, VIEWER |
-| `banquet` | Banquet | `/events/banquet` | ADMIN, EDITOR, VIEWER |
 | `mail` | Quét mail | `/events/admin` | chỉ ADMIN |
 
 Đường dẫn → app (`ROUTE_RULES`, khớp theo đoạn đường dẫn, `/events` khớp `/events/12` nhưng không khớp `/eventsx`):
-`/events/banquet`→banquet, `/events/admin`→mail, `/events`→events, và `/dashboard`, `/overview`, `/equipment`, `/maintenance`, `/import-export`, `/export` → maintenance.
+`/events/admin`→mail, `/events`→events, và `/dashboard`, `/overview`, `/equipment`, `/maintenance`, `/import-export`, `/export` → maintenance.
 `/api/<khóa app>/...` → app có khóa đó. Mọi đường dẫn khác (kể cả `/`, `/login`, `/settings`, `/api/<hàm lõi>`) là lõi.
 
 Trang chủ `/` là **Tổng quan KPI** (`src/home`), như trước khi có hub. Danh sách ứng dụng (hub) ở `/apps` (`src/pages/hub.rs`); `/overview` là đường dẫn cũ của Tổng quan, vẫn mở được.
@@ -111,12 +110,7 @@ Nguồn duy nhất: `src/apps.rs` (`FEATURES`, `FEATURE_FNS`, `FEATURE_ROUTES`).
 | `events.stage` | Màn hình sân khấu | Chỉ xem trở lên | `/events/:id/stage` | `get_stage` |
 | `events.pdf` | Xuất PDF | Chỉ xem trở lên | `/events/:id/pdf` | — |
 
-#### Banquet (`banquet`)
-
-| Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
-|---|---|---|---|---|
-| `banquet.view` | Xem lịch tiệc | Chỉ xem trở lên | `/events/banquet` | `load_banquet`, `load_banquet_week` |
-| `banquet.sync` | Đồng bộ banquet | Chỉ quản trị viên | — | `preview_banquet_sync`, `commit_banquet_sync` |
+App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ lịch tiệc 7 ngày ở trang chủ (`upcoming_banquet`) thuộc `events.week`; đồng bộ Google Sheet lịch tiệc (`preview_banquet_sync`, `commit_banquet_sync`) thuộc tính năng mới `events.sync` (chỉ quản trị viên). Các dòng `banquet` / `banquet.*` còn lại trong `app_settings` / `feature_settings` trên database cũ bị bỏ qua khi nạp cấu hình (`snapshot` chỉ lấy khóa có trong code), không cần xóa.
 
 #### Quét mail (`mail`)
 
@@ -270,7 +264,7 @@ Một chiều **sheet → ứng dụng**. Không bao giờ ghi ngược vào she
 - **Sửa chữa**: bắt buộc có ngày ghi nhận. `equipment_code` có thể trống (khi đó `title` mô tả sự cố). Vân tay chỉ gồm cột ổn định (ngày ghi nhận, ID, tên, tình trạng/mã lỗi); các cột tiến độ (ngày bắt đầu/hoàn thành, nguyên nhân, phương án, tình trạng sau) **không** vào vân tay vì được điền dần, nên đồng bộ lại **cập nhật** dòng cũ thay vì tạo dòng mới.
 - Cột có dữ liệu nhưng chương trình chưa lưu (`unsaved_columns`) được báo ở bản xem trước.
 
-**Nguồn Lịch Banquet (`kind = 'banquet'`, migration 0013)**: cùng bảng `sheet_sources`, quản lý, kiểm tra kết nối, bật/tắt, xóa như các nguồn khác; đồng bộ có xem trước nhưng đi qua hai hàm riêng của app banquet (`preview_banquet_sync`, `commit_banquet_sync` trong `src/event_visual/api.rs`, chỉ ADMIN, thuộc tính năng `banquet.sync`). Logic ở `src/event_visual/server/banquet.rs`: `pick_columns` lấy cột theo **vị trí** (C=ngày, D=giờ, E=sự kiện, F=khách, G=sảnh), `parse_rows` bỏ dòng không có ngày hợp lệ (kể cả dòng tiêu đề), `plan` so với bảng `banquet_events` theo tập nhiều phần tử (dòng giống hệt vẫn là hai dòng) để ra dòng mới / không đổi / sẽ bị xóa, `run_rows` xem trước (không ghi) hoặc ghi. **Khác thiết bị**: đồng bộ thật **xóa rồi nạp lại toàn bộ** `banquet_events` trong một transaction, nên dòng không còn trong sheet bị xóa (hộp xem trước ghi rõ "SẼ BỊ XÓA"); sheet không có dòng ngày hợp lệ thì bị chặn và giữ nguyên dữ liệu. Mỗi lần đồng bộ thật ghi một dòng `IMPORT` vào `maintenance_history`. Hai biến môi trường cũ `GOOGLE_SHEET_ID` và `GOOGLE_SHEET_RANGE` không còn dùng cho nút đồng bộ (hàm `fetch_rows` cũ vẫn đọc chúng cho `load_banquet`). Nút đồng bộ cũ ở trang Banquet và nút làm mới mail ở trang Lịch đã bỏ.
+**Nguồn Lịch Banquet (`kind = 'banquet'`, migration 0013)**: cùng bảng `sheet_sources`, quản lý, kiểm tra kết nối, bật/tắt, xóa như các nguồn khác; đồng bộ có xem trước nhưng đi qua hai hàm riêng (`preview_banquet_sync`, `commit_banquet_sync` trong `src/event_visual/api.rs`, chỉ ADMIN, thuộc tính năng `events.sync`). Logic ở `src/event_visual/server/banquet.rs`: `pick_columns` lấy cột theo **vị trí** (C=ngày, D=giờ, E=sự kiện, F=khách, G=sảnh), `parse_rows` bỏ dòng không có ngày hợp lệ (kể cả dòng tiêu đề), `plan` so với bảng `banquet_events` theo tập nhiều phần tử (dòng giống hệt vẫn là hai dòng) để ra dòng mới / không đổi / sẽ bị xóa, `run_rows` xem trước (không ghi) hoặc ghi. **Khác thiết bị**: đồng bộ thật **xóa rồi nạp lại toàn bộ** `banquet_events` trong một transaction, nên dòng không còn trong sheet bị xóa (hộp xem trước ghi rõ "SẼ BỊ XÓA"); sheet không có dòng ngày hợp lệ thì bị chặn và giữ nguyên dữ liệu. Mỗi lần đồng bộ thật ghi một dòng `IMPORT` vào `maintenance_history`. Hai biến môi trường cũ `GOOGLE_SHEET_ID` và `GOOGLE_SHEET_RANGE` không còn dùng cho nút đồng bộ (hàm `fetch_rows` cũ vẫn đọc chúng cho `load_banquet`). Nút đồng bộ cũ ở trang Banquet và nút làm mới mail ở trang Lịch đã bỏ.
 
 **Cấu trúc mã**: `parse.rs` (thuần, không database, không mạng; dễ test), `db.rs` (đọc sheet, so với database, ghi), `mod.rs`.
 
@@ -380,4 +374,4 @@ Cập nhật theo lần chạy gần nhất; xem lịch sử commit để biết
 - Ghép tay lưu ở `banquet_event_links (banquet_key, event_id)`; `banquet_key` là khóa văn bản "ngày|giờ|sảnh|tên" đã bỏ dấu, vì id Banquet không ổn định. Xóa phiếu thì dòng ghép tự xóa (`ON DELETE CASCADE`); đổi tên/giờ/sảnh của tiệc ở Google Sheet thì khóa đổi và ghép tay không còn áp dụng.
 - Truy vấn và dựng dữ liệu ở `src/event_visual/server/parties.rs`; giao diện ở `src/event_visual/party.rs` (Lịch tháng, Lịch tuần, cửa sổ quản trị). Lịch tuần chỉ liệt kê phiếu trong khoảng hôm nay ±30 ngày.
 - Trang chi tiết `/events/:id` nhận `?from=month&y&m&d` hoặc `?from=week&y&w` để « QUAY LẠI đúng thẻ; không có thì về Lịch tuần của tuần chứa tiệc.
-- Chưa làm (để task sau): tự quét mail theo giờ đặt (mặc định 00:00); nút QUÉT NGAY vẫn dùng như cũ. Mã trang `/events/banquet` cũ chưa xóa (thẻ ứng dụng "Banquet" ở hub vẫn trỏ tới đó).
+- Chưa làm (để task sau): tự quét mail theo giờ đặt (mặc định 00:00); nút QUÉT NGAY vẫn dùng như cũ. Trang `/events/banquet` cũ và app `banquet` đã xóa.

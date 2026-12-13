@@ -136,8 +136,7 @@ mod tests {
         for p in ["/dashboard", "/dashboard/", "/equipment", "/equipment/A01", "/maintenance/annual", "/import-export"] {
             assert_eq!(active_section(p), Some(1), "{p}");
         }
-        // Trang Banquet tuần cũ (không còn mục menu riêng) nằm dưới LỊCH TIỆC
-        for p in ["/events", "/events/week", "/events/12", "/events/12/stage", "/events/banquet"] {
+        for p in ["/events", "/events/week", "/events/12", "/events/12/stage"] {
             assert_eq!(active_section(p), Some(2), "{p}");
         }
         assert_eq!(active_section("/events/admin"), Some(3));

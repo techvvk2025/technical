@@ -103,7 +103,6 @@ pub fn App() -> impl IntoView {
                         <a class="text-cyan-300 underline" href="/settings?tab=sources">"Cài đặt → Nguồn dữ liệu"</a>"."
                     </p>
                 } />
-                <Route path=path!("/events/banquet") view=crate::event_visual::app::BanquetPage/>
                 <Route path=path!("/events/:id/stage") view=crate::event_visual::app::StageScreen/>
                 <Route path=path!("/events/:id") view=crate::event_visual::app::EventPage/>
             </Routes>

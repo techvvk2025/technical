@@ -41,14 +41,6 @@ pub const APPS: &[AppDef] = &[
         default_roles: &["ADMIN", "EDITOR", "VIEWER"],
     },
     AppDef {
-        key: "banquet",
-        name: "Banquet",
-        description: "Lịch tiệc theo tuần, đồng bộ từ Google Sheet.",
-        icon: "🍽",
-        href: "/events/banquet",
-        default_roles: &["ADMIN", "EDITOR", "VIEWER"],
-    },
-    AppDef {
         key: "mail",
         name: "Quét mail",
         description: "Quét hộp thư để tạo sự kiện.",
@@ -66,7 +58,6 @@ pub fn find(key: &str) -> Option<&'static AppDef> {
 /// Đường dẫn trang thuộc app nào. Luật cụ thể hơn đứng trước. Chỉ khớp theo đoạn đường dẫn
 /// (`/events` khớp `/events/12` nhưng không khớp `/eventsx`).
 pub const ROUTE_RULES: &[(&str, &str)] = &[
-    ("/events/banquet", "banquet"),
     ("/events/admin", "mail"),
     ("/events", "events"),
     ("/dashboard", "maintenance"),
@@ -140,8 +131,7 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "events.detail", name: "Chi tiết sự kiện", description: "Xem chi tiết một sự kiện.", min_role: "VIEWER" },
     FeatureDef { key: "events.stage", name: "Màn hình sân khấu", description: "Màn hình trình chiếu cho sự kiện.", min_role: "VIEWER" },
     FeatureDef { key: "events.pdf", name: "Xuất PDF", description: "Tải PDF của sự kiện.", min_role: "VIEWER" },
-    FeatureDef { key: "banquet.view", name: "Xem lịch tiệc", description: "Xem lịch tiệc, theo tuần.", min_role: "VIEWER" },
-    FeatureDef { key: "banquet.sync", name: "Đồng bộ banquet", description: "Đồng bộ lịch tiệc từ Google Sheet.", min_role: "ADMIN" },
+    FeatureDef { key: "events.sync", name: "Đồng bộ lịch tiệc", description: "Đồng bộ lịch tiệc từ Google Sheet.", min_role: "ADMIN" },
     FeatureDef { key: "mail.scan", name: "Quét mail theo ngày", description: "Quét hộp thư từ một ngày bắt đầu.", min_role: "ADMIN" },
     FeatureDef { key: "mail.refresh", name: "Làm mới kết quả quét", description: "Quét lại để làm mới.", min_role: "ADMIN" },
 ];
@@ -191,11 +181,9 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("match_overview", "events.match"),
     ("get_event", "events.detail"),
     ("get_stage", "events.stage"),
-    ("load_banquet", "banquet.view"),
-    ("load_banquet_week", "banquet.view"),
-    ("upcoming_banquet", "banquet.view"),
-    ("preview_banquet_sync", "banquet.sync"),
-    ("commit_banquet_sync", "banquet.sync"),
+    ("upcoming_banquet", "events.week"),
+    ("preview_banquet_sync", "events.sync"),
+    ("commit_banquet_sync", "events.sync"),
     ("scan_mail", "mail.scan"),
     ("refresh_mail", "mail.refresh"),
 ];
@@ -203,7 +191,6 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
 /// Luật đường dẫn trang -> tính năng: (mẫu, khớp cả đường dẫn con?, tính năng). `:x` khớp một đoạn bất kỳ.
 /// Luật đứng trước thắng. `None` = trang không gắn tính năng nào (chỉ xét ở mức app).
 pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
-    ("/events/banquet", false, Some("banquet.view")),
     ("/events/admin", false, None),
     ("/events/week", false, Some("events.week")),
     ("/events/:id/stage", false, Some("events.stage")),
@@ -255,8 +242,6 @@ mod tests {
 
     #[test]
     fn pages_map_to_their_app() {
-        assert_eq!(app_for_path("/events/banquet"), Some("banquet"));
-        assert_eq!(app_for_path("/events/banquet/"), Some("banquet"));
         assert_eq!(app_for_path("/events/admin"), Some("mail"));
         assert_eq!(app_for_path("/events"), Some("events"));
         assert_eq!(app_for_path("/events/12"), Some("events"));
@@ -277,7 +262,7 @@ mod tests {
     #[test]
     fn api_prefix_maps_to_app() {
         assert_eq!(app_for_path("/api/maintenance/list_equipment123"), Some("maintenance"));
-        assert_eq!(app_for_path("/api/banquet/load_banquet9"), Some("banquet"));
+        assert_eq!(app_for_path("/api/events/upcoming_banquet9"), Some("events"));
         assert_eq!(app_for_path("/api/mail/scan_mail9"), Some("mail"));
         assert_eq!(app_for_path("/api/events/get_event9"), Some("events"));
     }
@@ -304,7 +289,6 @@ mod tests {
         assert_eq!(feature_for_path("/events/12"), Some("events.detail"));
         assert_eq!(feature_for_path("/events/12/stage"), Some("events.stage"));
         assert_eq!(feature_for_path("/events/12/pdf"), Some("events.pdf"));
-        assert_eq!(feature_for_path("/events/banquet"), Some("banquet.view"));
         assert_eq!(feature_for_path("/events/admin"), None);
         assert_eq!(feature_for_path("/equipment"), Some("maintenance.equipment_view"));
         assert_eq!(feature_for_path("/equipment/A0001"), Some("maintenance.equipment_view"));
