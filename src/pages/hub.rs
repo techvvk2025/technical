@@ -67,7 +67,7 @@ pub fn HubPage() -> impl IntoView {
                     let admin = user.0.get().and_then(|r| r.ok()).flatten().is_some_and(|u| u.is_admin());
                     admin.then(|| view! {
                         <p class="mt-8 text-xs text-slate-500">
-                            "Quản trị viên: bật/tắt ứng dụng và đặt quyền tại "
+                            "Admin: bật/tắt ứng dụng và đặt quyền tại "
                             <A href="/settings" attr:class="text-cyan-300 hover:text-cyan-200">"Cài đặt → Ứng dụng"</A>
                             "."
                         </p>

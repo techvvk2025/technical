@@ -40,8 +40,8 @@ pub fn LoginPage() -> impl IntoView {
     view! {
         <AuthShell title="Đăng nhập" subtitle="Dùng tài khoản do quản trị viên cấp.">
             <form class="space-y-4" on:submit=on_submit>
-                <TextField label="Tên đăng nhập" value=username autocomplete="username" />
-                <TextField label="Mật khẩu" value=password kind="password" autocomplete="current-password" />
+                <TextField label="Tên đăng nhập" value=username autocomplete="username" name="username" />
+                <TextField label="Mật khẩu" value=password kind="password" autocomplete="current-password" name="password" />
 
                 <p
                     class="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-sm text-rose-200"

@@ -75,7 +75,6 @@ fn TopRow() -> impl IntoView {
                 <span class="flex items-center gap-2">
                     <span class="size-2 shrink-0 rounded-full bg-emerald-400"></span>
                     <span class="max-w-[6rem] truncate uppercase tracking-widest text-slate-200 md:max-w-none">
-                        <span class="hidden md:inline">"HOẠT ĐỘNG • "</span>
                         <Suspense fallback=|| ()>
                             {move || {
                                 user.0.get().and_then(|r| r.ok()).flatten().map(|u| {

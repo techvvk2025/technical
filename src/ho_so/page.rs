@@ -80,7 +80,7 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
     if !v.configured {
         return view! {
             <div class="hs-note info">
-                "Chưa khai báo nguồn dữ liệu cho Hồ sơ kỹ thuật. Quản trị viên vào "
+                "Chưa khai báo nguồn dữ liệu cho Hồ sơ kỹ thuật. Admin vào "
                 <A href="/settings?tab=sources">"Cài đặt → Nguồn dữ liệu → Hồ sơ kỹ thuật"</A>
                 " để nhập link Google Sheet và thư mục Drive."
             </div>

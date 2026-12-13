@@ -28,7 +28,7 @@ pub fn AppsPanel() -> impl IntoView {
         <p class="mb-4 text-sm text-slate-400">
             "Tắt một ứng dụng thì mọi người trừ quản trị viên không vào được ứng dụng đó, các ứng dụng khác vẫn chạy bình thường. "
             "Trong mỗi ứng dụng có thể tắt riêng từng tính năng và đặt vai trò được dùng; tắt một tính năng không ảnh hưởng tính năng khác. "
-            "Trang đăng nhập, hub và Cài đặt luôn bật. Quản trị viên luôn xem và dùng được mọi ứng dụng, tính năng, kể cả khi đang tắt. "
+            "Trang đăng nhập, hub và Cài đặt luôn bật. Admin luôn xem và dùng được mọi ứng dụng, tính năng, kể cả khi đang tắt. "
             "Công tắc chỉ thu hẹp được quyền: một tính năng chỉ dành cho biên tập viên trở lên sẽ không mở cho người chỉ xem."
         </p>
         <Transition fallback=|| view! { <TableSkeleton /> }>
@@ -138,9 +138,9 @@ fn AppRow(item: AppAdminItem, on_changed: Callback<()>) -> impl IntoView {
             <div class="flex flex-wrap items-center gap-4">
                 <div class="flex items-center gap-3">
                     <span class="text-xs text-slate-500">"Được dùng:"</span>
-                    <span class="text-xs text-slate-400">"Quản trị viên"</span>
-                    {role_box("EDITOR", "Biên tập viên")}
-                    {role_box("VIEWER", "Chỉ xem")}
+                    <span class="text-xs text-slate-400">"Admin"</span>
+                    {role_box("EDITOR", "Người quản trị")}
+                    {role_box("VIEWER", "Người theo dõi")}
                 </div>
                 <button type="button" class=switch_class disabled=move || busy.get() on:click=toggle>
                     {if enabled { "Đang bật · Bấm để tắt" } else { "Đang tắt · Bấm để bật" }}
@@ -243,9 +243,9 @@ fn FeatureRow(item: FeatureAdminItem, app_on: bool, on_changed: Callback<()>) ->
                 <p class="text-xs text-slate-500">{item.description.clone()}</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <span class="text-xs text-slate-400">"Quản trị viên"</span>
-                {editor_ok.then(|| role_box("EDITOR", "Biên tập viên"))}
-                {viewer_ok.then(|| role_box("VIEWER", "Chỉ xem"))}
+                <span class="text-xs text-slate-400">"Admin"</span>
+                {editor_ok.then(|| role_box("EDITOR", "Người quản trị"))}
+                {viewer_ok.then(|| role_box("VIEWER", "Người theo dõi"))}
                 <button type="button" class=switch_class disabled=move || busy.get() on:click=toggle>
                     {if enabled { "Bật" } else { "Tắt" }}
                 </button>

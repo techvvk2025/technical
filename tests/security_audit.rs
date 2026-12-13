@@ -46,6 +46,7 @@ const ADMIN: &[&str] = &[
     "create_account",
     "update_account",
     "set_account_active",
+    "delete_account",
     "reset_account_password",
     "list_audit_actors",
     "list_audit_log",

@@ -273,7 +273,7 @@ pub async fn beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWeek, S
     })
 }
 
-// ---------------------------------------------------------------- Quản trị viên: xem và ghim cặp
+// ---------------------------------------------------------------- Admin: xem và ghim cặp
 
 fn key_date(key: &str) -> Result<NaiveDate, ServerFnError> {
     key.get(..10)

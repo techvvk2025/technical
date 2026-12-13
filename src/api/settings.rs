@@ -18,9 +18,9 @@ pub const DEFAULT_AUDIT_PAGE_SIZE: i64 = 50;
 
 pub fn role_label(role: &str) -> &'static str {
     match role {
-        "ADMIN" => "Quản trị viên",
-        "EDITOR" => "Biên tập viên",
-        "VIEWER" => "Chỉ xem",
+        "ADMIN" => "Admin",
+        "EDITOR" => "Người quản trị",
+        "VIEWER" => "Người theo dõi",
         _ => "Không rõ",
     }
 }
@@ -460,6 +460,29 @@ pub async fn reset_account_password(user_id: String) -> Result<AccountResult, Se
     }
 }
 
+/// Xóa hẳn tài khoản chưa có hoạt động nào. Chỉ Admin; phải gõ lại đúng tên đăng nhập.
+/// Tài khoản đã có lịch sử thao tác bị từ chối và được hướng dẫn dùng Khóa.
+#[server]
+pub async fn delete_account(user_id: String, confirm_username: String) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::require_admin;
+    use crate::server::auth::admin;
+    use crate::server::auth::users::UserError;
+    use crate::server::db;
+
+    let Ok(me) = require_admin().await else {
+        return Ok(MutationResult::failure(DENIED));
+    };
+    let id = match parse_user_id(&user_id) {
+        Ok(id) => id,
+        Err(m) => return Ok(MutationResult::failure(m)),
+    };
+    match admin::delete(db::pool(), me.id, id, &confirm_username).await {
+        Ok(username) => Ok(MutationResult { ok: true, message: format!("Đã xóa tài khoản {username}"), code: String::new() }),
+        Err(UserError::Db(e)) => Err(db_error(e)),
+        Err(e) => Ok(MutationResult::failure(e.to_string())),
+    }
+}
+
 /// Danh sách người thực hiện để lọc nhật ký (gồm cả tài khoản đã khóa). Chỉ Admin.
 #[server]
 pub async fn list_audit_actors() -> Result<Vec<AssigneeOption>, ServerFnError> {
@@ -652,7 +675,7 @@ mod tests {
         for action in AUDIT_ACTIONS {
             assert_ne!(action_label(action), "Khác", "{action}");
         }
-        assert_eq!(role_label("ADMIN"), "Quản trị viên");
+        assert_eq!(role_label("ADMIN"), "Admin");
         assert_eq!(role_label("lạ"), "Không rõ");
     }
 

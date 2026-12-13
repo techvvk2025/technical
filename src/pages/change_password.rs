@@ -65,9 +65,21 @@ pub fn ChangePasswordPage() -> impl IntoView {
             </Suspense>
 
             <form class="space-y-4" on:submit=on_submit>
-                <TextField label="Mật khẩu hiện tại" value=current kind="password" autocomplete="current-password" />
-                <TextField label="Mật khẩu mới" value=new_password kind="password" autocomplete="new-password" />
-                <TextField label="Nhập lại mật khẩu mới" value=confirm kind="password" autocomplete="new-password" />
+                <TextField label="Mật khẩu hiện tại" value=current kind="password" autocomplete="current-password" name="current_password" />
+                <TextField label="Mật khẩu mới" value=new_password kind="password" autocomplete="new-password" name="new_password" />
+                <TextField label="Nhập lại mật khẩu mới" value=confirm kind="password" autocomplete="new-password" name="confirm_password" />
+                <p class="text-xs" aria-live="polite">
+                    {move || {
+                        let (a, b) = (new_password.get(), confirm.get());
+                        if b.is_empty() {
+                            view! { <span class="text-slate-500">"Nhập lại mật khẩu mới để kiểm tra hai ô khớp nhau."</span> }.into_any()
+                        } else if a == b {
+                            view! { <span class="text-emerald-300">"✔ Hai ô khớp nhau"</span> }.into_any()
+                        } else {
+                            view! { <span class="text-rose-300">"✖ Hai ô chưa khớp nhau"</span> }.into_any()
+                        }
+                    }}
+                </p>
 
                 <p
                     class="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-sm text-rose-200"

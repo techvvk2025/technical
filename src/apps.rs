@@ -19,7 +19,7 @@ pub struct AppDef {
     pub icon: &'static str,
     /// Trang mở khi bấm vào thẻ.
     pub href: &'static str,
-    /// Vai trò được dùng app khi mới tạo. Quản trị viên luôn được dùng khi app đang bật.
+    /// Vai trò được dùng app khi mới tạo. Admin luôn được dùng khi app đang bật.
     pub default_roles: &'static [&'static str],
 }
 

@@ -1,7 +1,7 @@
 //! Mục LỊCH TIỆC: hai thẻ Lịch Tháng (tiệc từ Google Sheet, mở mặc định) và Lịch Tuần (phiếu BEO từ mail).
 //! Bố cục theo ảnh mockup đã duyệt. Tiệc đã ghép được phiếu BEO (khớp trên 80%) có nút "XEM PHIẾU BEO ›" và hiện
 //! tên theo BEO (tên chính thức); chưa ghép thì chỉ có nhãn "Tiệc chưa gửi beo" (không bấm được).
-//! Quản trị viên bấm chip "khớp %" để xem từng tiêu chí và xác nhận hoặc đổi phiếu thủ công.
+//! Admin bấm chip "khớp %" để xem từng tiêu chí và xác nhận hoặc đổi phiếu thủ công.
 
 use super::stage_text::{card_line, day_total_lines};
 use super::app::{err_text, Protected};
@@ -273,7 +273,7 @@ fn party_card(p: Party, ym: (i32, u32), is_admin: bool, sheet: RwSignal<Option<S
     }
 }
 
-// ---------------------------------------------------------------- Quản trị viên: điểm khớp, xác nhận, đổi phiếu
+// ---------------------------------------------------------------- Admin: điểm khớp, xác nhận, đổi phiếu
 
 #[derive(Clone, Copy)]
 enum Op {
