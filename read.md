@@ -185,7 +185,7 @@ Hướng dẫn tự sửa chữ/màu/kích thước cho người không chuyên 
 |---|---|---|
 | `src/app.rs` | Bảng route. `/` và `/overview` → `home::HomePage` (Tổng quan); `/apps` → `pages::hub::HubPage`. Meta viewport có `viewport-fit=cover` | `viewport-fit=cover` để `env(safe-area-inset-bottom)` chừa chỗ cho thanh cử chỉ của điện thoại |
 | `src/components/app_header.rs` | `TopRow` (thanh trên mỏng), `MainMenu` + `SubMenu` (máy tính, `hidden … md:flex`), `BottomNav` (điện thoại, `md:hidden`) | `BottomNav` cố định ở đáy (`fixed inset-x-0 bottom-0`); nút trái bật/tắt `open`, danh sách `absolute bottom-full`; lớp phủ trong suốt `fixed inset-0` đóng danh sách khi bấm ra ngoài; một `Effect` theo `path` đóng danh sách sau khi chuyển trang. Dải tab bên phải là `sub_items(current)` trong `overflow-x-auto` |
-| `src/components/nav.rs` | `SECTIONS`, `MAINTENANCE_SUB`, `active_section(path)` | Dùng chung cho thanh máy tính và thanh điện thoại. Mục QUẢN TRỊ chỉ hiện cho ADMIN, trỏ tới `/settings`; hàng menu con của nó là `SETTINGS_TABS` (các tab Cài đặt, chọn bằng `?tab=<khóa>`, khóa hợp lệ lấy qua `settings_tab_key`, mặc định `users`). Quét mail là nhóm Mail trong tab `sources` (`settings_sources.rs` + `settings_mail.rs`); `/events/admin` chỉ còn chuyển hướng về `/settings?tab=sources` và vẫn thuộc app `mail` ở luật chặn theo app; mục có `app: Some(khóa)` ẩn theo `app_visible` |
+| `src/components/nav.rs` | `SECTIONS`, `MAINTENANCE_SUB`, `active_section(path)` | Dùng chung cho thanh máy tính và thanh điện thoại. Mục QUẢN TRỊ chỉ hiện cho ADMIN, trỏ tới `/settings`; hàng menu con của nó là `SETTINGS_TABS` (các tab Cài đặt, chọn bằng `?tab=<khóa>`, khóa hợp lệ lấy qua `settings_tab_key`, mặc định `users`). Quét mail là nhóm Mail trong tab `sources` (`settings_sources.rs` + `event_visual/settings.rs`); `/events/admin` chỉ còn chuyển hướng về `/settings?tab=sources` và vẫn thuộc app `mail` ở luật chặn theo app; mục có `app: Some(khóa)` ẩn theo `app_visible` |
 | `src/state.rs` | `YEARS`, `year_at_vn`, `clamp_year`, `current_year()`, `AppState.year` | Năm mặc định = năm hiện tại giờ Việt Nam (UTC+7). `year_at_vn` là hàm thuần, server và trình duyệt cùng dùng để năm lúc hydrate khớp bản render ở server. `clamp_year` ép về khoảng `YEARS` |
 | `src/components/year_select.rs` | `YearSelect`: ô chọn năm gắn với `AppState.year` | Thay cho ô năm trên thanh trên. Đặt trong `PageHeader` của Kế hoạch năm, Lịch sử, Dashboard và đầu Tổng quan `/` |
 | `src/components/segmented.rs` | Thanh tab dạng viên thuốc (Cài đặt) | `overflow-x-auto` + `touch-pan-x` + `overscroll-x-contain`; nút `shrink-0 whitespace-nowrap` nên không xuống dòng mà kéo ngang. Phương án xuống dòng (nhánh `fix-segmented-wrap`) đã bỏ |
@@ -296,6 +296,18 @@ Kế hoạch năm và Lịch tháng **không còn là dữ liệu nhập tay**. 
 - Ba thẻ Tổng quan: Đã hoàn thành = `year_plan.done`, Đang thực hiện = `year_plan.in_progress()` (đến kỳ chưa quá hạn), Trễ hạn = `year_plan.overdue`. Biểu đồ Tổng quan là cột theo tuần của tháng đang chọn (`DashboardData.week_plan`).
 - Đã XÓA: `list_executions`, `list_assignees`, `save_execution`, `bulk_update_execution`, `src/server/execution.rs`, `src/api/execution.rs`, các component `execution_*`, nhập CSV Kế hoạch năm/Lịch tuần (`server/import/{annual,weekly,writer,service}.rs`) và `tests/import_real_files.rs`. Giữ lại `server/import/{csv_util,report,text}.rs` (dùng chung).
 - Test: `tests/history_pg.rs` (PostgreSQL thật: thêm tay, trùng, ngày tương lai, ID lạ, nhập file + nhập lại, dấu vân tay chung với sheet, danh sách/lọc, xóa, nhật ký).
+
+## Gói LỊCH TIỆC (đóng kín, 13/12/2026)
+
+Toàn bộ Lịch tiệc nằm trong `src/event_visual/` và chỉ lộ ra ngoài qua 5 "cửa" khai báo ở `src/event_visual/mod.rs`:
+`api` (hàm server `/api/events/...` + kiểu dữ liệu), `pages` (Lịch tháng, Lịch tuần, chi tiết, sân khấu), `ui` (thẻ trang chủ `UpcomingCard`/`MonthCard`, panel Cài đặt `MailScanPanel`/`MatchPanel`), `http` (`GET /events/{id}/pdf`), `sync` (đồng bộ Banquet, cho test). Các module còn lại (`app`, `party`, `home`, `settings`, `server`) là riêng tư.
+- Đã chuyển vào gói: thẻ Lịch tiệc của trang chủ (trước ở `src/home/blocks.rs`) → `event_visual/home.rs`; panel Mail và Ghép (trước ở `src/components/settings_mail.rs`) → `event_visual/settings.rs`.
+- Module khác dùng Lịch tiệc chỉ qua cửa: `use crate::event_visual::ui::{...}`, `crate::event_visual::pages::...`. Không với vào `event_visual::server`, `::party`, `::app`.
+- Gói chỉ được bám vào các module ngoài trong danh sách trắng (`ALLOWED_OUTWARD` ở `tests/lich_tiec_isolation.rs`): đăng nhập, kết nối database, khung đồng bộ Google Sheet, `AppHeader`, `ChartCard`, `fmt_int`.
+- CSS: `public/event-visual.css` chỉ có bộ chọn bắt đầu bằng `.event-visual` (file nạp cho cả ứng dụng nên không được có quy tắc trần); `style/tailwind.css` không được nhắc `.event-visual` hay `.lt-`.
+- `tests/lich_tiec_isolation.rs` canh cả bốn điều trên. Test hỏng nghĩa là ranh giới bị phá; muốn bám thêm một module ngoài thì thêm vào danh sách trắng và ghi lý do ở đây.
+- Thêm/sửa Lịch tiệc: sửa trong gói; thêm hàm server mới phải xếp vào app `events` (`src/apps.rs`, `tests/app_isolation.rs`).
+- Đã xóa hai hàm chết `banquet::fetch_rows`, `banquet::week_view` (không còn ai gọi; đọc sheet đi qua nguồn Google Sheet trong Cài đặt).
 
 ## 9d. Hiệu năng: giảm số vòng đi-về tới database
 

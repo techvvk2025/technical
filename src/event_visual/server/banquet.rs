@@ -6,14 +6,6 @@ use chrono::{Datelike, Duration, NaiveDate, Utc, Weekday};
 /// C=DATE, D=TIME, E=SỰ KIỆN, G=SẢNH, F=SỐ LƯỢNG KHÁCH
 const COLS: [usize; 5] = [2, 3, 4, 6, 5];
 
-pub async fn fetch_rows() -> Result<Vec<Vec<String>>, ServerFnError> {
-    let sheet_id = std::env::var("GOOGLE_SHEET_ID").map_err(internal)?;
-    let range = std::env::var("GOOGLE_SHEET_RANGE").map_err(internal)?;
-    let values = crate::server::sheets::fetch_values(&sheet_id, &range)
-        .await
-        .map_err(|e| internal(format!("đọc Google Sheet lỗi: {e:?}")))?;
-    Ok(pick_columns(values))
-}
 // ---------------------------------------------------------------- Lịch tuần từ Google Sheet
 
 /// true: "3/1/2026" là ngày 3 tháng 1 (kiểu Việt Nam). false: là tháng 3 ngày 1 (kiểu Mỹ).
@@ -59,76 +51,6 @@ fn start_minutes(s: &str) -> Option<u32> {
     let h: u32 = it.next()?.trim().parse().ok()?;
     let m: u32 = it.next().and_then(|x| x.trim().parse().ok()).unwrap_or(0);
     Some(h * 60 + m)
-}
-
-/// Dựng lịch tuần từ sheet. Thứ tự cột trong `fetch_rows`:
-/// 0 = DATE, 1 = TIME, 2 = SỰ KIỆN, 3 = SẢNH, 4 = SỐ LƯỢNG KHÁCH.
-pub async fn week_view(year: Option<i32>, week: Option<u32>) -> Result<WeekView, ServerFnError> {
-    let rows = fetch_rows().await?;
-
-    let today = today_vn();
-    let (cy, cw) = iso(today);
-    let (year, week) = match (year, week) {
-        (Some(y), Some(w)) if (2000..=2100).contains(&y) => clamp_week(y, w),
-        _ => (cy, cw),
-    };
-    let monday = NaiveDate::from_isoywd_opt(year, week, Weekday::Mon)
-        .ok_or_else(|| ServerFnError::new("Tuần không hợp lệ."))?;
-    let sunday = monday + Duration::days(6);
-
-    let days = (0..7)
-        .map(|i| {
-            let d = monday + Duration::days(i);
-            DayCol {
-                date: d.format("%Y-%m-%d").to_string(),
-                label: LABELS[i as usize].to_string(),
-                display: fmt(d),
-            }
-        })
-        .collect();
-
-    let mut found: Vec<(u32, EventSummary)> = Vec::new();
-    for (idx, r) in rows.iter().enumerate() {
-        let cell = |i: usize| r.get(i).map(|s| s.trim()).unwrap_or("");
-        let Some(date) = parse_date(cell(0)) else { continue };
-        if date < monday || date > sunday {
-            continue;
-        }
-        let mins = start_minutes(cell(1)).unwrap_or(11 * 60);
-        // Bắt đầu trước 14h30 vào hàng Sáng, sau đó vào hàng Chiều (giống lịch chính).
-        let slot = if mins < 14 * 60 + 30 { 11 } else { 18 };
-        let (hall, guests) = (cell(3), cell(4));
-        let location = if guests.is_empty() {
-            hall.to_string()
-        } else {
-            format!("{hall} · {guests} khách")
-        };
-        found.push((
-            mins,
-            EventSummary {
-                id: idx as i64,
-                date: date.format("%Y-%m-%d").to_string(),
-                slot,
-                event_type: cell(1).to_string(),
-                event_name: cell(2).to_string(),
-                location,
-            },
-        ));
-    }
-    found.sort_by(|a, b| (&a.1.date, a.1.slot, a.0).cmp(&(&b.1.date, b.1.slot, b.0)));
-    let events = found.into_iter().map(|(_, e)| e).collect();
-
-    Ok(WeekView {
-        year,
-        week,
-        today: today.format("%Y-%m-%d").to_string(),
-        days,
-        events,
-        prev_week: iso(monday - Duration::days(7)),
-        next_week: iso(monday + Duration::days(7)),
-        prev_year: clamp_week(year - 1, week),
-        next_year: clamp_week(year + 1, week),
-    })
 }
 
 // ---------------------------------------------------------------- Đồng bộ từ nguồn Google Sheet (Cài đặt)

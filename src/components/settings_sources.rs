@@ -4,7 +4,7 @@
 
 use leptos::prelude::*;
 
-use super::settings_mail::{MailScanPanel, MatchPanel};
+use crate::event_visual::ui::{MailScanPanel, MatchPanel};
 use super::settings_sheets::SheetSourcesPanel;
 
 const GROUP_TITLE: &str = "mb-1 text-sm font-semibold uppercase tracking-wide text-slate-300";
