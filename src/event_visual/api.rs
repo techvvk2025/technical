@@ -170,7 +170,7 @@ pub struct PartyBeo {
     pub id: i64,
     /// Điểm khớp 0..=100.
     pub score: u32,
-    /// Quản trị viên đã ghim thủ công (không cần đạt ngưỡng).
+    /// Admin đã ghim thủ công (không cần đạt ngưỡng).
     pub manual: bool,
 }
 
@@ -410,7 +410,7 @@ pub async fn load_beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWe
     crate::event_visual::server::parties::beo_week(year, week).await
 }
 
-/// Quản trị viên bấm "khớp %": so sánh từng tiêu chí và danh sách phiếu cùng ngày.
+/// Admin bấm "khớp %": so sánh từng tiêu chí và danh sách phiếu cùng ngày.
 #[server(prefix = "/api/events")]
 pub async fn match_detail(key: String) -> Result<PartyMatchInfo, ServerFnError> {
     crate::event_visual::server::auth::require_admin().await?;

@@ -20,9 +20,9 @@ fn first_upper(word: &str) -> String {
 impl CurrentUser {
     pub fn role_label(&self) -> &'static str {
         match self.role.as_str() {
-            "ADMIN" => "Quản trị viên",
-            "EDITOR" => "Biên tập viên",
-            _ => "Chỉ xem",
+            "ADMIN" => "Admin",
+            "EDITOR" => "Người quản trị",
+            _ => "Người theo dõi",
         }
     }
         /// Được sửa dữ liệu (Editor hoặc Admin)? Chỉ để ẩn/hiện nút; server vẫn kiểm tra quyền thật.
@@ -302,8 +302,8 @@ mod tests {
 
     #[test]
     fn role_labels() {
-        assert_eq!(user("A", "ADMIN").role_label(), "Quản trị viên");
-        assert_eq!(user("A", "EDITOR").role_label(), "Biên tập viên");
-        assert_eq!(user("A", "VIEWER").role_label(), "Chỉ xem");
+        assert_eq!(user("A", "ADMIN").role_label(), "Admin");
+        assert_eq!(user("A", "EDITOR").role_label(), "Người quản trị");
+        assert_eq!(user("A", "VIEWER").role_label(), "Người theo dõi");
     }
 }

@@ -13,6 +13,7 @@ pub enum Change {
     SetRole(Role),
     SetActive(bool),
     ResetPassword,
+    Delete,
 }
 
 #[derive(Clone, Debug)]
@@ -43,6 +44,15 @@ pub fn check_rules(actor: Uuid, target: &Target, change: &Change, other_active_a
         Change::SetActive(false) => {
             if is_self {
                 return Err("Bạn không thể tự khóa tài khoản của chính mình.".to_string());
+            }
+            if is_last_admin {
+                return Err(last_admin_msg.to_string());
+            }
+            Ok(())
+        }
+        Change::Delete => {
+            if is_self {
+                return Err("Bạn không thể tự xóa tài khoản của chính mình.".to_string());
             }
             if is_last_admin {
                 return Err(last_admin_msg.to_string());
@@ -272,7 +282,7 @@ pub async fn reset_password(pool: &PgPool, actor: Uuid, target_id: Uuid) -> Resu
         actor,
         target_id,
         "UPDATE",
-        &format!("Quản trị viên đặt lại mật khẩu của {}", locked.username),
+        &format!("Admin đặt lại mật khẩu của {}", locked.username),
         json!({ "username": locked.username }),
         json!({ "username": locked.username, "must_change_password": true }),
     )
@@ -283,6 +293,56 @@ pub async fn reset_password(pool: &PgPool, actor: Uuid, target_id: Uuid) -> Resu
     crate::server::auth::session::clear_cache();
     Ok((locked.username, temp))
 }
+/// Số dòng nhật ký do tài khoản này tạo (thay đổi dữ liệu, nhập CSV, tải dữ liệu, hồ sơ kỹ thuật).
+/// Có bất kỳ dòng nào thì tài khoản được coi là đã có lịch sử thao tác: chỉ được Khóa, không được Xóa.
+async fn activity_count(conn: &mut PgConnection, user_id: Uuid) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM maintenance_history WHERE user_id = $1) \
+              + (SELECT count(*) FROM import_logs WHERE user_id = $1) \
+              + (SELECT count(*) FROM export_logs WHERE user_id = $1) \
+              + (SELECT count(*) FROM ho_so_log WHERE user_id = $1)",
+    )
+    .bind(user_id)
+    .fetch_one(conn)
+    .await
+}
+
+/// Xóa hẳn một tài khoản CHƯA có hoạt động nào. Chỉ Admin; phải gõ lại đúng tên đăng nhập.
+/// Chặn: xóa chính mình, xóa Admin hoạt động cuối cùng, xóa tài khoản đã có lịch sử thao tác (dùng Khóa).
+/// Ghi nhật ký "ai xóa ai, lúc nào" (thời điểm do nhật ký tự ghi). Trả về tên đăng nhập đã xóa.
+pub async fn delete(pool: &PgPool, actor: Uuid, target_id: Uuid, confirm_username: &str) -> Result<String, UserError> {
+    let mut tx = pool.begin().await?;
+    let locked = lock_and_load(&mut tx, target_id).await?;
+
+    check_rules(actor, &locked.target, &Change::Delete, locked.other_active_admins).map_err(UserError::Invalid)?;
+    if confirm_username.trim() != locked.username {
+        return Err(UserError::Invalid("Tên đăng nhập gõ lại không khớp, chưa xóa gì.".to_string()));
+    }
+    if activity_count(&mut tx, target_id).await? > 0 {
+        return Err(UserError::Invalid(format!(
+            "Tài khoản {} đã có lịch sử thao tác nên không xóa được. Hãy dùng Khóa để người này không đăng nhập được nữa.",
+            locked.username
+        )));
+    }
+
+    log_user_event(
+        &mut tx,
+        actor,
+        target_id,
+        "DELETE",
+        &format!("Xóa tài khoản {} ({})", locked.username, role_label(locked.target.role.as_str())),
+        json!({ "username": locked.username, "full_name": locked.full_name, "role": locked.target.role.as_str(), "is_active": locked.target.active }),
+        json!({}),
+    )
+    .await?;
+    // Phiên đăng nhập của tài khoản tự xóa theo (ON DELETE CASCADE); các cột "người tạo/người phụ trách" tự về rỗng
+    sqlx::query("DELETE FROM users WHERE id = $1").bind(target_id).execute(&mut *tx).await?;
+
+    tx.commit().await?;
+    crate::server::auth::session::clear_cache();
+    Ok(locked.username)
+}
+
 /// Mở khóa đăng nhập tạm thời (xóa các lần sai gần đây của tài khoản). Trả về tên đăng nhập.
 pub async fn unlock_login(pool: &PgPool, actor: Uuid, target_id: Uuid) -> Result<String, UserError> {
     let mut tx = pool.begin().await?;
@@ -384,5 +444,19 @@ mod tests {
     #[test]
     fn names_are_collapsed() {
         assert_eq!(collapse("  Nguyễn   Văn  An "), "Nguyễn Văn An");
+    }
+
+    #[test]
+    fn delete_rules() {
+        let me = id(ME);
+        let other = id(OTHER);
+        let admin = Target { id: other, role: Role::Admin, active: true };
+        // Không tự xóa chính mình
+        assert!(check_rules(me, &Target { id: me, role: Role::Admin, active: true }, &Change::Delete, 3).is_err());
+        // Không xóa Admin hoạt động cuối cùng
+        assert!(check_rules(me, &admin, &Change::Delete, 0).is_err());
+        // Còn Admin khác thì xóa được; xóa người thường luôn qua phần luật này
+        assert!(check_rules(me, &admin, &Change::Delete, 1).is_ok());
+        assert!(check_rules(me, &Target { id: other, role: Role::Viewer, active: true }, &Change::Delete, 0).is_ok());
     }
 }

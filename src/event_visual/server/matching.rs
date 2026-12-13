@@ -6,7 +6,7 @@
 //! - Sảnh 30: cùng nhóm (FELIX/NORA) và cùng số sảnh; sảnh khác nhóm thì so nguyên văn đã bỏ dấu.
 //! - Tên người 50: tỉ lệ các từ của tên NGẮN HƠN có mặt trong tên dài hơn (đã bỏ dấu, bỏ chữ "Lễ thành hôn"...).
 //!
-//! Chỉ khi điểm CAO HƠN `THRESHOLD` (trên 80) mới coi là khớp. Quản trị viên có thể ghim thủ công một cặp,
+//! Chỉ khi điểm CAO HƠN `THRESHOLD` (trên 80) mới coi là khớp. Admin có thể ghim thủ công một cặp,
 //! cặp ghim thủ công không cần đạt ngưỡng. Một phiếu chỉ ghép với một tiệc.
 //!
 //! Mọi hàm ở đây là hàm thuần (không đụng database) để kiểm thử.

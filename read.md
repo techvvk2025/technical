@@ -89,15 +89,15 @@ Nguồn duy nhất: `src/apps.rs` (`FEATURES`, `FEATURE_FNS`, `FEATURE_ROUTES`).
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `maintenance.overview` | Tổng quan | Chỉ xem trở lên | `/dashboard`, `/overview` | `dashboard_data` |
-| `maintenance.equipment_view` | Xem thiết bị | Chỉ xem trở lên | `/equipment/*` | `list_equipment`, `equipment_filter_options`, `get_equipment_detail`, `equipment_maintenance_log` |
-| `maintenance.equipment_edit` | Thêm, sửa, ẩn thiết bị | Biên tập viên trở lên | — | `create_equipment`, `update_equipment`, `hide_equipment` |
-| `maintenance.annual_view` | Xem kế hoạch năm | Chỉ xem trở lên | `/maintenance/annual` | `list_annual_plan` |
-| `maintenance.monthly_view` | Xem lịch tháng | Chỉ xem trở lên | `/maintenance/monthly` | `list_monthly_grid`, `month_calendar` |
-| `maintenance.history_view` | Xem lịch sử bảo trì | Chỉ xem trở lên | `/maintenance/history` | `list_history` |
-| `maintenance.history_edit` | Thêm, xóa lịch sử bảo trì | Biên tập viên trở lên | — | `history_device_options`, `add_history_entry`, `delete_history_entry` |
-| `maintenance.repairs` | Sửa chữa | Chỉ xem trở lên | `/maintenance/repairs` | `list_repairs` |
-| `maintenance.export` | Tải file CSV/Excel | Chỉ xem trở lên | `/export/*` | — |
+| `maintenance.overview` | Tổng quan | Người theo dõi trở lên | `/dashboard`, `/overview` | `dashboard_data` |
+| `maintenance.equipment_view` | Xem thiết bị | Người theo dõi trở lên | `/equipment/*` | `list_equipment`, `equipment_filter_options`, `get_equipment_detail`, `equipment_maintenance_log` |
+| `maintenance.equipment_edit` | Thêm, sửa, ẩn thiết bị | Người quản trị trở lên | — | `create_equipment`, `update_equipment`, `hide_equipment` |
+| `maintenance.annual_view` | Xem kế hoạch năm | Người theo dõi trở lên | `/maintenance/annual` | `list_annual_plan` |
+| `maintenance.monthly_view` | Xem lịch tháng | Người theo dõi trở lên | `/maintenance/monthly` | `list_monthly_grid`, `month_calendar` |
+| `maintenance.history_view` | Xem lịch sử bảo trì | Người theo dõi trở lên | `/maintenance/history` | `list_history` |
+| `maintenance.history_edit` | Thêm, xóa lịch sử bảo trì | Người quản trị trở lên | — | `history_device_options`, `add_history_entry`, `delete_history_entry` |
+| `maintenance.repairs` | Sửa chữa | Người theo dõi trở lên | `/maintenance/repairs` | `list_repairs` |
+| `maintenance.export` | Tải file CSV/Excel | Người theo dõi trở lên | `/export/*` | — |
 | `maintenance.import` | Nhập dữ liệu CSV (lịch sử bảo trì, dự phòng) | Chỉ quản trị viên | — | `preview_import`, `commit_import`, `list_imports` |
 | `maintenance.sheet_sync` | Đồng bộ Google Sheet | Chỉ quản trị viên | — | `preview_sheet_sync`, `commit_sheet_sync` |
 
@@ -105,11 +105,11 @@ Nguồn duy nhất: `src/apps.rs` (`FEATURES`, `FEATURE_FNS`, `FEATURE_ROUTES`).
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `events.week` | Lịch tháng và Lịch tuần | Chỉ xem trở lên | `/events`, `/events/week` | `load_party_month`, `load_beo_week` |
+| `events.week` | Lịch tháng và Lịch tuần | Người theo dõi trở lên | `/events`, `/events/week` | `load_party_month`, `load_beo_week` |
 | `events.match` | Ghép tiệc với phiếu BEO | Chỉ quản trị viên | — | `match_detail`, `confirm_party_match`, `set_party_match`, `clear_party_match`, `match_overview` |
-| `events.detail` | Chi tiết sự kiện | Chỉ xem trở lên | `/events/:id` | `get_event` |
-| `events.stage` | Màn hình sân khấu | Chỉ xem trở lên | `/events/:id/stage` | `get_stage` |
-| `events.pdf` | Xuất PDF | Chỉ xem trở lên | `/events/:id/pdf` | — |
+| `events.detail` | Chi tiết sự kiện | Người theo dõi trở lên | `/events/:id` | `get_event` |
+| `events.stage` | Màn hình sân khấu | Người theo dõi trở lên | `/events/:id/stage` | `get_stage` |
+| `events.pdf` | Xuất PDF | Người theo dõi trở lên | `/events/:id/pdf` | — |
 
 App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ lịch tiệc 7 ngày ở trang chủ (`upcoming_banquet`) thuộc `events.week`; đồng bộ Google Sheet lịch tiệc (`preview_banquet_sync`, `commit_banquet_sync`) thuộc tính năng mới `events.sync` (chỉ quản trị viên). Các dòng `banquet` / `banquet.*` còn lại trong `app_settings` / `feature_settings` trên database cũ bị bỏ qua khi nạp cấu hình (`snapshot` chỉ lấy khóa có trong code), không cần xóa.
 

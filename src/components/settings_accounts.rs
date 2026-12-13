@@ -5,7 +5,7 @@ use super::form::TextField;
 use super::modal::Modal;
 use super::toast::Toasts;
 use crate::api::settings::{
-    create_account, list_accounts, reset_account_password, role_badge_class, role_label, set_account_active,
+    create_account, delete_account, list_accounts, reset_account_password, role_badge_class, role_label, set_account_active,
     update_account, AccountItem, ROLES,unlock_account_login,
 };
 use crate::api::validate::{check_full_name, check_username};
@@ -314,13 +314,79 @@ fn ToggleActiveModal(item: AccountItem, on_close: Callback<()>, on_done: Callbac
 }
 
 #[component]
+fn DeleteAccountModal(item: AccountItem, on_close: Callback<()>, on_done: Callback<()>) -> impl IntoView {
+    let toasts = expect_context::<Toasts>();
+    let error = RwSignal::new(None::<String>);
+    let typed = RwSignal::new(String::new());
+    let user_id = item.id.clone();
+    let username = item.username.clone();
+    let expected = item.username.clone();
+
+    let action = Action::new(move |confirm: &String| {
+        let user_id = user_id.clone();
+        let confirm = confirm.clone();
+        async move { delete_account(user_id, confirm).await }
+    });
+    let pending = action.pending();
+
+    Effect::new(move |_| match action.value().get() {
+        Some(Ok(r)) if r.ok => {
+            toasts.push(true, r.message.clone());
+            on_done.run(());
+        }
+        Some(Ok(r)) => error.set(Some(r.message)),
+        Some(Err(_)) => error.set(Some(NETWORK_ERROR.to_string())),
+        None => {}
+    });
+
+    view! {
+        <Modal title="Xóa tài khoản?" on_close=on_close>
+            <p class="text-sm font-semibold text-rose-300">{format!("Xóa tài khoản {username}?")}</p>
+            <p class="mt-2 text-sm leading-relaxed text-slate-300">
+                "Tài khoản chưa có hoạt động nào nên xóa được hẳn, không hoàn tác."
+                <br />
+                "Nếu đã có lịch sử thao tác, tài khoản không xóa được và chỉ cho phép "
+                <span class="font-semibold">"Khóa"</span>
+                "."
+            </p>
+            <label class="mt-4 block">
+                <span class=LABEL_CLASS>"Gõ lại tên đăng nhập để xác nhận"</span>
+                <input
+                    type="text"
+                    autocomplete="off"
+                    class="h-11 w-full rounded-xl border border-white/10 bg-slate-900/70 px-3.5 font-mono text-sm text-white focus:border-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-300/30"
+                    prop:value=move || typed.get()
+                    on:input=move |ev| typed.set(event_target_value(&ev))
+                />
+            </label>
+            <p class=format!("mt-4 {ERROR_CLASS}") class:hidden=move || error.get().is_none() role="alert">
+                {move || error.get()}
+            </p>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" class=CANCEL_CLASS on:click=move |_| on_close.run(())>"Hủy"</button>
+                <button
+                    type="button"
+                    class=DANGER_CLASS
+                    disabled=move || pending.get() || typed.get().trim() != expected
+                    on:click=move |_| { action.dispatch(typed.get()); }
+                >
+                    {move || if pending.get() { "Đang xóa..." } else { "Xóa vĩnh viễn" }}
+                </button>
+            </div>
+        </Modal>
+    }
+}
+
+#[component]
 fn AccountRow(
     item: AccountItem,
     on_edit: Callback<AccountItem>,
     on_reset: Callback<AccountItem>,
     on_toggle: Callback<AccountItem>,
     on_unlock: Callback<AccountItem>,
+    on_delete: Callback<AccountItem>,
 ) -> impl IntoView {
+    let for_delete = item.clone();
     let for_edit = item.clone();
     let for_reset = item.clone();
     let for_toggle = item.clone();
@@ -409,6 +475,13 @@ fn AccountRow(
                         <button type="button" class=toggle_class on:click=move |_| on_toggle.run(for_toggle.clone())>
                             {toggle_text}
                         </button>
+                        <button
+                            type="button"
+                            class="rounded-full border border-rose-400/30 px-3 py-1.5 text-xs text-rose-300 transition hover:bg-rose-400/10"
+                            on:click=move |_| on_delete.run(for_delete.clone())
+                        >
+                            "Xóa"
+                        </button>
                     })}
                 </div>
             </td>
@@ -425,12 +498,14 @@ pub fn AccountsPanel() -> impl IntoView {
     let editing = RwSignal::new(None::<AccountItem>);
     let resetting = RwSignal::new(None::<AccountItem>);
     let toggling = RwSignal::new(None::<AccountItem>);
+    let deleting = RwSignal::new(None::<AccountItem>);
     // Mật khẩu tạm vừa tạo: (tên đăng nhập, mật khẩu). Hiện một lần rồi bị xóa khỏi bộ nhớ.
     let credential = RwSignal::new(None::<(String, String)>);
 
     let on_edit = Callback::new(move |item: AccountItem| editing.set(Some(item)));
     let on_reset = Callback::new(move |item: AccountItem| resetting.set(Some(item)));
     let on_toggle = Callback::new(move |item: AccountItem| toggling.set(Some(item)));
+    let on_delete = Callback::new(move |item: AccountItem| deleting.set(Some(item)));
     // Mở khóa đăng nhập (do nhập sai mật khẩu nhiều lần): thao tác nhẹ nên không cần hộp xác nhận
     let toasts = expect_context::<Toasts>();
     let unlock_action = Action::new(move |user_id: &String| {
@@ -482,7 +557,7 @@ pub fn AccountsPanel() -> impl IntoView {
                         let rows = list
                             .into_iter()
                             .map(|item| {
-                                view! { <AccountRow item=item on_edit=on_edit on_reset=on_reset on_toggle=on_toggle on_unlock=on_unlock /> }
+                                view! { <AccountRow item=item on_edit=on_edit on_reset=on_reset on_toggle=on_toggle on_unlock=on_unlock on_delete=on_delete /> }
                             })
                             .collect_view();
                         view! {
@@ -561,6 +636,19 @@ pub fn AccountsPanel() -> impl IntoView {
                     on_close=Callback::new(move |_| toggling.set(None))
                     on_done=Callback::new(move |_| {
                         toggling.set(None);
+                        refresh.update(|n| *n += 1);
+                    })
+                />
+            })
+        }}
+
+        {move || {
+            deleting.get().map(|item| view! {
+                <DeleteAccountModal
+                    item=item
+                    on_close=Callback::new(move |_| deleting.set(None))
+                    on_done=Callback::new(move |_| {
+                        deleting.set(None);
                         refresh.update(|n| *n += 1);
                     })
                 />

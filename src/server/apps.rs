@@ -60,7 +60,7 @@ pub enum Access {
     Forbidden,
 }
 
-/// Quyết định truy cập. Quản trị viên luôn được vào, kể cả khi mục đang tắt (công tắc chỉ dành cho người khác).
+/// Quyết định truy cập. Admin luôn được vào, kể cả khi mục đang tắt (công tắc chỉ dành cho người khác).
 /// `role = None` (chưa biết người dùng) chỉ bị chặn khi mục tắt; việc bắt đăng nhập do lớp đăng nhập và các
 /// hàm `require_*` lo.
 pub fn decide(setting: &Setting, role: Option<&str>) -> Access {
@@ -128,7 +128,7 @@ pub async fn snapshot(pool: &PgPool) -> Result<Snapshot, sqlx::Error> {
 }
 
 /// Khóa các tính năng một vai trò được dùng: app của tính năng đang bật và đúng vai trò, VÀ chính tính năng đang bật
-/// và đúng vai trò. Quản trị viên luôn được dùng mọi tính năng (xem `decide`).
+/// và đúng vai trò. Admin luôn được dùng mọi tính năng (xem `decide`).
 pub fn allowed_feature_keys(snap: &Snapshot, role: &str) -> Vec<String> {
     let role = Some(role);
     FEATURES
@@ -274,7 +274,7 @@ pub async fn set_enabled(pool: &PgPool, actor: Uuid, key: &str, enabled: bool) -
     Ok(def.name)
 }
 
-/// Đặt vai trò được dùng app. Quản trị viên luôn được dùng khi app bật, nên không cần có trong danh sách.
+/// Đặt vai trò được dùng app. Admin luôn được dùng khi app bật, nên không cần có trong danh sách.
 pub async fn set_roles(pool: &PgPool, actor: Uuid, key: &str, roles: &[String]) -> Result<&'static str, AppError> {
     let def = apps::find(key).ok_or_else(|| AppError::Invalid("Không có ứng dụng này".into()))?;
     let roles = clean_roles(roles).map_err(AppError::Invalid)?;
@@ -375,7 +375,7 @@ pub fn clean_feature_roles(def: &FeatureDef, input: &[String]) -> Result<Vec<Str
     Ok(clean_roles(input)?.into_iter().filter(|r| allowed.contains(&r.as_str())).collect())
 }
 
-/// Đặt vai trò được dùng tính năng. Quản trị viên luôn được dùng khi tính năng bật.
+/// Đặt vai trò được dùng tính năng. Admin luôn được dùng khi tính năng bật.
 pub async fn set_feature_roles(
     pool: &PgPool,
     actor: Uuid,

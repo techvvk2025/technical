@@ -19,7 +19,7 @@ pub fn ImportExportPage() -> impl IntoView {
     view! {
         <PageHeader
             title="Nhập / Xuất dữ liệu"
-            description="Xuất dữ liệu ra CSV hoặc Excel. Quản trị viên có thể nhập từ file CSV (luôn xem trước, rồi xác nhận mới ghi)."
+            description="Xuất dữ liệu ra CSV hoặc Excel. Admin có thể nhập từ file CSV (luôn xem trước, rồi xác nhận mới ghi)."
         />
         <div class="space-y-4">
             {move || feature_visible(features, Some("maintenance.export")).then(|| view! { <ExportPanel /> })}

@@ -74,7 +74,7 @@ fn MyAccount(user: CurrentUser) -> impl IntoView {
     }
 }
 
-/// Quản trị viên: các tab chọn bằng `?tab=<khóa>` trên URL. Thanh tab nằm ở hàng menu con dưới QUẢN TRỊ
+/// Admin: các tab chọn bằng `?tab=<khóa>` trên URL. Thanh tab nằm ở hàng menu con dưới QUẢN TRỊ
 /// (`SETTINGS_TABS` trong `components/nav.rs`). Mỗi tab chỉ được dựng (và chỉ gọi server) khi đang chọn.
 #[component]
 fn AdminSettings(user: CurrentUser) -> impl IntoView {
