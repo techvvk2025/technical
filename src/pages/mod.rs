@@ -3,6 +3,7 @@ pub mod change_password;
 pub mod dashboard;
 pub mod equipment;
 pub mod equipment_detail;
+pub mod facility_repairs;
 pub mod history;
 pub mod hub;
 pub mod import_export;
