@@ -71,6 +71,10 @@ const ADMIN: &[&str] = &[
     "set_department_active",
     "delete_department",
     "set_account_department",
+    "set_feature_departments",
+    "set_feature_override",
+    "list_feature_overrides",
+    "preview_features_of",
 ];
 
 /// Người đã đăng nhập; quyền trưởng bộ phận do chính hàm kiểm trong cơ sở dữ liệu (không dựa vào phiên).

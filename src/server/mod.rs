@@ -5,6 +5,7 @@ pub mod auth;
 pub mod db;
 pub mod equipment;
 pub mod export;
+pub mod feature_scope;
 pub mod history;
 pub mod import;
 pub mod security;

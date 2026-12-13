@@ -74,8 +74,8 @@ pub async fn lookup(pool: &PgPool, token: &str) -> Result<Option<AuthUser>, sqlx
     if let Some(user) = cached(token) {
         return Ok(Some(user));
     }
-    let row: Option<(Uuid, String, String, String, bool)> = sqlx::query_as(
-        "SELECT u.id, u.username, u.full_name, u.role, u.must_change_password \
+    let row: Option<(Uuid, String, String, String, bool, Option<Uuid>)> = sqlx::query_as(
+        "SELECT u.id, u.username, u.full_name, u.role, u.must_change_password, u.department_id \
          FROM sessions s JOIN users u ON u.id = s.user_id \
          WHERE s.token_hash = encode(sha256(convert_to($1, 'UTF8')), 'hex') \
            AND s.expires_at > now() AND u.is_active",
@@ -123,6 +123,7 @@ mod tests {
             full_name: "Cache Test".into(),
             role: Role::Viewer,
             must_change_password: false,
+            department_id: None,
         };
         let token = "t".repeat(64);
         assert!(cached(&token).is_none());

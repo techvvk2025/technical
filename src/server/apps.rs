@@ -84,11 +84,15 @@ type SettingsMap = HashMap<String, Setting>;
 pub struct Snapshot {
     pub apps: SettingsMap,
     pub features: SettingsMap,
+    /// Tính năng chỉ dành cho một số bộ phận: khóa tính năng -> các bộ phận được dùng. Tính năng không có mặt = mọi bộ phận.
+    pub departments: HashMap<String, Vec<Uuid>>,
+    /// Ngoại lệ theo người: khóa tính năng -> (người dùng -> true = luôn hiện, false = luôn ẩn).
+    pub overrides: HashMap<String, HashMap<Uuid, bool>>,
 }
 
 static CACHE: RwLock<Option<(Instant, Snapshot)>> = RwLock::new(None);
 
-fn invalidate() {
+pub(crate) fn invalidate() {
     if let Ok(mut c) = CACHE.write() {
         *c = None;
     }
@@ -107,10 +111,28 @@ pub async fn snapshot(pool: &PgPool) -> Result<Snapshot, sqlx::Error> {
         sqlx::query_as("SELECT app_key, enabled, allowed_roles FROM app_settings").fetch_all(pool).await?;
     let feature_rows: Vec<(String, bool, Vec<String>)> =
         sqlx::query_as("SELECT feature_key, enabled, allowed_roles FROM feature_settings").fetch_all(pool).await?;
+    let department_rows: Vec<(String, Vec<Uuid>)> = sqlx::query_as(
+        "SELECT feature_key, allowed_departments FROM feature_settings WHERE allowed_departments IS NOT NULL",
+    )
+    .fetch_all(pool)
+    .await?;
+    let override_rows: Vec<(String, Uuid, String)> =
+        sqlx::query_as("SELECT feature_key, user_id, mode FROM feature_user_overrides").fetch_all(pool).await?;
     let mut snap = Snapshot {
         apps: APPS.iter().map(|a| (a.key.to_string(), Setting::default_for(a))).collect(),
         features: FEATURES.iter().map(|f| (f.key.to_string(), Setting::default_for_feature(f))).collect(),
+        ..Snapshot::default()
     };
+    for (key, ids) in department_rows {
+        if snap.features.contains_key(&key) {
+            snap.departments.insert(key, ids);
+        }
+    }
+    for (key, user_id, mode) in override_rows {
+        if snap.features.contains_key(&key) {
+            snap.overrides.entry(key).or_default().insert(user_id, mode == "SHOW");
+        }
+    }
     for (key, enabled, allowed_roles) in app_rows {
         if snap.apps.contains_key(&key) {
             snap.apps.insert(key, Setting { enabled, allowed_roles });
@@ -127,18 +149,87 @@ pub async fn snapshot(pool: &PgPool) -> Result<Snapshot, sqlx::Error> {
     Ok(snap)
 }
 
-/// Khóa các tính năng một vai trò được dùng: app của tính năng đang bật và đúng vai trò, VÀ chính tính năng đang bật
-/// và đúng vai trò. Admin luôn được dùng mọi tính năng (xem `decide`).
-pub fn allowed_feature_keys(snap: &Snapshot, role: &str) -> Vec<String> {
-    let role = Some(role);
+/// Người đang được xét quyền.
+#[derive(Clone, Copy, Debug)]
+pub struct Who<'a> {
+    pub id: Uuid,
+    pub role: &'a str,
+    pub department: Option<Uuid>,
+}
+
+impl<'a> Who<'a> {
+    pub fn of(user: &'a crate::server::auth::users::AuthUser) -> Self {
+        Who { id: user.id, role: user.role.as_str(), department: user.department_id }
+    }
+}
+
+/// Kết quả xét quyền một tính năng của một người.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum Verdict {
+    Allowed,
+    /// `feature` = bị chặn ở mức tính năng (không phải cả app).
+    Blocked { why: Access, feature: bool },
+}
+
+/// Luật quyền (mọi nơi dùng chung đúng một hàm này: lớp chặn, menu, màn "xem thử"):
+/// 1. Admin luôn được dùng.
+/// 2. App hoặc tính năng đang TẮT: chặn mọi người khác (kể cả khi có ngoại lệ "luôn hiện").
+/// 3. Ngoại lệ "luôn ẩn": chặn. Ngoại lệ "luôn hiện": được dùng, bất kể vai trò và bộ phận.
+/// 4. Không có ngoại lệ: phải đúng vai trò của app, đúng vai trò của tính năng, VÀ (nếu tính năng giới hạn bộ phận
+///    và người đó đã có bộ phận) thuộc một bộ phận được phép. Người chưa có bộ phận chỉ xét theo vai trò.
+/// Quyền tối thiểu trong code (`min_role`) vẫn do từng hàm server tự kiểm tra, ngoại lệ không vượt qua được mức đó.
+pub fn evaluate(snap: &Snapshot, app_key: &str, feature: Option<&FeatureDef>, who: Option<&Who>) -> Verdict {
+    let role = who.map(|w| w.role);
+    if role == Some("ADMIN") {
+        return Verdict::Allowed;
+    }
+    let Some(app_setting) = snap.apps.get(app_key) else { return Verdict::Allowed };
+    let exception = feature.zip(who).and_then(|(f, w)| snap.overrides.get(f.key)?.get(&w.id).copied());
+    match decide(app_setting, role) {
+        Access::Allowed => {}
+        Access::Forbidden if exception == Some(true) => {}
+        why => return Verdict::Blocked { why, feature: false },
+    }
+    let Some(def) = feature else { return Verdict::Allowed };
+    let Some(setting) = snap.features.get(def.key) else { return Verdict::Allowed };
+    if exception == Some(false) {
+        return Verdict::Blocked { why: Access::Forbidden, feature: true };
+    }
+    match decide(setting, role) {
+        Access::Allowed => {}
+        Access::Forbidden if exception == Some(true) => return Verdict::Allowed,
+        why => return Verdict::Blocked { why, feature: true },
+    }
+    if exception != Some(true) {
+        if let (Some(w), Some(allowed)) = (who, snap.departments.get(def.key)) {
+            if w.department.is_some_and(|d| !allowed.contains(&d)) {
+                return Verdict::Blocked { why: Access::Forbidden, feature: true };
+            }
+        }
+    }
+    Verdict::Allowed
+}
+
+/// Khóa các tính năng một người được dùng (xem `evaluate`).
+pub fn allowed_feature_keys(snap: &Snapshot, who: &Who) -> Vec<String> {
     FEATURES
         .iter()
-        .filter(|f| {
-            snap.apps.get(f.app()).is_some_and(|s| decide(s, role) == Access::Allowed)
-                && snap.features.get(f.key).is_some_and(|s| decide(s, role) == Access::Allowed)
-        })
+        .filter(|f| evaluate(snap, f.app(), Some(f), Some(who)) == Verdict::Allowed)
         .map(|f| f.key.to_string())
         .collect()
+}
+
+/// App hiện trên launcher: app đang bật và đúng vai trò, hoặc người này có ngoại lệ "luôn hiện" cho một tính năng của app.
+pub fn app_visible(snap: &Snapshot, app_key: &str, who: &Who) -> bool {
+    let Some(setting) = snap.apps.get(app_key) else { return false };
+    if decide(setting, Some(who.role)) == Access::Allowed {
+        return true;
+    }
+    setting.enabled
+        && apps::features_of(app_key).any(|f| {
+            snap.overrides.get(f.key).and_then(|m| m.get(&who.id)) == Some(&true)
+                && evaluate(snap, app_key, Some(f), Some(who)) == Verdict::Allowed
+        })
 }
 
 /// Cài đặt của mọi app trong danh mục.
@@ -442,24 +533,27 @@ pub async fn guard(mut request: Request, next: Next) -> Response {
         return next.run(request).await;
     };
     let feature_setting = feature.and_then(|f| snap.features.get(f.key));
-    // Chỉ tra phiên đăng nhập khi thật sự cần biết vai trò.
-    // Mục đang tắt cũng cần biết vai trò, vì quản trị viên vẫn được vào.
-    let needs_role = !app_setting.enabled
+    // Chỉ tra phiên đăng nhập khi thật sự cần biết người dùng: mục đang tắt (quản trị viên vẫn được vào), chưa mở cho
+    // mọi vai trò, hoặc tính năng có giới hạn bộ phận / có ngoại lệ theo người.
+    let scoped = feature.is_some_and(|f| {
+        snap.departments.contains_key(f.key) || snap.overrides.get(f.key).is_some_and(|m| !m.is_empty())
+    });
+    let needs_user = scoped
+        || !app_setting.enabled
         || !app_setting.open_to_all()
         || feature.zip(feature_setting).is_some_and(|(f, s)| !s.enabled || !s.open_from(f.min_role));
-    let role = if needs_role {
+    let user = if needs_user {
         if let Some(session::RequestUser(u)) = request.extensions().get::<session::RequestUser>() {
             // Lớp đăng nhập đã tra phiên cho yêu cầu này rồi: dùng lại, khỏi tra thêm một vòng database
-            Some(u.role.as_str().to_string())
+            Some(u.clone())
         } else {
             match http::session_token(request.headers()) {
                 Some(token) => match session::lookup(pool, &token).await {
                     Ok(user) => {
-                        let role = user.as_ref().map(|u| u.role.as_str().to_string());
-                        if let Some(u) = user {
-                            request.extensions_mut().insert(session::RequestUser(u));
+                        if let Some(u) = &user {
+                            request.extensions_mut().insert(session::RequestUser(u.clone()));
                         }
-                        role
+                        user
                     }
                     Err(e) => {
                         eprintln!("Lỗi kiểm tra phiên đăng nhập: {e}");
@@ -472,15 +566,9 @@ pub async fn guard(mut request: Request, next: Next) -> Response {
     } else {
         None
     };
-    match decide(app_setting, role.as_deref()) {
-        Access::Allowed => {}
-        why => return blocked(&path, key, None, why),
-    }
-    if let (Some(def), Some(setting)) = (feature, feature_setting) {
-        match decide(setting, role.as_deref()) {
-            Access::Allowed => {}
-            why => return blocked(&path, key, Some(def), why),
-        }
+    let who = user.as_ref().map(Who::of);
+    if let Verdict::Blocked { why, feature: at_feature } = evaluate(&snap, key, feature, who.as_ref()) {
+        return blocked(&path, key, if at_feature { feature } else { None }, why);
     }
     next.run(request).await
 }
@@ -498,33 +586,103 @@ mod tests {
         Snapshot {
             apps: APPS.iter().map(|a| (a.key.to_string(), Setting::default_for(a))).collect(),
             features: FEATURES.iter().map(|f| (f.key.to_string(), Setting::default_for_feature(f))).collect(),
+            ..Snapshot::default()
         }
+    }
+
+    fn keys(snap: &Snapshot, role: &str) -> Vec<String> {
+        allowed_feature_keys(snap, &Who { id: Uuid::nil(), role, department: None })
+    }
+
+    fn can(snap: &Snapshot, who: &Who, feature: &str) -> bool {
+        let def = apps::find_feature(feature).unwrap();
+        evaluate(snap, def.app(), Some(def), Some(who)) == Verdict::Allowed
+    }
+
+    #[test]
+    fn department_and_exception_rules() {
+        let (kt, bep, none) = (Uuid::from_u128(1), Uuid::from_u128(2), Uuid::from_u128(3));
+        let editor = |id: u128, department: Option<Uuid>| Who { id: Uuid::from_u128(id), role: "EDITOR", department };
+        let viewer = |id: u128, department: Option<Uuid>| Who { id: Uuid::from_u128(id), role: "VIEWER", department };
+        let f = "maintenance.repairs";
+        let mut snap = default_snapshot();
+
+        // Chưa giới hạn bộ phận: ai đúng vai trò cũng dùng được
+        assert!(can(&snap, &editor(10, Some(kt)), f));
+        assert!(can(&snap, &editor(11, Some(bep)), f));
+
+        // Giới hạn cho KT: BEP bị chặn; người chưa có bộ phận vẫn xét theo vai trò; Admin luôn được
+        snap.departments.insert(f.into(), vec![kt]);
+        assert!(can(&snap, &editor(10, Some(kt)), f));
+        assert!(!can(&snap, &editor(11, Some(bep)), f), "bộ phận không được phép phải bị chặn");
+        assert!(can(&snap, &editor(12, None), f), "người chưa có bộ phận giữ quyền theo vai trò");
+        assert!(can(&snap, &Who { id: Uuid::from_u128(13), role: "ADMIN", department: Some(bep) }, f));
+        // Đúng bộ phận nhưng sai vai trò vẫn bị chặn (cần ĐÚNG VAI TRÒ VÀ ĐÚNG BỘ PHẬN)
+        snap.features.insert(f.into(), setting(true, &["ADMIN", "EDITOR"]));
+        assert!(!can(&snap, &viewer(14, Some(kt)), f));
+        assert!(can(&snap, &editor(10, Some(kt)), f));
+
+        // Danh sách rỗng: không bộ phận nào dùng được, người chưa có bộ phận và Admin vẫn dùng
+        snap.departments.insert(f.into(), vec![]);
+        assert!(!can(&snap, &editor(10, Some(kt)), f));
+        assert!(can(&snap, &editor(12, None), f));
+        let _ = none;
+
+        // Ngoại lệ luôn hiện thắng cả bộ phận lẫn vai trò
+        snap.overrides.entry(f.into()).or_default().insert(Uuid::from_u128(11), true);
+        snap.overrides.entry(f.into()).or_default().insert(Uuid::from_u128(14), true);
+        assert!(can(&snap, &editor(11, Some(bep)), f));
+        assert!(can(&snap, &viewer(14, Some(kt)), f), "luôn hiện thắng vai trò của tính năng");
+        // Ngoại lệ luôn ẩn thắng mọi thứ khác
+        snap.departments.remove(f);
+        snap.features.insert(f.into(), setting(true, &["ADMIN", "EDITOR", "VIEWER"]));
+        snap.overrides.entry(f.into()).or_default().insert(Uuid::from_u128(10), false);
+        assert!(!can(&snap, &editor(10, Some(kt)), f));
+        assert!(can(&snap, &editor(15, Some(kt)), f), "ngoại lệ chỉ áp cho đúng một người");
+        // Công tắc TẮT vẫn chặn kể cả khi có ngoại lệ luôn hiện
+        snap.features.insert(f.into(), setting(false, &["ADMIN", "EDITOR", "VIEWER"]));
+        assert!(!can(&snap, &editor(11, Some(bep)), f));
+        snap.features.insert(f.into(), setting(true, &["ADMIN", "EDITOR", "VIEWER"]));
+        snap.apps.insert("maintenance".into(), setting(false, &["ADMIN", "EDITOR", "VIEWER"]));
+        assert!(!can(&snap, &editor(11, Some(bep)), f), "app đang tắt vẫn chặn");
+    }
+
+    #[test]
+    fn exception_show_opens_the_app_card() {
+        let mut snap = default_snapshot();
+        let who = Who { id: Uuid::from_u128(7), role: "VIEWER", department: None };
+        assert!(!app_visible(&snap, "mail", &who), "mail mặc định chỉ dành cho Admin");
+        snap.overrides.entry("mail.scan".into()).or_default().insert(who.id, true);
+        // mail.scan cần ADMIN trong code nhưng luật quyền chỉ lo phần công tắc; hàm server vẫn tự chặn
+        assert!(app_visible(&snap, "mail", &who));
+        snap.apps.insert("mail".into(), setting(false, &["ADMIN"]));
+        assert!(!app_visible(&snap, "mail", &who), "app tắt thì không hiện");
     }
 
     #[test]
     fn viewer_features_follow_switches_and_roles() {
         let mut snap = default_snapshot();
-        let all = allowed_feature_keys(&snap, "ADMIN");
+        let all = keys(&snap, "ADMIN");
         assert_eq!(all.len(), FEATURES.len(), "quản trị viên luôn được dùng mọi tính năng");
-        let viewer = allowed_feature_keys(&snap, "VIEWER");
+        let viewer = keys(&snap, "VIEWER");
         assert!(viewer.contains(&"maintenance.overview".to_string()));
         assert!(!viewer.contains(&"events.sync".to_string()), "tính năng chỉ dành cho ADMIN không được lộ ra");
 
         // Tắt một tính năng: chỉ mình nó biến mất khỏi danh sách của người xem, quản trị viên vẫn thấy
         snap.features.insert("maintenance.overview".into(), setting(false, &["ADMIN", "EDITOR", "VIEWER"]));
-        let viewer = allowed_feature_keys(&snap, "VIEWER");
+        let viewer = keys(&snap, "VIEWER");
         assert!(!viewer.contains(&"maintenance.overview".to_string()));
         assert!(viewer.contains(&"maintenance.annual_view".to_string()));
-        assert!(allowed_feature_keys(&snap, "ADMIN").contains(&"maintenance.overview".to_string()));
+        assert!(keys(&snap, "ADMIN").contains(&"maintenance.overview".to_string()));
 
         // Đổi vai trò được phép: VIEWER bị loại, EDITOR vẫn được
         snap.features.insert("maintenance.repairs".into(), setting(true, &["ADMIN", "EDITOR"]));
-        assert!(!allowed_feature_keys(&snap, "VIEWER").contains(&"maintenance.repairs".to_string()));
-        assert!(allowed_feature_keys(&snap, "EDITOR").contains(&"maintenance.repairs".to_string()));
+        assert!(!keys(&snap, "VIEWER").contains(&"maintenance.repairs".to_string()));
+        assert!(keys(&snap, "EDITOR").contains(&"maintenance.repairs".to_string()));
 
         // Tắt cả app: mọi tính năng của app đó biến mất khỏi danh sách của người xem
         snap.apps.insert("mail".into(), setting(false, &["ADMIN", "EDITOR", "VIEWER"]));
-        let viewer = allowed_feature_keys(&snap, "VIEWER");
+        let viewer = keys(&snap, "VIEWER");
         assert!(viewer.iter().all(|k| !k.starts_with("mail.")));
         assert!(viewer.iter().any(|k| k.starts_with("events.")));
     }

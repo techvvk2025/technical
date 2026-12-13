@@ -49,6 +49,8 @@ pub struct AuthUser {
     pub full_name: String,
     pub role: Role,
     pub must_change_password: bool,
+    /// Bộ phận của người dùng (None = chưa phân bộ phận).
+    pub department_id: Option<Uuid>,
 }
 
 #[derive(Debug)]
@@ -91,16 +93,17 @@ pub fn validate_username(username: &str) -> Result<(), String> {
     }
 }
 
-type UserRow = (Uuid, String, String, String, bool);
+type UserRow = (Uuid, String, String, String, bool, Option<Uuid>);
 
 fn to_auth_user(row: UserRow) -> Option<AuthUser> {
-    let (id, username, full_name, role, must_change_password) = row;
+    let (id, username, full_name, role, must_change_password, department_id) = row;
     Some(AuthUser {
         id,
         username,
         full_name,
         role: Role::parse(&role)?,
         must_change_password,
+        department_id,
     })
 }
 
@@ -222,8 +225,8 @@ pub async fn authenticate(
     username: &str,
     password: &str,
 ) -> Result<Option<AuthUser>, sqlx::Error> {
-    let row: Option<(Uuid, String, String, String, bool, String)> = sqlx::query_as(
-        "SELECT id, username, full_name, role, must_change_password, password_hash \
+    let row: Option<(Uuid, String, String, String, bool, String, Option<Uuid>)> = sqlx::query_as(
+        "SELECT id, username, full_name, role, must_change_password, password_hash, department_id \
          FROM users WHERE username = $1 AND is_active",
     )
     .bind(username.trim().to_lowercase())
@@ -231,11 +234,11 @@ pub async fn authenticate(
     .await?;
 
     match row {
-        Some((id, uname, full_name, role, must_change, hash)) => {
+        Some((id, uname, full_name, role, must_change, hash, department_id)) => {
             if !verify_password(password, &hash) {
                 return Ok(None);
             }
-            Ok(to_auth_user((id, uname, full_name, role, must_change)))
+            Ok(to_auth_user((id, uname, full_name, role, must_change, department_id)))
         }
         None => {
             dummy_verify(password);
