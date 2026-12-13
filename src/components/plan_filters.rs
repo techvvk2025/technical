@@ -41,10 +41,6 @@ pub fn PlanFilterBar(
     on_status: Callback<String>,
     on_clear: Callback<()>,
 ) -> impl IntoView {
-    let month_options = (1..=12)
-        .map(|m| view! { <option class="bg-slate-900" value=m.to_string()>{format!("Tháng {m}")}</option> })
-        .collect_view();
-
     view! {
         <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-4">
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -58,7 +54,10 @@ pub fn PlanFilterBar(
                             on:change=move |ev| on_month.run(event_target_value(&ev).parse().unwrap_or(0))
                         >
                             {month_all_label.map(|l| view! { <option class="bg-slate-900" value="0">{l}</option> })}
-                            {month_options.clone()}
+                            // Dựng ngay tại chỗ (không clone): ở chế độ debug (`erase_components`) view là AnyView, không Clone được
+                            {(1..=12)
+                                .map(|m| view! { <option class="bg-slate-900" value=m.to_string()>{format!("Tháng {m}")}</option> })
+                                .collect_view()}
                         </select>
                     </Suspense>
                 </label>
