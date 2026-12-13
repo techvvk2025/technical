@@ -41,9 +41,13 @@ pub fn PlanFilterBar(
     on_status: Callback<String>,
     on_clear: Callback<()>,
 ) -> impl IntoView {
-    let month_options = (1..=12)
-        .map(|m| view! { <option class="bg-slate-900" value=m.to_string()>{format!("Tháng {m}")}</option> })
-        .collect_view();
+    // Hàm tạo mới mỗi lần gọi (không `.clone()` danh sách view): ở chế độ erase_components của cargo-leptos,
+    // `AnyView` không có `Clone` nên `Vec<View<..>>` cũng không clone được.
+    let month_options = || {
+        (1..=12)
+            .map(|m| view! { <option class="bg-slate-900" value=m.to_string()>{format!("Tháng {m}")}</option> })
+            .collect_view()
+    };
 
     view! {
         <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-4">
@@ -58,7 +62,7 @@ pub fn PlanFilterBar(
                             on:change=move |ev| on_month.run(event_target_value(&ev).parse().unwrap_or(0))
                         >
                             {month_all_label.map(|l| view! { <option class="bg-slate-900" value="0">{l}</option> })}
-                            {month_options.clone()}
+                            {month_options()}
                         </select>
                     </Suspense>
                 </label>
