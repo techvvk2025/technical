@@ -56,6 +56,7 @@ async fn departments_and_heads() {
     let free2 = user(&pool, "chua_phan2", "EDITOR").await;
     let other_head = user(&pool, "truong_bep", "EDITOR").await;
     let stranger = user(&pool, "nguoi_la", "EDITOR").await; // EDITOR nhưng không phải trưởng
+    let admin2 = user(&pool, "admin_phu", "ADMIN").await;
 
     // --- Tạo / trùng / dữ liệu sai
     dept::create(&pool, boss, input("Kỹ thuật", "kt")).await.unwrap();
@@ -115,6 +116,9 @@ async fn departments_and_heads() {
     assert!(candidates.iter().all(|c| c.username != "truong_bep" && c.username != "thanhvien"), "chỉ người chưa có bộ phận");
     assert!(candidates.iter().any(|c| c.username == "chua_phan2"));
     assert!(dept::candidates(&pool, stranger).await.unwrap().is_empty(), "không phải trưởng thì không xem được danh sách");
+    assert!(candidates.iter().all(|c| c.username != "admin_phu"), "Admin không nằm trong danh sách trưởng bộ phận thêm");
+    assert!(err(dept::head_add_member(&pool, head1, admin2).await).contains("Admin"), "trưởng không thêm được Admin");
+    assert_eq!(dept_of(&pool, admin2).await, (None, false));
     let mine = dept::mine(&pool, head1).await.unwrap().unwrap();
     assert!(mine.is_head && mine.members.len() >= 3);
     let mine_member = dept::mine(&pool, member).await.unwrap().unwrap();

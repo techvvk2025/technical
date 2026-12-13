@@ -182,9 +182,11 @@ pub async fn delete(pool: &PgPool, actor: Uuid, id: Uuid) -> Result<String, User
     if members > 0 {
         return Err(UserError::Invalid(format!("Bộ phận {name} còn {members} thành viên. Hãy chuyển hoặc gỡ hết thành viên trước, hoặc chỉ Ngừng bộ phận.")));
     }
+    sqlx::query("UPDATE feature_settings SET allowed_departments = array_remove(allowed_departments, $1) WHERE $1 = ANY(allowed_departments)").bind(id).execute(&mut *tx).await?;
     sqlx::query("DELETE FROM departments WHERE id = $1").bind(id).execute(&mut *tx).await?;
     log(&mut tx, actor, "department", id, "DELETE", &format!("Xóa bộ phận {name}"), json!({ "name": name, "code": code }), json!({})).await?;
     tx.commit().await?;
+    crate::server::apps::invalidate();
     Ok(format!("Đã xóa bộ phận {name}"))
 }
 
@@ -263,8 +265,11 @@ pub async fn head_add_member(pool: &PgPool, head: Uuid, user_id: Uuid) -> Result
     if user_id == head {
         return Err(UserError::Invalid("Bạn đã thuộc bộ phận này.".to_string()));
     }
-    let row: Option<(String, bool, Option<Uuid>)> = sqlx::query_as("SELECT username, is_active, department_id FROM users WHERE id = $1 FOR UPDATE").bind(user_id).fetch_optional(&mut *tx).await?;
-    let Some((username, active, current)) = row else { return Err(UserError::Invalid("Không tìm thấy tài khoản.".to_string())) };
+    let row: Option<(String, bool, Option<Uuid>, String)> = sqlx::query_as("SELECT username, is_active, department_id, role FROM users WHERE id = $1 FOR UPDATE").bind(user_id).fetch_optional(&mut *tx).await?;
+    let Some((username, active, current, target_role)) = row else { return Err(UserError::Invalid("Không tìm thấy tài khoản.".to_string())) };
+    if target_role == "ADMIN" {
+        return Err(UserError::Invalid("Trưởng bộ phận không thêm được Admin. Chỉ Admin xếp Admin vào bộ phận.".to_string()));
+    }
     if !active {
         return Err(UserError::Invalid("Tài khoản này đang bị khóa.".to_string()));
     }
@@ -285,8 +290,11 @@ pub async fn head_remove_member(pool: &PgPool, head: Uuid, user_id: Uuid) -> Res
     if user_id == head {
         return Err(UserError::Invalid("Trưởng bộ phận không tự gỡ mình. Hãy nhờ Admin.".to_string()));
     }
-    let row: Option<(String, Option<Uuid>, bool)> = sqlx::query_as("SELECT username, department_id, is_department_head FROM users WHERE id = $1 FOR UPDATE").bind(user_id).fetch_optional(&mut *tx).await?;
-    let Some((username, current, is_head)) = row else { return Err(UserError::Invalid("Không tìm thấy tài khoản.".to_string())) };
+    let row: Option<(String, Option<Uuid>, bool, String)> = sqlx::query_as("SELECT username, department_id, is_department_head, role FROM users WHERE id = $1 FOR UPDATE").bind(user_id).fetch_optional(&mut *tx).await?;
+    let Some((username, current, is_head, target_role)) = row else { return Err(UserError::Invalid("Không tìm thấy tài khoản.".to_string())) };
+    if target_role == "ADMIN" {
+        return Err(UserError::Invalid("Trưởng bộ phận không gỡ được Admin. Chỉ Admin đổi được.".to_string()));
+    }
     if current != Some(dept) {
         return Err(UserError::Invalid("Người này không thuộc bộ phận của bạn.".to_string()));
     }
@@ -333,7 +341,7 @@ pub async fn candidates(pool: &PgPool, user_id: Uuid) -> Result<Vec<CandidateIte
         return Ok(Vec::new());
     }
     let rows: Vec<(Uuid, String, String, String)> =
-        sqlx::query_as("SELECT id, username, full_name, role FROM users WHERE department_id IS NULL AND is_active AND id <> $1 ORDER BY full_name")
+        sqlx::query_as("SELECT id, username, full_name, role FROM users WHERE department_id IS NULL AND is_active AND role <> 'ADMIN' AND id <> $1 ORDER BY full_name")
             .bind(user_id)
             .fetch_all(&mut *conn)
             .await?;

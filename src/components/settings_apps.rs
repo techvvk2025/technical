@@ -4,11 +4,15 @@
 use leptos::prelude::*;
 
 use super::equipment_table::{ErrorNotice, TableSkeleton};
+use super::settings_scope::{DepartmentChecks, ExceptionButton, PreviewAs, ScopeData};
 use super::toast::Toasts;
 use crate::api::apps::{
     list_apps_admin, set_app_enabled, set_app_roles, set_feature_enabled, set_feature_roles, AppAdminItem,
     FeatureAdminItem,
 };
+use crate::api::apps::list_feature_overrides;
+use crate::api::departments::list_departments;
+use crate::api::settings::list_accounts;
 use crate::state::AppsContext;
 
 const NETWORK_ERROR: &str = "Không kết nối được máy chủ. Vui lòng thử lại.";
@@ -17,6 +21,17 @@ const NETWORK_ERROR: &str = "Không kết nối được máy chủ. Vui lòng t
 pub fn AppsPanel() -> impl IntoView {
     let version = RwSignal::new(0u32);
     let list = Resource::new(move || version.get(), |_| list_apps_admin());
+    // Bộ phận, ngoại lệ và danh sách tài khoản cho phần phân quyền theo bộ phận
+    let scope = Resource::new(
+        move || version.get(),
+        |_| async {
+            ScopeData {
+                departments: list_departments().await.unwrap_or_default(),
+                overrides: list_feature_overrides().await.unwrap_or_default(),
+                accounts: list_accounts().await.unwrap_or_default(),
+            }
+        },
+    );
     let apps_ctx = expect_context::<AppsContext>();
     // Sau mỗi thay đổi: tải lại bảng này và cả menu/hub đang dùng chung
     let on_changed = Callback::new(move |_: ()| {
@@ -34,11 +49,17 @@ pub fn AppsPanel() -> impl IntoView {
         <Transition fallback=|| view! { <TableSkeleton /> }>
             {move || {
                 list.get().map(|r| match r {
-                    Ok(items) => items
-                        .into_iter()
-                        .map(|a| view! { <AppRow item=a on_changed=on_changed /> })
-                        .collect_view()
-                        .into_any(),
+                    Ok(items) => {
+                        let data = scope.get().unwrap_or_default();
+                        view! {
+                            <PreviewAs apps=items.clone() accounts=data.accounts.clone() />
+                            {items
+                                .into_iter()
+                                .map(|a| view! { <AppRow item=a scope=data.clone() on_changed=on_changed /> })
+                                .collect_view()}
+                        }
+                        .into_any()
+                    }
                     Err(e) => view! { <ErrorNotice title="Không tải được danh sách ứng dụng." message=e.to_string() /> }.into_any(),
                 })
             }}
@@ -47,7 +68,7 @@ pub fn AppsPanel() -> impl IntoView {
 }
 
 #[component]
-fn AppRow(item: AppAdminItem, on_changed: Callback<()>) -> impl IntoView {
+fn AppRow(item: AppAdminItem, scope: ScopeData, on_changed: Callback<()>) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
     let key = item.key.clone();
     let busy = RwSignal::new(false);
@@ -122,7 +143,7 @@ fn AppRow(item: AppAdminItem, on_changed: Callback<()>) -> impl IntoView {
     let features = item.features.clone();
     let feature_rows = features
         .into_iter()
-        .map(|f| view! { <FeatureRow item=f app_on=app_on on_changed=on_changed /> })
+        .map(|f| view! { <FeatureRow item=f scope=scope.clone() app_on=app_on on_changed=on_changed /> })
         .collect_view();
 
     view! {
@@ -157,7 +178,7 @@ fn AppRow(item: AppAdminItem, on_changed: Callback<()>) -> impl IntoView {
 
 /// Một tính năng trong app: công tắc riêng và các vai trò được dùng (chỉ các vai trò từ mức tối thiểu trở lên).
 #[component]
-fn FeatureRow(item: FeatureAdminItem, app_on: bool, on_changed: Callback<()>) -> impl IntoView {
+fn FeatureRow(item: FeatureAdminItem, scope: ScopeData, app_on: bool, on_changed: Callback<()>) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
     let busy = RwSignal::new(false);
     let enabled = item.enabled;
@@ -236,6 +257,9 @@ fn FeatureRow(item: FeatureAdminItem, app_on: bool, on_changed: Callback<()>) ->
         "flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-2 opacity-50"
     };
 
+    let dept_item = item.clone();
+    let dept_scope = scope.clone();
+    let exception_item = item.clone();
     view! {
         <div class=row_class>
             <div class="min-w-0">
@@ -246,10 +270,12 @@ fn FeatureRow(item: FeatureAdminItem, app_on: bool, on_changed: Callback<()>) ->
                 <span class="text-xs text-slate-400">"Admin"</span>
                 {editor_ok.then(|| role_box("EDITOR", "Người quản trị"))}
                 {viewer_ok.then(|| role_box("VIEWER", "Người theo dõi"))}
+                <ExceptionButton item=exception_item scope=scope on_changed=on_changed />
                 <button type="button" class=switch_class disabled=move || busy.get() on:click=toggle>
                     {if enabled { "Bật" } else { "Tắt" }}
                 </button>
             </div>
         </div>
+        <DepartmentChecks item=dept_item scope=dept_scope on_changed=on_changed />
     }
 }

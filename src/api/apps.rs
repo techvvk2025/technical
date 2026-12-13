@@ -39,6 +39,20 @@ pub struct FeatureAdminItem {
     pub min_role: String,
     pub enabled: bool,
     pub allowed_roles: Vec<String>,
+    /// `None` = mọi bộ phận được dùng; `Some(danh sách id)` = chỉ các bộ phận này (người chưa có bộ phận không bị lọc).
+    pub departments: Option<Vec<String>>,
+}
+
+/// Một ngoại lệ theo người ("luôn hiện" / "luôn ẩn").
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct OverrideItem {
+    pub feature_key: String,
+    pub user_id: String,
+    pub username: String,
+    pub full_name: String,
+    /// "SHOW" hoặc "HIDE".
+    pub mode: String,
+    pub reason: String,
 }
 
 #[cfg(feature = "ssr")]
@@ -61,7 +75,7 @@ pub async fn my_features() -> Result<Vec<String>, ServerFnError> {
 
     let me = require_user().await?;
     let snap = snapshot(db::pool()).await.map_err(db_error)?;
-    Ok(crate::server::apps::allowed_feature_keys(&snap, me.role.as_str()))
+    Ok(crate::server::apps::allowed_feature_keys(&snap, &crate::server::apps::Who::of(&me)))
 }
 
 /// Hoạt động gần đây cho trang chủ: mọi tài khoản đã đăng nhập đều xem được (theo yêu cầu của chủ hệ thống).
@@ -79,14 +93,16 @@ pub async fn home_recent_activity() -> Result<Vec<crate::api::dashboard::RecentI
 pub async fn my_apps() -> Result<Vec<AppCard>, ServerFnError> {
     use crate::api::auth::require_user;
     use crate::apps::APPS;
-    use crate::server::apps::{decide, settings, Access};
+    use crate::server::apps::{app_visible, snapshot, Who};
     use crate::server::db;
 
     let me = require_user().await?;
-    let map = settings(db::pool()).await.map_err(db_error)?;
+    let snap = snapshot(db::pool()).await.map_err(db_error)?;
+    let map = &snap.apps;
+    let who = Who::of(&me);
     Ok(APPS
         .iter()
-        .filter(|a| map.get(a.key).is_some_and(|s| decide(s, Some(me.role.as_str())) == Access::Allowed))
+        .filter(|a| app_visible(&snap, a.key, &who))
         .map(|a| AppCard {
             key: a.key.into(),
             name: a.name.into(),
@@ -121,6 +137,7 @@ pub async fn list_apps_admin() -> Result<Vec<AppAdminItem>, ServerFnError> {
                         min_role: f.min_role.into(),
                         enabled: fs.enabled,
                         allowed_roles: fs.allowed_roles.clone(),
+                        departments: snap.departments.get(f.key).map(|ids| ids.iter().map(|i| i.to_string()).collect()),
                     })
                 })
                 .collect();
@@ -207,4 +224,94 @@ pub async fn set_feature_roles(key: String, roles: Vec<String>) -> Result<Mutati
         Err(AppError::Db(e)) => Err(db_error(e)),
         Err(e) => Ok(MutationResult::failure(e.to_string())),
     }
+}
+
+/// Đặt bộ phận được dùng một tính năng. `all = true` = mọi bộ phận (bỏ giới hạn); ngược lại chỉ các bộ phận trong danh sách.
+#[server]
+pub async fn set_feature_departments(key: String, department_ids: Vec<String>, all: bool) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::require_admin;
+    use crate::server::apps::AppError;
+    use crate::server::{db, feature_scope};
+    use sqlx::types::Uuid;
+
+    let Ok(me) = require_admin().await else {
+        return Ok(MutationResult::failure(DENIED));
+    };
+    let list = if all {
+        None
+    } else {
+        let mut ids = Vec::new();
+        for raw in &department_ids {
+            match Uuid::parse_str(raw.trim()) {
+                Ok(id) => ids.push(id),
+                Err(_) => return Ok(MutationResult::failure("Mã bộ phận không hợp lệ")),
+            }
+        }
+        Some(ids)
+    };
+    match feature_scope::set_feature_departments(db::pool(), me.id, key.trim(), list).await {
+        Ok(name) => Ok(MutationResult { ok: true, message: format!("Đã lưu bộ phận được dùng {name}"), code: String::new() }),
+        Err(AppError::Db(e)) => Err(db_error(e)),
+        Err(e) => Ok(MutationResult::failure(e.to_string())),
+    }
+}
+
+/// Đặt hoặc gỡ ngoại lệ theo người. `mode`: "SHOW" luôn hiện, "HIDE" luôn ẩn, "" gỡ ngoại lệ.
+#[server]
+pub async fn set_feature_override(key: String, user_id: String, mode: String, reason: String) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::require_admin;
+    use crate::server::apps::AppError;
+    use crate::server::{db, feature_scope};
+    use sqlx::types::Uuid;
+
+    let Ok(me) = require_admin().await else {
+        return Ok(MutationResult::failure(DENIED));
+    };
+    let Ok(uid) = Uuid::parse_str(user_id.trim()) else {
+        return Ok(MutationResult::failure("Tài khoản không hợp lệ"));
+    };
+    let mode = match mode.trim() {
+        "" => None,
+        m => Some(m.to_string()),
+    };
+    match feature_scope::set_override(db::pool(), me.id, key.trim(), uid, mode.as_deref(), &reason).await {
+        Ok(message) => Ok(MutationResult { ok: true, message, code: String::new() }),
+        Err(AppError::Db(e)) => Err(db_error(e)),
+        Err(e) => Ok(MutationResult::failure(e.to_string())),
+    }
+}
+
+#[server]
+pub async fn list_feature_overrides() -> Result<Vec<OverrideItem>, ServerFnError> {
+    use crate::api::auth::require_admin;
+    use crate::server::{db, feature_scope};
+
+    require_admin().await?;
+    let rows = feature_scope::list_overrides(db::pool()).await.map_err(db_error)?;
+    Ok(rows
+        .into_iter()
+        .map(|r| OverrideItem {
+            feature_key: r.feature_key,
+            user_id: r.user_id.to_string(),
+            username: r.username,
+            full_name: r.full_name,
+            mode: r.mode,
+            reason: r.reason,
+        })
+        .collect())
+}
+
+/// "Xem thử như…": các tính năng mà người này được dùng theo đúng luật thật. Chỉ liệt kê, không đăng nhập thay ai.
+#[server]
+pub async fn preview_features_of(user_id: String) -> Result<Vec<String>, ServerFnError> {
+    use crate::api::auth::require_admin;
+    use crate::server::{db, feature_scope};
+    use sqlx::types::Uuid;
+
+    require_admin().await?;
+    let uid = Uuid::parse_str(user_id.trim()).map_err(|_| ServerFnError::new("Tài khoản không hợp lệ"))?;
+    feature_scope::features_of_user(db::pool(), uid)
+        .await
+        .map_err(db_error)?
+        .ok_or_else(|| ServerFnError::new("Không tìm thấy tài khoản"))
 }
