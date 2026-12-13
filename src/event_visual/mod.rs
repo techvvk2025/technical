@@ -7,9 +7,9 @@
 //! | Cửa | Nội dung | Ai dùng |
 //! |---|---|---|
 //! | `api` | hàm server (`/api/events/...`) và kiểu dữ liệu trao đổi | trang chủ, hộp đồng bộ Google Sheet |
-//! | `pages` | các trang: Lịch tháng, Lịch tuần, chi tiết, sân khấu | `src/app.rs` (bảng đường dẫn) |
+//! | `pages` | các trang: Lịch tháng, Lịch tuần, chi tiết, xem file BEO/layout, sân khấu | `src/app.rs` (bảng đường dẫn) |
 //! | `ui` | thẻ trang chủ (`UpcomingCard`, `MonthCard`) và panel Cài đặt (`MailScanPanel`, `MatchPanel`) | trang chủ, Cài đặt |
-//! | `http` | đường dẫn thuần HTTP: `GET /events/{id}/pdf` | `src/main.rs` |
+//! | `http` | đường dẫn thuần HTTP: `GET /events/{id}/pdf` và `GET /events/{id}/layout-pdf` | `src/main.rs` |
 //! | `sync` | đồng bộ lịch Banquet từ Google Sheet | test tích hợp |
 //!
 //! Việc của gói và các phụ thuộc được phép (danh sách trắng) nằm trong `tests/lich_tiec_isolation.rs`.
@@ -19,12 +19,13 @@ mod app;
 mod home;
 mod party;
 mod settings;
+mod stage_text;
 #[cfg(feature = "ssr")]
 mod server;
 
 /// Các trang (gắn vào bảng đường dẫn ở `src/app.rs`).
 pub mod pages {
-    pub use super::app::{EventPage, StageScreen};
+    pub use super::app::{BeoViewerPage, EventPage, LayoutViewerPage, StageScreen};
     pub use super::party::{LichThangPage, LichTuanPage};
 }
 
@@ -37,7 +38,7 @@ pub mod ui {
 /// Đường dẫn thuần HTTP (ngoài Leptos), chỉ có trên server.
 #[cfg(feature = "ssr")]
 pub mod http {
-    pub use super::server::events::pdf_handler;
+    pub use super::server::events::{layout_pdf_handler, pdf_handler};
 }
 
 /// Đồng bộ lịch Banquet từ Google Sheet, chỉ có trên server.

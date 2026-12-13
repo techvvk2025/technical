@@ -40,6 +40,28 @@ fn to_meters(token: &str) -> Option<f64> {
         .ok()
 }
 
+/// Tấm sàn tiêu chuẩn: 1,2 m x 2,4 m (phủ 2 ô) và 1,2 m x 1,2 m (phủ 1 ô).
+pub const MODULE_M: f64 = 1.2;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tiles {
+    /// Số tấm 1,2 m x 2,4 m.
+    pub large: u32,
+    /// Số tấm 1,2 m x 1,2 m (0 hoặc 1).
+    pub small: u32,
+}
+
+/// Số tấm phủ kín khối `width` x `length` (mét): đổi sang ô 1,2 x 1,2 m, mỗi tấm lớn phủ 2 ô, ô lẻ dùng 1 tấm nhỏ.
+/// Cạnh phải chia hết cho 1,2 m (sai số 2 cm), không thì `None` (không tự làm tròn).
+pub fn tiles(width: f64, length: f64) -> Option<Tiles> {
+    let cells = |v: f64| -> Option<u32> {
+        let n = (v / MODULE_M).round();
+        (n >= 1.0 && (n * MODULE_M - v).abs() <= 0.02).then_some(n as u32)
+    };
+    let total = cells(width)? * cells(length)?;
+    Some(Tiles { large: total / 2, small: total % 2 })
+}
+
 pub fn parse_stage(technical: &str) -> StagePlan {
     let num = r"\d+(?:m\d+|[.,]\d+)?";
     let tuple = Regex::new(&format!(
@@ -152,6 +174,22 @@ mod tests {
         );
         assert_eq!(p.stage, None);
         assert_eq!(p.catwalk, None);
+    }
+
+    #[test]
+    fn tiles_match_real_sample() {
+        // Sân khấu 6 x 3,6 = 7 tấm lớn + 1 tấm nhỏ (7 x 2,88 + 1,44 = 21,6 m2); catwalk 1,2 x 4,8 = 2 tấm lớn
+        assert_eq!(tiles(6.0, 3.6), Some(Tiles { large: 7, small: 1 }));
+        assert_eq!(tiles(1.2, 4.8), Some(Tiles { large: 2, small: 0 }));
+        assert_eq!(tiles(7.2, 3.6), Some(Tiles { large: 9, small: 0 }));
+        assert_eq!(tiles(8.4, 2.4), Some(Tiles { large: 7, small: 0 }));
+    }
+
+    #[test]
+    fn tiles_refuse_sizes_not_divisible_by_module() {
+        assert_eq!(tiles(5.0, 3.0), None);
+        assert_eq!(tiles(0.0, 3.6), None);
+        assert_eq!(tiles(6.0, 3.65), None);
     }
 
     #[test]

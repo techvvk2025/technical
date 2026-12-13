@@ -224,13 +224,42 @@ pub fn is_beo_filename(name: &str) -> bool {
     n.ends_with(".pdf") && (n.contains("wp.vvk") || n.contains("w.vvk"))
 }
 
+fn squeeze(name: &str) -> String {
+    name.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_lowercase()
+}
+
+/// Tên file PDF của bản vẽ layout sân khấu: chứa "layout" (không phân biệt hoa thường, bỏ khoảng trắng).
+pub fn is_layout_filename(name: &str) -> bool {
+    let n = squeeze(name);
+    n.ends_with(".pdf") && n.contains("layout")
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum PdfKind {
+    Layout,
+    Beo,
+}
+
+/// Phân loại một file đính kèm. Layout xét TRƯỚC, nên file tên "Layout ... BEO ... .pdf" là layout.
+/// Phiếu BEO: tên chứa "beo", hoặc theo quy tắc cũ (WP.VVK / W.VVK). File khác bị bỏ qua.
+pub fn classify(name: &str) -> Option<PdfKind> {
+    if is_layout_filename(name) {
+        return Some(PdfKind::Layout);
+    }
+    let n = squeeze(name);
+    (n.ends_with(".pdf") && (n.contains("beo") || is_beo_filename(name))).then_some(PdfKind::Beo)
+}
+
 fn subject_matches(subject: &str, prefix: &str) -> bool {
     subject.to_lowercase().contains(&prefix.to_lowercase())
 }
 
 struct FoundMail {
     subject: String,
+    /// Phiếu BEO.
     pdfs: Vec<(String, Vec<u8>)>,
+    /// Bản vẽ layout trong cùng mail (chỉ dùng khi phiếu lệch).
+    layouts: Vec<(String, Vec<u8>)>,
 }
 
 struct Fetched {
@@ -318,16 +347,70 @@ fn read_mailbox(
             continue;
         };
         let mut pdfs = Vec::new();
+        let mut layouts = Vec::new();
         for part in msg.attachments() {
             let name = part.attachment_name().unwrap_or("").to_string();
-            if is_beo_filename(&name) {
-                pdfs.push((name, part.contents().to_vec()));
+            match classify(&name) {
+                Some(PdfKind::Beo) => pdfs.push((name, part.contents().to_vec())),
+                Some(PdfKind::Layout) => layouts.push((name, part.contents().to_vec())),
+                None => {}
             }
         }
         out.checked.push(uidl);
-        out.mails.push(FoundMail { subject, pdfs });
+        out.mails.push(FoundMail { subject, pdfs, layouts });
     }
     Ok(out)
+}
+
+/// Gắn layout của mail vào phiếu LỆCH duy nhất của mail đó. Chỉ lưu layout khi phiếu lệch; mail có nhiều phiếu lệch thì
+/// không đoán, chỉ báo "không rõ layout của phiếu nào".
+async fn attach_layout(
+    pool: &sqlx::PgPool,
+    mail: &FoundMail,
+    skewed: &[beo_parser::Beo],
+    report: &mut ScanReport,
+) -> Result<(), ServerFnError> {
+    if mail.layouts.is_empty() || skewed.is_empty() {
+        return Ok(());
+    }
+    if skewed.len() > 1 {
+        report.messages.push(format!(
+            "Mail \"{}\": có {} phiếu lệch và {} file layout, không rõ layout của phiếu nào nên chưa gắn.",
+            mail.subject,
+            skewed.len(),
+            mail.layouts.len()
+        ));
+        return Ok(());
+    }
+    let beo = &skewed[0];
+    let (name, bytes) = &mail.layouts[0];
+    if mail.layouts.len() > 1 {
+        report.messages.push(format!("Mail \"{}\": có {} file layout, lấy file đầu tiên: {name}.", mail.subject, mail.layouts.len()));
+    }
+    let owned = bytes.clone();
+    let read = tokio::task::spawn_blocking(move || beo_parser::drawing::read_layout(&owned)).await.map_err(internal)?;
+    let read = match read {
+        Ok(r) => Some(r),
+        Err(e) => {
+            report.messages.push(format!("{name}: không đọc được số đo ({e}); vẫn lưu file để xem."));
+            None
+        }
+    };
+    match events::store_layout(pool, beo, name, bytes, read.as_ref()).await {
+        Ok(true) => {
+            if let Some(r) = &read {
+                if r.stage.is_none() {
+                    report.messages.push(format!("{name}: không thấy sân khấu trong bản vẽ; vẫn lưu file để xem."));
+                }
+            }
+        }
+        Ok(false) => report.messages.push(format!("{name}: không tìm thấy phiếu để gắn layout.")),
+        Err(e) => {
+            tracing::error!("lưu layout: {e}");
+            report.messages.push(format!("{name}: lỗi khi lưu layout vào cơ sở dữ liệu."));
+        }
+    }
+    Ok(())
 }
 
 fn scan_lock() -> &'static tokio::sync::Mutex<()> {
@@ -381,10 +464,12 @@ pub async fn scan(since: String, recent_days: Option<i64>) -> Result<ScanReport,
     for mail in &fetched.mails {
         if mail.pdfs.is_empty() {
             report.messages.push(format!(
-                "Mail \"{}\": không có PDF nào mang tên WP.VVK / W.VVK.",
+                "Mail \"{}\": không có PDF phiếu BEO nào (tên phải chứa BEO, WP.VVK hoặc W.VVK).",
                 mail.subject
             ));
         }
+        // Phiếu lệch vừa lưu được trong mail này (để gắn layout).
+        let mut skewed: Vec<beo_parser::Beo> = Vec::new();
         for (name, bytes) in &mail.pdfs {
             report.pdfs_read += 1;
             let owned = bytes.clone();
@@ -401,9 +486,20 @@ pub async fn scan(since: String, recent_days: Option<i64>) -> Result<ScanReport,
             for w in &beo.warnings {
                 report.messages.push(format!("{name}: {w}"));
             }
+            let is_skewed = events::is_skewed(&beo);
             match events::upsert(&pool, &beo, Some(bytes.as_slice())).await {
-                Ok(events::UpsertResult::Inserted) => report.inserted += 1,
-                Ok(events::UpsertResult::Updated) => report.updated += 1,
+                Ok(events::UpsertResult::Inserted) => {
+                    report.inserted += 1;
+                    if is_skewed {
+                        skewed.push(beo.clone());
+                    }
+                }
+                Ok(events::UpsertResult::Updated) => {
+                    report.updated += 1;
+                    if is_skewed {
+                        skewed.push(beo.clone());
+                    }
+                }
                 Ok(events::UpsertResult::SkippedOlder) => {
                     report.skipped_older += 1;
                     report.messages.push(format!(
@@ -417,6 +513,7 @@ pub async fn scan(since: String, recent_days: Option<i64>) -> Result<ScanReport,
                 }
             }
         }
+        attach_layout(&pool, mail, &skewed, &mut report).await?;
     }
 
     // Ghi nhớ các mail đã kiểm tra để lần sau chỉ xét mail mới.
@@ -443,6 +540,19 @@ mod tests {
         assert!(is_beo_filename("W.VVK - BEO 01.PDF"));
         assert!(!is_beo_filename("Agenda.pdf"));
         assert!(!is_beo_filename("Layout WP.VVK.docx"));
+    }
+
+    #[test]
+    fn classify_puts_layout_first_and_accepts_beo_or_old_rule() {
+        assert_eq!(classify("Layout.pdf"), Some(PdfKind::Layout));
+        assert_eq!(classify("LAY OUT sân khấu.PDF"), Some(PdfKind::Layout));
+        assert_eq!(classify("WP.VVK Layout BEO 03.pdf"), Some(PdfKind::Layout));
+        assert_eq!(classify("BEO 03 - Dũ Phong.pdf"), Some(PdfKind::Beo));
+        assert_eq!(classify("B E O 03.pdf"), Some(PdfKind::Beo));
+        assert_eq!(classify("WP. VVK - 03.pdf"), Some(PdfKind::Beo));
+        assert_eq!(classify("Agenda.pdf"), None);
+        assert_eq!(classify("Layout.docx"), None);
+        assert_eq!(classify("BEO 03.xlsx"), None);
     }
 
     #[test]

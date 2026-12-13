@@ -25,6 +25,10 @@ pub struct Beo {
     pub event_end: Option<NaiveTime>,
     pub location: String,
     pub technical: String,
+    /// Mục "BIỂU NGỮ & PHÔNG MÀN" (nguyên văn, mỗi dòng một dòng); rỗng nếu phiếu không có mục này.
+    pub banner: String,
+    /// Dòng "Layout 4766_667" ở mục SẮP XẾP, dạng đã chuẩn hóa "4766_667"; `None` nếu phiếu không ghi.
+    pub layout_code: Option<String>,
     /// Những trường không đọc được (hiển thị cho admin sau khi quét).
     pub warnings: Vec<String>,
 }
@@ -262,6 +266,16 @@ pub fn parse_items(items: &[Item]) -> Result<Beo, String> {
         warnings.push("Không đọc được mục kỹ thuật".into());
     }
 
+    // ---- Biểu ngữ & phông màn (mục tùy chọn: không có thì để trống, không cảnh báo) ----
+    // Phải dùng ĐỦ nhãn: nhãn rút gọn "BIỂU NGỮ" không khớp vì nhãn thật dài hơn nhiều.
+    let banner = section_lines(items, "BIỂU NGỮ & PHÔNG MÀN")
+        .map(|g| join_wrapped(&g))
+        .unwrap_or_default();
+
+    // ---- Cách xếp bàn: dòng "Layout 4766_667" (tìm trong toàn bộ chữ của phiếu) ----
+    let all_text = items.iter().map(|i| i.text.as_str()).collect::<Vec<_>>().join("\n");
+    let layout_code = crate::arrange::find_layout_code(&all_text).map(|c| c.stored());
+
 
     Ok(Beo {
         contract_no,
@@ -278,6 +292,8 @@ pub fn parse_items(items: &[Item]) -> Result<Beo, String> {
         event_end,
         location,
         technical,
+        banner,
+        layout_code,
         warnings,
     })
 }

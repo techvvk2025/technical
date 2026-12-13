@@ -195,6 +195,9 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/events/week", false, Some("events.week")),
     ("/events/:id/stage", false, Some("events.stage")),
     ("/events/:id/pdf", false, Some("events.pdf")),
+    ("/events/:id/layout-pdf", false, Some("events.pdf")),
+    ("/events/:id/xem-beo", false, Some("events.pdf")),
+    ("/events/:id/xem-layout", false, Some("events.pdf")),
     ("/events/:id", false, Some("events.detail")),
     ("/events", false, Some("events.week")),
     ("/dashboard", false, Some("maintenance.overview")),
@@ -289,6 +292,9 @@ mod tests {
         assert_eq!(feature_for_path("/events/12"), Some("events.detail"));
         assert_eq!(feature_for_path("/events/12/stage"), Some("events.stage"));
         assert_eq!(feature_for_path("/events/12/pdf"), Some("events.pdf"));
+        assert_eq!(feature_for_path("/events/12/layout-pdf"), Some("events.pdf"));
+        assert_eq!(feature_for_path("/events/12/xem-beo"), Some("events.pdf"));
+        assert_eq!(feature_for_path("/events/12/xem-layout"), Some("events.pdf"));
         assert_eq!(feature_for_path("/events/admin"), None);
         assert_eq!(feature_for_path("/equipment"), Some("maintenance.equipment_view"));
         assert_eq!(feature_for_path("/equipment/A0001"), Some("maintenance.equipment_view"));

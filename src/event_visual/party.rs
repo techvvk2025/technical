@@ -3,6 +3,7 @@
 //! tên theo BEO (tên chính thức); chưa ghép thì chỉ có nhãn "Tiệc chưa gửi beo" (không bấm được).
 //! Quản trị viên bấm chip "khớp %" để xem từng tiêu chí và xác nhận hoặc đổi phiếu thủ công.
 
+use super::stage_text::{card_line, day_total_lines};
 use super::app::{err_text, Protected};
 use crate::event_visual::api::*;
 use leptos::prelude::*;
@@ -266,6 +267,7 @@ fn party_card(p: Party, ym: (i32, u32), is_admin: bool, sheet: RwSignal<Option<S
                 <span class=hall_class(&p.hall_label)>{p.hall_label.clone()}</span>
                 {detail}
             </small>
+            {p.skew.is_some().then(|| view! { <div class="lt-red">{SKEW_LINE}</div> })}
             {action}
         </div>
     }
@@ -492,15 +494,34 @@ pub fn LichTuanPage() -> impl IntoView {
     }
 }
 
+/// Dòng đỏ dưới tên sảnh khi BEO ghi sân khấu lệch.
+const SKEW_LINE: &str = "Sân khấu lệch, kiểm tra kỹ beo và layout.";
+
+/// Hai dòng "Tổng sân khấu / Tổng catwalk" dưới tiêu đề ngày.
+fn day_totals_view(t: &Option<DayTotals>) -> Option<impl IntoView> {
+    let t = t.as_ref()?;
+    let lines = day_total_lines(t);
+    (!lines.is_empty()).then(|| {
+        view! {
+            <div class="lt-tiles">
+                {lines.into_iter().map(|(a, b)| view! { <div><b>{a}</b><span>{b}</span></div> }).collect_view()}
+            </div>
+        }
+    })
+}
+
 fn beo_card(c: BeoCard, year: i32, week: u32) -> impl IntoView {
     let href = format!("/events/{}?from=week&y={year}&w={week}", c.id);
     let cls = if c.morning { "lt-card a" } else { "lt-card" };
     let detail = c.hall_detail.clone();
+    let tile_line = card_line(c.tiles.stage.as_ref(), c.tiles.catwalk.as_ref());
     view! {
         <A href=href attr:class=cls>
             <div class="t"><span>{c.time.clone()}</span><span class="go">"CHI TIẾT ›"</span></div>
             <div class="nm">{c.title.clone()}</div>
             <div class="m"><span class=hall_class(&c.hall_label)>{c.hall_label.clone()}</span>{detail}</div>
+            {c.skew.is_some().then(|| view! { <div class="lt-red">{SKEW_LINE}</div> })}
+            {tile_line.map(|t| view! { <div class="lt-ti">{t}</div> })}
         </A>
     }
 }
@@ -528,10 +549,12 @@ fn DayBlock(d: BeoDay, year: i32, week: u32) -> impl IntoView {
         format!("{} · {}", d.label, d.display)
     };
     let n = format!("{} phiếu", d.cards.len());
+    let totals_view = day_totals_view(&d.totals);
     let (am, pm): (Vec<BeoCard>, Vec<BeoCard>) = d.cards.into_iter().partition(|c| c.morning);
     view! {
         <div class="lt-day">
             <div class=if d.is_today { "lt-dh today" } else { "lt-dh" }><b>{title}</b><span>{n}</span></div>
+            {totals_view}
             {slot_row("SÁNG", "a", am, year, week)}
             {slot_row("CHIỀU", "p", pm, year, week)}
         </div>
@@ -545,6 +568,7 @@ fn PastDay(d: BeoDay, year: i32, week: u32) -> impl IntoView {
     let title = format!("{} · {}", d.label, d.display);
     let n = format!("{} phiếu", d.cards.len());
     let cards = d.cards;
+    let totals = d.totals;
     view! {
         <div class="lt-day">
             <button
@@ -563,6 +587,7 @@ fn PastDay(d: BeoDay, year: i32, week: u32) -> impl IntoView {
                     .then(|| {
                         let (am, pm): (Vec<BeoCard>, Vec<BeoCard>) = cards.iter().cloned().partition(|c| c.morning);
                         view! {
+                            {day_totals_view(&totals)}
                             {slot_row("SÁNG", "a", am, year, week)}
                             {slot_row("CHIỀU", "p", pm, year, week)}
                         }

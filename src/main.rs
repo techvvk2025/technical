@@ -110,6 +110,10 @@ async fn main() {
             "/events/{id}/pdf",
             get(maintenance_dashboard::event_visual::http::pdf_handler).with_state(pool.clone()),
         )
+        .route(
+            "/events/{id}/layout-pdf",
+            get(maintenance_dashboard::event_visual::http::layout_pdf_handler).with_state(pool.clone()),
+        )
         .leptos_routes(&leptos_options, routes, {
             let leptos_options = leptos_options.clone();
             move || shell(leptos_options.clone())

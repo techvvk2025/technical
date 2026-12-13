@@ -300,7 +300,7 @@ Kế hoạch năm và Lịch tháng **không còn là dữ liệu nhập tay**. 
 ## Gói LỊCH TIỆC (đóng kín, 13/12/2026)
 
 Toàn bộ Lịch tiệc nằm trong `src/event_visual/` và chỉ lộ ra ngoài qua 5 "cửa" khai báo ở `src/event_visual/mod.rs`:
-`api` (hàm server `/api/events/...` + kiểu dữ liệu), `pages` (Lịch tháng, Lịch tuần, chi tiết, sân khấu), `ui` (thẻ trang chủ `UpcomingCard`/`MonthCard`, panel Cài đặt `MailScanPanel`/`MatchPanel`), `http` (`GET /events/{id}/pdf`), `sync` (đồng bộ Banquet, cho test). Các module còn lại (`app`, `party`, `home`, `settings`, `server`) là riêng tư.
+`api` (hàm server `/api/events/...` + kiểu dữ liệu), `pages` (Lịch tháng, Lịch tuần, chi tiết, xem file BEO/layout, sân khấu), `ui` (thẻ trang chủ `UpcomingCard`/`MonthCard`, panel Cài đặt `MailScanPanel`/`MatchPanel`), `http` (`GET /events/{id}/pdf` và `/events/{id}/layout-pdf`), `sync` (đồng bộ Banquet, cho test). Các module còn lại (`app`, `party`, `home`, `settings`, `server`) là riêng tư.
 - Đã chuyển vào gói: thẻ Lịch tiệc của trang chủ (trước ở `src/home/blocks.rs`) → `event_visual/home.rs`; panel Mail và Ghép (trước ở `src/components/settings_mail.rs`) → `event_visual/settings.rs`.
 - Module khác dùng Lịch tiệc chỉ qua cửa: `use crate::event_visual::ui::{...}`, `crate::event_visual::pages::...`. Không với vào `event_visual::server`, `::party`, `::app`.
 - Gói chỉ được bám vào các module ngoài trong danh sách trắng (`ALLOWED_OUTWARD` ở `tests/lich_tiec_isolation.rs`): đăng nhập, kết nối database, khung đồng bộ Google Sheet, `AppHeader`, `ChartCard`, `fmt_int`.
@@ -308,6 +308,18 @@ Toàn bộ Lịch tiệc nằm trong `src/event_visual/` và chỉ lộ ra ngoà
 - `tests/lich_tiec_isolation.rs` canh cả bốn điều trên. Test hỏng nghĩa là ranh giới bị phá; muốn bám thêm một module ngoài thì thêm vào danh sách trắng và ghi lý do ở đây.
 - Thêm/sửa Lịch tiệc: sửa trong gói; thêm hàm server mới phải xếp vào app `events` (`src/apps.rs`, `tests/app_isolation.rs`).
 - Đã xóa hai hàm chết `banquet::fetch_rows`, `banquet::week_view` (không còn ai gọi; đọc sheet đi qua nguồn Google Sheet trong Cài đặt).
+
+## Sân khấu lệch, layout, số tấm, BIỂU NGỮ (14/12/2026, migration 0016)
+
+Quy tắc đã chốt với người dùng (không tự đổi):
+- **Quét mail** (`server/mail.rs`): tiêu đề mail vẫn phải chứa `[beo.np.vvk]`. File PDF tên chứa "layout" (không phân biệt hoa/thường, bỏ khoảng trắng) là LAYOUT, xét trước; PDF phiếu BEO là tên chứa "beo" HOẶC theo quy tắc cũ (WP.VVK / W.VVK); file khác bỏ qua. Layout luôn nằm cùng mail với BEO. Layout CHỈ được lưu khi phiếu LỆCH: mail có đúng 1 phiếu lệch thì gắn layout (nhiều file layout thì lấy file đầu và báo); mail có nhiều phiếu lệch thì không gắn, báo "không rõ layout của phiếu nào". Phiếu cũ muốn có cờ lệch/layout phải "Quét lại từ ngày".
+- **Đọc phiếu** (`crates/beo-parser`): dòng `Layout A B` ở mục SẮP XẾP, ngăn cách bằng dấu cách, `-` hoặc `_`; số chữ số mỗi vế = số dãy bàn. Hai vế bằng nhau = chuẩn (6665 5665); khác nhau = lệch (6665 56655; 4766_667). Vế trái nhiều dãy hơn = lệch PHẢI (mới kiểm chứng trên 1 mẫu); lệch trái là quy tắc đối xứng, **chưa có mẫu thật**. Mục "BIỂU NGỮ & PHÔNG MÀN" (phải đủ nhãn này) lưu nguyên văn ở `events.banner`, hiện dưới cùng KỸ THUẬT.
+- **Đọc bản vẽ layout** (`beo-parser/src/drawing.rs`, bản vẽ vector): lấy nhãn "A m x B m" trong khối chữ nhật để suy tỉ lệ, khối lớn nhất = sân khấu, khối thứ hai = catwalk; khoảng cách cạnh sân khấu → tường là đoạn ngang bắt đầu ở cạnh sân khấu, có nhãn "N m" khớp độ dài/tỉ lệ. Không đọc được thì vẫn lưu file để xem, mô phỏng dùng số đo BEO, không có số "tới tường".
+- **Hiển thị khi lệch**: phiếu chi tiết có dòng đỏ "Sân khấu lệch, xem kỹ layout sân khấu."; Lịch tuần/tháng có dòng đỏ dưới tên sảnh "Sân khấu lệch, kiểm tra kỹ beo và layout." (Lịch tháng chỉ với tiệc đã ghép được BEO); có layout mà số đo khác BEO thì thêm khung đỏ liệt kê cả hai số; trang mô phỏng có băng đỏ "SÂN KHẤU LỆCH PHẢI/TRÁI · Layout …", vẽ đúng tỉ lệ với đoạn đo tới tường. Số đo dùng: của layout nếu lệch và có layout, ngược lại của mục KỸ THUẬT.
+- **Số tấm** (`beo_parser::tiles`): module 1,2×2,4 và 1,2×1,2; số ô = (rộng/1,2)×(dài/1,2); tấm lớn = ô/2 (làm tròn xuống), tấm nhỏ = ô mod 2 (6×3,6 → 7 + 1). Kích thước không chia hết 1,2 m (sai số 2 cm): KHÔNG làm tròn, hiện "không chia hết cho 1,2 m, chưa tính được số tấm" và không cộng vào tổng. Hiện: dòng xanh dưới dòng sân khấu/catwalk ở phiếu chi tiết; hai dòng tổng ngày ở Lịch tuần (giữ "= 0 tấm"); một dòng dưới mỗi thẻ tiệc; chú thích ở trang mô phỏng. Lịch tháng không có dòng số tấm.
+- **Xem file trong app**: `/events/:id/xem-beo` và `/events/:id/xem-layout` (menu + thanh quay lại luôn hiện), `/events/{id}/layout-pdf` mới; `/events/{id}/pdf` giữ nguyên. `src/server/security.rs` chỉ nới `X-Frame-Options: SAMEORIGIN` và `frame-ancestors/object-src 'self'` cho đúng hai đường PDF này để nhúng khung cùng origin (hàm `is_embeddable_pdf_path`, có test).
+- Mã nằm hết trong gói LỊCH TIỆC; hàm thuần: `stage_text.rs` (chữ hiển thị), `server/stage_info.rs` (tính lệch/số đo/số tấm). Không có hàm server mới nên `apps.rs` chỉ thêm ba luật đường dẫn.
+- **Dữ liệu khách thật không được đưa vào mã/test/git** (repo công khai): test dùng PDF tổng hợp `crates/beo-parser/tests/fixtures/layout-{right,left}.pdf` (sinh bằng `make_fixtures.py`).
 
 ## 9d. Hiệu năng: giảm số vòng đi-về tới database
 
