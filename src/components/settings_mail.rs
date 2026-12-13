@@ -4,7 +4,7 @@
 use leptos::form::ActionForm;
 use leptos::prelude::*;
 
-use crate::event_visual::api::{RefreshMail, ScanMail, ScanReport};
+use crate::event_visual::api::{match_overview, RefreshMail, ScanMail, ScanReport};
 
 const INPUT_CLASS: &str = "h-11 w-full rounded-xl border border-white/10 bg-slate-900/70 px-3.5 text-sm text-white focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 disabled:opacity-60 sm:w-56";
 const LABEL_CLASS: &str = "mb-1.5 block text-xs font-medium text-slate-300";
@@ -75,6 +75,57 @@ pub fn MailScanPanel() -> impl IntoView {
             </div>
             {move || scan.value().get().map(report_view)}
             {move || refresh.value().get().map(report_view)}
+        </div>
+    }
+}
+
+/// Thẻ "GHÉP BANQUET ↔ PHIẾU BEO": ngưỡng ghép và danh sách tiệc của tháng hiện tại chưa có phiếu (chỉ xem).
+#[component]
+pub fn MatchPanel() -> impl IntoView {
+    let data = Resource::new(|| (), |_| match_overview(None, None));
+    view! {
+        <div class="mt-4 rounded-2xl border border-white/10 bg-slate-900/60 p-5">
+            <h3 class="text-sm font-semibold text-white">"Ghép Banquet ↔ phiếu BEO"</h3>
+            <p class="mb-3 mt-1 text-sm text-slate-400">
+                "Tiệc trong Google Sheet tự ghép với phiếu BEO cùng ngày khi điểm khớp trên 80% "
+                "(giờ 20 + sảnh 30 + tên 50). Tên trong phiếu BEO là tên chính thức. "
+                "Muốn xem điểm hoặc ghép tay, mở Lịch tháng và bấm chip “khớp %” của tiệc."
+            </p>
+            <Transition fallback=|| view! { <p class="text-sm text-slate-400">"Đang tải…"</p> }>
+                {move || {
+                    data.get().map(|r| match r {
+                        Ok(m) => {
+                            let missing = m.unmatched.len();
+                            let head = format!(
+                                "Tháng {}/{}: {} / {} tiệc chưa có phiếu BEO",
+                                m.month, m.year, missing, m.total
+                            );
+                            let rows = m
+                                .unmatched
+                                .iter()
+                                .map(|p| {
+                                    view! {
+                                        <li class="py-1 text-sm text-slate-300">
+                                            <span class="text-slate-400">
+                                                {format!("{:02}/{:02} · {} · {} · ", p.day, m.month, p.time_text, p.hall_label)}
+                                            </span>
+                                            {p.name.clone()}
+                                        </li>
+                                    }
+                                })
+                                .collect_view();
+                            view! {
+                                <p class="text-sm font-semibold text-slate-200">{head}</p>
+                                <ul class="mt-2 divide-y divide-white/5">{rows}</ul>
+                            }
+                                .into_any()
+                        }
+                        Err(e) => {
+                            view! { <p class="text-sm text-rose-300">{e.to_string()}</p> }.into_any()
+                        }
+                    })
+                }}
+            </Transition>
         </div>
     }
 }

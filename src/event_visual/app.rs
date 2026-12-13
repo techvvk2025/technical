@@ -4,7 +4,7 @@ use leptos::prelude::*;
 use leptos_router::components::{Redirect, A};
 use leptos_router::hooks::{use_params_map, use_query_map};
 
-fn err_text(e: &ServerFnError) -> String {
+pub(super) fn err_text(e: &ServerFnError) -> String {
     match e {
         ServerFnError::ServerError(m) => m.clone(),
         other => other.to_string(),
@@ -26,7 +26,7 @@ fn NotFound() -> impl IntoView {
 
 /// Trang chỉ cho người đã đăng nhập (và tùy chọn: chỉ admin).
 #[component]
-fn Protected(#[prop(optional)] admin: bool, children: ChildrenFn) -> impl IntoView {
+pub(super) fn Protected(#[prop(optional)] admin: bool, children: ChildrenFn) -> impl IntoView {
     let user = Resource::new(|| (), |_| current_user());
     // Sau `await` trong Suspend, ngữ cảnh Leptos (pool DB...) không còn; phải vào lại đúng Owner
     // trước khi dựng view con, nếu không các Resource bên trong sẽ không truy cập được ngữ cảnh.
@@ -83,251 +83,13 @@ fn Protected(#[prop(optional)] admin: bool, children: ChildrenFn) -> impl IntoVi
 
 // ---------------------------------------------------------------- Đăng nhập
 
-// ---------------------------------------------------------------- Lịch tuần
+// ---------------------------------------------------------------- Dùng chung
 
-/// Trang Lịch (`/events`): lịch THÁNG dựng từ bảng tiệc Banquet (số tiệc, khách, sáng/chiều, sảnh theo ngày).
-#[component]
-pub fn HomePage() -> impl IntoView {
-    let query = use_query_map();
-    let data = Resource::new(
-        move || {
-            let q = query.get();
-            (q.get("y").and_then(|v| v.parse::<i32>().ok()), q.get("m").and_then(|v| v.parse::<u32>().ok()))
-        },
-        |(y, m)| load_banquet_month(y, m),
-    );
-    view! {
-        <Protected>
-            <Transition fallback=|| view! { <p class="loading">"ĐANG TẢI LỊCH THÁNG…"</p> }>
-                {move || Suspend::new(async move {
-                    match data.await {
-                        Ok(m) => view! { <MonthPage m/> }.into_any(),
-                        Err(e) => view! { <p class="error">{err_text(&e)}</p> }.into_any(),
-                    }
-                })}
-            </Transition>
-        </Protected>
-    }
-}
-
-/// Số khách có dấu chấm ngăn cách hàng nghìn: 11572 -> "11.572".
-fn thousands(n: i64) -> String {
-    crate::components::format::fmt_int(n)
-}
-
-#[component]
-fn MonthPage(m: MonthView) -> impl IntoView {
-    let link = |(y, mo): (i32, u32)| format!("/events?y={y}&m={mo}");
-    let first = m.first_weekday as usize;
-    let cells_total = (first + m.days_in_month as usize).div_ceil(7) * 7;
-    let today = m.today.clone();
-    let (year, month) = (m.year, m.month);
-    let cells = (0..cells_total)
-        .map(|i| {
-            let day = i as i64 - first as i64 + 1;
-            if day < 1 || day > m.days_in_month as i64 {
-                return view! { <td class="empty"></td> }.into_any();
-            }
-            let day = day as u32;
-            let date = format!("{year:04}-{month:02}-{day:02}");
-            let is_today = if date == today { " today" } else { "" };
-            match m.days.iter().find(|d| d.day == day) {
-                None => view! { <td class=format!("mday{is_today}")><span class="d">{day}</span></td> }.into_any(),
-                Some(d) => {
-                    let slots = [(d.morning, "SÁNG"), (d.afternoon, "CHIỀU")]
-                        .iter()
-                        .filter(|(n, _)| *n > 0)
-                        .map(|(n, l)| format!("{n} {l}"))
-                        .collect::<Vec<_>>()
-                        .join("/");
-                    let halls = d.halls.iter().map(|(h, n)| format!("{n} {h}")).collect::<Vec<_>>().join("/");
-                    let href = format!("/events/banquet?y={}&w={}", d.iso_week.0, d.iso_week.1);
-                    let n_txt = format!("{} TIỆC", d.events);
-                    let guests = (d.guests > 0).then(|| {
-                        let g = format!("{} khách", thousands(d.guests));
-                        view! { <span class="g">{g}</span> }
-                    });
-                    view! {
-                        <td class=format!("mday has{is_today}")>
-                            <A href=href attr:class="mcell">
-                                <span class="d">{day}</span>
-                                <b class="n">{n_txt}</b>
-                                {guests}
-                                <span class="s">{slots}</span>
-                                <span class="s">{halls}</span>
-                            </A>
-                        </td>
-                    }
-                    .into_any()
-                }
-            }
-        })
-        .collect::<Vec<_>>();
-    let rows = cells_total / 7;
-    let mut it = cells.into_iter();
-    let body = (0..rows)
-        .map(|_| {
-            let row: Vec<_> = it.by_ref().take(7).collect();
-            view! { <tr>{row}</tr> }
-        })
-        .collect_view();
-    view! {
-        <div class="toolbar">
-            <div class="pager">
-                <A href=link(m.prev) attr:class="btn" attr:aria-label="Tháng trước">"◀"</A>
-                <span class="pager-label">{format!("THÁNG {}/{}", m.month, m.year)}</span>
-                <A href=link(m.next) attr:class="btn" attr:aria-label="Tháng sau">"▶"</A>
-            </div>
-            <A href="/events" attr:class="btn ghost">"HÔM NAY"</A>
-            <A href="/events/week" attr:class="btn ghost">"XEM THEO TUẦN"</A>
-        </div>
-        <h2 class="month-title">
-            {format!("THÁNG {}/{} · {} TIỆC · {} KHÁCH", m.month, m.year, m.total_events, thousands(m.total_guests))}
-        </h2>
-        <div class="table-wrap">
-            <table class="month">
-                <thead>
-                    <tr>
-                        {["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"].map(|l| view! { <th>{l}</th> }).into_iter().collect_view()}
-                    </tr>
-                </thead>
-                <tbody>{body}</tbody>
-            </table>
-        </div>
-    }
-}
-
-// ---------------------------------------------------------------- Lịch tuần (từ email)
-
-/// Lịch tuần cũ (sự kiện lấy từ email), mở từ nút "XEM THEO TUẦN" của trang Lịch.
-#[component]
-pub fn WeekHomePage() -> impl IntoView {
-    let query = use_query_map();
-    let data = Resource::new(
-        move || {
-            let q = query.get();
-            (q.get("y").and_then(|v| v.parse::<i32>().ok()), q.get("w").and_then(|v| v.parse::<u32>().ok()))
-        },
-        |(y, w)| load_week(y, w),
-    );
-    view! {
-        <Protected>
-            <Transition fallback=|| view! { <p class="loading">"ĐANG TẢI LỊCH…"</p> }>
-                {move || Suspend::new(async move {
-                    match data.await {
-                        Ok(w) => view! { <WeekPage w/> }.into_any(),
-                        Err(e) => view! { <p class="error">{err_text(&e)}</p> }.into_any(),
-                    }
-                })}
-            </Transition>
-        </Protected>
-    }
-}
-
-/// Hàng Sáng gồm các khung 8h và 11h cũ; hàng Chiều là khung 18h.
+/// Hàng Sáng gồm các khung 8h và 11h cũ; hàng Chiều là khung 18h (dùng cho trang Banquet tuần cũ).
 const ROWS: [(&str, &str, &[i32]); 2] = [("SÁNG", "am", &[8, 11]), ("CHIỀU", "pm", &[18])];
 
 fn slot_label(slot: i32) -> &'static str {
     if slot <= 11 { "SÁNG" } else { "CHIỀU" }
-}
-
-#[component]
-fn WeekPage(w: WeekView) -> impl IntoView {
-    let link = |(y, wk): (i32, u32)| format!("/events?y={y}&w={wk}");
-    let body = ROWS
-        .iter()
-        .map(|&(row_label, row_class, slots)| {
-            let per_day: Vec<Vec<EventSummary>> = w
-                .days
-                .iter()
-                .map(|d| {
-                    w.events
-                        .iter()
-                        .filter(|e| e.date == d.date && slots.contains(&e.slot))
-                        .cloned()
-                        .collect()
-                })
-                .collect();
-            let n = per_day.iter().map(|v| v.len()).max().unwrap_or(0).max(1);
-            (0..n)
-                .map(|r| {
-                    let cells = per_day
-                        .iter()
-                        .zip(w.days.iter())
-                        .map(|(evs, d)| {
-                            let today = if d.date == w.today { " today" } else { "" };
-                            match evs.get(r) {
-                                Some(e) => {
-                                    let href = format!("/events/{}", e.id);
-                                    let (ty, name,loc) = (e.event_type.clone(), e.event_name.clone(), e.location.clone());
-                                    view! {
-                                        <td class=format!("cell has{today}")>
-                                            <A href=href attr:class="chip">
-                                                <span class="chip-type">{ty}</span>
-                                                <span class="chip-name">{name}</span>
-                                                <span class="chip-loc">{loc}</span>
-                                            </A>
-                                        </td>
-                                    }
-                                    .into_any()
-                                }
-                                None => view! { <td class=format!("cell{today}")></td> }.into_any(),
-                            }
-                        })
-                        .collect_view();
-                    view! {
-                        <tr class=row_class>
-                            {(r == 0)
-                                .then(|| {
-                                    view! { <th class="slot" rowspan=n>{row_label}</th> }
-                                })} {cells}
-                        </tr>
-                    }
-                })
-                .collect_view()
-        })
-        .collect_view();
-
-    let heads = w
-        .days
-        .iter()
-        .map(|d| {
-            let today = if d.date == w.today { "today" } else { "" };
-            view! {
-                <th class=today>
-                    <span class="dow">{d.label.clone()}</span>
-                    <span class="dmy">{d.display.clone()}</span>
-                </th>
-            }
-        })
-        .collect_view();
-
-    view! {
-        <div class="toolbar">
-            <div class="pager">
-                <A href=link(w.prev_week) attr:class="btn" attr:aria-label="Tuần trước">"◀"</A>
-                <span class="pager-label">{format!("TUẦN {}", w.week)}</span>
-                <A href=link(w.next_week) attr:class="btn" attr:aria-label="Tuần sau">"▶"</A>
-            </div>
-            <div class="pager">
-                <A href=link(w.prev_year) attr:class="btn" attr:aria-label="Năm trước">"◀"</A>
-                <span class="pager-label">{format!("NĂM {}", w.year)}</span>
-                <A href=link(w.next_year) attr:class="btn" attr:aria-label="Năm sau">"▶"</A>
-            </div>
-            <A href="/events" attr:class="btn ghost">"HÔM NAY"</A>
-        </div>
-        <div class="table-wrap">
-            <table class="week">
-                <thead>
-                    <tr>
-                        <th class="corner">"BUỔI"</th>
-                        {heads}
-                    </tr>
-                </thead>
-                <tbody>{body}</tbody>
-            </table>
-        </div>
-    }
 }
 
 // ---------------------------------------------------------------- Chi tiết tiệc
@@ -396,21 +158,36 @@ fn Field(
 
 #[component]
 fn EventView(e: EventDetail) -> impl IntoView {
-    let back = format!("/events?y={}&w={}", e.week.0, e.week.1);
+    // Quay lại đúng thẻ đã bấm vào: từ Lịch Tháng về Lịch Tháng (đúng tháng, ngày), từ Lịch Tuần về Lịch Tuần (đúng tuần).
+    // Không có thông tin nơi đi (mở thẳng đường dẫn) thì về Lịch Tuần của tuần chứa tiệc.
+    let query = use_query_map();
+    let (ey, ew) = e.week;
+    let back = move || {
+        let q = query.get();
+        let num = |k: &str| q.get(k).and_then(|v| v.parse::<u32>().ok());
+        match (q.get("from").as_deref(), num("y"), num("m"), num("d"), num("w")) {
+            (Some("month"), Some(y), Some(m), d, _) => {
+                let d = d.map(|d| format!("&d={d}")).unwrap_or_default();
+                (format!("/events?y={y}&m={m}{d}"), "« QUAY LẠI LỊCH THÁNG")
+            }
+            (Some("week"), Some(y), _, _, Some(w)) => (format!("/events/week?y={y}&w={w}"), "« QUAY LẠI LỊCH TUẦN"),
+            _ => (format!("/events/week?y={ey}&w={ew}"), "« QUAY LẠI LỊCH TUẦN"),
+        }
+    };
     let title = if e.event_name.is_empty() {
         e.event_type.clone()
     } else {
         format!("{} · {}", e.event_type, e.event_name)
     };
     view! {
-        <A href=back attr:class="back">"« QUAY LẠI LỊCH"</A>
+        <A href=move || back().0 attr:class="back">{move || back().1}</A>
         <div class="detail-head">
             <p class="eyebrow">{format!("{} · {} · {}", e.weekday, e.date, slot_label(e.slot))}</p>
             <h1 class="glitch" data-text=title.clone()>{title.clone()}</h1>
             {if e.has_pdf {
                 view! {
                     <a class="btn sim" href=format!("/events/{}/pdf", e.id) target="_blank" rel="noopener">
-                        "XEM PDF PHIẾU ▸"
+                        "CHI TIẾT BEO ▸"
                     </a>
                 }
                     .into_any()

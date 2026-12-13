@@ -12,11 +12,11 @@ pub struct Section {
 }
 
 /// Main menu. Edit labels here; do not change `href`.
-pub const SECTIONS: [Section; 5] = [
+pub const SECTIONS: [Section; 4] = [
     Section { label: "TRANG CHỦ", href: "/", admin_only: false, app: None, icon: IconKind::Home },
     Section { label: "BẢO TRÌ", href: "/dashboard", admin_only: false, app: Some("maintenance"), icon: IconKind::Equipment },
-    Section { label: "LỊCH", href: "/events", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
-    Section { label: "BANQUET", href: "/events/banquet", admin_only: false, app: Some("banquet"), icon: IconKind::Banquet },
+    // LỊCH TIỆC thay cho hai mục LỊCH và BANQUET cũ: bên trong có hai thẻ Lịch Tháng (Google Sheet) và Lịch Tuần (mail BEO).
+    Section { label: "LỊCH TIỆC", href: "/events", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
     // Quản trị = Cài đặt (phần lõi, luôn có): người dùng, nhật ký, nguồn Google Sheet, quét mail, ứng dụng đều là các tab trong /settings.
     Section { label: "QUẢN TRỊ", href: "/settings", admin_only: true, app: None, icon: IconKind::Settings },
 ];
@@ -76,11 +76,8 @@ pub fn active_section(path: &str) -> Option<usize> {
     if p == "/" {
         return Some(0);
     }
-    if is_active(p, "/events/banquet") {
-        return Some(3);
-    }
     if is_active(p, "/events/admin") || is_active(p, "/settings") {
-        return Some(4);
+        return Some(3);
     }
     if is_active(p, "/events") {
         return Some(2);
@@ -98,7 +95,7 @@ pub fn active_section(path: &str) -> Option<usize> {
 pub fn sub_items(section: Option<usize>) -> &'static [SubItem] {
     match section {
         Some(1) => &MAINTENANCE_SUB,
-        Some(4) => &SETTINGS_TABS,
+        Some(3) => &SETTINGS_TABS,
         _ => &[],
     }
 }
@@ -139,12 +136,12 @@ mod tests {
         for p in ["/dashboard", "/dashboard/", "/equipment", "/equipment/A01", "/maintenance/annual", "/import-export"] {
             assert_eq!(active_section(p), Some(1), "{p}");
         }
-        for p in ["/events", "/events/12", "/events/12/stage"] {
+        // Trang Banquet tuần cũ (không còn mục menu riêng) nằm dưới LỊCH TIỆC
+        for p in ["/events", "/events/week", "/events/12", "/events/12/stage", "/events/banquet"] {
             assert_eq!(active_section(p), Some(2), "{p}");
         }
-        assert_eq!(active_section("/events/banquet"), Some(3));
-        assert_eq!(active_section("/events/admin"), Some(4));
-        assert_eq!(active_section("/settings"), Some(4));
+        assert_eq!(active_section("/events/admin"), Some(3));
+        assert_eq!(active_section("/settings"), Some(3));
         for p in ["/login", "/change-password", "/xyz"] {
             assert_eq!(active_section(p), None, "{p}");
         }
@@ -167,12 +164,13 @@ mod tests {
     fn sub_menus() {
         assert_eq!(sub_items(Some(1)).len(), 7);
         // QUẢN TRỊ: hàng menu con là các tab của /settings
-        assert_eq!(SECTIONS[4].href, "/settings");
-        assert_eq!(sub_items(Some(4)).len(), 7);
-        for i in [Some(0), Some(2), Some(3), None] {
+        assert_eq!(SECTIONS[3].href, "/settings");
+        assert_eq!(sub_items(Some(3)).len(), 7);
+        for i in [Some(0), Some(2), None] {
             assert!(sub_items(i).is_empty());
         }
-        assert!(SECTIONS[4].admin_only);
+        assert_eq!(SECTIONS[2].label, "LỊCH TIỆC");
+        assert!(SECTIONS[3].admin_only);
         assert!(!SECTIONS[0].admin_only);
     }
 }
