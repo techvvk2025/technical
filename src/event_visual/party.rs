@@ -504,7 +504,29 @@ fn day_totals_view(t: &Option<DayTotals>) -> Option<impl IntoView> {
     (!lines.is_empty()).then(|| {
         view! {
             <div class="lt-tiles">
-                {lines.into_iter().map(|(a, b)| view! { <div><b>{a}</b><span>{b}</span></div> }).collect_view()}
+                {lines
+                    .into_iter()
+                    .map(|l| {
+                        view! {
+                            <div>
+                                <b>{l.label}</b>
+                                {l
+                                    .parts
+                                    .into_iter()
+                                    .enumerate()
+                                    .map(|(i, p)| {
+                                        view! {
+                                            {(i > 0).then_some(" · ")}
+                                            {p.main}
+                                            " "
+                                            <span class="sp">{p.split}</span>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </div>
+                        }
+                    })
+                    .collect_view()}
             </div>
         }
     })

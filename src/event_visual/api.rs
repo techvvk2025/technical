@@ -98,15 +98,18 @@ pub struct StageTiles {
     pub catwalk: Option<PartTiles>,
 }
 
-/// Tổng số tấm của các tiệc trong một ngày (chỉ cộng phần tính được).
+/// Tổng số tấm một hạng mục (sân khấu hoặc catwalk) của các tiệc trong ngày, tách theo buổi: chỉ số 0 = sáng, 1 = chiều.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct PartSum {
+    pub large: [u32; 2],
+    pub small: [u32; 2],
+}
+
+/// Tổng số tấm của các tiệc trong một ngày (chỉ cộng phần tính được). `None` = không tiệc nào có số đo hạng mục đó.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct DayTotals {
-    pub stage_large: u32,
-    pub stage_small: u32,
-    pub catwalk_large: u32,
-    pub catwalk_small: u32,
-    pub has_stage: bool,
-    pub has_catwalk: bool,
+    pub stage: Option<PartSum>,
+    pub catwalk: Option<PartSum>,
 }
 
 /// Dòng ghi chú chèn dưới một dòng của mục KỸ THUẬT (số tấm của sân khấu / catwalk).
