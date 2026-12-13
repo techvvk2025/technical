@@ -167,23 +167,23 @@ pub fn build_week_days(
     (days, total)
 }
 
-/// Tổng số tấm của các tiệc trong ngày. Tiệc không có số đo, hoặc số đo không chia hết cho 1,2 m, không được cộng.
-/// `None` nếu cả sân khấu lẫn catwalk đều không có tiệc nào tính được.
+/// Tổng số tấm của các tiệc trong ngày, tách buổi sáng / chiều. Tiệc không có số đo, hoặc số đo không chia hết cho 1,2 m,
+/// không được cộng. `None` nếu cả sân khấu lẫn catwalk đều không có tiệc nào tính được.
 pub fn day_totals(cards: &[BeoCard]) -> Option<DayTotals> {
-    let mut t = DayTotals::default();
-    for c in cards {
-        if let Some(p) = c.tiles.stage.as_ref().filter(|p| p.divisible) {
-            t.stage_large += p.large;
-            t.stage_small += p.small;
-            t.has_stage = true;
-        }
-        if let Some(p) = c.tiles.catwalk.as_ref().filter(|p| p.divisible) {
-            t.catwalk_large += p.large;
-            t.catwalk_small += p.small;
-            t.has_catwalk = true;
+    fn add(sum: &mut Option<PartSum>, p: Option<&PartTiles>, session: usize) {
+        if let Some(p) = p.filter(|p| p.divisible) {
+            let s = sum.get_or_insert_with(PartSum::default);
+            s.large[session] += p.large;
+            s.small[session] += p.small;
         }
     }
-    (t.has_stage || t.has_catwalk).then_some(t)
+    let mut t = DayTotals::default();
+    for c in cards {
+        let session = usize::from(!c.morning);
+        add(&mut t.stage, c.tiles.stage.as_ref(), session);
+        add(&mut t.catwalk, c.tiles.catwalk.as_ref(), session);
+    }
+    (t.stage.is_some() || t.catwalk.is_some()).then_some(t)
 }
 
 // ---------------------------------------------------------------- Nạp dữ liệu
@@ -538,8 +538,10 @@ mod tests {
         // phiếu 4 không có thông tin sân khấu
         let (days, _) = build_week_days(today, monday, &rows, &infos);
         let t = days[0].totals.clone().unwrap();
-        assert_eq!((t.stage_large, t.stage_small, t.catwalk_large, t.catwalk_small), (16, 1, 2, 0));
-        assert!(t.has_stage && t.has_catwalk);
+        // phiếu 1 buổi sáng (7+1, catwalk 2); phiếu 2 buổi chiều (9); phiếu 3 không cộng; phiếu 4 không có số đo
+        let (st, cw) = (t.stage.unwrap(), t.catwalk.unwrap());
+        assert_eq!((st.large, st.small), ([7, 9], [1, 0]));
+        assert_eq!((cw.large, cw.small), ([2, 0], [0, 0]));
         let skews: Vec<_> = days[0].cards.iter().map(|c| (c.id, c.skew.as_deref())).collect();
         assert_eq!(skews, [(1, Some("right")), (2, None), (3, None), (4, None)]);
         // ngày hôm nay không có phiếu: không có dòng tổng
@@ -559,6 +561,7 @@ mod tests {
             tiles: StageTiles { stage: None, catwalk: Some(tiles_of(2, 0)) },
         };
         let t = day_totals(&[c]).unwrap();
-        assert!(!t.has_stage && t.has_catwalk);
+        assert!(t.stage.is_none());
+        assert_eq!(t.catwalk.unwrap().large, [2, 0]);
     }
 }

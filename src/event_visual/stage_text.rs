@@ -1,7 +1,7 @@
 //! Chữ hiển thị cho sân khấu và số tấm (dùng chung cho server và giao diện): số kiểu Việt Nam (dấu phẩy thập phân),
 //! câu "7 tấm 1,2m x 2,4m, 1 tấm 1,2m x 1,2m", dòng tổng... Chỉ là hàm thuần để dễ kiểm thử.
 
-use super::api::{DayTotals, PartTiles};
+use super::api::{DayTotals, PartSum, PartTiles};
 
 /// 7.2 -> "7,2"; 6.0 -> "6"; 0.15 -> "0,15".
 pub fn meters(v: f64) -> String {
@@ -33,36 +33,78 @@ pub fn detail_phrase(t: &PartTiles) -> String {
     parts.join(", ")
 }
 
-/// "1,2×2,4 = 7 tấm · 1,2×1,2 = 1 tấm" (đủ cả phần bằng 0).
-pub fn total_phrase(large: u32, small: u32) -> String {
-    format!("1,2×2,4 = {large} tấm · 1,2×1,2 = {small} tấm")
-}
-
-/// Dòng dưới thẻ tiệc: "Sân khấu: 1,2×2,4 = 7 tấm · 1,2×1,2 = 1 tấm · Catwalk: 1,2×2,4 = 2 tấm · 1,2×1,2 = 0 tấm".
-/// Không có phần nào thì trả `None` (thẻ không có dòng này).
-pub fn card_line(stage: Option<&PartTiles>, catwalk: Option<&PartTiles>) -> Option<String> {
-    let one = |label: &str, t: &PartTiles| {
-        if t.divisible {
-            format!("{label}: {}", total_phrase(t.large, t.small))
-        } else {
-            format!("{label}: {NOT_DIVISIBLE}")
-        }
-    };
-    let parts: Vec<String> =
-        [stage.map(|t| one("Sân khấu", t)), catwalk.map(|t| one("Catwalk", t))].into_iter().flatten().collect();
+/// "1,2×2,4 = 7 tấm · 1,2×1,2 = 1 tấm". Phần bằng 0 không ghi; cả hai bằng 0 thì không có gì (`None`).
+pub fn tiles_phrase(large: u32, small: u32) -> Option<String> {
+    let mut parts = Vec::new();
+    if large > 0 {
+        parts.push(format!("1,2×2,4 = {large} tấm"));
+    }
+    if small > 0 {
+        parts.push(format!("1,2×1,2 = {small} tấm"));
+    }
     (!parts.is_empty()).then(|| parts.join(" · "))
 }
 
-/// Dòng tổng của ô ngày: ("Tổng sân khấu", ...) và ("Tổng catwalk", ...); phần không có tiệc nào thì bỏ.
-pub fn day_total_lines(t: &DayTotals) -> Vec<(&'static str, String)> {
-    let mut v = Vec::new();
-    if t.has_stage {
-        v.push(("Tổng sân khấu:", total_phrase(t.stage_large, t.stage_small)));
+/// Dòng dưới thẻ tiệc: "Sân khấu: 1,2×2,4 = 7 tấm · 1,2×1,2 = 1 tấm · Catwalk: 1,2×2,4 = 2 tấm".
+/// Hạng mục không có (không ghi số đo, hoặc toàn tấm bằng 0) thì bỏ; không còn gì thì trả `None` (thẻ không có dòng này).
+pub fn card_line(stage: Option<&PartTiles>, catwalk: Option<&PartTiles>) -> Option<String> {
+    let one = |label: &str, t: &PartTiles| {
+        if t.divisible {
+            tiles_phrase(t.large, t.small).map(|p| format!("{label}: {p}"))
+        } else {
+            Some(format!("{label}: {NOT_DIVISIBLE}"))
+        }
+    };
+    let parts: Vec<String> =
+        [stage.and_then(|t| one("Sân khấu", t)), catwalk.and_then(|t| one("Catwalk", t))].into_iter().flatten().collect();
+    (!parts.is_empty()).then(|| parts.join(" · "))
+}
+
+/// Một đoạn của dòng tổng ngày: `main` = "1,2×2,4 = 9 tấm", `split` = "(sáng 4 tấm · chiều 5 tấm)".
+#[derive(Clone, Debug, PartialEq)]
+pub struct TotalPart {
+    pub main: String,
+    pub split: String,
+}
+
+/// Một dòng tổng ngày: nhãn ("Tổng sân khấu:" / "Tổng catwalk:") và các đoạn (tấm lớn rồi tấm nhỏ).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TotalLine {
+    pub label: &'static str,
+    pub parts: Vec<TotalPart>,
+}
+
+fn split_text(v: [u32; 2]) -> String {
+    let mut p = Vec::new();
+    if v[0] > 0 {
+        p.push(format!("sáng {} tấm", v[0]));
     }
-    if t.has_catwalk {
-        v.push(("Tổng catwalk:", total_phrase(t.catwalk_large, t.catwalk_small)));
+    if v[1] > 0 {
+        p.push(format!("chiều {} tấm", v[1]));
     }
-    v
+    format!("({})", p.join(" · "))
+}
+
+fn total_line(label: &'static str, s: &PartSum) -> Option<TotalLine> {
+    let mut parts = Vec::new();
+    for (name, v) in [("1,2×2,4", s.large), ("1,2×1,2", s.small)] {
+        let total = v[0] + v[1];
+        if total > 0 {
+            parts.push(TotalPart { main: format!("{name} = {total} tấm"), split: split_text(v) });
+        }
+    }
+    (!parts.is_empty()).then_some(TotalLine { label, parts })
+}
+
+/// Các dòng tổng của ô ngày: sân khấu rồi catwalk. Hạng mục không có tiệc nào, hoặc toàn tấm bằng 0, thì bỏ cả dòng.
+pub fn day_total_lines(t: &DayTotals) -> Vec<TotalLine> {
+    [
+        t.stage.as_ref().and_then(|s| total_line("Tổng sân khấu:", s)),
+        t.catwalk.as_ref().and_then(|s| total_line("Tổng catwalk:", s)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 /// Trang mô phỏng: "7 tấm 1,2×2,4 + 1 tấm 1,2×1,2" và dòng kiểm "(7×2,88 + 1,44 = 21,6 m²)".
@@ -109,22 +151,39 @@ mod tests {
     }
 
     #[test]
-    fn card_line_keeps_zero_parts_and_skips_missing() {
+    fn card_line_drops_zero_and_missing_parts() {
         assert_eq!(
             card_line(Some(&t(7, 1)), Some(&t(2, 0))).unwrap(),
-            "Sân khấu: 1,2×2,4 = 7 tấm · 1,2×1,2 = 1 tấm · Catwalk: 1,2×2,4 = 2 tấm · 1,2×1,2 = 0 tấm"
+            "Sân khấu: 1,2×2,4 = 7 tấm · 1,2×1,2 = 1 tấm · Catwalk: 1,2×2,4 = 2 tấm"
         );
-        assert_eq!(card_line(None, Some(&t(2, 0))).unwrap(), "Catwalk: 1,2×2,4 = 2 tấm · 1,2×1,2 = 0 tấm");
+        assert_eq!(card_line(None, Some(&t(2, 0))).unwrap(), "Catwalk: 1,2×2,4 = 2 tấm");
+        assert_eq!(card_line(Some(&t(0, 1)), None).unwrap(), "Sân khấu: 1,2×1,2 = 1 tấm");
         assert_eq!(card_line(None, None), None);
+        assert_eq!(card_line(Some(&t(0, 0)), None), None);
     }
 
     #[test]
-    fn day_totals_lines() {
-        let d = DayTotals { stage_large: 16, stage_small: 1, catwalk_large: 6, catwalk_small: 0, has_stage: true, has_catwalk: true };
+    fn day_totals_split_by_session_and_drop_zero() {
+        let d = DayTotals {
+            stage: Some(PartSum { large: [9, 7], small: [0, 1] }),
+            catwalk: Some(PartSum { large: [4, 2], small: [0, 0] }),
+        };
         let lines = day_total_lines(&d);
-        assert_eq!(lines[0], ("Tổng sân khấu:", "1,2×2,4 = 16 tấm · 1,2×1,2 = 1 tấm".to_string()));
-        assert_eq!(lines[1].1, "1,2×2,4 = 6 tấm · 1,2×1,2 = 0 tấm");
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0].label, "Tổng sân khấu:");
+        assert_eq!(
+            lines[0].parts,
+            vec![
+                TotalPart { main: "1,2×2,4 = 16 tấm".into(), split: "(sáng 9 tấm · chiều 7 tấm)".into() },
+                TotalPart { main: "1,2×1,2 = 1 tấm".into(), split: "(chiều 1 tấm)".into() },
+            ]
+        );
+        assert_eq!(lines[1].parts.len(), 1, "catwalk không có tấm 1,2×1,2 thì không ghi");
+        assert_eq!(lines[1].parts[0].main, "1,2×2,4 = 6 tấm");
         assert!(day_total_lines(&DayTotals::default()).is_empty());
+        // hạng mục có dữ liệu nhưng toàn 0 thì bỏ cả dòng
+        let z = DayTotals { stage: Some(PartSum::default()), catwalk: None };
+        assert!(day_total_lines(&z).is_empty());
     }
 
     #[test]
