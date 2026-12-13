@@ -79,6 +79,52 @@ pub struct MonthView {
     pub next: (i32, u32),
 }
 
+
+/// Số tấm sàn của sân khấu hoặc catwalk (tấm 1,2 m x 2,4 m và tấm 1,2 m x 1,2 m).
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct PartTiles {
+    pub large: u32,
+    pub small: u32,
+    /// false: số đo không chia hết cho 1,2 m nên chưa tính được (large và small bằng 0).
+    pub divisible: bool,
+    /// "6 × 3,6 m"
+    pub size: String,
+}
+
+/// Số tấm của một tiệc; phần nào phiếu không ghi số đo thì `None`.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct StageTiles {
+    pub stage: Option<PartTiles>,
+    pub catwalk: Option<PartTiles>,
+}
+
+/// Tổng số tấm của các tiệc trong một ngày (chỉ cộng phần tính được).
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct DayTotals {
+    pub stage_large: u32,
+    pub stage_small: u32,
+    pub catwalk_large: u32,
+    pub catwalk_small: u32,
+    pub has_stage: bool,
+    pub has_catwalk: bool,
+}
+
+/// Dòng ghi chú chèn dưới một dòng của mục KỸ THUẬT (số tấm của sân khấu / catwalk).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct TechNote {
+    /// Thứ tự dòng (từ 0) trong `technical.lines()`.
+    pub line: usize,
+    pub text: String,
+}
+
+/// Khoảng cách từ cạnh sân khấu tới tường, đọc từ file layout.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct GapDto {
+    /// "left" hoặc "right": phía có khoảng cách được ghi.
+    pub side: String,
+    pub meters: f64,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct EventDetail {
     pub id: i64,
@@ -100,6 +146,17 @@ pub struct EventDetail {
     pub has_pdf: bool,
     /// (năm, tuần) để quay lại lịch đúng tuần
     pub week: (i32, u32),
+    /// Mục "BIỂU NGỮ & PHÔNG MÀN" của phiếu (rỗng nếu phiếu không có).
+    pub banner: String,
+    /// "left" / "right" nếu phiếu ghi sân khấu lệch; `None` nếu chuẩn hoặc phiếu không ghi dòng Layout.
+    pub skew: Option<String>,
+    /// Đã lưu file layout PDF của tiệc này.
+    pub has_layout: bool,
+    /// Các dòng đỏ "số đo BEO khác layout" (rỗng nếu giống nhau hoặc chưa có layout).
+    pub layout_diffs: Vec<String>,
+    pub tiles: StageTiles,
+    /// Ghi chú số tấm chèn dưới dòng sân khấu và dòng catwalk của mục KỸ THUẬT.
+    pub tech_notes: Vec<TechNote>,
 }
 
 // ---------------------------------------------------------------- Lịch Tiệc (Lịch Tháng + Lịch Tuần)
@@ -135,6 +192,8 @@ pub struct Party {
     pub hall_detail: String,
     pub guests: i64,
     pub beo: Option<PartyBeo>,
+    /// "left" / "right" nếu phiếu BEO đã ghép ghi sân khấu lệch.
+    pub skew: Option<String>,
 }
 
 /// Lịch Tháng: số liệu từng ngày + danh sách tiệc của cả tháng (đã sắp: ngày, buổi, Felix trước Nora sau).
@@ -155,6 +214,9 @@ pub struct BeoCard {
     pub hall_label: String,
     pub hall_detail: String,
     pub morning: bool,
+    /// "left" / "right" nếu sân khấu lệch.
+    pub skew: Option<String>,
+    pub tiles: StageTiles,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -168,6 +230,8 @@ pub struct BeoDay {
     pub is_today: bool,
     /// Đã sắp: buổi sáng trước, rồi Felix trước Nora sau.
     pub cards: Vec<BeoCard>,
+    /// Tổng số tấm sân khấu và catwalk của các tiệc trong ngày; `None` nếu không tiệc nào có số đo.
+    pub totals: Option<DayTotals>,
 }
 
 /// Lịch Tuần từ mail BEO, chỉ hiện phiếu trong khoảng 30 ngày trước đến 30 ngày sau hôm nay.
@@ -302,6 +366,17 @@ pub struct StageView {
     pub catwalk: Option<DimsDto>,
     /// Dòng nguồn trong mục kỹ thuật dùng để suy ra kích thước.
     pub sources: Vec<String>,
+    /// "left" / "right" nếu sân khấu lệch.
+    pub skew: Option<String>,
+    /// Dòng Layout trong phiếu, ví dụ "4766_667".
+    pub layout_code: Option<String>,
+    pub has_layout: bool,
+    /// Số đo `stage`/`catwalk` lấy từ file layout (true) hay từ mục KỸ THUẬT (false).
+    pub from_layout: bool,
+    pub gap: Option<GapDto>,
+    pub tiles: StageTiles,
+    /// (số dãy bàn bên trái, bên phải) theo dòng Layout của phiếu.
+    pub layout_rows: Option<(u32, u32)>,
 }
 
 #[server(prefix = "/api/events")]

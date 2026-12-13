@@ -552,3 +552,34 @@
 .event-visual .field-head{ margin-bottom: 2px; }
 .event-visual .btn.sim{ padding: 4px 12px; }
 .event-visual .meta{ margin-top: 8px; }
+
+/* ------------------------------------------------ Sân khấu lệch, số tấm, xem file BEO/layout (gói LỊCH TIỆC) */
+.event-visual .lt-red{ margin-top: 3px; font-size: 11px; font-weight: 700; color: #be123c; }
+.event-visual .lt-tiles{ margin: 4px 0 0; padding: 5px 9px; background: #f1f7fb; border: 1px solid #cfe3ef; border-radius: 6px; font-size: 11px; line-height: 1.5; color: #0b4f7a; font-weight: 700; }
+.event-visual .lt-tiles div{ display: flex; flex-wrap: wrap; gap: 2px 6px; }
+.event-visual .lt-tiles b{ min-width: 92px; color: #1c1a2e; }
+.event-visual .lt-ti{ margin-top: 4px; padding-top: 4px; border-top: 1px dashed #d9d2c4; font-size: 10.5px; line-height: 1.45; color: #0b4f7a; font-weight: 700; }
+.event-visual .lt-tnote{ margin: 1px 0 4px 14px; color: #0b6aa2; font-weight: 700; font-size: 13px; }
+.event-visual .lt-redbox{ margin: 8px 0 0; padding: 7px 10px; background: #fff1f2; border: 1px solid #fecdd3; border-left: 4px solid #be123c; border-radius: 6px; color: #be123c; font-weight: 700; font-size: 13px; line-height: 1.45; }
+.event-visual .lt-banner{ margin-top: 10px; border-top: 1px dashed #cfc6b6; padding-top: 8px; }
+.event-visual .lt-banner h4{ margin: 0 0 3px; font-size: 11px; letter-spacing: 0.16em; color: #0369a1; }
+.event-visual .lt-banner-red{ background: #be123c; color: #fff; font-weight: 800; letter-spacing: 0.08em; font-size: 13px; padding: 8px 12px; margin: 8px 0 10px; overflow-wrap: anywhere; }
+.event-visual .lt-tilecap{ color: #0b6aa2; font-weight: 700; }
+.event-visual .lt-tilecap i{ color: #57534e; font-style: normal; font-weight: 500; }
+.event-visual .stage-svg .wall-line{ stroke: #334155; stroke-width: 6; }
+.event-visual .stage-svg .wall-name{ fill: #334155; font: 700 12px var(--font); }
+.event-visual .stage-svg .gapdim line{ stroke: #be123c; stroke-width: 3; }
+.event-visual .stage-svg .gapdim text{ fill: #be123c; font: 800 17px var(--mono); }
+.event-visual .stage-svg .gapdim text.sub{ font: 500 12px var(--font); }
+.event-visual .head-actions{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 6px 0; }
+.event-visual .pdf-bar{ position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 10px; margin-bottom: 8px; background: #fffdf8; border: 1px solid #e7e0d5; border-radius: 8px; }
+.event-visual .pdf-bar .btn{ padding: 6px 12px; font-size: 0.78rem; }
+.event-visual .pdf-title{ font-size: 12px; color: #57534e; overflow-wrap: anywhere; flex: 1 1 220px; }
+.event-visual .pdf-frame{ display: block; width: 100%; height: calc(100vh - 190px); min-height: 420px; border: 1px solid #e7e0d5; border-radius: 6px; background: #fff; }
+.event-visual .stage-svg .st-stage{ fill: #fbcfe8; }
+.event-visual .stage-svg .st-catwalk{ fill: #cffafe; }
+.event-visual .lt-swipe{ display: none; }
+@media (max-width: 640px){
+  .event-visual .stage-svg{ min-width: 560px; max-width: none; }
+  .event-visual .lt-swipe{ display: block; margin: 0 0 8px; }
+}

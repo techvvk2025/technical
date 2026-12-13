@@ -101,6 +101,8 @@ type DetailRow = (
     String,
     String,
     bool,
+    String,
+    Option<String>,
 );
 
 pub async fn get_event(id: i64) -> Result<EventDetail, ServerFnError> {
@@ -108,7 +110,7 @@ pub async fn get_event(id: i64) -> Result<EventDetail, ServerFnError> {
         "SELECT id, contract_no, revision, event_date, slot, event_type, event_name, guide_info, \
          setup_time, event_time, location, technical, \
          to_char(updated_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), \
-         pdf IS NOT NULL \
+         pdf IS NOT NULL, banner, layout_code \
          FROM events WHERE id = $1",
     )
     .bind(id)
@@ -130,10 +132,13 @@ pub async fn get_event(id: i64) -> Result<EventDetail, ServerFnError> {
         technical,
         updated_at,
         has_pdf,
+        banner,
+        _layout_code,
     )) = row
     else {
         return Err(ServerFnError::new("Không tìm thấy tiệc này."));
     };
+    let info = super::stage_info::load_one(id).await?;
     Ok(EventDetail {
         id,
         contract_no: contract_no.unwrap_or_default(),
@@ -151,6 +156,12 @@ pub async fn get_event(id: i64) -> Result<EventDetail, ServerFnError> {
         updated_at,
         has_pdf,
         week: iso(date),
+        banner,
+        skew: info.skew_key(),
+        has_layout: info.has_layout,
+        layout_diffs: info.diffs.clone(),
+        tech_notes: info.tech_notes(),
+        tiles: info.tiles,
     })
 }
 
@@ -180,6 +191,37 @@ pub async fn pdf_handler(
         Ok(_) => StatusCode::NOT_FOUND.into_response(),
         Err(e) => {
             tracing::error!("đọc PDF: {e}");
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+        }
+    }
+}
+
+/// GET /events/{id}/layout-pdf: file layout đi kèm phiếu lệch, chỉ cho người đã đăng nhập.
+pub async fn layout_pdf_handler(
+    axum::extract::State(pool): axum::extract::State<PgPool>,
+    axum::extract::Path(id): axum::extract::Path<i64>,
+    headers: axum::http::HeaderMap,
+) -> axum::response::Response {
+    use axum::{http::{header, StatusCode}, response::IntoResponse};
+    if !super::auth::session_ok(&pool, &headers).await {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    match sqlx::query_scalar::<_, Vec<u8>>("SELECT pdf FROM event_layouts WHERE event_id = $1")
+        .bind(id)
+        .fetch_optional(&pool)
+        .await
+    {
+        Ok(Some(bytes)) => (
+            [
+                (header::CONTENT_TYPE, "application/pdf"),
+                (header::CONTENT_DISPOSITION, "inline; filename=\"layout.pdf\""),
+            ],
+            bytes,
+        )
+            .into_response(),
+        Ok(None) => StatusCode::NOT_FOUND.into_response(),
+        Err(e) => {
+            tracing::error!("đọc PDF layout: {e}");
             StatusCode::INTERNAL_SERVER_ERROR.into_response()
         }
     }
@@ -223,8 +265,8 @@ pub async fn upsert(
     let row: Option<(bool,)> = sqlx::query_as(
         "INSERT INTO events (event_key, contract_no, appendix_no, revision, event_date, slot, \
             event_type, event_name, guide_info, setup_time, event_time, event_start, event_end, \
-            location, technical, pdf) \
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) \
+            location, technical, pdf, banner, layout_code) \
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) \
          ON CONFLICT (event_key) DO UPDATE SET \
             contract_no = EXCLUDED.contract_no, appendix_no = EXCLUDED.appendix_no, \
             revision = EXCLUDED.revision, event_date = EXCLUDED.event_date, slot = EXCLUDED.slot, \
@@ -233,6 +275,7 @@ pub async fn upsert(
             event_time = EXCLUDED.event_time, event_start = EXCLUDED.event_start, \
             event_end = EXCLUDED.event_end, location = EXCLUDED.location, \
             technical = EXCLUDED.technical, pdf = COALESCE(EXCLUDED.pdf, events.pdf), \
+            banner = EXCLUDED.banner, layout_code = EXCLUDED.layout_code, \
             updated_at = now() \
          WHERE events.revision <= EXCLUDED.revision \
          RETURNING (xmax = 0)",
@@ -253,6 +296,8 @@ pub async fn upsert(
     .bind(&b.location)
     .bind(&b.technical)
     .bind(pdf)
+    .bind(&b.banner)
+    .bind(&b.layout_code)
     .fetch_optional(pool)
     .await?;
     Ok(match row {
@@ -260,6 +305,56 @@ pub async fn upsert(
         Some((false,)) => UpsertResult::Updated,
         None => UpsertResult::SkippedOlder,
     })
+}
+
+/// Phiếu lệch (theo dòng Layout) hay không.
+pub fn is_skewed(b: &Beo) -> bool {
+    b.layout_code
+        .as_deref()
+        .and_then(beo_parser::LayoutCode::from_stored)
+        .map(|c| c.skew() != beo_parser::Skew::Standard)
+        .unwrap_or(false)
+}
+
+/// Lưu file layout PDF của phiếu (ghi đè bản cũ) cùng số đo đọc được từ bản vẽ.
+/// `read` là kết quả đọc bản vẽ; không đọc được thì vẫn lưu file để người dùng mở xem.
+pub async fn store_layout(
+    pool: &PgPool,
+    b: &Beo,
+    file_name: &str,
+    pdf: &[u8],
+    read: Option<&beo_parser::drawing::LayoutRead>,
+) -> Result<bool, sqlx::Error> {
+    let Some(id) = sqlx::query_scalar::<_, i64>("SELECT id FROM events WHERE event_key = $1")
+        .bind(event_key(b))
+        .fetch_optional(pool)
+        .await?
+    else {
+        return Ok(false);
+    };
+    let stage = read.and_then(|r| r.stage);
+    let catwalk = read.and_then(|r| r.catwalk);
+    let gap = read.and_then(|r| r.gap.as_ref());
+    let gap_side = gap.and_then(|g| g.side.key()).map(String::from);
+    sqlx::query(
+        "INSERT INTO event_layouts (event_id, file_name, pdf, stage_w, stage_l, catwalk_w, catwalk_l, gap_side, gap_m) \
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) \
+         ON CONFLICT (event_id) DO UPDATE SET file_name = EXCLUDED.file_name, pdf = EXCLUDED.pdf, \
+            stage_w = EXCLUDED.stage_w, stage_l = EXCLUDED.stage_l, catwalk_w = EXCLUDED.catwalk_w, \
+            catwalk_l = EXCLUDED.catwalk_l, gap_side = EXCLUDED.gap_side, gap_m = EXCLUDED.gap_m, saved_at = now()",
+    )
+    .bind(id)
+    .bind(file_name)
+    .bind(pdf)
+    .bind(stage.map(|d| d.width))
+    .bind(stage.map(|d| d.length))
+    .bind(catwalk.map(|d| d.width))
+    .bind(catwalk.map(|d| d.length))
+    .bind(gap_side)
+    .bind(gap.map(|g| g.meters))
+    .execute(pool)
+    .await?;
+    Ok(true)
 }
 
 #[cfg(test)]
@@ -282,6 +377,8 @@ mod tests {
             event_end: None,
             location: "Felix 1".into(),
             technical: String::new(),
+            banner: String::new(),
+            layout_code: None,
             warnings: vec![],
         }
     }
@@ -305,6 +402,85 @@ mod tests {
         assert_eq!(clamp_week(2026, 53), (2026, 53));
         // 29/11/2026 là Chủ nhật tuần 48 (ISO)
         assert_eq!(iso(NaiveDate::from_ymd_opt(2026, 11, 29).unwrap()), (2026, 48));
+    }
+
+    // ---- Thử với PostgreSQL thật (chỉ chạy khi có TEST_DATABASE_URL). Dùng schema riêng, không đụng bảng của test khác.
+
+    async fn scratch_pool(schema: &str) -> Option<PgPool> {
+        let url = std::env::var("TEST_DATABASE_URL").ok()?;
+        let admin = sqlx::postgres::PgPoolOptions::new().max_connections(1).connect(&url).await.ok()?;
+        sqlx::query(&format!("DROP SCHEMA IF EXISTS {schema} CASCADE")).execute(&admin).await.ok()?;
+        sqlx::query(&format!("CREATE SCHEMA {schema}")).execute(&admin).await.ok()?;
+        let path = format!("SET search_path TO {schema}");
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .after_connect(move |c, _| {
+                let path = path.clone();
+                Box::pin(async move {
+                    sqlx::query(&path).execute(&mut *c).await?;
+                    Ok(())
+                })
+            })
+            .connect(&url)
+            .await
+            .ok()?;
+        for sql in [
+            include_str!("../../../migrations/0008_event_visual.sql"),
+            include_str!("../../../migrations/0016_stage_layout.sql"),
+        ] {
+            sqlx::raw_sql(sql).execute(&pool).await.ok()?;
+        }
+        Some(pool)
+    }
+
+    #[tokio::test]
+    async fn skewed_beo_keeps_banner_code_and_layout_with_measurements() {
+        let Some(pool) = scratch_pool("t_stage_layout").await else {
+            eprintln!("bỏ qua: không có TEST_DATABASE_URL");
+            return;
+        };
+        let bytes: &[u8] = include_bytes!("../../../crates/beo-parser/tests/fixtures/layout-right.pdf");
+        let read = beo_parser::drawing::read_layout(bytes).expect("đọc layout mẫu");
+
+        let mut b = beo(Some("PE/261219/001"));
+        b.technical = "- Sân khấu: 6m x 3m6 x 0.6m\n- Catwalk: 1m2 x 4m8 x 0.4m".into();
+        b.banner = "Phông màn sân khấu vôn trắng".into();
+        b.layout_code = Some("4766_667".into());
+        assert!(is_skewed(&b));
+        assert_eq!(upsert(&pool, &b, Some(b"%PDF-beo")).await.unwrap(), UpsertResult::Inserted);
+        assert!(store_layout(&pool, &b, "Layout.pdf", bytes, Some(&read)).await.unwrap());
+
+        let (id, banner, code): (i64, String, Option<String>) =
+            sqlx::query_as("SELECT id, banner, layout_code FROM events").fetch_one(&pool).await.unwrap();
+        assert_eq!((banner.as_str(), code.as_deref()), ("Phông màn sân khấu vôn trắng", Some("4766_667")));
+
+        let infos = super::super::stage_info::load_with(&pool, &[id]).await.unwrap();
+        let i = &infos[&id];
+        assert_eq!(i.skew_key().as_deref(), Some("right"));
+        assert!(i.has_layout && i.from_layout);
+        assert_eq!(i.gap.as_ref().map(|g| (g.side.as_str(), g.meters)), Some(("right", read.gap.as_ref().unwrap().meters)));
+        assert_eq!(i.tiles.stage.as_ref().map(|t| (t.large, t.small)), Some((7, 1)));
+
+        // Lưu lại lần nữa (quét lại) ghi đè, không nhân đôi.
+        assert_eq!(upsert(&pool, &b, Some(b"%PDF-beo")).await.unwrap(), UpsertResult::Updated);
+        assert!(store_layout(&pool, &b, "Layout2.pdf", bytes, Some(&read)).await.unwrap());
+        let n: i64 = sqlx::query_scalar("SELECT count(*) FROM event_layouts").fetch_one(&pool).await.unwrap();
+        assert_eq!(n, 1);
+
+        // Phiếu chuẩn: không lệch, không có layout.
+        let mut std_beo = beo(Some("PE/261219/002"));
+        std_beo.layout_code = Some("6665_5665".into());
+        assert!(!is_skewed(&std_beo));
+        upsert(&pool, &std_beo, None).await.unwrap();
+        let sid: i64 = sqlx::query_scalar("SELECT id FROM events WHERE contract_no = 'PE/261219/002'").fetch_one(&pool).await.unwrap();
+        let s = &super::super::stage_info::load_with(&pool, &[sid]).await.unwrap()[&sid];
+        assert!(s.skew.is_none() && !s.has_layout);
+
+        // Xóa phiếu thì layout đi theo.
+        sqlx::query("DELETE FROM events WHERE id = $1").bind(id).execute(&pool).await.unwrap();
+        let n: i64 = sqlx::query_scalar("SELECT count(*) FROM event_layouts").fetch_one(&pool).await.unwrap();
+        assert_eq!(n, 0);
+        sqlx::query("DROP SCHEMA t_stage_layout CASCADE").execute(&pool).await.unwrap();
     }
 }
 
@@ -365,7 +541,7 @@ mod db_tests {
 pub async fn get_stage(id: i64) -> Result<crate::event_visual::api::StageView, ServerFnError> {
     use crate::event_visual::api::{DimsDto, StageView};
     let e = get_event(id).await?;
-    let plan = beo_parser::parse_stage(&e.technical);
+    let info = super::stage_info::load_one(id).await?;
     let dto = |d: beo_parser::Dims| DimsDto {
         width: d.width,
         length: d.length,
@@ -381,9 +557,20 @@ pub async fn get_stage(id: i64) -> Result<crate::event_visual::api::StageView, S
         title,
         date: e.date,
         location: e.location,
-        stage: plan.stage.map(dto),
-        catwalk: plan.catwalk.map(dto),
-        sources: plan.sources,
+        stage: info.stage.map(dto),
+        catwalk: info.catwalk.map(dto),
+        sources: info.sources,
+        skew: info.skew.and_then(|s| s.key()).map(String::from),
+        layout_code: info.layout_code.clone(),
+        has_layout: info.has_layout,
+        from_layout: info.from_layout,
+        gap: info.gap,
+        tiles: info.tiles,
+        layout_rows: info
+            .layout_code
+            .as_deref()
+            .and_then(beo_parser::LayoutCode::from_stored)
+            .map(|c| (c.rows().0 as u32, c.rows().1 as u32)),
     })
 }
 // lấy thông tin từ google sheet banquet

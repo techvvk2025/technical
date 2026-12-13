@@ -71,6 +71,28 @@ pub fn csp_policy(dev_websocket: bool) -> String {
     )
 }
 
+/// Hai đường dẫn PDF của Lịch tiệc (`/events/{id}/pdf`, `/events/{id}/layout-pdf`): trang xem BEO/layout trong app nhúng
+/// chúng vào khung (iframe) CÙNG origin. Chỉ hai đường dẫn này (đúng dạng số) được nới; mọi nơi khác vẫn cấm khung.
+pub fn is_embeddable_pdf_path(path: &str) -> bool {
+    let Some(rest) = path.strip_prefix("/events/") else { return false };
+    let Some((id, tail)) = rest.split_once('/') else { return false };
+    !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) && (tail == "pdf" || tail == "layout-pdf")
+}
+
+/// Tiêu đề cho PDF được nhúng cùng origin: cho khung của chính trang này, và cho trình xem PDF của trình duyệt chạy
+/// (trình xem PDF coi là "object", nên `object-src 'none'` của chính sách chung sẽ làm khung trống).
+fn relax_for_embedded_pdf(headers: &mut HeaderMap, cfg: &SecurityConfig) {
+    set(headers, "x-frame-options", "SAMEORIGIN");
+    let relaxed = csp_policy(cfg.dev_websocket)
+        .replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+        .replace("object-src 'none'", "object-src 'self'");
+    match cfg.csp {
+        CspMode::Off => {}
+        CspMode::ReportOnly => set(headers, "content-security-policy-report-only", &relaxed),
+        CspMode::Enforce => set(headers, "content-security-policy", &relaxed),
+    }
+}
+
 /// File tĩnh dùng chung (JS, WASM, CSS): file có hash trong tên được cache lâu,
 /// file khác phải hỏi lại server. Mọi thứ còn lại là riêng tư.
 pub fn is_static_path(path: &str) -> bool {
@@ -217,6 +239,9 @@ pub async fn security_layer(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
     let policy = cache_policy(&path, response.status());
     apply_headers(response.headers_mut(), cfg, policy);
+    if is_embeddable_pdf_path(&path) && response.status().is_success() {
+        relax_for_embedded_pdf(response.headers_mut(), cfg);
+    }
     response
 }
 
@@ -247,6 +272,28 @@ mod tests {
         assert!(p.contains("https://fonts.googleapis.com"));
         assert!(p.contains("https://fonts.gstatic.com"));
         assert!(!p.contains("http://"));
+    }
+
+    #[test]
+    fn only_the_two_event_pdf_paths_may_be_framed() {
+        assert!(is_embeddable_pdf_path("/events/12/pdf"));
+        assert!(is_embeddable_pdf_path("/events/12/layout-pdf"));
+        for p in ["/events/pdf", "/events//pdf", "/events/x/pdf", "/events/12/pdf/", "/events/12", "/events/12/stage", "/export/equipment", "/events/12/xem-beo", "/events/1/2/pdf"] {
+            assert!(!is_embeddable_pdf_path(p), "{p}");
+        }
+    }
+
+    #[test]
+    fn embedded_pdf_headers_allow_same_origin_frames_only() {
+        let c = cfg(false, CspMode::Enforce, false);
+        let mut h = HeaderMap::new();
+        apply_headers(&mut h, &c, CachePolicy::Private);
+        relax_for_embedded_pdf(&mut h, &c);
+        assert_eq!(h["x-frame-options"], "SAMEORIGIN");
+        let csp = h["content-security-policy"].to_str().unwrap();
+        assert!(csp.contains("frame-ancestors 'self'") && !csp.contains("frame-ancestors 'none'"));
+        assert!(csp.contains("object-src 'self'"));
+        assert!(csp.contains("default-src 'self'") && !csp.contains('*'));
     }
 
     #[test]

@@ -104,6 +104,8 @@ pub fn App() -> impl IntoView {
                     </p>
                 } />
                 <Route path=path!("/events/:id/stage") view=crate::event_visual::pages::StageScreen/>
+                <Route path=path!("/events/:id/xem-beo") view=crate::event_visual::pages::BeoViewerPage/>
+                <Route path=path!("/events/:id/xem-layout") view=crate::event_visual::pages::LayoutViewerPage/>
                 <Route path=path!("/events/:id") view=crate::event_visual::pages::EventPage/>
             </Routes>
         </Router>

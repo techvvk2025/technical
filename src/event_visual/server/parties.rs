@@ -6,6 +6,7 @@
 
 use super::banquet::{month_view, parse_guests};
 use super::events::{clamp_week, iso, today_vn};
+use super::stage_info::{self, StageInfo};
 use super::matching::{assign, banquet_key, hall_order, parse_hall, score, Side};
 use super::{internal, pool};
 use crate::event_visual::api::*;
@@ -106,6 +107,7 @@ pub fn build_parties(bq: &[BqRow], beos: &[EvRow], links: &HashMap<String, i64>)
                 hall_detail: hall.detail,
                 guests: parse_guests(&r.5),
                 beo: a.map(|a| PartyBeo { id: a.event_id, score: a.score.total, manual: a.manual }),
+                skew: None,
             };
             (sort_key, party)
         })
@@ -117,7 +119,12 @@ pub fn build_parties(bq: &[BqRow], beos: &[EvRow], links: &HashMap<String, i64>)
 const WEEKDAY_LABELS: [&str; 7] = ["THỨ 2", "THỨ 3", "THỨ 4", "THỨ 5", "THỨ 6", "THỨ 7", "CN"];
 
 /// Gom phiếu BEO theo ngày. Chỉ giữ ngày có phiếu và ngày hôm nay (nếu nằm trong tuần).
-pub fn build_week_days(today: NaiveDate, monday: NaiveDate, rows: &[EvRow]) -> (Vec<BeoDay>, i64) {
+pub fn build_week_days(
+    today: NaiveDate,
+    monday: NaiveDate,
+    rows: &[EvRow],
+    infos: &HashMap<i64, StageInfo>,
+) -> (Vec<BeoDay>, i64) {
     let mut days: Vec<BeoDay> = Vec::new();
     for i in 0..7 {
         let d = monday + Duration::days(i);
@@ -135,6 +142,8 @@ pub fn build_week_days(today: NaiveDate, monday: NaiveDate, rows: &[EvRow]) -> (
                     hall_label: hall.label,
                     hall_detail: hall.detail,
                     morning,
+                    skew: infos.get(&r.0).and_then(StageInfo::skew_key),
+                    tiles: infos.get(&r.0).map(|i| i.tiles.clone()).unwrap_or_default(),
                 };
                 (key, card)
             })
@@ -143,16 +152,38 @@ pub fn build_week_days(today: NaiveDate, monday: NaiveDate, rows: &[EvRow]) -> (
             continue;
         }
         cards.sort_by(|a, b| a.0.cmp(&b.0));
+        let cards: Vec<BeoCard> = cards.into_iter().map(|(_, c)| c).collect();
+        let totals = day_totals(&cards);
         days.push(BeoDay {
             date: d.format("%Y-%m-%d").to_string(),
             label: WEEKDAY_LABELS[d.weekday().num_days_from_monday() as usize].to_string(),
             display: d.format("%d/%m").to_string(),
             is_today: d == today,
-            cards: cards.into_iter().map(|(_, c)| c).collect(),
+            cards,
+            totals,
         });
     }
     let total = days.iter().map(|d| d.cards.len() as i64).sum();
     (days, total)
+}
+
+/// Tổng số tấm của các tiệc trong ngày. Tiệc không có số đo, hoặc số đo không chia hết cho 1,2 m, không được cộng.
+/// `None` nếu cả sân khấu lẫn catwalk đều không có tiệc nào tính được.
+pub fn day_totals(cards: &[BeoCard]) -> Option<DayTotals> {
+    let mut t = DayTotals::default();
+    for c in cards {
+        if let Some(p) = c.tiles.stage.as_ref().filter(|p| p.divisible) {
+            t.stage_large += p.large;
+            t.stage_small += p.small;
+            t.has_stage = true;
+        }
+        if let Some(p) = c.tiles.catwalk.as_ref().filter(|p| p.divisible) {
+            t.catwalk_large += p.large;
+            t.catwalk_small += p.small;
+            t.has_catwalk = true;
+        }
+    }
+    (t.has_stage || t.has_catwalk).then_some(t)
 }
 
 // ---------------------------------------------------------------- Nạp dữ liệu
@@ -187,7 +218,12 @@ pub async fn party_month(year: Option<i32>, month: Option<u32>) -> Result<PartyM
     let first = NaiveDate::from_ymd_opt(mv.year, mv.month, 1).ok_or_else(|| ServerFnError::new("Tháng không hợp lệ."))?;
     let last = first + Duration::days(i64::from(mv.days_in_month) - 1);
     let (bq, beos, links) = load_range(first, last).await?;
-    let parties = build_parties(&bq, &beos, &links);
+    let mut parties = build_parties(&bq, &beos, &links);
+    let ids: Vec<i64> = parties.iter().filter_map(|p| p.beo.as_ref().map(|b| b.id)).collect();
+    let infos = stage_info::load(&ids).await?;
+    for p in &mut parties {
+        p.skew = p.beo.as_ref().and_then(|b| infos.get(&b.id)).and_then(StageInfo::skew_key);
+    }
     Ok(PartyMonth { month: mv, parties })
 }
 
@@ -216,7 +252,13 @@ pub async fn beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWeek, S
         .await
         .map_err(internal)?
     };
-    let (days, total) = if outside { (Vec::new(), 0) } else { build_week_days(today, monday, &rows) };
+    let infos = if outside {
+        HashMap::new()
+    } else {
+        let ids: Vec<i64> = rows.iter().map(|r| r.0).collect();
+        stage_info::load(&ids).await?
+    };
+    let (days, total) = if outside { (Vec::new(), 0) } else { build_week_days(today, monday, &rows, &infos) };
     Ok(BeoWeek {
         year,
         week,
@@ -451,7 +493,7 @@ mod tests {
             ev(2, 12, 18, "Wedding", "Thái Hoàng Anh Nhật", "FELIX 3 (3 LINES)", Some((18, 0))),
             ev(3, 12, 18, "Wedding", "Kim Khánh", "NORA 1 (3 LINES)", Some((18, 0))),
         ];
-        let (days, total) = build_week_days(today, monday, &rows);
+        let (days, total) = build_week_days(today, monday, &rows, &HashMap::new());
         assert_eq!(total, 3);
         let labels: Vec<_> = days.iter().map(|x| (x.label.as_str(), x.display.as_str(), x.is_today)).collect();
         assert_eq!(labels, [("THỨ 7", "12/12", false), ("CN", "13/12", true)]);
@@ -467,5 +509,56 @@ mod tests {
         assert_eq!(key_date("2026-12-12|660|NORA 1|X").unwrap(), d(12));
         assert!(key_date("xx").is_err());
         assert!(key_date("").is_err());
+    }
+
+    fn tiles_of(large: u32, small: u32) -> PartTiles {
+        PartTiles { large, small, divisible: true, size: String::new() }
+    }
+
+    #[test]
+    fn week_day_totals_sum_only_countable_events_and_cards_carry_skew() {
+        let today = d(13);
+        let monday = d(7);
+        let rows = vec![
+            ev(1, 12, 11, "Wedding", "A", "NORA 1,2 (6 LINES)", Some((11, 0))),
+            ev(2, 12, 18, "Wedding", "B", "FELIX 3 (3 LINES)", Some((18, 0))),
+            ev(3, 12, 18, "Wedding", "C", "NORA 1 (3 LINES)", Some((18, 0))),
+            ev(4, 12, 18, "Wedding", "D", "NORA 2 (3 LINES)", Some((18, 0))),
+        ];
+        let mk = |stage: Option<PartTiles>, catwalk: Option<PartTiles>, skew: bool| StageInfo {
+            skew: skew.then_some(beo_parser::Skew::Right),
+            tiles: StageTiles { stage, catwalk },
+            ..Default::default()
+        };
+        let mut infos = HashMap::new();
+        infos.insert(1, mk(Some(tiles_of(7, 1)), Some(tiles_of(2, 0)), true));
+        infos.insert(2, mk(Some(tiles_of(9, 0)), None, false));
+        // không chia hết cho 1,2 m: không cộng
+        infos.insert(3, mk(Some(PartTiles { large: 0, small: 0, divisible: false, size: "5 × 3 m".into() }), None, false));
+        // phiếu 4 không có thông tin sân khấu
+        let (days, _) = build_week_days(today, monday, &rows, &infos);
+        let t = days[0].totals.clone().unwrap();
+        assert_eq!((t.stage_large, t.stage_small, t.catwalk_large, t.catwalk_small), (16, 1, 2, 0));
+        assert!(t.has_stage && t.has_catwalk);
+        let skews: Vec<_> = days[0].cards.iter().map(|c| (c.id, c.skew.as_deref())).collect();
+        assert_eq!(skews, [(1, Some("right")), (2, None), (3, None), (4, None)]);
+        // ngày hôm nay không có phiếu: không có dòng tổng
+        assert!(days[1].totals.is_none());
+    }
+
+    #[test]
+    fn day_with_only_catwalk_has_no_stage_total() {
+        let c = BeoCard {
+            id: 1,
+            time: String::new(),
+            title: String::new(),
+            hall_label: String::new(),
+            hall_detail: String::new(),
+            morning: true,
+            skew: None,
+            tiles: StageTiles { stage: None, catwalk: Some(tiles_of(2, 0)) },
+        };
+        let t = day_totals(&[c]).unwrap();
+        assert!(!t.has_stage && t.has_catwalk);
     }
 }
