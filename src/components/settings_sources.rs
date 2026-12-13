@@ -5,6 +5,7 @@
 use leptos::prelude::*;
 
 use crate::event_visual::ui::{MailScanPanel, MatchPanel};
+use crate::ho_so::ui::HoSoSourcePanel;
 use super::settings_sheets::SheetSourcesPanel;
 
 const GROUP_TITLE: &str = "mb-1 text-sm font-semibold uppercase tracking-wide text-slate-300";
@@ -17,6 +18,11 @@ pub fn DataSourcesPanel() -> impl IntoView {
                 "Các sheet cấp dữ liệu cho Bảo trì và lịch Banquet. Mọi nút đồng bộ nằm ở đây, các trang Lịch và Banquet chỉ để xem."
             </p>
             <SheetSourcesPanel />
+        </section>
+        <section class="mb-8">
+            <h2 class=GROUP_TITLE>"Hồ sơ kỹ thuật"</h2>
+            <p class="mb-4 text-xs text-slate-400">"Google Sheet danh mục hồ sơ và thư mục Drive chứa file."</p>
+            <HoSoSourcePanel />
         </section>
         <section>
             <h2 class=GROUP_TITLE>"Mail"</h2>

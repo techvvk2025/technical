@@ -68,11 +68,17 @@ fn cut(s: &str, n: usize) -> String {
 }
 
 async fn access_token(client: &reqwest::Client) -> Result<String, SheetError> {
+    access_token_scoped(client, "https://www.googleapis.com/auth/spreadsheets.readonly").await
+}
+
+/// Lấy token của Service Account cho một (hoặc nhiều, cách nhau bằng dấu cách) scope. Dùng cho app Hồ sơ kỹ thuật
+/// (cần quyền ghi Sheet và Drive); các chỗ đọc cũ vẫn chỉ xin quyền đọc.
+pub async fn access_token_scoped(client: &reqwest::Client, scope: &str) -> Result<String, SheetError> {
     let key = load_key().ok_or(SheetError::BadKey)?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|_| SheetError::BadKey)?.as_secs();
     let claims = Claims {
         iss: &key.client_email,
-        scope: "https://www.googleapis.com/auth/spreadsheets.readonly",
+        scope,
         aud: &key.token_uri,
         iat: now,
         exp: now + 3600,

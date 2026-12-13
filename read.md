@@ -70,6 +70,7 @@ Nguồn duy nhất: `src/apps.rs` (`APPS`, `ROUTE_RULES`). Phần dưới là b�
 | `maintenance` | Bảo trì thiết bị | `/dashboard` | ADMIN, EDITOR, VIEWER |
 | `events` | Lịch tiệc | `/events` | ADMIN, EDITOR, VIEWER |
 | `mail` | Quét mail | `/events/admin` | chỉ ADMIN |
+| `hoso` | Hồ sơ kỹ thuật | `/ho-so` | ADMIN, EDITOR, VIEWER |
 
 Đường dẫn → app (`ROUTE_RULES`, khớp theo đoạn đường dẫn, `/events` khớp `/events/12` nhưng không khớp `/eventsx`):
 `/events/admin`→mail, `/events`→events, và `/dashboard`, `/overview`, `/equipment`, `/maintenance`, `/import-export`, `/export` → maintenance.
@@ -308,6 +309,19 @@ Toàn bộ Lịch tiệc nằm trong `src/event_visual/` và chỉ lộ ra ngoà
 - `tests/lich_tiec_isolation.rs` canh cả bốn điều trên. Test hỏng nghĩa là ranh giới bị phá; muốn bám thêm một module ngoài thì thêm vào danh sách trắng và ghi lý do ở đây.
 - Thêm/sửa Lịch tiệc: sửa trong gói; thêm hàm server mới phải xếp vào app `events` (`src/apps.rs`, `tests/app_isolation.rs`).
 - Đã xóa hai hàm chết `banquet::fetch_rows`, `banquet::week_view` (không còn ai gọi; đọc sheet đi qua nguồn Google Sheet trong Cài đặt).
+
+## Gói HỒ SƠ KỸ THUẬT (đóng kín, 13/12/2026, migration 0017)
+
+App `hoso`: danh mục hồ sơ đọc từ Google Sheet (tab "DANH MỤC HỒ SƠ"), file lưu ở Google Drive, thêm/gia hạn file ngay trong app rồi ghi ngược vào Sheet.
+Mã nằm hết trong `src/ho_so/`, lộ ra qua 4 cửa ở `src/ho_so/mod.rs`: `api` (hàm server `/api/hoso/...`), `pages` (`/ho-so`, `/ho-so/:key`), `ui` (panel Cài đặt → Nguồn dữ liệu → Hồ sơ kỹ thuật), `http` (`GET /ho-so/tep/{id}` xem/tải file, `POST /ho-so/them?meta=…` thêm/gia hạn, thân yêu cầu là chính file, tối đa 20 MB).
+- Tính năng: `hoso.view` (VIEWER), `hoso.add` (EDITOR), `hoso.settings` (ADMIN). Vai trò tối thiểu của từng hàm do chính hàm kiểm (`server/auth.rs`).
+- Thiết lập (ADMIN, Cài đặt → Nguồn dữ liệu): dán link/ID Sheet, tên tab, link/ID thư mục Drive gốc, ngưỡng "sắp hết hạn" (mặc định 60 ngày). Lưu trong bảng `ho_so_settings` (một dòng) — KHÔNG đưa ID thật vào code/test/git. Chia sẻ cả Sheet và thư mục gốc cho email Service Account (hiện ngay trong panel) với quyền Người chỉnh sửa; bật Google Drive API cho dự án chứa Service Account. Nút KIỂM TRA KẾT NỐI báo từng bước.
+- Cấu trúc Drive: thư mục gốc → thư mục theo Loại hồ sơ → thư mục theo tên Danh mục (so tên không phân biệt hoa thường và dấu). File ở ô "File" của Sheet = HIỆN HÀNH, các file khác trong thư mục = BẢN CŨ.
+- Ghi ngược Sheet: chỉ ghi các ô cần (Ngày bắt đầu, Ngày kết thúc, Đơn giá nếu nhập, File dạng chip Drive; dòng mới: STT, Danh mục, Loại, Mức độ, Tần suất, ngày, đơn giá, File, Ghi chú). **Không bao giờ ghi cột Tình trạng** (công thức mảng đầu cột của Sheet). Ghi nhật ký ở bảng `ho_so_log` (chỉ thêm, có trigger chặn sửa/xóa).
+- `server/google.rs`: Sheets/Drive REST bằng Service Account (scope `spreadsheets` + `drive`); địa chỉ gốc đổi được bằng `GOOGLE_SHEETS_API_BASE`, `GOOGLE_DRIVE_API_BASE` (chỉ để thử với máy giả).
+- CSS: `public/ho-so.css`, mọi bộ chọn bắt đầu bằng `.ho-so`.
+- Test: `src/ho_so/**` (logic thuần, parse Sheet, luồng gia hạn/thêm mới trên máy Google giả `server/fake.rs`), `tests/ho_so_isolation.rs` (ranh giới + CSS), `tests/app_isolation.rs`, `tests/app_hub_pg.rs`. Chụp màn hình thử: `cargo test --features ssr --lib serve_fake_google_for_screenshots -- --ignored` (cần `FAKE_PORT`, `FAKE_PDF`).
+- **Chưa kiểm chứng với Google thật** (chỉ máy giả): chip file trong Sheet hiển thị y hệt chip nhập tay; scope `drive` có thể rộng hơn mức cần; API ghi có bỏ qua danh sách chọn của Sheet không; PDF trong khung trên Chrome thật; giới hạn tải 20 MB trên Render.
 
 ## Sân khấu lệch, layout, số tấm, BIỂU NGỮ (14/12/2026, migration 0016)
 
