@@ -385,7 +385,7 @@
 
 /* ------------------------------------------------ LỊCH TIỆC: Lịch Tháng (Google Sheet) + Lịch Tuần (mail BEO)
    Bố cục theo ảnh mockup đã duyệt; ưu tiên điện thoại (một cột), căn giữa trên màn hình lớn. */
-.event-visual .lt{ max-width: 600px; margin: 0 auto; color: #1c1a2e; }
+.event-visual .lt{ width: 100%; max-width: 1200px; margin: 0 auto; color: #1c1a2e; }
 .event-visual .lt a{ color: inherit; }
 .event-visual .lt button{ font-family: inherit; cursor: pointer; }
 .event-visual .lt-tabs{ display: flex; gap: 8px; margin: 0 0 10px; }
@@ -460,10 +460,10 @@
 .event-visual .lt-note b{ display: block; font-size: 15px; color: #5b5675; margin-top: 8px; }
 
 /* Lịch Tuần (kiểu D) */
-.event-visual .lt-btnrow{ display: flex; gap: 6px; margin-bottom: 8px; }
-.event-visual .lt-btn{ flex: 1; text-align: center; border: 1.5px solid #0b6aa2; color: #0b6aa2; font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 6px 0; background: #fff; }
+.event-visual .lt-btnrow{ display: flex; gap: 6px; margin: 0 0 6px; }
+.event-visual .lt-btn{ flex: 1; display: flex; align-items: center; justify-content: center; height: 32px; text-align: center; border: 1.5px solid #0b6aa2; color: #0b6aa2; font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 6px 0; background: #fff; }
 .event-visual a.lt-btn:hover{ color: #0b6aa2; background: #e6f2f4; }
-.event-visual .lt-wk{ font-size: 11px; letter-spacing: .06em; color: #5b5675; background: #e6dcf2; border-radius: 6px; padding: 5px 9px; margin: 10px 0 7px; display: flex; justify-content: space-between; font-weight: 700; }
+.event-visual .lt-wk{ font-size: 11px; letter-spacing: .06em; color: #5b5675; background: #e6dcf2; border-radius: 6px; padding: 0 9px; height: 28px; margin: 0; display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
 .event-visual .lt-dh{ display: flex; align-items: center; gap: 8px; background: #efe9f7; border-radius: 7px; padding: 5px 9px; }
 .event-visual .lt-dh b{ font-size: 12.5px; color: #3d3560; }
 .event-visual .lt-dh span{ margin-left: auto; font-size: 11px; color: #5b5675; font-weight: 700; }
@@ -485,8 +485,10 @@
 /* Cửa sổ trượt của quản trị viên (xem điểm khớp, đổi phiếu) */
 .event-visual .lt-ov{ position: fixed; inset: 0; background: rgba(10, 15, 28, .5); z-index: 60; }
 .event-visual .lt-sh{
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; max-width: 600px; margin: 0 auto; max-height: 88vh; overflow-y: auto;
-  background: #fff; border-top: 3px solid #0b6aa2; border-radius: 16px 16px 0 0; padding: 14px 14px 18px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .25);
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 61;
+  width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto;
+  background: #fff; border: 1px solid #c9c2d8; border-top: 3px solid #0b6aa2; border-radius: 14px; padding: 14px 14px 16px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
 }
 .event-visual .lt-sh h4{ font-size: 14.5px; color: #0b6aa2; margin: 0 0 2px; }
 .event-visual .lt-sh .lt-sub{ font-size: 11px; color: #6a6580; margin-bottom: 8px; }
@@ -510,3 +512,43 @@
 .event-visual .lt-cd .pc{ font-weight: 800; }
 .event-visual .lt-err{ color: #be123c; font-size: 12px; margin-top: 6px; }
 .event-visual .lt-cd input[type="radio"]{ width: 16px; min-width: 0; height: 16px; padding: 0; margin: 2px 0 0; flex: none; }
+
+/* ------------------------------------------------ bố cục tự thích ứng: điện thoại một cột, máy tính nhiều cột */
+.event-visual .lt-stk{ position: sticky; top: 0; z-index: 30; background: #faf7f2; padding: 6px 0; box-shadow: 0 6px 8px -7px rgba(0, 0, 0, .35); margin-bottom: 8px; }
+.event-visual .lt-dh{ position: sticky; top: 78px; z-index: 25; }
+.event-visual .lt-calhead{ position: sticky; top: 0; z-index: 30; background: #faf7f2; padding: 4px 0 6px; box-shadow: 0 6px 8px -7px rgba(0, 0, 0, .35); margin-bottom: 4px; }
+/* Điện thoại: bỏ khung .lt-cal để thanh tháng + T2…CN dính trong toàn bộ trang Lịch tháng (không chỉ trong khung lịch) */
+@media (max-width: 899px) { .event-visual .lt-cal{ display: contents; } }
+.event-visual .lt-days{ display: block; }
+.event-visual .lt-day{ min-width: 0; }
+.event-visual .lt-past{
+  display: flex; align-items: center; gap: 8px; width: 100%; margin: 6px 0 0; padding: 8px 10px; text-align: left;
+  border: 1px dashed #b9b3cc; border-radius: 7px; background: #f4f1f9; color: #5b5675; font-size: 12.5px; font-weight: 700;
+}
+.event-visual .lt-past b{ color: #3d3560; }
+.event-visual .lt-past .n{ margin-left: auto; font-size: 11px; font-weight: 600; }
+.event-visual .lt-past .go{ color: #0b6aa2; font-size: 10.5px; letter-spacing: .06em; }
+.event-visual .lt-past:hover{ border-color: #0b6aa2; }
+.event-visual .lt-pasthead{ margin: 14px 0 2px; font-size: 10.5px; font-weight: 800; letter-spacing: .12em; color: #8a85a0; }
+
+@media (min-width: 900px) {
+  .event-visual .lt-tabs{ max-width: 520px; }
+  .event-visual .lt-split{ display: grid; grid-template-columns: minmax(420px, 520px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .event-visual .lt-cal{ position: sticky; top: 8px; }
+  .event-visual .lt-calhead{ position: static; box-shadow: none; background: transparent; }
+  .event-visual .lt-btnrow{ max-width: 640px; }
+  .event-visual .lt-days{ display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 4px 16px; align-items: start; }
+}
+
+/* ------------------------------------------------ chi tiết BEO: bớt khoảng trắng, dành chỗ cho nội dung */
+.event-visual .back{ display: inline-block; }
+.event-visual .detail-head{ margin: 6px 0 8px; }
+.event-visual .detail-head h1{ font-size: clamp(1.15rem, 2.4vw, 1.6rem); margin: 0 0 4px; }
+.event-visual .eyebrow{ margin: 4px 0 2px; font-size: 0.78rem; }
+.event-visual .grid{ gap: 6px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.event-visual .field{ padding: 6px 12px; }
+.event-visual .field h3{ margin: 0 0 2px; font-size: 0.66rem; }
+.event-visual .field .val{ line-height: 1.35; font-size: 0.92rem; }
+.event-visual .field-head{ margin-bottom: 2px; }
+.event-visual .btn.sim{ padding: 4px 12px; }
+.event-visual .meta{ margin-top: 8px; }

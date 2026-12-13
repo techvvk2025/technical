@@ -143,7 +143,7 @@ pub fn EquipmentTable(data: EquipmentRows, filter: RwSignal<EquipmentFilter>) ->
     view! {
         <div class="overflow-hidden rounded-none border-y border-white/10 bg-slate-900/60 sm:rounded-2xl sm:border">
             <ul class="md:hidden">{cards}</ul>
-            <div class="hidden overflow-x-auto md:block">
+            <div class="sticky-head hidden overflow-auto md:block md:max-h-[calc(100dvh-11rem)]">
                 <table class="w-full min-w-[56rem] text-sm">
                     <thead class="bg-white/[0.03] text-xs uppercase tracking-wide text-slate-400">
                         <tr>

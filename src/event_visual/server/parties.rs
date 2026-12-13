@@ -225,6 +225,7 @@ pub async fn beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWeek, S
         prev: iso(monday - Duration::days(7)),
         next: iso(monday + Duration::days(7)),
         outside,
+        today: today.format("%Y-%m-%d").to_string(),
         days,
         total,
     })

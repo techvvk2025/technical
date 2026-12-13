@@ -182,6 +182,8 @@ pub struct BeoWeek {
     pub next: (i32, u32),
     /// Cả tuần nằm ngoài khoảng 30 ngày -> "Không có dữ liệu".
     pub outside: bool,
+    /// Hôm nay (giờ Việt Nam, YYYY-MM-DD): ngày nhỏ hơn thì là ngày đã qua (thu gọn mặc định).
+    pub today: String,
     /// Chỉ gồm ngày có phiếu và ngày hôm nay.
     pub days: Vec<BeoDay>,
     pub total: i64,

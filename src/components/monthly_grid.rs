@@ -68,7 +68,7 @@ pub fn MonthlyGridTable(data: MonthlyGrid, filter: RwSignal<MonthlyFilter>) -> i
         <PlanSummary lead=lead stats=stats />
         <PlanLegend />
         <div class="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60">
-            <div class="overflow-x-auto">
+            <div class="sticky-head overflow-auto md:max-h-[calc(100dvh-11rem)]">
                 <table class="w-full min-w-[48rem] text-sm">
                     <thead class="bg-white/[0.03] text-xs uppercase tracking-wide text-slate-400">
                         <tr>
