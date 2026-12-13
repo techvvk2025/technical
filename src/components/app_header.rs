@@ -4,7 +4,7 @@ use leptos_router::components::A;
 use leptos_router::hooks::{use_location, use_query_map};
 
 use super::icons::{Icon, IconKind};
-use super::nav::{active_section, sub_item_active, sub_items, MAINTENANCE_SUB, SECTIONS};
+use super::nav::{active_section, sub_item_active, sub_items, MAINTENANCE_SUB, SECTIONS, SETTINGS_SECTION};
 use crate::api::auth::logout;
 use crate::browser::hard_navigate;
 use crate::home::config::{APP_NAME, SUBTITLE};
@@ -202,7 +202,7 @@ fn BottomNav() -> impl IntoView {
                             None => ("ỨNG DỤNG", IconKind::Apps),
                         };
                         // Mục con của ứng dụng đang mở (QUẢN TRỊ chỉ dành cho quản trị viên)
-                        let subs = if current == Some(3) && !admin { &[][..] } else { sub_items(current) };
+                        let subs = if current == Some(SETTINGS_SECTION) && !admin { &[][..] } else { sub_items(current) };
                         let tabs = subs
                             .iter()
                             .filter(|it| nav_item_visible(apps, features, it.href))
@@ -303,7 +303,7 @@ fn SubMenu() -> impl IntoView {
                 let sec = active_section(&p);
                 let items = sub_items(sec);
                 // The QUẢN TRỊ sub menu is for admins only.
-                if items.is_empty() || (sec == Some(3) && !is_admin_user(user)) {
+                if items.is_empty() || (sec == Some(SETTINGS_SECTION) && !is_admin_user(user)) {
                     return ().into_any();
                 }
                 let links = items

@@ -100,6 +100,10 @@ async fn main() {
             "/event-visual.css",
             ServeFile::new(format!("{site_root}/event-visual.css")),
         )
+        .route_service(
+            "/ho-so.css",
+            ServeFile::new(format!("{site_root}/ho-so.css")),
+        )
         .route("/healthz", get(healthz))
         // Tải dữ liệu ra CSV/Excel (nằm trong vùng yêu cầu đăng nhập vì ở trước lớp middleware bên dưới)
         .route("/export/equipment", get(export::equipment))
@@ -113,6 +117,13 @@ async fn main() {
         .route(
             "/events/{id}/layout-pdf",
             get(maintenance_dashboard::event_visual::http::layout_pdf_handler).with_state(pool.clone()),
+        )
+        // Hồ sơ kỹ thuật: xem/tải file trên Drive và thêm/gia hạn file (thân yêu cầu là nội dung file, tối đa 20 MB)
+        .route("/ho-so/tep/{id}", get(maintenance_dashboard::ho_so::http::file_handler))
+        .route(
+            "/ho-so/them",
+            axum::routing::post(maintenance_dashboard::ho_so::http::add_handler)
+                .layer(axum::extract::DefaultBodyLimit::max(21 * 1024 * 1024)),
         )
         .leptos_routes(&leptos_options, routes, {
             let leptos_options = leptos_options.clone();

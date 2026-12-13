@@ -74,6 +74,10 @@ pub fn csp_policy(dev_websocket: bool) -> String {
 /// Hai đường dẫn PDF của Lịch tiệc (`/events/{id}/pdf`, `/events/{id}/layout-pdf`): trang xem BEO/layout trong app nhúng
 /// chúng vào khung (iframe) CÙNG origin. Chỉ hai đường dẫn này (đúng dạng số) được nới; mọi nơi khác vẫn cấm khung.
 pub fn is_embeddable_pdf_path(path: &str) -> bool {
+    // Hồ sơ kỹ thuật: /ho-so/tep/<ID file Drive> (PDF/ảnh được nhúng trong trang xem hồ sơ, cùng origin)
+    if let Some(id) = path.strip_prefix("/ho-so/tep/") {
+        return (10..=100).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+    }
     let Some(rest) = path.strip_prefix("/events/") else { return false };
     let Some((id, tail)) = rest.split_once('/') else { return false };
     !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) && (tail == "pdf" || tail == "layout-pdf")
@@ -96,7 +100,7 @@ fn relax_for_embedded_pdf(headers: &mut HeaderMap, cfg: &SecurityConfig) {
 /// File tĩnh dùng chung (JS, WASM, CSS): file có hash trong tên được cache lâu,
 /// file khác phải hỏi lại server. Mọi thứ còn lại là riêng tư.
 pub fn is_static_path(path: &str) -> bool {
-    path.starts_with("/pkg/") || path == "/favicon.ico" || path == "/event-visual.css"
+    path.starts_with("/pkg/") || path == "/favicon.ico" || path == "/event-visual.css" || path == "/ho-so.css"
 }
 
 /// Cache policy for a response, decided from the request path (and status for static files).
@@ -278,6 +282,10 @@ mod tests {
     fn only_the_two_event_pdf_paths_may_be_framed() {
         assert!(is_embeddable_pdf_path("/events/12/pdf"));
         assert!(is_embeddable_pdf_path("/events/12/layout-pdf"));
+        assert!(is_embeddable_pdf_path("/ho-so/tep/1AbCdEfGhIjKl"));
+        for p in ["/ho-so", "/ho-so/8", "/ho-so/tep/", "/ho-so/tep/a/b", "/ho-so/tep/short", "/ho-so/them"] {
+            assert!(!is_embeddable_pdf_path(p), "{p}");
+        }
         for p in ["/events/pdf", "/events//pdf", "/events/x/pdf", "/events/12/pdf/", "/events/12", "/events/12/stage", "/export/equipment", "/events/12/xem-beo", "/events/1/2/pdf"] {
             assert!(!is_embeddable_pdf_path(p), "{p}");
         }
@@ -368,6 +376,8 @@ mod tests {
         assert!(is_static_path("/pkg/app.wasm"));
         assert!(is_static_path("/favicon.ico"));
         assert!(is_static_path("/event-visual.css"));
+        assert!(is_static_path("/ho-so.css"));
+        assert!(!is_static_path("/ho-so"));
         assert!(!is_static_path("/dashboard"));
         assert!(!is_static_path("/pkgx"));
         assert!(!is_static_path("/export/equipment"));

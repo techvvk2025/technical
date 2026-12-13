@@ -41,6 +41,14 @@ pub const APPS: &[AppDef] = &[
         default_roles: &["ADMIN", "EDITOR", "VIEWER"],
     },
     AppDef {
+        key: "hoso",
+        name: "Hồ sơ kỹ thuật",
+        description: "Giấy phép, kiểm định, hợp đồng, bảo hành: hạn hiệu lực từ Google Sheet, xem file hồ sơ lưu trên Google Drive, thêm/gia hạn file ngay trong app.",
+        icon: "📁",
+        href: "/ho-so",
+        default_roles: &["ADMIN", "EDITOR", "VIEWER"],
+    },
+    AppDef {
         key: "mail",
         name: "Quét mail",
         description: "Quét hộp thư để tạo sự kiện.",
@@ -60,6 +68,7 @@ pub fn find(key: &str) -> Option<&'static AppDef> {
 pub const ROUTE_RULES: &[(&str, &str)] = &[
     ("/events/admin", "mail"),
     ("/events", "events"),
+    ("/ho-so", "hoso"),
     ("/dashboard", "maintenance"),
     ("/overview", "maintenance"),
     ("/equipment", "maintenance"),
@@ -132,6 +141,9 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "events.stage", name: "Màn hình sân khấu", description: "Màn hình trình chiếu cho sự kiện.", min_role: "VIEWER" },
     FeatureDef { key: "events.pdf", name: "Xuất PDF", description: "Tải PDF của sự kiện.", min_role: "VIEWER" },
     FeatureDef { key: "events.sync", name: "Đồng bộ lịch tiệc", description: "Đồng bộ lịch tiệc từ Google Sheet.", min_role: "ADMIN" },
+    FeatureDef { key: "hoso.view", name: "Xem hồ sơ", description: "Danh sách hồ sơ theo hạn, xem file lưu trên Google Drive.", min_role: "VIEWER" },
+    FeatureDef { key: "hoso.add", name: "Thêm / gia hạn file hồ sơ", description: "Tải file lên Drive và cập nhật ngày, file vào Google Sheet; tạo hạng mục mới.", min_role: "EDITOR" },
+    FeatureDef { key: "hoso.settings", name: "Nguồn dữ liệu Hồ sơ", description: "Khai báo Google Sheet, thư mục Drive, ngưỡng sắp hết hạn và kiểm tra kết nối.", min_role: "ADMIN" },
     FeatureDef { key: "mail.scan", name: "Quét mail theo ngày", description: "Quét hộp thư từ một ngày bắt đầu.", min_role: "ADMIN" },
     FeatureDef { key: "mail.refresh", name: "Làm mới kết quả quét", description: "Quét lại để làm mới.", min_role: "ADMIN" },
 ];
@@ -184,6 +196,12 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("upcoming_banquet", "events.week"),
     ("preview_banquet_sync", "events.sync"),
     ("commit_banquet_sync", "events.sync"),
+    ("hoso_list", "hoso.view"),
+    ("hoso_item", "hoso.view"),
+    ("hoso_add_options", "hoso.add"),
+    ("hoso_settings_get", "hoso.settings"),
+    ("hoso_settings_save", "hoso.settings"),
+    ("hoso_check", "hoso.settings"),
     ("scan_mail", "mail.scan"),
     ("refresh_mail", "mail.refresh"),
 ];
@@ -191,6 +209,9 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
 /// Luật đường dẫn trang -> tính năng: (mẫu, khớp cả đường dẫn con?, tính năng). `:x` khớp một đoạn bất kỳ.
 /// Luật đứng trước thắng. `None` = trang không gắn tính năng nào (chỉ xét ở mức app).
 pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
+    ("/ho-so/them", false, Some("hoso.add")),
+    ("/ho-so/tep/:id", false, Some("hoso.view")),
+    ("/ho-so", true, Some("hoso.view")),
     ("/events/admin", false, None),
     ("/events/week", false, Some("events.week")),
     ("/events/:id/stage", false, Some("events.stage")),
@@ -253,6 +274,23 @@ mod tests {
         for p in ["/dashboard", "/overview", "/equipment", "/equipment/A01", "/maintenance/annual", "/import-export", "/export/equipment"] {
             assert_eq!(app_for_path(p), Some("maintenance"), "{p}");
         }
+    }
+
+    #[test]
+    fn ho_so_pages_files_and_functions_belong_to_the_hoso_app() {
+        for p in ["/ho-so", "/ho-so/8", "/ho-so/tep/1AbCdEfGhIj", "/ho-so/them"] {
+            assert_eq!(app_for_path(p), Some("hoso"), "{p}");
+        }
+        assert_eq!(app_for_path("/ho-sox"), None);
+        assert_eq!(app_for_path("/api/hoso/hoso_list77"), Some("hoso"));
+        assert_eq!(feature_for_path("/ho-so"), Some("hoso.view"));
+        assert_eq!(feature_for_path("/ho-so/r12"), Some("hoso.view"));
+        assert_eq!(feature_for_path("/ho-so/tep/ABCDEFGHIJ"), Some("hoso.view"));
+        assert_eq!(feature_for_path("/ho-so/them"), Some("hoso.add"));
+        assert_eq!(feature_for_path("/api/hoso/hoso_add_options5"), Some("hoso.add"));
+        assert_eq!(feature_for_path("/api/hoso/hoso_check5"), Some("hoso.settings"));
+        assert_eq!(find_feature("hoso.add").unwrap().min_role, "EDITOR");
+        assert_eq!(find_feature("hoso.settings").unwrap().min_role, "ADMIN");
     }
 
     #[test]

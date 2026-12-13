@@ -60,7 +60,7 @@ async fn app_hub_toggles_apps_independently() {
 
     apps::ensure_defaults(&pool).await.unwrap();
     let map = apps::settings(&pool).await.unwrap();
-    assert_eq!(map.len(), 3);
+    assert_eq!(map.len(), 4);
     assert!(map.values().all(|s| s.enabled));
     assert_eq!(map["mail"].allowed_roles, vec!["ADMIN".to_string()], "Quét mail mặc định chỉ dành cho quản trị viên");
 
@@ -86,6 +86,11 @@ async fn app_hub_toggles_apps_independently() {
         .route("/api/events/load_week123", post(ok))
         .route("/api/mail/scan_mail123", post(ok))
         .route("/api/GetCurrentUser123", post(ok))
+        .route("/ho-so", get(ok))
+        .route("/ho-so/{key}", get(ok))
+        .route("/ho-so/tep/{id}", get(ok))
+        .route("/ho-so/them", post(ok))
+        .route("/api/hoso/hoso_list123", post(ok))
         .layer(middleware::from_fn(guard));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -109,6 +114,25 @@ async fn app_hub_toggles_apps_independently() {
     assert_eq!((s, loc.as_str()), (303, "/apps?app=mail&why=role"));
     assert_eq!(c.status("POST", "/api/mail/scan_mail123", &viewer_tok).await.0, 403);
     assert_eq!(c.status("GET", "/events/admin", &admin_tok).await.0, 200);
+
+    // 1b. Hồ sơ kỹ thuật: ai cũng xem được, chỉ EDITOR trở lên được thêm file
+    for tok in [&admin_tok, &editor_tok, &viewer_tok] {
+        for p in ["/ho-so", "/ho-so/12", "/ho-so/tep/abcDEF_123-xyz"] {
+            assert_eq!(c.status("GET", p, tok).await.0, 200, "{p}");
+        }
+        assert_eq!(c.status("POST", "/api/hoso/hoso_list123", tok).await.0, 200);
+    }
+    assert_eq!(c.status("POST", "/ho-so/them", &editor_tok).await.0, 200);
+    assert_eq!(c.status("POST", "/ho-so/them", &admin_tok).await.0, 200);
+    // (Vai trò tối thiểu EDITOR do chính hàm xử lý kiểm; lớp chặn chỉ lo công tắc bật/tắt và vai trò đã đổi.)
+    // Tắt riêng "Thêm file": xem vẫn chạy, thêm file bị chặn với EDITOR, quản trị viên vẫn dùng được
+    apps::set_feature_enabled(&pool, admin_id, "hoso.add", false).await.unwrap();
+    assert_eq!(c.status("POST", "/ho-so/them", &editor_tok).await.0, 303);
+    assert_eq!(c.status("POST", "/ho-so/them", &admin_tok).await.0, 200);
+    assert_eq!(c.status("GET", "/ho-so", &editor_tok).await.0, 200);
+    assert_eq!(c.status("GET", "/ho-so/tep/abcDEF_123-xyz", &viewer_tok).await.0, 200);
+    apps::set_feature_enabled(&pool, admin_id, "hoso.add", true).await.unwrap();
+    assert_eq!(c.status("POST", "/ho-so/them", &editor_tok).await.0, 200);
 
     // 2. Tắt "Bảo trì": chỉ đúng app này bị chặn, trừ quản trị viên (vẫn xem được)
     apps::set_enabled(&pool, admin_id, "maintenance", false).await.unwrap();
@@ -153,7 +177,7 @@ async fn app_hub_toggles_apps_independently() {
     // 6. Nhật ký: mỗi thay đổi thật có một dòng, đặt lại đúng giá trị cũ không ghi thêm
     let before: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'app'")
         .fetch_one(&pool).await.unwrap();
-    assert_eq!(before, 3, "tắt, bật, đổi quyền");
+    assert_eq!(before, 5, "tắt/bật Thêm file, tắt, bật, đổi quyền");
     apps::set_enabled(&pool, admin_id, "maintenance", true).await.unwrap();
     let after: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'app'")
         .fetch_one(&pool).await.unwrap();

@@ -23,6 +23,7 @@ pub enum IconKind {
     Banquet,
     ChevronUp,
     Apps,
+    Folder,
 }
 
 impl IconKind {
@@ -51,6 +52,7 @@ impl IconKind {
             IconKind::Trash => "M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3",
             IconKind::ChevronUp => "M6 15l6-6 6 6",
             IconKind::Apps => "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
+            IconKind::Folder => "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
             IconKind::Banquet => "M5 14a7 7 0 0 1 14 0 M12 7V5 M3 14h18 M2 18h20",
         }
     }

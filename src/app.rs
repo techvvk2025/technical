@@ -32,6 +32,7 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
                 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap"/>
                 <link rel="stylesheet" href="/event-visual.css"/>
+                <link rel="stylesheet" href="/ho-so.css"/>
             </head>
             <body>
                 <App/>
@@ -92,6 +93,9 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/import-export") view=ImportExportPage/>
                     <Route path=path!("/settings") view=SettingsPage/>
                 </ParentRoute>
+                // Hồ sơ kỹ thuật: bố cục riêng (như Lịch tiệc), dùng chung Router và đăng nhập
+                <Route path=path!("/ho-so") view=crate::ho_so::pages::HoSoListPage/>
+                <Route path=path!("/ho-so/:key") view=crate::ho_so::pages::HoSoItemPage/>
                 // Phân hệ Event Visual dùng chung Router và xác thực, nhưng có bố cục riêng.
                 <Route path=path!("/events") view=crate::event_visual::pages::LichThangPage/>
                 <Route path=path!("/events/week") view=crate::event_visual::pages::LichTuanPage/>
