@@ -108,7 +108,7 @@ async fn main() {
         .route("/export/history", get(export::history))
         .route(
             "/events/{id}/pdf",
-            get(maintenance_dashboard::event_visual::server::events::pdf_handler).with_state(pool.clone()),
+            get(maintenance_dashboard::event_visual::http::pdf_handler).with_state(pool.clone()),
         )
         .leptos_routes(&leptos_options, routes, {
             let leptos_options = leptos_options.clone();

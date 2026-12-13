@@ -214,7 +214,7 @@ async fn sheet_sync_against_postgres() {
     assert_eq!(count(&pool, "SELECT count(*) FROM maintenance_history").await, before);
 
     // ---------------- Banquet (đọc theo vị trí cột C..G) ----------------
-    use maintenance_dashboard::event_visual::server::banquet::run_rows as banquet_run;
+    use maintenance_dashboard::event_visual::sync::run_rows as banquet_run;
     let bq = |date: &str, time: &str, name: &str, guests: &str, hall: &str| row(&["", "", date, time, name, guests, hall]);
     let header = row(&["", "", "DATE", "TIME", "SỰ KIỆN", "KHÁCH", "SẢNH"]);
     let bs = insert_source(&pool, "banquet", "Lịch Banquet", &"d".repeat(30)).await;

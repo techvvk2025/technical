@@ -4,7 +4,7 @@
 use leptos::form::ActionForm;
 use leptos::prelude::*;
 
-use crate::event_visual::api::{match_overview, RefreshMail, ScanMail, ScanReport};
+use super::api::{match_overview, RefreshMail, ScanMail, ScanReport};
 
 const INPUT_CLASS: &str = "h-11 w-full rounded-xl border border-white/10 bg-slate-900/70 px-3.5 text-sm text-white focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 disabled:opacity-60 sm:w-56";
 const LABEL_CLASS: &str = "mb-1.5 block text-xs font-medium text-slate-300";
