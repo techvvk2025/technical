@@ -270,7 +270,7 @@ fn MonthCard() -> impl IntoView {
                                 let ring = if date == today { " ring-2 ring-rose-400" } else { "" };
                                 match m.days.iter().find(|d| d.day == day) {
                                     Some(d) => {
-                                        let href = format!("/events/banquet?y={}&w={}", d.iso_week.0, d.iso_week.1);
+                                        let href = format!("/events?y={year}&m={month}&d={}", d.day);
                                         let n_txt = format!("{} tiệc", d.events);
                                         let guests = (d.guests > 0).then(|| {
                                             let g = fmt_int(d.guests);

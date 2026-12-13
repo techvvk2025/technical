@@ -7,21 +7,21 @@ use sqlx::PgPool;
 
 const LABELS: [&str; 7] = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"];
 
-fn today_vn() -> NaiveDate {
+pub(super) fn today_vn() -> NaiveDate {
     (Utc::now() + Duration::hours(7)).date_naive()
 }
 
-fn iso(d: NaiveDate) -> (i32, u32) {
+pub(super) fn iso(d: NaiveDate) -> (i32, u32) {
     let w = d.iso_week();
     (w.year(), w.week())
 }
 
-fn fmt(d: NaiveDate) -> String {
+pub(super) fn fmt(d: NaiveDate) -> String {
     d.format("%d/%m/%Y").to_string()
 }
 
 /// Cùng số tuần của năm `year`; nếu năm đó không có tuần 53 thì lùi về tuần cuối.
-fn clamp_week(year: i32, week: u32) -> (i32, u32) {
+pub(super) fn clamp_week(year: i32, week: u32) -> (i32, u32) {
     let mut w = week.clamp(1, 53);
     while w > 1 && NaiveDate::from_isoywd_opt(year, w, Weekday::Mon).is_none() {
         w -= 1;

@@ -68,7 +68,7 @@ Nguồn duy nhất: `src/apps.rs` (`APPS`, `ROUTE_RULES`). Phần dưới là b�
 | Khóa | Tên | Trang mở | Vai trò mặc định |
 |---|---|---|---|
 | `maintenance` | Bảo trì thiết bị | `/dashboard` | ADMIN, EDITOR, VIEWER |
-| `events` | Lịch sự kiện | `/events` | ADMIN, EDITOR, VIEWER |
+| `events` | Lịch tiệc | `/events` | ADMIN, EDITOR, VIEWER |
 | `banquet` | Banquet | `/events/banquet` | ADMIN, EDITOR, VIEWER |
 | `mail` | Quét mail | `/events/admin` | chỉ ADMIN |
 
@@ -105,7 +105,8 @@ Nguồn duy nhất: `src/apps.rs` (`FEATURES`, `FEATURE_FNS`, `FEATURE_ROUTES`).
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `events.week` | Lịch (tháng từ Banquet; lịch tuần ở `/events/week`) | Chỉ xem trở lên | `/events`, `/events/week` | `load_banquet_month`, `load_week` |
+| `events.week` | Lịch tháng và Lịch tuần | Chỉ xem trở lên | `/events`, `/events/week` | `load_party_month`, `load_beo_week` |
+| `events.match` | Ghép tiệc với phiếu BEO | Chỉ quản trị viên | — | `match_detail`, `confirm_party_match`, `set_party_match`, `clear_party_match`, `match_overview` |
 | `events.detail` | Chi tiết sự kiện | Chỉ xem trở lên | `/events/:id` | `get_event` |
 | `events.stage` | Màn hình sân khấu | Chỉ xem trở lên | `/events/:id/stage` | `get_stage` |
 | `events.pdf` | Xuất PDF | Chỉ xem trở lên | `/events/:id/pdf` | — |
@@ -371,3 +372,12 @@ Cập nhật theo lần chạy gần nhất; xem lịch sử commit để biết
 - Ẩn nút của tính năng đã tắt trên giao diện (hiện chỉ chặn ở server).
 - Quyết định có hiển thị `device_code` (cột D của sheet) hay không; nếu có thì đặt nhãn đúng.
 - Nhánh `fix-segmented-wrap` (sửa thanh tab Cài đặt không cuộn được trên điện thoại) chưa merge, chưa có PR.
+
+## Lịch tiệc: ghép tiệc Banquet với phiếu BEO (migration 0015)
+
+- Hai nguồn: `banquet_events` (Google Sheet, tên tiệc dự kiến, bị xóa và nạp lại mỗi lần đồng bộ nên `id` không ổn định) và `events` (phiếu BEO từ mail, khóa `event_key` = số hợp đồng viết hoa; phiếu mới cùng khóa có `revision` lớn hơn hoặc bằng sẽ thay phiếu cũ).
+- Logic thuần ở `src/event_visual/server/matching.rs` (có test đơn vị): cùng ngày mới xét; điểm = giờ 20 (bằng nhau 20, lệch ≤ 30 phút 10) + sảnh 30 (cùng nhóm và cùng số) + tên 50 (token chứa nhau, bỏ dấu, bỏ cụm như "LỄ THÀNH HÔN", "HAPPY WEDDING"); **chỉ ghép khi tổng lớn hơn 80**. Sảnh FELIX (kể cả FOYER FELIX, GRAND FELIX) xếp trước NORA, rồi sảnh khác. Mỗi phiếu chỉ dùng cho một tiệc (ghép tay trước, rồi tham lam theo điểm giảm dần).
+- Ghép tay lưu ở `banquet_event_links (banquet_key, event_id)`; `banquet_key` là khóa văn bản "ngày|giờ|sảnh|tên" đã bỏ dấu, vì id Banquet không ổn định. Xóa phiếu thì dòng ghép tự xóa (`ON DELETE CASCADE`); đổi tên/giờ/sảnh của tiệc ở Google Sheet thì khóa đổi và ghép tay không còn áp dụng.
+- Truy vấn và dựng dữ liệu ở `src/event_visual/server/parties.rs`; giao diện ở `src/event_visual/party.rs` (Lịch tháng, Lịch tuần, cửa sổ quản trị). Lịch tuần chỉ liệt kê phiếu trong khoảng hôm nay ±30 ngày.
+- Trang chi tiết `/events/:id` nhận `?from=month&y&m&d` hoặc `?from=week&y&w` để « QUAY LẠI đúng thẻ; không có thì về Lịch tuần của tuần chứa tiệc.
+- Chưa làm (để task sau): tự quét mail theo giờ đặt (mặc định 00:00); nút QUÉT NGAY vẫn dùng như cũ. Mã trang `/events/banquet` cũ chưa xóa (thẻ ứng dụng "Banquet" ở hub vẫn trỏ tới đó).

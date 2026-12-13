@@ -202,7 +202,7 @@ fn BottomNav() -> impl IntoView {
                             None => ("ỨNG DỤNG", IconKind::Apps),
                         };
                         // Mục con của ứng dụng đang mở (QUẢN TRỊ chỉ dành cho quản trị viên)
-                        let subs = if current == Some(4) && !admin { &[][..] } else { sub_items(current) };
+                        let subs = if current == Some(3) && !admin { &[][..] } else { sub_items(current) };
                         let tabs = subs
                             .iter()
                             .filter(|it| nav_item_visible(apps, features, it.href))
@@ -303,7 +303,7 @@ fn SubMenu() -> impl IntoView {
                 let sec = active_section(&p);
                 let items = sub_items(sec);
                 // The QUẢN TRỊ sub menu is for admins only.
-                if items.is_empty() || (sec == Some(4) && !is_admin_user(user)) {
+                if items.is_empty() || (sec == Some(3) && !is_admin_user(user)) {
                     return ().into_any();
                 }
                 let links = items

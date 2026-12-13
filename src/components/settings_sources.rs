@@ -4,7 +4,7 @@
 
 use leptos::prelude::*;
 
-use super::settings_mail::MailScanPanel;
+use super::settings_mail::{MailScanPanel, MatchPanel};
 use super::settings_sheets::SheetSourcesPanel;
 
 const GROUP_TITLE: &str = "mb-1 text-sm font-semibold uppercase tracking-wide text-slate-300";
@@ -22,6 +22,7 @@ pub fn DataSourcesPanel() -> impl IntoView {
             <h2 class=GROUP_TITLE>"Mail"</h2>
             <p class="mb-4 text-xs text-slate-400">"Hộp thư nhận phiếu lịch tiệc."</p>
             <MailScanPanel />
+            <MatchPanel />
         </section>
     }
 }

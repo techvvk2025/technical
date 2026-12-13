@@ -102,6 +102,141 @@ pub struct EventDetail {
     pub week: (i32, u32),
 }
 
+// ---------------------------------------------------------------- Lịch Tiệc (Lịch Tháng + Lịch Tuần)
+
+/// Phiếu BEO đã ghép với một tiệc Banquet.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct PartyBeo {
+    pub id: i64,
+    /// Điểm khớp 0..=100.
+    pub score: u32,
+    /// Quản trị viên đã ghim thủ công (không cần đạt ngưỡng).
+    pub manual: bool,
+}
+
+/// Một tiệc trong Lịch Tháng (từ Google Sheet), kèm phiếu BEO nếu đã ghép được.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct Party {
+    /// Khóa ổn định của tiệc (dùng cho thao tác của quản trị viên).
+    pub key: String,
+    /// YYYY-MM-DD
+    pub date: String,
+    pub day: u32,
+    /// "11:00 - 14:00" như trong sheet
+    pub time_text: String,
+    /// Bắt đầu trước 14:30
+    pub morning: bool,
+    /// Tên hiển thị: tên trên BEO nếu đã ghép (tên chính thức), nếu không là tên dự kiến của Banquet.
+    pub name: String,
+    pub planned_name: String,
+    /// "FELIX 3", "NORA 1,2"
+    pub hall_label: String,
+    /// "6 LINES · TẦNG 2"
+    pub hall_detail: String,
+    pub guests: i64,
+    pub beo: Option<PartyBeo>,
+}
+
+/// Lịch Tháng: số liệu từng ngày + danh sách tiệc của cả tháng (đã sắp: ngày, buổi, Felix trước Nora sau).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct PartyMonth {
+    pub month: MonthView,
+    pub parties: Vec<Party>,
+}
+
+/// Một phiếu BEO trong Lịch Tuần.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct BeoCard {
+    pub id: i64,
+    /// "11:00–14:00"
+    pub time: String,
+    /// "Happy Wedding · Hữu Tài & Thanh Xuân"
+    pub title: String,
+    pub hall_label: String,
+    pub hall_detail: String,
+    pub morning: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct BeoDay {
+    /// YYYY-MM-DD
+    pub date: String,
+    /// "THỨ 7", "CN"
+    pub label: String,
+    /// "12/12"
+    pub display: String,
+    pub is_today: bool,
+    /// Đã sắp: buổi sáng trước, rồi Felix trước Nora sau.
+    pub cards: Vec<BeoCard>,
+}
+
+/// Lịch Tuần từ mail BEO, chỉ hiện phiếu trong khoảng 30 ngày trước đến 30 ngày sau hôm nay.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct BeoWeek {
+    pub year: i32,
+    pub week: u32,
+    /// "07/12" và "13/12"
+    pub from: String,
+    pub to: String,
+    pub prev: (i32, u32),
+    pub next: (i32, u32),
+    /// Cả tuần nằm ngoài khoảng 30 ngày -> "Không có dữ liệu".
+    pub outside: bool,
+    /// Chỉ gồm ngày có phiếu và ngày hôm nay.
+    pub days: Vec<BeoDay>,
+    pub total: i64,
+}
+
+/// Một dòng so sánh trong bảng "khớp %" của quản trị viên.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct MatchRow {
+    pub label: String,
+    pub banquet: String,
+    pub beo: String,
+    /// "20/20", "✓"
+    pub points: String,
+    pub full: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct MatchCurrent {
+    pub id: i64,
+    pub title: String,
+    pub total: u32,
+    pub manual: bool,
+    pub rows: Vec<MatchRow>,
+}
+
+/// Một phiếu cùng ngày có thể chọn thủ công.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct MatchCandidate {
+    pub id: i64,
+    pub title: String,
+    pub hall_label: String,
+    pub time: String,
+    pub score: u32,
+    /// Phiếu đang ghép với một tiệc khác (tên tiệc đó).
+    pub taken_by: Option<String>,
+    pub current: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct PartyMatchInfo {
+    pub key: String,
+    pub planned_name: String,
+    pub current: Option<MatchCurrent>,
+    pub candidates: Vec<MatchCandidate>,
+}
+
+/// Tổng hợp ghép tiệc của một tháng, cho quản trị viên.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct PartyMatchSummary {
+    pub year: i32,
+    pub month: u32,
+    pub total: i64,
+    pub unmatched: Vec<Party>,
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct ScanReport {
     pub mails_found: i32,
@@ -194,6 +329,55 @@ pub async fn load_banquet_week(
 pub async fn load_banquet_month(year: Option<i32>, month: Option<u32>) -> Result<MonthView, ServerFnError> {
     crate::event_visual::server::auth::require_user().await?;
     crate::event_visual::server::banquet::month_view(year, month).await
+}
+
+/// Lịch Tháng của mục LỊCH TIỆC: tiệc từ Google Sheet kèm phiếu BEO đã ghép (khớp trên 80%).
+#[server(prefix = "/api/events")]
+pub async fn load_party_month(year: Option<i32>, month: Option<u32>) -> Result<PartyMonth, ServerFnError> {
+    crate::event_visual::server::auth::require_user().await?;
+    crate::event_visual::server::parties::party_month(year, month).await
+}
+
+/// Lịch Tuần của mục LỊCH TIỆC: phiếu BEO từ mail trong khoảng 30 ngày trước đến 30 ngày sau hôm nay.
+#[server(prefix = "/api/events")]
+pub async fn load_beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWeek, ServerFnError> {
+    crate::event_visual::server::auth::require_user().await?;
+    crate::event_visual::server::parties::beo_week(year, week).await
+}
+
+/// Quản trị viên bấm "khớp %": so sánh từng tiêu chí và danh sách phiếu cùng ngày.
+#[server(prefix = "/api/events")]
+pub async fn match_detail(key: String) -> Result<PartyMatchInfo, ServerFnError> {
+    crate::event_visual::server::auth::require_admin().await?;
+    crate::event_visual::server::parties::match_detail(key).await
+}
+
+/// Ghim phiếu đang được ghép tự động của tiệc này (xác nhận thủ công).
+#[server(prefix = "/api/events")]
+pub async fn confirm_party_match(key: String) -> Result<(), ServerFnError> {
+    crate::event_visual::server::auth::require_admin().await?;
+    crate::event_visual::server::parties::confirm_match(key).await
+}
+
+/// Ghim thủ công một phiếu khác cho tiệc này (không cần đạt ngưỡng 80%).
+#[server(prefix = "/api/events")]
+pub async fn set_party_match(key: String, event_id: i64) -> Result<(), ServerFnError> {
+    crate::event_visual::server::auth::require_admin().await?;
+    crate::event_visual::server::parties::set_match(key, event_id).await
+}
+
+/// Bỏ ghim thủ công, tiệc quay về ghép tự động.
+#[server(prefix = "/api/events")]
+pub async fn clear_party_match(key: String) -> Result<(), ServerFnError> {
+    crate::event_visual::server::auth::require_admin().await?;
+    crate::event_visual::server::parties::clear_match(key).await
+}
+
+/// Các tiệc của một tháng chưa có phiếu BEO (trong Cài đặt, chỉ quản trị viên).
+#[server(prefix = "/api/events")]
+pub async fn match_overview(year: Option<i32>, month: Option<u32>) -> Result<PartyMatchSummary, ServerFnError> {
+    crate::event_visual::server::auth::require_admin().await?;
+    crate::event_visual::server::parties::overview(year, month).await
 }
 
 /// Tiệc Banquet trong `days` ngày tới (kể từ hôm nay, giờ Việt Nam), cho trang chủ.

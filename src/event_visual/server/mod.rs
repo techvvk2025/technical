@@ -4,7 +4,9 @@ pub mod auth;
 pub mod events;
 pub mod mail;
 //pub mod baotri; bỏ coment vì chưa viết xong, nếu muốn viết thì bỏ comment
-pub mod banquet; //bỏ coment vì chưa viết xong, nếu muốn viết thì bỏ comment
+pub mod banquet;
+pub mod matching;
+pub mod parties;
 use leptos::prelude::ServerFnError;
 use sqlx::PgPool;
 use std::fmt::Display;
