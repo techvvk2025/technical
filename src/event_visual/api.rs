@@ -308,21 +308,6 @@ pub async fn get_stage(id: i64) -> Result<StageView, ServerFnError> {
     crate::event_visual::server::events::get_stage(id).await
 }
 
-// Thêm server function load_banquet() vào api.rs
-#[server(prefix = "/api/banquet")]
-pub async fn load_banquet() -> Result<Vec<Vec<String>>, ServerFnError> {
-    crate::event_visual::server::auth::require_user().await?;
-    crate::event_visual::server::banquet::fetch_rows().await
-}
-#[server(prefix = "/api/banquet")]
-pub async fn load_banquet_week(
-    year: Option<i32>,
-    week: Option<u32>,
-) -> Result<WeekView, ServerFnError> {
-    crate::event_visual::server::auth::require_user().await?;
-    crate::event_visual::server::banquet::week_view_db(year, week).await
-}
-
 /// Lịch tháng của trang Lịch và trang chủ, dựng từ bảng tiệc Banquet (số tiệc, khách, sáng/chiều, sảnh theo ngày).
 /// Thuộc tính năng "Lịch" (`events.week`), không phải tính năng Banquet.
 #[server(prefix = "/api/events")]
@@ -381,20 +366,20 @@ pub async fn match_overview(year: Option<i32>, month: Option<u32>) -> Result<Par
 }
 
 /// Tiệc Banquet trong `days` ngày tới (kể từ hôm nay, giờ Việt Nam), cho trang chủ.
-#[server(prefix = "/api/banquet")]
+#[server(prefix = "/api/events")]
 pub async fn upcoming_banquet(days: i32) -> Result<Vec<EventSummary>, ServerFnError> {
     crate::event_visual::server::auth::require_user().await?;
     crate::event_visual::server::banquet::upcoming(days).await
 }
 
 /// Xem trước đồng bộ lịch Banquet từ một nguồn Google Sheet loại `banquet` (chỉ ADMIN). Không ghi gì.
-#[server(prefix = "/api/banquet")]
+#[server(prefix = "/api/events")]
 pub async fn preview_banquet_sync(source_id: String) -> Result<crate::api::sheet_sync::SyncPreview, ServerFnError> {
     crate::event_visual::server::banquet::run_for_source(source_id, false).await
 }
 
 /// Đồng bộ thật: đọc lại sheet, kiểm tra lại từ đầu rồi xóa và nạp lại bảng lịch Banquet (chỉ ADMIN).
-#[server(prefix = "/api/banquet")]
+#[server(prefix = "/api/events")]
 pub async fn commit_banquet_sync(source_id: String) -> Result<crate::api::sheet_sync::SyncPreview, ServerFnError> {
     crate::event_visual::server::banquet::run_for_source(source_id, true).await
 }

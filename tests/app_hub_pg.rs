@@ -60,7 +60,7 @@ async fn app_hub_toggles_apps_independently() {
 
     apps::ensure_defaults(&pool).await.unwrap();
     let map = apps::settings(&pool).await.unwrap();
-    assert_eq!(map.len(), 4);
+    assert_eq!(map.len(), 3);
     assert!(map.values().all(|s| s.enabled));
     assert_eq!(map["mail"].allowed_roles, vec!["ADMIN".to_string()], "Quét mail mặc định chỉ dành cho quản trị viên");
 
@@ -76,7 +76,6 @@ async fn app_hub_toggles_apps_independently() {
         .route("/dashboard", get(ok))
         .route("/equipment/{id}", get(ok))
         .route("/events", get(ok))
-        .route("/events/banquet", get(ok))
         .route("/events/admin", get(ok))
         .route("/events/{id}", get(ok))
         .route("/events/{id}/stage", get(ok))
@@ -85,7 +84,6 @@ async fn app_hub_toggles_apps_independently() {
         .route("/api/maintenance/preview_sheet_sync123", post(ok))
         .route("/api/maintenance/list_equipment123", post(ok))
         .route("/api/events/load_week123", post(ok))
-        .route("/api/banquet/load_banquet123", post(ok))
         .route("/api/mail/scan_mail123", post(ok))
         .route("/api/GetCurrentUser123", post(ok))
         .layer(middleware::from_fn(guard));
@@ -97,10 +95,10 @@ async fn app_hub_toggles_apps_independently() {
         base: format!("http://{addr}"),
     };
 
-    let pages = ["/dashboard", "/equipment/A1", "/events", "/events/banquet"];
-    let apis = ["/api/maintenance/list_equipment123", "/api/events/load_week123", "/api/banquet/load_banquet123"];
+    let pages = ["/dashboard", "/equipment/A1", "/events"];
+    let apis = ["/api/maintenance/list_equipment123", "/api/events/load_week123"];
 
-    // 1. Mọi app bật: viewer vào được 3 app đầu, không vào được "Quét mail" (mặc định chỉ ADMIN)
+    // 1. Mọi app bật: viewer vào được 2 app đầu, không vào được "Quét mail" (mặc định chỉ ADMIN)
     for p in pages {
         assert_eq!(c.status("GET", p, &viewer_tok).await.0, 200, "{p}");
     }
@@ -126,31 +124,30 @@ async fn app_hub_toggles_apps_independently() {
     }
     // ...còn mọi thứ khác vẫn chạy bình thường
     for tok in [&admin_tok, &editor_tok, &viewer_tok] {
-        for p in ["/", "/settings", "/events", "/events/banquet"] {
+        for p in ["/", "/settings", "/events"] {
             assert_eq!(c.status("GET", p, tok).await.0, 200, "{p}");
         }
-        for p in ["/api/events/load_week123", "/api/banquet/load_banquet123", "/api/GetCurrentUser123"] {
+        for p in ["/api/events/load_week123", "/api/GetCurrentUser123"] {
             assert_eq!(c.status("POST", p, tok).await.0, 200, "{p}");
         }
     }
     let map = apps::settings(&pool).await.unwrap();
     assert!(!map["maintenance"].enabled);
-    assert!(map["events"].enabled && map["banquet"].enabled && map["mail"].enabled, "app khác không được đổi");
+    assert!(map["events"].enabled && map["mail"].enabled, "app khác không được đổi");
 
     // 3. Bật lại: vào được ngay (cache đã được xóa)
     apps::set_enabled(&pool, admin_id, "maintenance", true).await.unwrap();
     assert_eq!(c.status("GET", "/dashboard", &viewer_tok).await.0, 200);
 
-    // 4. Đổi quyền Banquet: bỏ VIEWER. Viewer bị chặn, editor và admin vẫn vào
-    apps::set_roles(&pool, admin_id, "banquet", &["EDITOR".to_string()]).await.unwrap();
-    assert_eq!(c.status("GET", "/events/banquet", &viewer_tok).await.0, 303);
-    assert_eq!(c.status("POST", "/api/banquet/load_banquet123", &viewer_tok).await.0, 403);
-    assert_eq!(c.status("GET", "/events/banquet", &editor_tok).await.0, 200);
-    assert_eq!(c.status("GET", "/events/banquet", &admin_tok).await.0, 200);
-    assert_eq!(c.status("GET", "/events", &viewer_tok).await.0, 200, "app Lịch sự kiện không bị ảnh hưởng");
+    // 4. Đổi quyền "Quét mail": mở cho EDITOR. Editor vào được trang, viewer vẫn bị chặn, app khác không bị ảnh hưởng
+    apps::set_roles(&pool, admin_id, "mail", &["EDITOR".to_string()]).await.unwrap();
+    assert_eq!(c.status("GET", "/events/admin", &viewer_tok).await.0, 303);
+    assert_eq!(c.status("GET", "/events/admin", &editor_tok).await.0, 200);
+    assert_eq!(c.status("GET", "/events/admin", &admin_tok).await.0, 200);
+    assert_eq!(c.status("GET", "/events", &viewer_tok).await.0, 200, "app Lịch tiệc không bị ảnh hưởng");
 
     // 5. Dữ liệu sai bị từ chối, không ghi gì
-    assert!(apps::set_roles(&pool, admin_id, "banquet", &["ROOT".to_string()]).await.is_err());
+    assert!(apps::set_roles(&pool, admin_id, "mail", &["ROOT".to_string()]).await.is_err());
     assert!(apps::set_enabled(&pool, admin_id, "khong_co", false).await.is_err());
 
     // 6. Nhật ký: mỗi thay đổi thật có một dòng, đặt lại đúng giá trị cũ không ghi thêm
@@ -165,7 +162,7 @@ async fn app_hub_toggles_apps_independently() {
     // 7. Khởi động lại (ensure_defaults) không ghi đè cài đặt đã đổi
     apps::ensure_defaults(&pool).await.unwrap();
     let map = apps::settings(&pool).await.unwrap();
-    assert_eq!(map["banquet"].allowed_roles, vec!["EDITOR".to_string()]);
+    assert_eq!(map["mail"].allowed_roles, vec!["EDITOR".to_string()]);
 
     // 8. Công tắc theo tính năng
     let fmap = apps::feature_settings(&pool).await.unwrap();

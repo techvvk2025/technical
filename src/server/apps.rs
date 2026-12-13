@@ -508,7 +508,7 @@ mod tests {
         assert_eq!(all.len(), FEATURES.len(), "quản trị viên luôn được dùng mọi tính năng");
         let viewer = allowed_feature_keys(&snap, "VIEWER");
         assert!(viewer.contains(&"maintenance.overview".to_string()));
-        assert!(!viewer.contains(&"banquet.sync".to_string()), "tính năng chỉ dành cho ADMIN không được lộ ra");
+        assert!(!viewer.contains(&"events.sync".to_string()), "tính năng chỉ dành cho ADMIN không được lộ ra");
 
         // Tắt một tính năng: chỉ mình nó biến mất khỏi danh sách của người xem, quản trị viên vẫn thấy
         snap.features.insert("maintenance.overview".into(), setting(false, &["ADMIN", "EDITOR", "VIEWER"]));
@@ -523,9 +523,9 @@ mod tests {
         assert!(allowed_feature_keys(&snap, "EDITOR").contains(&"maintenance.repairs".to_string()));
 
         // Tắt cả app: mọi tính năng của app đó biến mất khỏi danh sách của người xem
-        snap.apps.insert("banquet".into(), setting(false, &["ADMIN", "EDITOR", "VIEWER"]));
+        snap.apps.insert("mail".into(), setting(false, &["ADMIN", "EDITOR", "VIEWER"]));
         let viewer = allowed_feature_keys(&snap, "VIEWER");
-        assert!(viewer.iter().all(|k| !k.starts_with("banquet.")));
+        assert!(viewer.iter().all(|k| !k.starts_with("mail.")));
         assert!(viewer.iter().any(|k| k.starts_with("events.")));
     }
 

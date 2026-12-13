@@ -69,7 +69,7 @@ pub fn HomeBlocks(features: Vec<String>) -> impl IntoView {
     let data = Resource::new(move || state.year.get(), move |y| async move {
         if overview { dashboard_data(y, None).await.map(Some) } else { Ok(None) }
     });
-    let banquet = has("banquet.view");
+    let banquet = has("events.week");
     let events = has("events.week");
 
     view! {

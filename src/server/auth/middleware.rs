@@ -71,7 +71,6 @@ mod tests {
             "/settings",
             "/events",
             "/events/admin",
-            "/events/banquet",
             "/events/123",
             "/maintenance/annual",
             "/pkg",
