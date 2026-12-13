@@ -24,6 +24,7 @@ pub mod plan_filters;
 pub mod segmented;
 pub mod settings_accounts;
 pub mod settings_apps;
+pub mod settings_departments;
 pub mod year_select;
 pub mod slow_hint;
 pub mod settings_logs;

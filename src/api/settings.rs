@@ -81,6 +81,11 @@ pub struct AccountItem {
     pub is_me: bool,
         /// Số phút còn bị khóa đăng nhập do nhập sai nhiều lần; 0 = không bị khóa.
     pub lock_minutes: i64,
+    /// Bộ phận (rỗng = chưa phân), màu bộ phận và cờ trưởng bộ phận.
+    pub department_id: String,
+    pub department_name: String,
+    pub department_color: String,
+    pub is_head: bool,
 }
 
 /// Kết quả tạo tài khoản hoặc đặt lại mật khẩu. `temp_password` chỉ có khi thành công và chỉ hiện một lần.
@@ -301,12 +306,13 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
 
     let me = require_admin().await?;
     let pool = db::pool();
-    type Row = (Uuid, String, String, String, bool, bool, Option<String>, String);
+    type Row = (Uuid, String, String, String, bool, bool, Option<String>, String, Option<Uuid>, Option<String>, Option<String>, bool);
     let rows: Vec<Row> = sqlx::query_as(
-        "SELECT id, username, full_name, role, must_change_password, is_active, \
+        "SELECT u.id, u.username, u.full_name, u.role, u.must_change_password, u.is_active, \
                 to_char(last_login_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), \
-                to_char(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY') \
-         FROM users ORDER BY is_active DESC, username",
+                to_char(u.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY'), \
+                u.department_id, d.name, d.color, u.is_department_head \
+         FROM users u LEFT JOIN departments d ON d.id = u.department_id ORDER BY u.is_active DESC, u.username",
     )
     .fetch_all(pool)
     .await
@@ -316,7 +322,7 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
     Ok(rows
         .into_iter()
         .map(
-            |(id, username, full_name, role, must_change_password, is_active, last_login, created)| {
+            |(id, username, full_name, role, must_change_password, is_active, last_login, created, dept_id, dept_name, dept_color, is_head)| {
                 let lock_minutes = locked
                     .get(&username)
                     .map(|secs| throttle::minutes_left(*secs))
@@ -332,6 +338,10 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
                     last_login: last_login.unwrap_or_default(),
                     created,
                     lock_minutes,
+                    department_id: dept_id.map(|d| d.to_string()).unwrap_or_default(),
+                    department_name: dept_name.unwrap_or_default(),
+                    department_color: dept_color.unwrap_or_default(),
+                    is_head,
                 }
             },
         )

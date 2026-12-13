@@ -164,7 +164,8 @@ pub async fn update(
             .map_err(UserError::Invalid)?;
     }
 
-    sqlx::query("UPDATE users SET full_name = $2, role = $3 WHERE id = $1")
+    // Hạ xuống Người theo dõi thì mất cờ trưởng bộ phận (trưởng phải từ Người quản trị trở lên)
+    sqlx::query("UPDATE users SET full_name = $2, role = $3, is_department_head = (is_department_head AND $3 <> 'VIEWER') WHERE id = $1")
         .bind(target_id)
         .bind(&full_name)
         .bind(role.as_str())

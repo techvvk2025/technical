@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod departments;
 pub mod http;
 pub mod middleware;
 pub mod password;
