@@ -28,6 +28,7 @@ Quy tắc:
 - Một giao diện sáng duy nhất cho mọi trang (không trộn nền tối và nền sáng).
 - Mục "Sửa chữa" trong menu Bảo trì đổi tên thành **"Nhật ký sửa chữa"** để không trùng với ứng dụng Sửa chữa.
 - "Quét mail" là tính năng nằm trong Quản trị, không còn là một ứng dụng.
+- **Quản trị chỉ Admin thấy**, và các thẻ của Quản trị không bao giờ hiện ở trang chủ hay trang Tổng quan; chỉ xuất hiện trong mục Quản trị. Xem `quan-tri.md`.
 
 ## 2. Trang chủ (cấp 1)
 
@@ -128,5 +129,6 @@ Quy tắc:
    ~~Sửa chữa (MAINTENANCE REQUIRED)~~: đã chốt, xem `sua-chua.md`.
    ~~Lịch tiệc~~: đã chốt, xem `lich-tiec.md`.
    ~~Hồ sơ~~: đã chốt, xem `ho-so.md`.
+   Quản trị: đang chốt từng màn hình, xem `quan-tri.md`.
 2. Vẽ màn hình cài đặt ô "Cần xử lý hôm nay" (chỉ ADMIN).
 3. Sau khi chốt giao diện mới viết code, và mỗi phần code phải được duyệt trước.

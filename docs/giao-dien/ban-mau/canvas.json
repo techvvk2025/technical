@@ -20,6 +20,15 @@
       "x": 0,
       "y": 1500
     },
+    "BoPhan.dc.html": {
+      "expand": "fill",
+      "h": 420,
+      "is_interactive": true,
+      "title": "Quản trị – Bộ phận – máy tính",
+      "w": 1280,
+      "x": 1360,
+      "y": 31000
+    },
     "CheckThietBi.dc.html": {
       "expand": "fill",
       "h": 820,
@@ -526,6 +535,15 @@
       "x": 1830,
       "y": 0
     },
+    "NguoiDung.dc.html": {
+      "expand": "fill",
+      "h": 520,
+      "is_interactive": true,
+      "title": "Quản trị – Người dùng – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 31000
+    },
     "NhatKySuaChua.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -534,6 +552,15 @@
       "w": 1280,
       "x": 0,
       "y": 16130
+    },
+    "NhatKyThayDoi.dc.html": {
+      "expand": "fill",
+      "h": 580,
+      "is_interactive": true,
+      "title": "Quản trị – Nhật ký thay đổi – máy tính",
+      "w": 1280,
+      "x": 2720,
+      "y": 31000
     },
     "PhieuSuaChua.dc.html": {
       "expand": "fill",
@@ -729,7 +756,10 @@
     "MThemHoSo_GiaHan.dc.html",
     "MThemHoSo_HangMucMoi.dc.html",
     "HuongDanVanHanh.dc.html",
-    "MHuongDanVanHanh.dc.html"
+    "MHuongDanVanHanh.dc.html",
+    "NguoiDung.dc.html",
+    "BoPhan.dc.html",
+    "NhatKyThayDoi.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
