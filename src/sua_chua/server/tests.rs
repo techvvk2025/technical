@@ -285,6 +285,11 @@ async fn workflow_confirm_claim_result_scrap() {
     repo::confirm(p, &w.tech_a, &id3, "REJECTED", "Thuộc hợp đồng thuê, không sửa").await.unwrap();
     assert_eq!(status_of(p, &id3).await, "REJECTED");
     assert_eq!(repo::list(p, &w.bar, &tab_filter("CLOSED")).await.unwrap().total, 1, "người báo thấy kết quả từ chối");
+    // Hoạt động bình thường KHÔNG ghi cách xử lý (ô để trống), với yêu cầu không gắn thiết bị
+    let (_, id4) = repo::report(p, &w.bar, &input(w.cat_building, None, "Cửa", "Sảnh", "cửa chính", "URGENT")).await.unwrap();
+    repo::claim(p, &w.tech_a, &id4).await.unwrap();
+    repo::record_result(p, &w.tech_a, &id4, &result("DONE", "")).await.unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(status_of(p, &id4).await, "DONE");
     // Nhật ký thay đổi đầy đủ
     let n: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'facility_repair'").fetch_one(p).await.unwrap();
     assert!(n >= 15, "{n}");

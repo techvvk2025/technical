@@ -1978,6 +1978,7 @@ dependencies = [
  "rust_xlsxwriter",
  "serde",
  "serde_json",
+ "serde_qs",
  "sha2",
  "sqlx",
  "tokio",
