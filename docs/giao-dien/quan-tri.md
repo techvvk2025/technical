@@ -46,7 +46,7 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 ### Nguồn dữ liệu (`/settings?tab=sources`)
 
-Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt ô **Bảo trì** và ô **MAINTENANCE REQUIRED**; ô Lịch tiệc và ô Hồ sơ chưa vẽ lại (khung `NguonDuLieu_HoSo` trên bản vẽ chỉ là bản cũ, chưa chốt).
+Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt ô **Bảo trì**, ô **MAINTENANCE REQUIRED** và ô **Lịch tiệc**; ô Hồ sơ chưa vẽ lại (khung `NguonDuLieu_HoSo` trên bản vẽ chỉ là bản cũ, chưa chốt).
 
 #### Ô Bảo trì (đã chốt)
 
@@ -80,9 +80,19 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 - **Danh mục** ngay dưới bảng: thẻ Hạng mục sửa chữa (nhãn "Bắt buộc vị trí", mục ngừng gạch ngang, "⋯", ô thêm + ô tích "Bắt buộc vị trí") và thẻ Khu vực. [Chưa xác minh] Chưa hỏi xong việc giữ danh mục ở đây hay chuyển sang trang riêng của MAINTENANCE REQUIRED.
 - **Phần mới so với code:** danh sách từng phiếu / ảnh đang chờ (code chỉ đếm), "Mở phiếu", "Xem ảnh", "Gỡ kết nối", nhãn khớp cột.
 
+#### Ô Lịch tiệc (đã chốt)
+
+2 khung: `NguonDuLieu_LichTiec` (bình thường), `NguonDuLieu_LichTiec_MoRong` (đã mở hướng dẫn và chi tiết lỗi).
+
+- **Lịch Banquet (Google Sheet):** như ô Bảo trì (nhiều nguồn, "+ Thêm nguồn"), nhãn "✔ Đọc cột C–G". Đọc theo vị trí cột C ngày · D giờ · E sự kiện · F số khách · G sảnh; quyền **Người xem**; mỗi lần đồng bộ thay toàn bộ lịch. Chi tiết "⚠ N dòng bỏ qua": dòng · ô · nội dung đọc được · lỗi · cách sửa · "Mở ô ↗".
+- **Mail phiếu BEO (MDaemon):** hộp thư (che bớt) · máy chủ · "cấu hình trên máy chủ" · nhãn "✔ [beo.np.vvk] · WP.VVK" · ô Tự quét · Lần gần nhất ("Mail tìm thấy · PDF đã đọc · Thêm mới · Ghi đè · Bỏ qua (phiếu cũ hơn)") · Kiểm tra kết nối · Quét mail mới · "⋯" (Quét lại từ ngày… / Quét 3 ngày gần đây). Hướng dẫn cài đặt có bảng 7 biến MAIL_*. Chi tiết lỗi "✖ Đăng nhập thất bại" và "⚠ N ghi chú" của lần quét (có "Xem PDF").
+- **Ghép Banquet ↔ phiếu BEO:** ngưỡng "trên 80%" · Giờ 20 · Sảnh 30 · Tên 50 · nút "⚠ Tháng M/Y: X / Y tiệc chưa có BEO" mở danh sách, mỗi tiệc có "Ghép tay".
+- **Phần mới so với code:** báo dòng Banquet bị bỏ qua, kiểm tra kết nối mail, tự quét mail theo lịch, lưu ghi chú lần quét, ghép tay ngay trong Nguồn dữ liệu.
+- **Chưa trả lời, hỏi lại khi viết code:** có tự quét mail theo lịch không (nếu không thì bỏ ô Tự quét); có cho sửa cấu hình hộp thư trên giao diện không (mật khẩu sẽ phải lưu trong database).
+
 ## 3. Chưa vẽ
 
 - Tài khoản của tôi, Ứng dụng.
-- Nguồn dữ liệu: ô Lịch tiệc (gồm quét mail BEO và ghép Banquet ↔ BEO), ô Hồ sơ.
+- Nguồn dữ liệu: ô Hồ sơ.
 - Các cửa sổ: thêm / sửa tài khoản, mật khẩu tạm, đặt lại mật khẩu, khóa / xóa tài khoản, thêm / sửa bộ phận.
 - Bản điện thoại.
