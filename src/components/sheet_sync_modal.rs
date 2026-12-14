@@ -5,6 +5,7 @@ use leptos::prelude::*;
 
 use super::modal::Modal;
 use super::toast::Toasts;
+use crate::api::import::IssueDto;
 use crate::api::sheet_sync::{commit_sheet_sync, preview_sheet_sync, SyncPreview};
 use crate::event_visual::api::{commit_banquet_sync, preview_banquet_sync};
 
@@ -49,15 +50,22 @@ pub fn SheetSyncModal(
     preview.dispatch(());
 
     let id_for_commit = source_id.clone();
-    let commit = Action::new(move |_: &()| {
+    // (ticked "I reviewed the changes", data_hash of the preview that was shown)
+    let commit = Action::new(move |(confirm, hash): &(bool, String)| {
         let id = id_for_commit.clone();
+        let (confirm, hash) = (*confirm, hash.clone());
         async move {
-            if is_banquet { commit_banquet_sync(id).await } else { commit_sheet_sync(id).await }
+            if is_banquet { commit_banquet_sync(id).await } else { commit_sheet_sync(id, confirm, hash).await }
         }
     });
+    // Tick of the large-change confirmation; reset whenever a new preview arrives.
+    let confirmed = RwSignal::new(false);
 
     Effect::new(move |_| match preview.value().get() {
-        Some(Ok(p)) => shown.set(Some(p)),
+        Some(Ok(p)) => {
+            confirmed.set(false);
+            shown.set(Some(p));
+        }
         Some(Err(_)) => shown.set(Some(SyncPreview::blocked(NETWORK_ERROR))),
         None => {}
     });
@@ -77,8 +85,14 @@ pub fn SheetSyncModal(
 
     let loading = Signal::derive(move || preview.pending().get() && shown.with(|s| s.is_none()));
     let saving = Signal::derive(move || commit.pending().get());
+    let needs_confirm = Signal::derive(move || {
+        shown.with(|s| s.as_ref().is_some_and(|p| p.ok && !p.committed && !p.confirm_reason.is_empty()))
+    });
     let can_commit = Signal::derive(move || {
-        shown.with(|s| s.as_ref().is_some_and(|p| p.ok && !p.committed)) && !saving.get() && !preview.pending().get()
+        shown.with(|s| s.as_ref().is_some_and(|p| p.ok && !p.committed))
+            && (!needs_confirm.get() || confirmed.get())
+            && !saving.get()
+            && !preview.pending().get()
     });
     let done = Signal::derive(move || shown.with(|s| s.as_ref().is_some_and(|p| p.committed)));
 
@@ -95,6 +109,25 @@ pub fn SheetSyncModal(
                     }
                 }
             }}
+            {move || {
+                needs_confirm.get().then(|| {
+                    let reason = shown.with(|s| s.as_ref().map(|p| p.confirm_reason.clone()).unwrap_or_default());
+                    view! {
+                        <div class="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-sm text-amber-200" role="alert">
+                            <p>{reason}" Hãy kiểm tra danh sách thay đổi ở trên."</p>
+                            <label class="mt-2 flex items-start gap-2 text-amber-100">
+                                <input
+                                    type="checkbox"
+                                    class="mt-1"
+                                    prop:checked=move || confirmed.get()
+                                    on:change=move |ev| confirmed.set(event_target_checked(&ev))
+                                />
+                                <span>"Tôi đã xem danh sách thay đổi và đã sao lưu dữ liệu (nếu cần)."</span>
+                            </label>
+                        </div>
+                    }
+                })
+            }}
             <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
                 <p class="mr-auto text-xs text-slate-500">
                     "Chỉ đọc từ sheet. Ứng dụng không bao giờ ghi ngược vào sheet."
@@ -108,7 +141,10 @@ pub fn SheetSyncModal(
                             type="button"
                             class=SUBMIT_CLASS
                             disabled=move || !can_commit.get()
-                            on:click=move |_| { commit.dispatch(()); }
+                            on:click=move |_| {
+                                let hash = shown.with_untracked(|s| s.as_ref().map(|p| p.data_hash.clone()).unwrap_or_default());
+                                commit.dispatch((confirmed.get_untracked(), hash));
+                            }
                         >
                             {move || if saving.get() { "Đang đồng bộ..." } else { "Đồng bộ" }}
                         </button>
@@ -129,13 +165,40 @@ fn Stat(label: &'static str, value: usize) -> impl IntoView {
     }
 }
 
+fn issues_section(issues: &[IssueDto], truncated: bool) -> Option<impl IntoView> {
+    if issues.is_empty() {
+        return None;
+    }
+    let items = issues
+        .iter()
+        .map(|i| {
+            let class = match i.severity.as_str() {
+                "ERROR" => "text-rose-300",
+                "WARNING" => "text-amber-300",
+                _ => "text-slate-300",
+            };
+            let line = if i.line == 0 { String::new() } else { format!("Dòng {}: ", i.line) };
+            view! { <li class=class>{line}{i.message.clone()}</li> }
+        })
+        .collect_view();
+    Some(view! {
+        <Section title="Cảnh báo và lỗi">
+            <ul class="max-h-48 list-disc space-y-0.5 overflow-y-auto pl-5 text-xs">{items}</ul>
+            {truncated.then(|| view! { <p class="mt-1 text-xs text-slate-500">"Còn nhiều mục nữa, chỉ hiện các mục đầu."</p> })}
+        </Section>
+    })
+}
+
 #[component]
 fn PreviewBody(p: SyncPreview) -> impl IntoView {
     if !p.ok {
+        // Keep the per-row errors visible (e.g. "only 4/10 rows valid") so the admin can fix the sheet.
+        let issues = issues_section(&p.issues, p.issues_truncated);
         return view! {
             <p class="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-sm text-rose-200" role="alert">
                 {p.message}
             </p>
+            {issues}
         }
         .into_any();
     }
@@ -288,27 +351,7 @@ fn PreviewBody(p: SyncPreview) -> impl IntoView {
         }
     });
 
-    let issues = (!p.issues.is_empty()).then(|| {
-        let items = p
-            .issues
-            .iter()
-            .map(|i| {
-                let class = match i.severity.as_str() {
-                    "ERROR" => "text-rose-300",
-                    "WARNING" => "text-amber-300",
-                    _ => "text-slate-300",
-                };
-                let line = if i.line == 0 { String::new() } else { format!("Dòng {}: ", i.line) };
-                view! { <li class=class>{line}{i.message.clone()}</li> }
-            })
-            .collect_view();
-        view! {
-            <Section title="Cảnh báo và lỗi">
-                <ul class="max-h-48 list-disc space-y-0.5 overflow-y-auto pl-5 text-xs">{items}</ul>
-                {p.issues_truncated.then(|| view! { <p class="mt-1 text-xs text-slate-500">"Còn nhiều mục nữa, chỉ hiện các mục đầu."</p> })}
-            </Section>
-        }
-    });
+    let issues = issues_section(&p.issues, p.issues_truncated);
 
     view! {
         {headline}

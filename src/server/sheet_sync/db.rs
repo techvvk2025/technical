@@ -9,7 +9,7 @@ use sqlx::types::Uuid;
 use sqlx::{PgPool, Postgres, QueryBuilder, Transaction};
 
 use super::parse::{
-    parse_equipment, parse_maintenance, parse_repairs, plan_equipment, plan_maintenance, plan_repairs, unknown_ids,
+    parse_equipment, data_hash, mass_change_reason, parse_maintenance, parse_repairs, plan_equipment, plan_maintenance, plan_repairs, unknown_ids,
     ExistingEquipment, FieldChange, Kind, Mapping, RepairProgress, UnknownId,
 };
 use crate::api::sheet_sync::{
@@ -57,9 +57,31 @@ async fn lock(tx: &mut Tx<'_>, target: SyncTarget) -> Result<(), SyncError> {
     }
 }
 
-/// `commit = false`: làm đủ mọi bước trong một transaction rồi hoàn tác (xem trước).
-/// `commit = true`: đọc lại sheet, kiểm tra lại từ đầu và lưu.
-pub async fn run(pool: &PgPool, actor: Uuid, source_id: Uuid, commit: bool) -> Result<SyncPreview, SyncError> {
+/// How one sync run behaves.
+#[derive(Clone, Debug, Default)]
+pub struct RunOpts {
+    /// false = preview (do everything in a transaction, then roll back).
+    pub commit: bool,
+    /// Admin ticked "I reviewed the changes". Only honoured together with `expected_hash`.
+    pub confirmed: bool,
+    /// `data_hash` of the preview the admin looked at. `Some` and different from the current sheet => refuse.
+    pub expected_hash: Option<String>,
+}
+
+impl RunOpts {
+    pub fn preview() -> Self {
+        Self::default()
+    }
+
+    /// Scheduler run: commits, but never confirms a large change by itself.
+    pub fn auto() -> Self {
+        Self { commit: true, ..Default::default() }
+    }
+}
+
+/// `opts.commit = false`: làm đủ mọi bước trong một transaction rồi hoàn tác (xem trước).
+/// `opts.commit = true`: đọc lại sheet, kiểm tra lại từ đầu và lưu.
+pub async fn run(pool: &PgPool, actor: Uuid, source_id: Uuid, opts: &RunOpts) -> Result<SyncPreview, SyncError> {
     let src = sheet_sources::get(pool, source_id)
         .await?
         .ok_or_else(|| SyncError::Blocked("Không tìm thấy nguồn".to_string()))?;
@@ -67,7 +89,7 @@ pub async fn run(pool: &PgPool, actor: Uuid, source_id: Uuid, commit: bool) -> R
         return Err(SyncError::Blocked("Nguồn đang tắt. Hãy bật nguồn trước khi đồng bộ.".to_string()));
     }
     let rows = fetch(&src).await?;
-    run_rows(pool, actor, &src, &rows, commit).await
+    run_rows_opts(pool, actor, &src, &rows, opts).await
 }
 
 /// Phần sau khi đã có dữ liệu sheet trong tay (tách riêng để kiểm thử với PostgreSQL mà không cần Google).
@@ -78,12 +100,36 @@ pub async fn run_rows(
     rows: &[Vec<String>],
     commit: bool,
 ) -> Result<SyncPreview, SyncError> {
+    run_rows_opts(pool, actor, src, rows, &RunOpts { commit, ..Default::default() }).await
+}
+
+pub async fn run_rows_opts(
+    pool: &PgPool,
+    actor: Uuid,
+    src: &SheetSourceRow,
+    rows: &[Vec<String>],
+    opts: &RunOpts,
+) -> Result<SyncPreview, SyncError> {
     let kind = Kind::parse(&src.kind).ok_or_else(|| SyncError::Blocked("Loại nguồn không hợp lệ".to_string()))?;
-    match kind {
-        Kind::Equipment => sync_equipment(pool, actor, src, rows, commit).await,
-        Kind::MaintenanceLog => sync_maintenance(pool, actor, src, rows, commit).await,
-        Kind::RepairLog => sync_repairs(pool, actor, src, rows, commit).await,
+    let hash = data_hash(rows, src.header_row);
+    if opts.commit && opts.expected_hash.as_deref().is_some_and(|h| h != hash) {
+        return Err(SyncError::Blocked(
+            "Sheet đã thay đổi sau khi xem trước. Đóng hộp thoại và mở lại để xem trước bản mới. Chưa ghi gì."
+                .to_string(),
+        ));
     }
+    let commit = opts.commit;
+    let mut p = match kind {
+        Kind::Equipment => sync_equipment(pool, actor, src, rows, opts).await?,
+        Kind::MaintenanceLog => sync_maintenance(pool, actor, src, rows, commit).await?,
+        Kind::RepairLog => sync_repairs(pool, actor, src, rows, commit).await?,
+    };
+    p.data_hash = hash;
+    // A refused run wrote nothing, whatever the preview skeleton says (the dialog treats `committed` as success).
+    if !p.ok {
+        p.committed = false;
+    }
+    Ok(p)
 }
 
 pub(crate) async fn fetch(src: &SheetSourceRow) -> Result<Vec<Vec<String>>, SyncError> {
@@ -280,8 +326,9 @@ async fn sync_equipment(
     actor: Uuid,
     src: &SheetSourceRow,
     rows: &[Vec<String>],
-    commit: bool,
+    opts: &RunOpts,
 ) -> Result<SyncPreview, SyncError> {
+    let commit = opts.commit;
     let parsed = parse_equipment(rows, src.header_row).map_err(SyncError::Blocked)?;
     let base = base_preview(&Base {
         src,
@@ -292,6 +339,17 @@ async fn sync_equipment(
         blank_rows: parsed.blank_rows,
         commit,
     });
+    // Must run before the "nothing to sync" shortcut so that an all-invalid sheet gets the 50 % message.
+    if parsed.total_rows > 0 && parsed.rows.len() * 2 < parsed.total_rows {
+        let mut p = base;
+        p.ok = false;
+        p.message = format!(
+            "Chỉ {}/{} dòng hợp lệ (dưới 50 %). Có thể nguồn đang trỏ nhầm sheet hoặc sheet bị lỗi hàng loạt. Chưa ghi gì; xem lỗi từng dòng bên dưới.",
+            parsed.rows.len(),
+            parsed.total_rows
+        );
+        return Ok(p);
+    }
     if parsed.rows.is_empty() {
         return Ok(nothing_to_sync(base, "thiết bị"));
     }
@@ -323,6 +381,22 @@ async fn sync_equipment(
     let hidden: HashSet<String> = hidden.into_iter().map(|(c,)| key(&c)).collect();
 
     let plan = plan_equipment(&existing, &hidden, &parsed.rows);
+
+    // Large change: a human must confirm (tick in the dialog). Scheduler runs never confirm.
+    let matched = plan.updates.len() + plan.unchanged;
+    let reason = mass_change_reason(existing.len(), matched, plan.updates.len(), plan.inserts.len());
+    if let Some(r) = &reason {
+        if commit && !(opts.confirmed && opts.expected_hash.is_some()) {
+            tx.rollback().await?;
+            let mut p = base;
+            p.ok = false;
+            p.confirm_reason = r.clone();
+            p.message = format!(
+                "{r} Cần người xác nhận: mở Cài đặt → Nguồn dữ liệu → Đồng bộ, xem trước, tick xác nhận rồi bấm Đồng bộ. Chưa ghi gì."
+            );
+            return Ok(p);
+        }
+    }
 
     // Nhóm: so tên không phân biệt hoa thường; chưa có thì tạo.
     let load_groups = |rows: Vec<(Uuid, String)>| -> HashMap<String, Uuid> {
@@ -539,6 +613,8 @@ async fn sync_equipment(
         not_in_sheet_total,
         issues,
         issues_truncated,
+        skipped_hidden: plan.skipped_hidden,
+        confirm_reason: reason.unwrap_or_default(),
         ..base
     })
 }

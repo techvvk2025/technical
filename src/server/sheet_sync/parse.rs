@@ -351,8 +351,54 @@ fn missing_optional_columns(mapping: &Mapping, issues: &mut Vec<Issue>) {
     }
 }
 
+/// Headers that only appear in maintenance-log / repair-log sheets. Seeing one in an equipment source
+/// almost certainly means the wrong Sheet ID/tab was configured (TASK-110 QA-1-06).
+const NOT_EQUIPMENT_HEADERS: &[&str] = &["NGÀY BẢO TRÌ", "NỘI DUNG BẢO TRÌ", "NGÀY GHI NHẬN", "TÌNH TRẠNG/ MÃ LỖI"];
+
+/// Minimum number of ID-matched equipment before "too many edits" needs a human confirmation.
+pub const MASS_MIN_MATCHED: usize = 10;
+/// Minimum number of active equipment before "too many additions" needs a human confirmation.
+pub const MASS_MIN_EXISTING: usize = 20;
+
+/// Why this run needs a human confirmation, or None. Thresholds: PRD TASK-112 §7 Q1.
+pub fn mass_change_reason(existing_active: usize, matched: usize, updated: usize, inserted: usize) -> Option<String> {
+    let mut why = Vec::new();
+    if matched >= MASS_MIN_MATCHED && updated * 2 > matched {
+        why.push(format!("sẽ sửa {updated}/{matched} thiết bị trùng ID (hơn 50 %)"));
+    }
+    if existing_active >= MASS_MIN_EXISTING && inserted * 2 > existing_active {
+        why.push(format!("sẽ thêm {inserted} thiết bị mới trong khi ứng dụng đang có {existing_active} (hơn 50 %)"));
+    }
+    (!why.is_empty()).then(|| format!("Thay đổi lớn: {}.", why.join("; ")))
+}
+
+/// SHA-256 (hex) of the sheet data a sync works on. Trailing blank cells/rows are ignored so that
+/// adding empty rows at the bottom does not change the hash.
+pub fn data_hash(rows: &[Vec<String>], header_row: i32) -> String {
+    let mut h = Sha256::new();
+    h.update(header_row.to_string().as_bytes());
+    let last = rows.iter().rposition(|r| r.iter().any(|c| !c.trim().is_empty())).map_or(0, |i| i + 1);
+    for row in &rows[..last] {
+        let end = row.iter().rposition(|c| !c.trim().is_empty()).map_or(0, |i| i + 1);
+        h.update([0x1e]);
+        for cell in &row[..end] {
+            h.update(clean(cell).as_bytes());
+            h.update([0x1f]);
+        }
+    }
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+
 pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<EquipmentRow>, String> {
     let (header, data) = split_header(rows, header_row)?;
+    let wrong: Vec<String> = NOT_EQUIPMENT_HEADERS.iter().map(|x| norm_header(x)).collect();
+    if let Some((i, h)) = header.iter().enumerate().find(|(_, h)| wrong.contains(&norm_header(h))) {
+        return Err(format!(
+            "Sheet này có cột \"{}\" (cột {}), giống sheet Lịch sử bảo trì hoặc Sửa chữa, không phải Danh sách thiết bị. Kiểm tra lại Sheet ID và tên tab của nguồn. Chưa ghi gì.",
+            clean(h),
+            column_letter(i)
+        ));
+    }
     let mapping = map_columns(Kind::Equipment, header)?;
     let mut issues = Vec::new();
     missing_optional_columns(&mapping, &mut issues);
@@ -1012,6 +1058,44 @@ mod tests {
         let msgs: Vec<&str> = plan.issues.iter().map(|i| i.message.as_str()).collect();
         assert!(msgs.iter().any(|m| m.contains("đang ẩn") && m.contains("bỏ qua")), "{msgs:?}");
         assert!(msgs.iter().any(|m| m.contains("giữ nguyên tần suất")), "{msgs:?}");
+    }
+
+    #[test]
+    fn wrong_sheet_type_is_rejected() {
+        let mut rows = equipment_sheet();
+        rows[0].push(" ngày  bảo trì ".into());
+        let e = parse_equipment(&rows, 1).unwrap_err();
+        assert!(e.contains("ngày bảo trì") && e.contains("không phải Danh sách thiết bị"), "{e}");
+        let m = vec![r(&["NGÀY BẢO TRÌ", "ID THIẾT BỊ", "TÊN THIẾT BỊ", "NHÓM THIẾT BỊ", "NỘI DUNG BẢO TRÌ"])];
+        assert!(parse_equipment(&m, 1).is_err());
+        let rp = vec![r(&["NGÀY GHI NHẬN", "ID THIẾT BỊ", "TÊN THIẾT BỊ", "NHÓM THIẾT BỊ", "Tình Trạng/ Mã lỗi"])];
+        assert!(parse_equipment(&rp, 1).is_err());
+        assert!(parse_equipment(&equipment_sheet(), 1).is_ok());
+    }
+
+    #[test]
+    fn mass_change_thresholds() {
+        assert_eq!(mass_change_reason(0, 9, 9, 0), None);
+        assert_eq!(mass_change_reason(0, 10, 5, 0), None);
+        assert!(mass_change_reason(0, 10, 6, 0).is_some());
+        assert_eq!(mass_change_reason(19, 0, 0, 19), None);
+        assert_eq!(mass_change_reason(20, 0, 0, 10), None);
+        assert!(mass_change_reason(20, 0, 0, 11).is_some());
+    }
+
+    #[test]
+    fn data_hash_tracks_content_only() {
+        let a = equipment_sheet();
+        let h = data_hash(&a, 1);
+        assert_eq!(h, data_hash(&a, 1));
+        let mut b = a.clone();
+        b[1][4] = "Khác".into();
+        assert_ne!(h, data_hash(&b, 1));
+        let mut c = a.clone();
+        c.push(r(&["", ""]));
+        c.push(vec![]);
+        assert_eq!(h, data_hash(&c, 1));
+        assert_ne!(h, data_hash(&a, 2));
     }
 
     #[test]
