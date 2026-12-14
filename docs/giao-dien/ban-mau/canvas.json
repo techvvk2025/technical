@@ -20,6 +20,15 @@
       "x": 0,
       "y": 1500
     },
+    "CheckThietBi.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Check thiết bị – máy tính",
+      "w": 1280,
+      "x": 1360,
+      "y": 27800
+    },
     "ChiTietPhieu.dc.html": {
       "expand": "fill",
       "h": 1350,
@@ -46,6 +55,15 @@
       "w": 1280,
       "x": 2720,
       "y": 24000
+    },
+    "DanhSachHoSo.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "Hồ sơ – Danh sách hồ sơ – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 27800
     },
     "HoSo.dc.html": {
       "expand": "fill",
@@ -624,7 +642,9 @@
     "MXemBeo.dc.html",
     "MMoPhongSanKhau.dc.html",
     "MKhopBeo.dc.html",
-    "MKhopBeoChon.dc.html"
+    "MKhopBeoChon.dc.html",
+    "DanhSachHoSo.dc.html",
+    "CheckThietBi.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"

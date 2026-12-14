@@ -17,8 +17,8 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Chữ:** đổi chữ in hoa ở nút và tiêu đề thành chữ thường (ví dụ "XEM PHIẾU BEO ›" → "Xem phiếu BEO ›").
 - **Màu buổi:** sáng màu vàng, chiều màu tím (viền trái thẻ, vạch trong ô lịch).
 - **Màu sảnh:** FELIX nền xanh, NORA nền tím.
-- **Menu Lịch tiệc:** Tổng quan · Lịch tuần · Lịch tháng · Sân khấu & sàn.
-  - [Chưa xác minh] "Sân khấu & sàn" là mục đề xuất, code chưa có trang này. Chưa quyết giữ hay bỏ.
+- **Menu Lịch tiệc:** Tổng quan · Lịch tuần · Lịch tháng · Check thiết bị.
+  - Mục "Sân khấu & sàn" đã đổi tên thành "Check thiết bị". Code chưa có trang này.
 - **Bỏ hai thẻ "LỊCH THÁNG / LỊCH TUẦN"** ở đầu trang, vì menu đã có.
 - **Trang Quản trị Lịch tiệc** (quét mail BEO, thẻ ghép Banquet ↔ BEO) nằm ở Cài đặt → Nguồn dữ liệu, thuộc phần Quản trị, chưa vẽ.
 
@@ -117,11 +117,29 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - Nút: ‹ Quay lại · Bỏ ghép · về tự động · Đóng · Chọn phiếu đã tích · đặt thủ công.
 - **Đã bỏ:** "· các phiếu BEO cùng ngày, xếp theo điểm khớp".
 
+### Check thiết bị (bản mẫu, code chưa có)
+
+Trang mới, mới vẽ mẫu. Sau này còn phải triển khai thêm.
+
+- **Đầu trang:** tiêu đề "Check thiết bị"; cùng hàng là ngày cần check: ‹ Thứ 4, 16/12/2026 ▾ › · Hôm nay.
+- **Bảng tính thiết bị:**
+  - Dòng: Sân khấu tấm 1,2×2,4 · Sân khấu tấm 1,2×1,2 · Catwalk tấm 1,2×2,4 · Loa full · Loa sub · Loa monitor · Xà đèn · Đèn beam · Đèn moving · Đèn lon.
+  - Cột: từng tiệc trong ngày, chia ca Sáng (vàng) / Chiều (tím), mỗi tiệc có sảnh, tên, loại sự kiện · Tổng sáng · Tổng chiều · Cần nhiều nhất · Có trong kho · Kết quả ("Đủ" hoặc "Thiếu N").
+- **Thông số tiêu chuẩn theo loại sự kiện:**
+  - Bảng nhập số lượng loa, xà đèn, đèn cho mỗi loại sự kiện (mẫu: Tiệc cưới, Hội nghị, Gala, Sinh nhật / thôi nôi).
+  - Nút: + Thêm loại sự kiện · Lưu.
+- [Suy luận] Cách tính trong bản mẫu, chưa chốt:
+  - số tấm sân khấu và catwalk lấy từ phiếu BEO của từng tiệc;
+  - thiết bị khác lấy theo thông số tiêu chuẩn của loại sự kiện;
+  - "Cần nhiều nhất" = số lớn hơn giữa tổng sáng và tổng chiều, đem so với số trong kho.
+- [Suy đoán] "xào đèn" trong yêu cầu được hiểu là "Xà đèn". Chưa xác nhận.
+- Chưa vẽ bản điện thoại.
+
 ## 3. Điện thoại
 
 Đã chốt 7 màn hình: Lịch tiệc tháng, Lịch tiệc tuần, Chi tiết tiệc, Xem phiếu BEO / layout, Mô phỏng sân khấu, Khớp BEO, Chọn phiếu BEO.
 
-- **Đầu trang và thanh dưới** giống Tổng quan Lịch tiệc trên điện thoại. Thanh dưới có 4 tab.
+- **Đầu trang và thanh dưới** giống Tổng quan Lịch tiệc trên điện thoại. Thanh dưới có 4 tab: Tổng quan · Lịch tuần · Lịch tháng · Check thiết bị.
 - **Lịch tháng:**
   - ô ngày nhỏ: số ngày, vòng số tiệc, vạch sáng/chiều;
   - danh sách tiệc của ngày đang chọn nằm dưới lịch.
@@ -142,4 +160,4 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - thêm thanh thu phóng.
   - [Suy luận] Code hiện dùng trình xem PDF của trình duyệt, nên muốn thu phóng giống nhau trên mọi máy có lẽ phải tự vẽ trang PDF (ví dụ pdf.js). Chưa kiểm tra trên dự án.
 - **Còn chờ duyệt:** nút đóng khi xem PDF toàn màn hình trên điện thoại (việc cũ, liên quan tới trang này).
-- **Mục "Sân khấu & sàn"** trong menu: chưa có trang, chưa quyết.
+- **Trang "Check thiết bị"** (đổi tên từ "Sân khấu & sàn"): code chưa có. Cần nguồn số tồn kho thiết bị, bảng thông số tiêu chuẩn theo loại sự kiện và cách xác định loại sự kiện của từng tiệc. Chưa kiểm tra code có các dữ liệu này hay chưa.
