@@ -155,15 +155,17 @@ pub async fn check_connection() -> Result<Vec<CheckLine>, ServerFnError> {
     if !s.sheet_configured() {
         out.push(line("warn", "Chưa đặt Google Sheet và tên tab: dữ liệu chỉ lưu trong app.".to_string()));
     } else {
-        match g.tabs(&s.sheet_id).await {
+        match g.resolve_tab(&s.sheet_id, &s.tab_name).await {
             Err(e) => out.push(line("err", e.message(sa.as_deref()))),
-            Ok(tabs) if !tabs.iter().any(|t| *t == s.tab_name) => out.push(line("err", format!("Không có tab “{}” trong file. Các tab hiện có: {}.", s.tab_name, tabs.join(", ")))),
-            Ok(_) => match g.read(&s.sheet_id, &s.tab_name).await {
+            Ok(tab) => match g.read(&s.sheet_id, &tab.title).await {
                 Err(e) => out.push(line("err", e.message(sa.as_deref()))),
                 Ok(rows) => {
                     let header = rows.first().cloned().unwrap_or_default();
                     let (_, add) = crate::sua_chua::sheet_map::plan_headers(&header);
-                    out.push(line("ok", format!("Đọc được tab “{}” ({} dòng dữ liệu).", s.tab_name, rows.len().saturating_sub(1))));
+                    if tab.title != s.tab_name.trim() {
+                        out.push(line("warn", format!("Tên tab trong Cài đặt là “{}” nhưng tab thật là “{}”: app dùng tab thật. Nên sửa Cài đặt cho khớp.", s.tab_name, tab.title)));
+                    }
+                    out.push(line("ok", format!("Đọc được tab “{}” ({} dòng dữ liệu).", tab.title, rows.len().saturating_sub(1))));
                     if add.is_empty() {
                         out.push(line("ok", "Đủ các cột tiêu đề.".to_string()));
                     } else {

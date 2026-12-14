@@ -2,7 +2,6 @@ use leptos::prelude::*;
 use leptos_router::components::Outlet;
 
 use super::app_header::AppHeader;
-use super::breadcrumb::Breadcrumb;
 use crate::browser::hard_navigate;
 use crate::state::UserContext;
 use super::toast::ToastHost;
@@ -36,7 +35,6 @@ pub fn Frame(children: Children) -> impl IntoView {
                 // bên trong (hộp thoại, thanh nổi, vòng tải) tính theo khung thay vì theo màn hình.
                 <main class="relative px-0 pb-6 pt-2 sm:px-4 sm:pb-10 sm:pt-6 lg:px-6">
                     <div class="mx-auto max-w-7xl animate-fade-up rounded-none border-0 bg-transparent px-2 py-3 shadow-none sm:rounded-[2rem] sm:border sm:border-white/10 sm:bg-white/[0.03] sm:p-5 sm:shadow-[0_10px_40px_rgba(28,25,23,0.08)] lg:p-8">
-                        <Breadcrumb />
                         {children()}
                     </div>
                 </main>

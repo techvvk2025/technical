@@ -1,7 +1,6 @@
 pub mod app_header;
 pub mod annual_grid;
 pub mod auth_shell;
-pub mod breadcrumb;
 pub mod cards;
 pub mod charts;
 pub mod equipment_form;

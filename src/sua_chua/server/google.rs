@@ -22,6 +22,8 @@ pub enum GErr {
     NotFound(Api),
     ApiDisabled(Api),
     BadRange,
+    /// Tên tab không có trong file; mang danh sách tab thật
+    TabMissing { wanted: String, tabs: Vec<String> },
     /// Không lấy được token (chưa cấu hình khóa Service Account hoặc khóa sai)
     NoKey,
     Network,
@@ -41,6 +43,8 @@ impl GErr {
             GErr::ApiDisabled(Api::Sheets) => "Dự án Google Cloud của khóa này chưa bật Google Sheets API.".to_string(),
             GErr::ApiDisabled(Api::Drive) => "Dự án Google Cloud của khóa này chưa bật Google Drive API.".to_string(),
             GErr::BadRange => "Tên tab không đúng. Kiểm tra lại tên tab trong Cài đặt.".to_string(),
+            GErr::TabMissing { wanted, tabs } if tabs.is_empty() => format!("Không thấy tab “{wanted}” (file chưa có tab nào đọc được)."),
+            GErr::TabMissing { wanted, tabs } => format!("Không thấy tab “{wanted}” trong file. Các tab hiện có: {}. Chép đúng tên tab vào Cài đặt.", tabs.iter().map(|t| format!("“{t}”")).collect::<Vec<_>>().join(", ")),
             GErr::NoKey => "Máy chủ chưa có khóa Service Account hợp lệ (GOOGLE_SA_KEY_JSON hoặc GOOGLE_SA_KEY_FILE).".to_string(),
             GErr::Network => "Không kết nối được Google. Sẽ tự thử lại.".to_string(),
             GErr::RateLimited => "Google đang giới hạn tần suất gọi. Sẽ tự thử lại.".to_string(),
@@ -80,6 +84,13 @@ pub struct Google {
     token: String,
     sheets: String,
     drive: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TabInfo {
+    pub title: String,
+    pub id: i64,
+    pub columns: usize,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -159,16 +170,51 @@ impl Google {
 
     // ------------------------------------------------------------ Sheets
 
-    /// Tên các tab của file Sheet.
-    pub async fn tabs(&self, sheet_id: &str) -> Result<Vec<String>, GErr> {
+    /// Các tab của file Sheet kèm kích thước lưới.
+    pub async fn tab_infos(&self, sheet_id: &str) -> Result<Vec<TabInfo>, GErr> {
         let url = format!("{}/v4/spreadsheets/{}", self.sheets, enc(sheet_id));
-        let v = self.json(Api::Sheets, self.client.get(url).query(&[("fields", "sheets.properties.title")])).await?;
-        Ok(v["sheets"].as_array().into_iter().flatten().filter_map(|s| s["properties"]["title"].as_str().map(String::from)).collect())
+        let v = self
+            .json(Api::Sheets, self.client.get(url).query(&[("fields", "sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))")]))
+            .await?;
+        Ok(v["sheets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|s| {
+                let p = &s["properties"];
+                Some(TabInfo {
+                    title: p["title"].as_str()?.to_string(),
+                    id: p["sheetId"].as_i64().unwrap_or(0),
+                    columns: p["gridProperties"]["columnCount"].as_u64().unwrap_or(0) as usize,
+                })
+            })
+            .collect())
+    }
+
+    /// Tab thật ứng với tên đã nhập (không phân biệt hoa/thường, dấu, cách thừa); không khớp thì báo kèm danh sách tab hiện có.
+    pub async fn resolve_tab(&self, sheet_id: &str, wanted: &str) -> Result<TabInfo, GErr> {
+        let infos = self.tab_infos(sheet_id).await?;
+        let titles: Vec<String> = infos.iter().map(|t| t.title.clone()).collect();
+        match crate::sua_chua::sheet_map::resolve_tab(wanted, &titles) {
+            Ok(title) => Ok(infos.into_iter().find(|t| t.title == title).expect("tab vừa tìm thấy")),
+            Err(tabs) => Err(GErr::TabMissing { wanted: wanted.trim().to_string(), tabs }),
+        }
+    }
+
+    /// Nới lưới của tab cho đủ `need` cột (Sheets không tự nới khi ghi vào ô ngoài lưới).
+    pub async fn ensure_columns(&self, sheet_id: &str, tab: &TabInfo, need: usize) -> Result<(), GErr> {
+        if tab.columns >= need {
+            return Ok(());
+        }
+        let url = format!("{}/v4/spreadsheets/{}:batchUpdate", self.sheets, enc(sheet_id));
+        let body = json!({ "requests": [{ "appendDimension": { "sheetId": tab.id, "dimension": "COLUMNS", "length": need - tab.columns } }] });
+        self.send(Api::Sheets, self.client.post(url).json(&body)).await.map(|_| ())
     }
 
     /// Toàn bộ chữ hiển thị của tab (hàng đầu là hàng tiêu đề; các dòng có thể ngắn hơn số cột).
     pub async fn read(&self, sheet_id: &str, tab: &str) -> Result<Vec<Vec<String>>, GErr> {
-        let range = format!("{}!A:ZZ", crate::sua_chua::sheet_map::quote_tab(tab));
+        // Chỉ tên tab: lấy toàn bộ vùng có dữ liệu, không phụ thuộc số cột của lưới
+        let range = crate::sua_chua::sheet_map::quote_tab(tab);
         let url = format!("{}/v4/spreadsheets/{}/values/{}", self.sheets, enc(sheet_id), enc(&range));
         let v = self
             .json(Api::Sheets, self.client.get(url).query(&[("valueRenderOption", "FORMATTED_VALUE"), ("majorDimension", "ROWS")]))

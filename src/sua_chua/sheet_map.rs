@@ -146,6 +146,23 @@ pub fn row_range(tab: &str, row1: usize, last_col: usize) -> String {
     format!("{}!A{row1}:{}{row1}", quote_tab(tab), col_letter(last_col))
 }
 
+/// Tìm tab thật trong file ứng với tên người dùng nhập: khớp đúng trước, rồi khớp không phân biệt hoa/thường, dấu tiếng Việt,
+/// dấu cách thừa và loại gạch nối. `Err` mang danh sách tab hiện có (hoặc rỗng nếu file không có tab nào).
+pub fn resolve_tab(wanted: &str, titles: &[String]) -> Result<String, Vec<String>> {
+    let w = wanted.trim();
+    if let Some(t) = titles.iter().find(|t| t.as_str() == w) {
+        return Ok(t.clone());
+    }
+    let key = fold(w);
+    if !key.is_empty() {
+        let hits: Vec<&String> = titles.iter().filter(|t| fold(t) == key).collect();
+        if hits.len() == 1 {
+            return Ok(hits[0].clone());
+        }
+    }
+    Err(titles.to_vec())
+}
+
 pub fn quote_tab(tab: &str) -> String {
     format!("'{}'", tab.replace('\'', "''"))
 }
@@ -567,5 +584,20 @@ mod tests {
         let m = code_rows(&[vec![], r], 2, &cols);
         assert_eq!(m.len(), 1);
         assert_eq!(m["SC-2026-000002"], 3);
+    }
+
+    #[test]
+    fn resolve_tab_matches_loosely_but_never_guesses() {
+        let tabs: Vec<String> = ["Trang tính1", "MAINTENANCE REQUIRED - VVK", "Bảng Tổng"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(resolve_tab("MAINTENANCE REQUIRED - VVK", &tabs).unwrap(), "MAINTENANCE REQUIRED - VVK");
+        assert_eq!(resolve_tab("  maintenance required - vvk ", &tabs).unwrap(), "MAINTENANCE REQUIRED - VVK");
+        assert_eq!(resolve_tab("MAINTENANCE  REQUIRED – VVK", &tabs).unwrap(), "MAINTENANCE REQUIRED - VVK", "gạch dài và cách thừa");
+        assert_eq!(resolve_tab("bang tong", &tabs).unwrap(), "Bảng Tổng");
+        assert_eq!(resolve_tab("MAINTENANCE", &tabs).unwrap_err(), tabs, "chỉ khớp một phần thì KHÔNG đoán");
+        assert_eq!(resolve_tab("", &tabs).unwrap_err(), tabs);
+        // hai tab chỉ khác hoa/thường: không đoán
+        let two: Vec<String> = ["Sheet", "sheet"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(resolve_tab("SHEET", &two).unwrap_err(), two);
+        assert_eq!(resolve_tab("sheet", &two).unwrap(), "sheet");
     }
 }
