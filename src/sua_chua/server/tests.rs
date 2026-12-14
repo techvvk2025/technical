@@ -462,6 +462,38 @@ async fn sheet_sync_end_to_end() {
     }
 }
 
+/// Tab thật "MAINTENANCE REQUIRED - VVK" nhưng Cài đặt gõ khác hoa/thường; lưới chỉ có 16 cột nên phải nới ra mới ghi được 7 cột thêm.
+#[tokio::test]
+async fn tab_name_is_resolved_and_grid_is_widened() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let (base, fk) = fake::start("MAINTENANCE REQUIRED - VVK").await;
+    let g = Google::with_bases(&base, &base);
+    let sheet_id = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
+    {
+        let mut f = fk.lock().unwrap();
+        f.rows.push(user_header());
+        f.cols = 16;
+    }
+    repo::report(p, &w.bar, &input(w.cat_building, None, "Cửa", "Sảnh Diamond", "cửa thoát hiểm trái", "WEEKLY")).await.unwrap();
+
+    // Tên tab sai hẳn: báo kèm danh sách tab thật, không ghi gì
+    store::save(p, w.boss.id, sheet_id, "Tab không có", "", Some(15)).await.unwrap();
+    let err = sync::run_with(p, &g).await.err().expect("phải lỗi").message();
+    assert!(err.contains("Không thấy tab “Tab không có”") && err.contains("“MAINTENANCE REQUIRED - VVK”"), "{err}");
+    assert_eq!(fk.lock().unwrap().writes, 0);
+
+    // Chỉ khác hoa/thường + dấu cách thừa: vẫn chạy, dùng tên thật
+    store::save(p, w.boss.id, sheet_id, "  maintenance  required - vvk ", "", Some(15)).await.unwrap();
+    let rep = sync::run_with(p, &g).await.unwrap_or_else(|e| panic!("{}", e.message()));
+    assert_eq!((rep.header_added, rep.appended), (7, 1), "{rep:?}");
+    let f = fk.lock().unwrap();
+    assert_eq!(f.grid_expansions, 1);
+    assert_eq!(f.cols, 23, "16 cột + 7 cột thêm");
+    assert_eq!(f.rows.len(), 2);
+    assert!(f.cell(2, col_of(&f, "MÃ YÊU CẦU")).starts_with("SC-"));
+}
+
 #[tokio::test]
 async fn schedule_and_settings() {
     let Some(w) = world().await else { return };

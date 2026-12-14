@@ -265,10 +265,12 @@ async fn import_one(pool: &PgPool, actor: Uuid, r: &ImportRow) -> Result<String,
 }
 
 async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Option<Uuid>, rep: &mut Report) -> Result<(), SyncError> {
-    let rows = g.read(&s.sheet_id, &s.tab_name).await?;
+    // Tên tab người dùng nhập có thể lệch hoa/thường hay dấu cách: dùng tên THẬT trong file cho mọi lệnh đọc/ghi
+    let tab_info = g.resolve_tab(&s.sheet_id, &s.tab_name).await?;
+    let tab = &tab_info.title;
+    let rows = g.read(&s.sheet_id, tab).await?;
     let header: Vec<String> = rows.first().cloned().unwrap_or_default();
     let (cols, add) = sheet_map::plan_headers(&header);
-    let tab = &s.tab_name;
     let mut writes: Vec<(String, Vec<Vec<String>>)> = Vec::new();
 
     // 1. Tiêu đề còn thiếu
@@ -324,6 +326,9 @@ async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Opti
         done.push((*id, *updated_at));
     }
 
+    if !add.is_empty() {
+        g.ensure_columns(&s.sheet_id, &tab_info, cols.width).await?;
+    }
     g.write(&s.sheet_id, &writes).await?;
     g.append(&s.sheet_id, tab, &appends).await?;
 

@@ -35,6 +35,9 @@ pub struct Fake {
     pub input_options: Vec<String>,
     pub writes: usize,
     pub appends: usize,
+    /// Số cột của lưới (0 = không giới hạn). Ghi vào ô ngoài lưới bị từ chối như Google thật.
+    pub cols: usize,
+    pub grid_expansions: usize,
 }
 
 pub type Shared = Arc<Mutex<Fake>>;
@@ -80,7 +83,8 @@ async fn sheet_meta(State(s): State<Shared>, Path(_id): Path<String>) -> Respons
     if f.fail_sheet {
         return (StatusCode::FORBIDDEN, "PERMISSION_DENIED").into_response();
     }
-    Json(json!({ "sheets": [{ "properties": { "title": f.tab } }] })).into_response()
+    let cols = if f.cols == 0 { 1000 } else { f.cols };
+    Json(json!({ "sheets": [{ "properties": { "sheetId": 7, "title": f.tab, "gridProperties": { "rowCount": 1000, "columnCount": cols } } }] })).into_response()
 }
 
 async fn values_get(State(s): State<Shared>, Path((_id, range)): Path<(String, String)>) -> Response {
@@ -113,6 +117,13 @@ async fn values_batch(State(s): State<Shared>, Path(_id): Path<String>, Json(bod
     f.input_options.push(body["valueInputOption"].as_str().unwrap_or("").to_string());
     f.writes += 1;
     for d in body["data"].as_array().cloned().unwrap_or_default() {
+        if f.cols > 0 {
+            let start = parse_start(d["range"].as_str().unwrap_or("")).map(|x| x.1).unwrap_or(0);
+            let width = d["values"].as_array().into_iter().flatten().map(|r| r.as_array().map_or(0, |a| a.len())).max().unwrap_or(0);
+            if start + width > f.cols {
+                return (StatusCode::BAD_REQUEST, format!("Range exceeds grid limits. Max columns: {}", f.cols)).into_response();
+            }
+        }
         let Some((row1, col0)) = parse_start(d["range"].as_str().unwrap_or("")) else { return (StatusCode::BAD_REQUEST, "Unable to parse range").into_response() };
         for (i, vals) in d["values"].as_array().cloned().unwrap_or_default().into_iter().enumerate() {
             let r = row1 - 1 + i;
@@ -126,6 +137,22 @@ async fn values_batch(State(s): State<Shared>, Path(_id): Path<String>, Json(bod
                 }
                 f.rows[r][c] = v.as_str().unwrap_or("").to_string();
             }
+        }
+    }
+    Json(json!({})).into_response()
+}
+
+/// `POST /v4/spreadsheets/{id}:batchUpdate` — chỉ hiểu appendDimension COLUMNS.
+async fn sheet_op(State(s): State<Shared>, Path(op): Path<String>, Json(body): Json<Value>) -> Response {
+    if !op.ends_with(":batchUpdate") {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let mut f = s.lock().unwrap();
+    for r in body["requests"].as_array().cloned().unwrap_or_default() {
+        let a = &r["appendDimension"];
+        if a["dimension"] == "COLUMNS" {
+            f.cols += a["length"].as_u64().unwrap_or(0) as usize;
+            f.grid_expansions += 1;
         }
     }
     Json(json!({})).into_response()
@@ -217,7 +244,7 @@ async fn drive_upload(State(s): State<Shared>, headers: HeaderMap, body: Bytes) 
 pub async fn start_on(port: u16, tab: &str) -> (String, Shared) {
     let shared: Shared = Arc::new(Mutex::new(Fake { tab: tab.to_string(), ..Default::default() }));
     let app = Router::new()
-        .route("/v4/spreadsheets/{id}", get(sheet_meta))
+        .route("/v4/spreadsheets/{id}", get(sheet_meta).post(sheet_op))
         .route("/v4/spreadsheets/{id}/values:batchUpdate", post(values_batch))
         .route("/v4/spreadsheets/{id}/values/{*range}", get(values_get).post(values_post))
         .route("/drive/v3/files", get(drive_list).post(drive_create))
