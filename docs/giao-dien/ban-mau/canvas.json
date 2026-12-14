@@ -544,6 +544,33 @@
       "x": 0,
       "y": 31000
     },
+    "NguonDuLieu_BaoTri.dc.html": {
+      "expand": "fill",
+      "h": 610,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Bảo trì – máy tính",
+      "w": 1280,
+      "x": 4080,
+      "y": 31000
+    },
+    "NguonDuLieu_BaoTri_LoiHeThong.dc.html": {
+      "expand": "fill",
+      "h": 1410,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Bảo trì (lỗi khóa + lỗi hệ thống) – máy tính",
+      "w": 1280,
+      "x": 6800,
+      "y": 31000
+    },
+    "NguonDuLieu_BaoTri_MoRong.dc.html": {
+      "expand": "fill",
+      "h": 2345,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Bảo trì (mở lỗi + hướng dẫn) – máy tính",
+      "w": 1280,
+      "x": 5440,
+      "y": 31000
+    },
     "NhatKySuaChua.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -760,7 +787,9 @@
     "NguoiDung.dc.html",
     "BoPhan.dc.html",
     "NhatKyThayDoi.dc.html",
-    "NhatKyDangNhap.dc.html"
+    "NguonDuLieu_BaoTri.dc.html",
+    "NguonDuLieu_BaoTri_MoRong.dc.html",
+    "NguonDuLieu_BaoTri_LoiHeThong.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
