@@ -128,23 +128,6 @@ pub fn AuditPanel() -> impl IntoView {
         });
     };
 
-    let actor_options = move || {
-        actors
-            .get()
-            .and_then(|r| r.ok())
-            .unwrap_or_default()
-            .into_iter()
-            .map(|a| {
-                let value = a.id.clone();
-                let current = a.id.clone();
-                view! {
-                    <option class="bg-slate-900" value=value selected=move || filter.with(|f| f.user_id == current)>
-                        {a.label}
-                    </option>
-                }
-            })
-            .collect_view()
-    };
     let entity_options = AUDIT_ENTITIES
         .iter()
         .map(|&e| {
@@ -191,19 +174,45 @@ pub fn AuditPanel() -> impl IntoView {
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label class="block">
                     <span class=LABEL_CLASS>"Người thực hiện"</span>
-                    <select
-                        class=SELECT_CLASS
-                        on:change=move |ev| filter.update(|f| {
-                            f.user_id = event_target_value(&ev);
-                            f.page = 1;
-                        })
-                    >
-                        <option class="bg-slate-900" value="">"Tất cả"</option>
-                        <option class="bg-slate-900" value="SYSTEM" selected=move || filter.with(|f| f.user_id == "SYSTEM")>
-                            "Hệ thống / dòng lệnh"
-                        </option>
-                        {actor_options}
-                    </select>
+                    // The whole Resource-dependent <select> must live inside Suspense/Transition so SSR and
+                    // hydrate agree; reading `actors` outside hung the server under concurrent SSR (TASK-110 QA-1-01).
+                    <Transition fallback=|| view! {
+                        <select class=SELECT_CLASS disabled=true>
+                            <option class="bg-slate-900" value="">"Tất cả"</option>
+                        </select>
+                    }>
+                        {move || actors.get().map(|r| {
+                            // Load error: keep only "Tất cả" + "Hệ thống" as before.
+                            let list = r.unwrap_or_default();
+                            let options = list
+                                .into_iter()
+                                .map(|a| {
+                                    let value = a.id.clone();
+                                    let current = a.id.clone();
+                                    view! {
+                                        <option class="bg-slate-900" value=value selected=move || filter.with(|f| f.user_id == current)>
+                                            {a.label}
+                                        </option>
+                                    }
+                                })
+                                .collect_view();
+                            view! {
+                                <select
+                                    class=SELECT_CLASS
+                                    on:change=move |ev| filter.update(|f| {
+                                        f.user_id = event_target_value(&ev);
+                                        f.page = 1;
+                                    })
+                                >
+                                    <option class="bg-slate-900" value="">"Tất cả"</option>
+                                    <option class="bg-slate-900" value="SYSTEM" selected=move || filter.with(|f| f.user_id == "SYSTEM")>
+                                        "Hệ thống / dòng lệnh"
+                                    </option>
+                                    {options}
+                                </select>
+                            }
+                        })}
+                    </Transition>
                 </label>
                 <label class="block">
                     <span class=LABEL_CLASS>"Đối tượng"</span>
