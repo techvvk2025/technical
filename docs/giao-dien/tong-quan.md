@@ -82,7 +82,7 @@ Quy tắc:
 - Theo nhóm thiết bị (đã hoàn thành / kế hoạch).
 - Quá hạn (5 dòng + "Xem cả N việc quá hạn ›").
 - Sắp đến hạn, 7 ngày tới (5 dòng + "Xem lịch tháng ›").
-- Mục con: Tổng quan · Thiết bị · Kế hoạch năm · Lịch tháng · Lịch sử · Nhật ký sửa chữa · Nhập / Xuất.
+- Mục con: Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì tháng · Lịch sử bảo trì · Lịch sử sửa chữa (đã bỏ Nhập / Xuất, xem `bao-tri.md`).
 
 ### Sửa chữa
 
@@ -124,6 +124,6 @@ Quy tắc:
 
 ## 6. Việc tiếp theo
 
-1. Vẽ các màn hình chức năng của Bảo trì (Thiết bị, Kế hoạch năm, Lịch tháng, Lịch sử, Nhật ký sửa chữa, Nhập / Xuất), mỗi lần một khung.
+1. ~~Vẽ các màn hình chức năng của Bảo trì~~: đã chốt, xem `bao-tri.md`. Tiếp theo: các màn hình chức năng của Sửa chữa, Lịch tiệc, Hồ sơ.
 2. Vẽ màn hình cài đặt ô "Cần xử lý hôm nay" (chỉ ADMIN).
 3. Sau khi chốt giao diện mới viết code, và mỗi phần code phải được duyệt trước.
