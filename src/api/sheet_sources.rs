@@ -20,6 +20,16 @@ pub struct SheetSourceItem {
     pub last_check_at: String,
     pub last_check_ok: Option<bool>,
     pub last_check_message: String,
+    /// Chu kỳ tự đồng bộ (phút); `None` = tắt.
+    pub sync_interval_minutes: Option<i32>,
+    /// `dd/mm/yyyy HH:MM` (giờ VN); rỗng = chưa đồng bộ lần nào.
+    pub last_sync_at: String,
+    pub last_sync_ok: Option<bool>,
+    pub last_sync_message: String,
+    /// Lần gần nhất do bộ lập lịch tự chạy (không phải bấm tay).
+    pub last_sync_auto: bool,
+    /// Lần tự đồng bộ kế tiếp (rỗng nếu tắt hoặc nguồn đang tắt).
+    pub next_sync_at: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -119,9 +129,12 @@ pub async fn list_sheet_sources() -> Result<Vec<SheetSourceItem>, ServerFnError>
 
     require_admin().await?;
     let rows = sheet_sources::list(db::pool()).await.map_err(db_error)?;
+    let infos = crate::server::sync_schedule::info(db::pool()).await.map_err(db_error)?;
     Ok(rows
         .into_iter()
-        .map(|r| SheetSourceItem {
+        .map(|r| {
+            let si = infos.get(&r.id).cloned().unwrap_or_default();
+            SheetSourceItem {
             id: r.id.to_string(),
             kind: r.kind,
             label: r.label,
@@ -132,8 +145,38 @@ pub async fn list_sheet_sources() -> Result<Vec<SheetSourceItem>, ServerFnError>
             last_check_at: r.last_check_at.unwrap_or_default(),
             last_check_ok: r.last_check_ok,
             last_check_message: r.last_check_message.unwrap_or_default(),
+            sync_interval_minutes: si.interval,
+            last_sync_at: si.last_at,
+            last_sync_ok: si.last_ok,
+            last_sync_message: si.last_message,
+            last_sync_auto: si.last_auto,
+            next_sync_at: si.next_at,
+            }
         })
         .collect())
+}
+
+/// Đặt chu kỳ tự đồng bộ cho một nguồn (phút; `None` hoặc 0 = tắt). Từ 5 phút đến 7 ngày.
+#[server]
+pub async fn set_sheet_source_interval(id: String, minutes: Option<i32>) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::require_admin;
+    use crate::server::db;
+    use crate::server::sync_schedule;
+
+    let Ok(me) = require_admin().await else {
+        return Ok(MutationResult::failure(DENIED));
+    };
+    let id = match parse_id(&id) {
+        Ok(v) => v,
+        Err(m) => return Ok(MutationResult::failure(m)),
+    };
+    match sync_schedule::set_interval(db::pool(), me.id, id, minutes).await {
+        Ok(()) => Ok(ok_result(match sync_schedule::validate_interval(minutes) {
+            Ok(m) => format!("Đã đặt chu kỳ tự đồng bộ: {}", sync_schedule::describe(m)),
+            Err(_) => "Đã lưu".to_string(),
+        })),
+        Err(m) => Ok(MutationResult::failure(m)),
+    }
 }
 
 #[server]

@@ -4,7 +4,6 @@ pub mod auth;
 pub mod dashboard;
 pub mod departments;
 pub mod equipment;
-pub mod facility_repairs;
 pub mod export;
 pub mod history;
 pub mod import;

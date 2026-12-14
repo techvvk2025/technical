@@ -1,0 +1,135 @@
+//! Bộ lập lịch nền: chạy các nguồn Google Sheet đã đến hạn theo chu kỳ Admin đặt (Cài đặt → Nguồn dữ liệu).
+//!
+//! Cách chạy: vòng lặp một luồng; mỗi lượt lấy khóa tư vấn của Postgres (để nhiều bản cùng chạy không đồng bộ chồng nhau),
+//! chạy lần lượt các nguồn đến hạn, rồi ngủ đến lần đến hạn sớm nhất (15 giây đến 10 phút). Khi Admin đổi chu kỳ thì `wake()`
+//! đánh thức vòng lặp. Không nguồn nào có lịch thì chỉ kiểm tra 10 phút một lần.
+//!
+//! Giới hạn cần biết: chỉ chạy khi tiến trình máy chủ đang chạy. Nơi chạy tự ngủ khi không có truy cập (như gói miễn phí của
+//! Render) thì lịch tạm dừng, và các nguồn quá hạn được chạy bù ngay khi máy chủ thức dậy.
+
+use std::time::Duration;
+
+use sqlx::types::Uuid;
+use sqlx::PgPool;
+use tokio::sync::Notify;
+
+use super::sync_schedule::{self, clamp_wait};
+
+static WAKE: Notify = Notify::const_new();
+
+/// Khóa tư vấn Postgres dành cho bộ lập lịch (giá trị tùy ý, cố định).
+const LOCK_KEY: i64 = 7_310_221;
+/// Mỗi nguồn được chạy tối đa bấy nhiêu giây (đọc sheet + ghi database).
+const RUN_TIMEOUT: Duration = Duration::from_secs(180);
+
+pub fn wake() {
+    WAKE.notify_one();
+}
+
+pub fn spawn(pool: PgPool) {
+    tokio::spawn(async move {
+        // Đợi vài giây cho máy chủ lên hẳn rồi mới chạy lượt đầu
+        tokio::time::sleep(Duration::from_secs(20)).await;
+        loop {
+            let wait = tick(&pool).await;
+            tokio::select! {
+                _ = tokio::time::sleep(wait) => {}
+                _ = WAKE.notified() => {}
+            }
+        }
+    });
+}
+
+/// Một lượt: trả về thời gian chờ trước lượt sau.
+pub async fn tick(pool: &PgPool) -> Duration {
+    let mut conn = match pool.acquire().await {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::warn!("lập lịch: chưa lấy được kết nối database: {e}");
+            return Duration::from_secs(60);
+        }
+    };
+    let got: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock($1)").bind(LOCK_KEY).fetch_one(&mut *conn).await.unwrap_or(false);
+    if !got {
+        return Duration::from_secs(60);
+    }
+
+    run_due_sources(pool).await;
+    crate::sua_chua::sync::tick(pool).await;
+    let wait = next_wait(pool).await;
+
+    let _ = sqlx::query("SELECT pg_advisory_unlock($1)").bind(LOCK_KEY).execute(&mut *conn).await;
+    wait
+}
+
+async fn next_wait(pool: &PgPool) -> Duration {
+    let a = sync_schedule::secs_until_next(pool).await.ok().flatten();
+    let b = crate::sua_chua::sync::secs_until_next(pool).await;
+    clamp_wait(match (a, b) {
+        (Some(x), Some(y)) => Some(x.min(y)),
+        (x, y) => x.or(y),
+    })
+}
+
+async fn run_due_sources(pool: &PgPool) {
+    let due = match sync_schedule::due(pool).await {
+        Ok(d) => d,
+        Err(e) => {
+            tracing::warn!("lập lịch: không đọc được danh sách đến hạn: {e}");
+            return;
+        }
+    };
+    if due.is_empty() {
+        return;
+    }
+    let actor = match sync_schedule::system_actor(pool).await {
+        Ok(Some(a)) => a,
+        _ => {
+            tracing::warn!("lập lịch: chưa có tài khoản Admin để ghi nhật ký, bỏ qua lượt này");
+            return;
+        }
+    };
+    for (id, kind, label) in due {
+        let res = tokio::time::timeout(RUN_TIMEOUT, run_one(pool, actor, id, &kind)).await;
+        let (ok, msg) = match res {
+            Ok(r) => r,
+            Err(_) => (false, "Quá thời gian chờ (hơn 3 phút).".to_string()),
+        };
+        tracing::info!("tự đồng bộ \"{label}\" ({kind}): {} - {msg}", if ok { "ok" } else { "lỗi" });
+        sync_schedule::record(pool, id, ok, &msg, true).await;
+    }
+}
+
+/// Chạy một nguồn như khi Admin bấm "Đồng bộ" rồi lưu. Trả về (thành công?, câu mô tả).
+pub async fn run_one(pool: &PgPool, actor: Uuid, id: Uuid, kind: &str) -> (bool, String) {
+    use crate::server::sheet_sync::db::{fetch, run, SyncError};
+    use crate::server::sheet_sources;
+
+    let summary = |p: &crate::api::sheet_sync::SyncPreview| {
+        if p.ok {
+            (true, format!("{} mới, {} cập nhật, {} giữ nguyên, {} lỗi", p.new_rows, p.updated_rows, p.unchanged_rows, p.error_rows))
+        } else {
+            (false, p.message.clone())
+        }
+    };
+    if kind == "banquet" {
+        let src = match sheet_sources::get(pool, id).await {
+            Ok(Some(s)) => s,
+            Ok(None) => return (false, "Không tìm thấy nguồn".to_string()),
+            Err(e) => return (false, format!("Lỗi database: {e}")),
+        };
+        let values = match fetch(&src).await {
+            Ok(v) => v,
+            Err(SyncError::Blocked(m)) => return (false, m),
+            Err(SyncError::Db(e)) => return (false, format!("Lỗi database: {e}")),
+        };
+        return match crate::event_visual::sync::run_rows(pool, actor, &src, values, true).await {
+            Ok(p) => summary(&p),
+            Err(e) => (false, e.to_string()),
+        };
+    }
+    match run(pool, actor, id, true).await {
+        Ok(p) => summary(&p),
+        Err(e) => (false, e.to_string()),
+    }
+}

@@ -90,7 +90,9 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/maintenance/monthly") view=MonthlyPage/>
                     <Route path=path!("/maintenance/history") view=HistoryPage/>
                     <Route path=path!("/maintenance/repairs") view=RepairsPage/>
-                    <Route path=path!("/maintenance/facility-repairs") view=crate::pages::facility_repairs::FacilityRepairsPage/>
+                    // Sửa chữa cơ sở đã thành thẻ chính riêng (/sua-chua); giữ đường dẫn cũ để liên kết cũ vẫn dùng được
+                    <Route path=path!("/maintenance/facility-repairs") view=|| view! { <leptos_router::components::Redirect path="/sua-chua" /> }/>
+                    <Route path=path!("/sua-chua") view=crate::sua_chua::pages::SuaChuaPage/>
                     <Route path=path!("/import-export") view=ImportExportPage/>
                     <Route path=path!("/settings") view=SettingsPage/>
                     <Route path=path!("/my-department") view=crate::pages::my_department::MyDepartmentPage/>

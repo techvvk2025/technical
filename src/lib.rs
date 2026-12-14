@@ -9,6 +9,7 @@ pub mod pages;
 pub mod state;
 pub mod event_visual;
 pub mod ho_so;
+pub mod sua_chua;
 pub mod home;
 
 // Code chỉ chạy phía server (database, đăng nhập...) nằm trong module này

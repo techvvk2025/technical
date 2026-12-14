@@ -9,7 +9,7 @@ use maintenance_dashboard::apps::APPS;
 /// File trong src/api -> app sở hữu. `None` = phần lõi (không bị chặn bởi bất kỳ công tắc nào).
 fn app_of_api_file(file: &str) -> Option<Option<&'static str>> {
     Some(match file {
-        "annual.rs" | "dashboard.rs" | "equipment.rs" | "facility_repairs.rs" | "history.rs" | "import.rs" | "monthly.rs" | "sheet_sync.rs" => {
+        "annual.rs" | "dashboard.rs" | "equipment.rs" | "history.rs" | "import.rs" | "monthly.rs" | "sheet_sync.rs" => {
             Some("maintenance")
         }
         "auth.rs" | "settings.rs" | "sheet_sources.rs" | "apps.rs" | "departments.rs" => None,
@@ -70,6 +70,7 @@ fn all_server_functions() -> Vec<Found> {
     files.sort();
     files.push(root.join("event_visual").join("api.rs"));
     files.push(root.join("ho_so").join("api.rs"));
+    files.push(root.join("sua_chua").join("api.rs"));
     let mut out = Vec::new();
     for f in &files {
         scan(f, &mut out);
@@ -86,6 +87,9 @@ fn every_server_function_has_the_prefix_of_its_app() {
         let expected: Option<&str> = if f.file.ends_with("ho_so/api.rs") {
             // mọi hàm server của gói Hồ sơ kỹ thuật thuộc app "hoso"
             Some("hoso")
+        } else if f.file.ends_with("sua_chua/api.rs") {
+            // mọi hàm server của gói Sửa chữa thuộc app "suachua"
+            Some("suachua")
         } else if f.file.ends_with("event_visual/api.rs") {
             match app_of_event_fn(&f.name) {
                 Some(app) => app,

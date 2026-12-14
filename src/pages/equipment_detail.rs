@@ -119,6 +119,7 @@ fn DetailBody(
     // ---- Sửa ----
     let edit_open = RwSignal::new(false);
     let edit_id = id.clone();
+    let repair_id = id.clone();
     let edit_initial = EquipmentInput {
         code: code.clone(),
         name: name.clone(),
@@ -262,6 +263,9 @@ fn DetailBody(
             </div>
             {actions}
         </div>
+
+        // Sửa chữa là app riêng: chỉ gắn đường tắt và tình trạng (không đụng dữ liệu của app đó)
+        <crate::sua_chua::ui::DeviceRepairLinks equipment_id=repair_id />
 
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <ChartCard title="Thông tin" subtitle="Dữ liệu gốc của thiết bị">
