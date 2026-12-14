@@ -36,9 +36,20 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    if let Err(e) = db::run_migrations(&pool).await {
-        eprintln!("Chạy migration thất bại: {e}");
-        std::process::exit(1);
+    match db::run_migrations(&pool).await {
+        Ok(unknown) => {
+            if !unknown.is_empty() {
+                let list = unknown.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(", ");
+                tracing::warn!(
+                    "Database có migration mới hơn bản app đang chạy (version: {list}). App vẫn chạy tiếp; cần deploy bản code mới nhất. Không xoá dòng trong _sqlx_migrations."
+                );
+            }
+            db::set_unknown_migrations(unknown);
+        }
+        Err(e) => {
+            eprintln!("Chạy migration thất bại: {e}");
+            std::process::exit(1);
+        }
     }
     let version: String = sqlx::query_scalar("SELECT version()")
         .fetch_one(&pool)
