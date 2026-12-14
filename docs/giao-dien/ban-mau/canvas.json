@@ -1,337 +1,498 @@
 {
- "v": 3,
- "attachments": {},
- "boards": {
-  "BaoTri.dc.html": {
-   "expand": "fill",
-   "h": 1320,
-   "is_interactive": true,
-   "title": "Bảo trì – Tổng quan",
-   "w": 1280,
-   "x": 0,
-   "y": 1500
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "BaoSua.dc.html": {
+      "expand": "fill",
+      "h": 1150,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Tạo yêu cầu sửa chữa",
+      "w": 1280,
+      "x": 1360,
+      "y": 18000
+    },
+    "BaoTri.dc.html": {
+      "expand": "fill",
+      "h": 1320,
+      "is_interactive": true,
+      "title": "Bảo trì – Tổng quan",
+      "w": 1280,
+      "x": 0,
+      "y": 1500
+    },
+    "ChiTietPhieu.dc.html": {
+      "expand": "fill",
+      "h": 1350,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu sửa chữa",
+      "w": 1280,
+      "x": 0,
+      "y": 19300
+    },
+    "ChiTietTB.dc.html": {
+      "expand": "fill",
+      "h": 1250,
+      "is_interactive": true,
+      "title": "Bảo trì – Chi tiết thiết bị – máy tính",
+      "w": 1280,
+      "x": 2720,
+      "y": 10300
+    },
+    "HoSo.dc.html": {
+      "expand": "fill",
+      "h": 1320,
+      "is_interactive": true,
+      "title": "Hồ sơ – Tổng quan",
+      "w": 1280,
+      "x": 0,
+      "y": 5820
+    },
+    "KeHoachNam.dc.html": {
+      "expand": "fill",
+      "h": 1450,
+      "is_interactive": true,
+      "title": "Bảo trì – Kế hoạch năm – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 11720
+    },
+    "KetQuaSua.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Thiếu vật tư",
+      "w": 1280,
+      "x": 1360,
+      "y": 19300
+    },
+    "KetQuaSua_BinhThuong.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Hoạt động bình thường",
+      "w": 1280,
+      "x": 0,
+      "y": 21500
+    },
+    "KetQuaSua_DeXuatHuy.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Đề xuất hủy",
+      "w": 1280,
+      "x": 5440,
+      "y": 21500
+    },
+    "KetQuaSua_KeHoach.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Không nhận phiếu này",
+      "w": 1280,
+      "x": 4080,
+      "y": 21500
+    },
+    "KetQuaSua_NhaThau.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Chờ nhà thầu phản hồi",
+      "w": 1280,
+      "x": 2720,
+      "y": 21500
+    },
+    "KetQuaSua_TheoDoi.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Đang theo dõi",
+      "w": 1280,
+      "x": 1360,
+      "y": 21500
+    },
+    "LichSu.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "Bảo trì – Lịch sử bảo trì – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 14710
+    },
+    "LichSuThem.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Bảo trì – Lịch sử bảo trì – Thêm lần bảo trì",
+      "w": 1280,
+      "x": 1360,
+      "y": 14710
+    },
+    "LichSuXoa.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "Bảo trì – Lịch sử bảo trì – Xóa lần bảo trì",
+      "w": 1280,
+      "x": 1360,
+      "y": 15730
+    },
+    "LichSuaThem.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Bảo trì – Lịch sử sửa chữa – Sửa chữa thiết bị",
+      "w": 1280,
+      "x": 1360,
+      "y": 16550
+    },
+    "LichThang.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "Bảo trì – Lịch bảo trì tháng – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 13290
+    },
+    "LichTiec.dc.html": {
+      "expand": "fill",
+      "h": 1320,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Tổng quan",
+      "w": 1280,
+      "x": 0,
+      "y": 4380
+    },
+    "MBaoSua.dc.html": {
+      "h": 1250,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Báo sửa chữa – điện thoại",
+      "w": 390,
+      "x": 3190,
+      "y": 18000
+    },
+    "MChiTietPhieu.dc.html": {
+      "h": 1320,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu sửa chữa – điện thoại",
+      "w": 390,
+      "x": 0,
+      "y": 22400
+    },
+    "MChiTietTB.dc.html": {
+      "h": 1900,
+      "is_interactive": true,
+      "title": "Bảo trì – Chi tiết thiết bị – điện thoại",
+      "w": 390,
+      "x": 5440,
+      "y": 19500
+    },
+    "MKeHoachNam.dc.html": {
+      "h": 1800,
+      "is_interactive": true,
+      "title": "Bảo trì – Kế hoạch năm – điện thoại",
+      "w": 390,
+      "x": 5440,
+      "y": 11920
+    },
+    "MKetQuaSua.dc.html": {
+      "h": 1030,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Thiếu vật tư – điện thoại",
+      "w": 390,
+      "x": 470,
+      "y": 22400
+    },
+    "MKetQuaSua_BinhThuong.dc.html": {
+      "h": 790,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Hoạt động bình thường – điện thoại",
+      "w": 390,
+      "x": 940,
+      "y": 22400
+    },
+    "MKetQuaSua_DeXuatHuy.dc.html": {
+      "h": 790,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Đề xuất hủy – điện thoại",
+      "w": 390,
+      "x": 2820,
+      "y": 22400
+    },
+    "MKetQuaSua_KeHoach.dc.html": {
+      "h": 790,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Không nhận phiếu này – điện thoại",
+      "w": 390,
+      "x": 2350,
+      "y": 22400
+    },
+    "MKetQuaSua_NhaThau.dc.html": {
+      "h": 790,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Chờ nhà thầu phản hồi – điện thoại",
+      "w": 390,
+      "x": 1880,
+      "y": 22400
+    },
+    "MKetQuaSua_TheoDoi.dc.html": {
+      "h": 910,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Đang theo dõi – điện thoại",
+      "w": 390,
+      "x": 1410,
+      "y": 22400
+    },
+    "MLichSu.dc.html": {
+      "h": 1700,
+      "is_interactive": true,
+      "title": "Bảo trì – Lịch sử bảo trì – điện thoại",
+      "w": 390,
+      "x": 5440,
+      "y": 15760
+    },
+    "MLichSuaChua.dc.html": {
+      "h": 1800,
+      "is_interactive": true,
+      "title": "Bảo trì – Lịch sử sửa chữa – điện thoại",
+      "w": 390,
+      "x": 5440,
+      "y": 17580
+    },
+    "MLichThang.dc.html": {
+      "h": 1800,
+      "is_interactive": true,
+      "title": "Bảo trì – Lịch bảo trì tháng – điện thoại",
+      "w": 390,
+      "x": 5440,
+      "y": 13840
+    },
+    "MPhieuSuaChua.dc.html": {
+      "h": 1550,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – điện thoại",
+      "w": 390,
+      "x": 2720,
+      "y": 18000
+    },
+    "MThietBi.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "Bảo trì – Danh sách thiết bị – điện thoại",
+      "w": 390,
+      "x": 5440,
+      "y": 10300
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1120,
+      "is_interactive": true,
+      "title": "Trang chủ – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    "Mobile.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "Trang chủ – điện thoại",
+      "w": 390,
+      "x": 1360,
+      "y": 0
+    },
+    "MobileBaoTri.dc.html": {
+      "h": 2000,
+      "is_interactive": true,
+      "title": "Bảo trì – Tổng quan – điện thoại",
+      "w": 390,
+      "x": 1360,
+      "y": 1500
+    },
+    "MobileHoSo.dc.html": {
+      "h": 1800,
+      "is_interactive": true,
+      "title": "Hồ sơ – Tổng quan – điện thoại",
+      "w": 390,
+      "x": 1360,
+      "y": 8060
+    },
+    "MobileLichTiec.dc.html": {
+      "h": 1400,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Tổng quan – điện thoại",
+      "w": 390,
+      "x": 1360,
+      "y": 5940
+    },
+    "MobileSuaChua.dc.html": {
+      "h": 1400,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Tổng quan – điện thoại",
+      "w": 390,
+      "x": 1360,
+      "y": 3620
+    },
+    "Nav.dc.html": {
+      "h": 900,
+      "title": "Thành phần: menu chung",
+      "w": 260,
+      "x": 1830,
+      "y": 0
+    },
+    "NhatKySuaChua.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Bảo trì – Lịch sử sửa chữa – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 16130
+    },
+    "PhieuSuaChua.dc.html": {
+      "expand": "fill",
+      "h": 1150,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – MAINTENANCE REQUIRED – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 18000
+    },
+    "SuaChua.dc.html": {
+      "expand": "fill",
+      "h": 1320,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Tổng quan",
+      "w": 1280,
+      "x": 0,
+      "y": 2940
+    },
+    "ThietBi.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "Bảo trì – Thiết bị – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 10300
+    },
+    "ThietBiAn.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "Bảo trì – Chi tiết thiết bị – Ẩn thiết bị",
+      "w": 1280,
+      "x": 4080,
+      "y": 11220
+    },
+    "ThietBiSua.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Bảo trì – Chi tiết thiết bị – Sửa thiết bị",
+      "w": 1280,
+      "x": 4080,
+      "y": 10300
+    },
+    "ThietBiThem.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Bảo trì – Danh sách thiết bị – Thêm thiết bị",
+      "w": 1280,
+      "x": 1360,
+      "y": 10300
+    }
   },
-  "HoSo.dc.html": {
-   "expand": "fill",
-   "h": 1320,
-   "is_interactive": true,
-   "title": "Hồ sơ – Tổng quan",
-   "w": 1280,
-   "x": 0,
-   "y": 5820
+  "createdOnFiles": {
+    "at": "2026-12-14T09:00:00Z",
+    "v": 1
   },
-  "LichTiec.dc.html": {
-   "expand": "fill",
-   "h": 1320,
-   "is_interactive": true,
-   "title": "Lịch tiệc – Tổng quan",
-   "w": 1280,
-   "x": 0,
-   "y": 4380
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
   },
-  "Main.dc.html": {
-   "expand": "fill",
-   "h": 1120,
-   "is_interactive": true,
-   "title": "Trang chủ – máy tính",
-   "w": 1280,
-   "x": 0,
-   "y": 0
+  "notes": {
+    "t1": {
+      "kind": "title1",
+      "maxW": 1280,
+      "text": "Cấp 1 · Trang chủ = dashboard tổng",
+      "w": 240,
+      "x": 0,
+      "y": -290
+    },
+    "t2": {
+      "kind": "title1",
+      "maxW": 1280,
+      "text": "Cấp 2 · Tổng quan của từng ứng dụng",
+      "w": 240,
+      "x": 0,
+      "y": 1220
+    },
+    "t3": {
+      "kind": "title1",
+      "maxW": 1750,
+      "text": "Cấp 3 · Màn hình chức năng của Bảo trì",
+      "x": 0,
+      "y": 10000
+    },
+    "t4": {
+      "kind": "title1",
+      "maxW": 1750,
+      "text": "Cấp 3 · Màn hình chức năng của Sửa chữa",
+      "x": 0,
+      "y": 17700
+    }
   },
-  "Mobile.dc.html": {
-   "h": 1500,
-   "is_interactive": true,
-   "title": "Trang chủ – điện thoại",
-   "w": 390,
-   "x": 1360,
-   "y": 0
-  },
-  "Nav.dc.html": {
-   "h": 900,
-   "title": "Thành phần: menu chung",
-   "w": 260,
-   "x": 1830,
-   "y": 0
-  },
-  "SuaChua.dc.html": {
-   "expand": "fill",
-   "h": 1320,
-   "is_interactive": true,
-   "title": "Sửa chữa – Tổng quan",
-   "w": 1280,
-   "x": 0,
-   "y": 2940
-  },
-  "MobileBaoTri.dc.html": {
-   "x": 1360,
-   "y": 1500,
-   "w": 390,
-   "h": 2000,
-   "title": "Bảo trì – Tổng quan – điện thoại",
-   "is_interactive": true
-  },
-  "MobileSuaChua.dc.html": {
-   "x": 1360,
-   "y": 3620,
-   "w": 390,
-   "h": 1400,
-   "title": "Sửa chữa – Tổng quan – điện thoại",
-   "is_interactive": true
-  },
-  "MobileLichTiec.dc.html": {
-   "x": 1360,
-   "y": 5940,
-   "w": 390,
-   "h": 1400,
-   "title": "Lịch tiệc – Tổng quan – điện thoại",
-   "is_interactive": true
-  },
-  "MobileHoSo.dc.html": {
-   "x": 1360,
-   "y": 8060,
-   "w": 390,
-   "h": 1800,
-   "title": "Hồ sơ – Tổng quan – điện thoại",
-   "is_interactive": true
-  },
-  "ThietBi.dc.html": {
-   "x": 0,
-   "y": 10300,
-   "w": 1280,
-   "h": 1300,
-   "title": "Bảo trì – Thiết bị – máy tính",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "KeHoachNam.dc.html": {
-   "x": 0,
-   "y": 11720,
-   "w": 1280,
-   "h": 1450,
-   "title": "Bảo trì – Kế hoạch năm – máy tính",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "LichThang.dc.html": {
-   "x": 0,
-   "y": 13290,
-   "w": 1280,
-   "h": 1300,
-   "title": "Bảo trì – Lịch bảo trì tháng – máy tính",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "LichSu.dc.html": {
-   "x": 0,
-   "y": 14710,
-   "w": 1280,
-   "h": 1300,
-   "title": "Bảo trì – Lịch sử bảo trì – máy tính",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "NhatKySuaChua.dc.html": {
-   "x": 0,
-   "y": 16130,
-   "w": 1280,
-   "h": 900,
-   "title": "Bảo trì – Lịch sử sửa chữa – máy tính",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "LichSuThem.dc.html": {
-   "x": 1360,
-   "y": 14710,
-   "w": 1280,
-   "h": 900,
-   "title": "Bảo trì – Lịch sử bảo trì – Thêm lần bảo trì",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "LichSuXoa.dc.html": {
-   "x": 1360,
-   "y": 15730,
-   "w": 1280,
-   "h": 700,
-   "title": "Bảo trì – Lịch sử bảo trì – Xóa lần bảo trì",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "LichSuaThem.dc.html": {
-   "x": 1360,
-   "y": 16550,
-   "w": 1280,
-   "h": 1000,
-   "title": "Bảo trì – Lịch sử sửa chữa – Sửa chữa thiết bị",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "ThietBiThem.dc.html": {
-   "x": 1360,
-   "y": 10300,
-   "w": 1280,
-   "h": 800,
-   "title": "Bảo trì – Danh sách thiết bị – Thêm thiết bị",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "ChiTietTB.dc.html": {
-   "x": 2720,
-   "y": 10300,
-   "w": 1280,
-   "h": 1250,
-   "title": "Bảo trì – Chi tiết thiết bị – máy tính",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "ThietBiSua.dc.html": {
-   "x": 4080,
-   "y": 10300,
-   "w": 1280,
-   "h": 800,
-   "title": "Bảo trì – Chi tiết thiết bị – Sửa thiết bị",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "ThietBiAn.dc.html": {
-   "x": 4080,
-   "y": 11220,
-   "w": 1280,
-   "h": 700,
-   "title": "Bảo trì – Chi tiết thiết bị – Ẩn thiết bị",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "PhieuSuaChua.dc.html": {
-   "x": 0,
-   "y": 18000,
-   "w": 1280,
-   "h": 1150,
-   "title": "Sửa chữa – Phiếu sửa chữa – máy tính",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "MThietBi.dc.html": {
-   "x": 5440,
-   "y": 10300,
-   "w": 390,
-   "h": 1500,
-   "title": "Bảo trì – Danh sách thiết bị – điện thoại",
-   "is_interactive": true
-  },
-  "MKeHoachNam.dc.html": {
-   "x": 5440,
-   "y": 11920,
-   "w": 390,
-   "h": 1800,
-   "title": "Bảo trì – Kế hoạch năm – điện thoại",
-   "is_interactive": true
-  },
-  "MLichThang.dc.html": {
-   "x": 5440,
-   "y": 13840,
-   "w": 390,
-   "h": 1800,
-   "title": "Bảo trì – Lịch bảo trì tháng – điện thoại",
-   "is_interactive": true
-  },
-  "MLichSu.dc.html": {
-   "x": 5440,
-   "y": 15760,
-   "w": 390,
-   "h": 1700,
-   "title": "Bảo trì – Lịch sử bảo trì – điện thoại",
-   "is_interactive": true
-  },
-  "MLichSuaChua.dc.html": {
-   "x": 5440,
-   "y": 17580,
-   "w": 390,
-   "h": 1800,
-   "title": "Bảo trì – Lịch sử sửa chữa – điện thoại",
-   "is_interactive": true
-  },
-  "MChiTietTB.dc.html": {
-   "x": 5440,
-   "y": 19500,
-   "w": 390,
-   "h": 1900,
-   "title": "Bảo trì – Chi tiết thiết bị – điện thoại",
-   "is_interactive": true
-  }
- },
- "createdOnFiles": {
-  "at": "2026-12-14T09:00:00Z",
-  "v": 1
- },
- "designSystems": [],
- "launch": {
-  "view": "canvas"
- },
- "notes": {
-  "t1": {
-   "kind": "title1",
-   "maxW": 1280,
-   "text": "Cấp 1 · Trang chủ = dashboard tổng",
-   "w": 240,
-   "x": 0,
-   "y": -290
-  },
-  "t2": {
-   "kind": "title1",
-   "maxW": 1280,
-   "text": "Cấp 2 · Tổng quan của từng ứng dụng",
-   "w": 240,
-   "x": 0,
-   "y": 1220
-  },
-  "t3": {
-   "x": 0,
-   "y": 10000,
-   "text": "Cấp 3 · Màn hình chức năng của Bảo trì",
-   "kind": "title1",
-   "maxW": 1750
-  },
-  "t4": {
-   "x": 0,
-   "y": 17700,
-   "text": "Cấp 3 · Màn hình chức năng của Sửa chữa",
-   "kind": "title1",
-   "maxW": 1750
-  }
- },
- "order": [
-  "Main.dc.html",
-  "Mobile.dc.html",
-  "Nav.dc.html",
-  "BaoTri.dc.html",
-  "SuaChua.dc.html",
-  "LichTiec.dc.html",
-  "HoSo.dc.html",
-  "MobileBaoTri.dc.html",
-  "MobileSuaChua.dc.html",
-  "MobileLichTiec.dc.html",
-  "MobileHoSo.dc.html",
-  "ThietBi.dc.html",
-  "KeHoachNam.dc.html",
-  "LichThang.dc.html",
-  "LichSu.dc.html",
-  "NhatKySuaChua.dc.html",
-  "LichSuThem.dc.html",
-  "LichSuXoa.dc.html",
-  "LichSuaThem.dc.html",
-  "ThietBiThem.dc.html",
-  "ChiTietTB.dc.html",
-  "ThietBiSua.dc.html",
-  "ThietBiAn.dc.html",
-  "PhieuSuaChua.dc.html",
-  "MThietBi.dc.html",
-  "MKeHoachNam.dc.html",
-  "MLichThang.dc.html",
-  "MLichSu.dc.html",
-  "MLichSuaChua.dc.html",
-  "MChiTietTB.dc.html"
- ],
- "pages": [],
- "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
+  "order": [
+    "Main.dc.html",
+    "Mobile.dc.html",
+    "Nav.dc.html",
+    "BaoTri.dc.html",
+    "SuaChua.dc.html",
+    "LichTiec.dc.html",
+    "HoSo.dc.html",
+    "MobileBaoTri.dc.html",
+    "MobileSuaChua.dc.html",
+    "MobileLichTiec.dc.html",
+    "MobileHoSo.dc.html",
+    "ThietBi.dc.html",
+    "KeHoachNam.dc.html",
+    "LichThang.dc.html",
+    "LichSu.dc.html",
+    "NhatKySuaChua.dc.html",
+    "LichSuThem.dc.html",
+    "LichSuXoa.dc.html",
+    "LichSuaThem.dc.html",
+    "ThietBiThem.dc.html",
+    "ChiTietTB.dc.html",
+    "ThietBiSua.dc.html",
+    "ThietBiAn.dc.html",
+    "PhieuSuaChua.dc.html",
+    "MThietBi.dc.html",
+    "MKeHoachNam.dc.html",
+    "MLichThang.dc.html",
+    "MLichSu.dc.html",
+    "MLichSuaChua.dc.html",
+    "MChiTietTB.dc.html",
+    "BaoSua.dc.html",
+    "MPhieuSuaChua.dc.html",
+    "MBaoSua.dc.html",
+    "ChiTietPhieu.dc.html",
+    "KetQuaSua.dc.html",
+    "KetQuaSua_BinhThuong.dc.html",
+    "KetQuaSua_TheoDoi.dc.html",
+    "KetQuaSua_NhaThau.dc.html",
+    "KetQuaSua_KeHoach.dc.html",
+    "KetQuaSua_DeXuatHuy.dc.html",
+    "MChiTietPhieu.dc.html",
+    "MKetQuaSua.dc.html",
+    "MKetQuaSua_BinhThuong.dc.html",
+    "MKetQuaSua_TheoDoi.dc.html",
+    "MKetQuaSua_NhaThau.dc.html",
+    "MKetQuaSua_KeHoach.dc.html",
+    "MKetQuaSua_DeXuatHuy.dc.html"
+  ],
+  "pages": [],
+  "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
 }

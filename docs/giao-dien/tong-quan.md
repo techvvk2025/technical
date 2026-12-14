@@ -115,7 +115,7 @@ Quy tắc:
 - Thanh trên cùng trên điện thoại hiện xếp một hàng và cắt tên người dùng ở khoảng 96px (`max-w-[6rem] truncate`).
 - Ô chọn Tháng/Quý chưa có. Hiện chỉ có chọn năm ở một số trang.
 - Trong `src/components/nav.rs`, Sửa chữa, Lịch tiệc, Hồ sơ **chưa có mục con nào**. Các mục con sau trong bản vẽ là **đề xuất**, chưa chốt chức năng:
-  - Sửa chữa: Tổng quan · Phiếu sửa chữa · Tạo phiếu
+  - Sửa chữa: ~~Tổng quan · Phiếu sửa chữa · Tạo phiếu~~ → đã chốt: Tổng quan · MAINTENANCE REQUIRED (tên tạm), xem `sua-chua.md`
   - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng · Sân khấu & sàn
   - Hồ sơ: Tổng quan · Danh sách hồ sơ · Thêm hồ sơ
 - Trong code, nhóm phiếu mới của Sửa chữa tên là "Mới" (gồm Mới, Đã xác nhận, Cần bổ sung). Bản vẽ dùng "Chờ xử lý": cần quyết khi viết code.
@@ -124,6 +124,7 @@ Quy tắc:
 
 ## 6. Việc tiếp theo
 
-1. ~~Vẽ các màn hình chức năng của Bảo trì~~: đã chốt, xem `bao-tri.md`. Tiếp theo: các màn hình chức năng của Sửa chữa, Lịch tiệc, Hồ sơ.
+1. ~~Vẽ các màn hình chức năng của Bảo trì~~: đã chốt, xem `bao-tri.md`.
+   ~~Sửa chữa (MAINTENANCE REQUIRED)~~: đã chốt, xem `sua-chua.md`. Tiếp theo: Lịch tiệc, Hồ sơ.
 2. Vẽ màn hình cài đặt ô "Cần xử lý hôm nay" (chỉ ADMIN).
 3. Sau khi chốt giao diện mới viết code, và mỗi phần code phải được duyệt trước.
