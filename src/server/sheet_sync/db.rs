@@ -19,11 +19,14 @@ use crate::server::import::report::{count, issue_dtos, Issue, Severity};
 use crate::server::import::text::key;
 use crate::server::sheet_sources::{self, SheetSourceRow};
 use crate::server::sheets::{self, SheetError};
+use crate::server::sync_lock::{self, SyncTarget};
 
 #[derive(Debug)]
 pub enum SyncError {
     /// Lý do người dùng cần biết (tiếng Việt).
     Blocked(String),
+    /// Another sync of the same data kind holds the shared lock (nothing was written).
+    Busy,
     Db(sqlx::Error),
 }
 
@@ -37,12 +40,22 @@ impl fmt::Display for SyncError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             SyncError::Blocked(m) => write!(f, "{m}"),
+            SyncError::Busy => write!(f, "{}", sync_lock::BUSY_MSG),
             SyncError::Db(e) => write!(f, "Lỗi database: {e}"),
         }
     }
 }
 
 type Tx<'a> = Transaction<'a, Postgres>;
+
+/// Take the shared sync lock for `target` inside `tx` (never waits); dropping `tx` on `Busy` rolls back.
+async fn lock(tx: &mut Tx<'_>, target: SyncTarget) -> Result<(), SyncError> {
+    if sync_lock::try_xact(tx, target).await? {
+        Ok(())
+    } else {
+        Err(SyncError::Busy)
+    }
+}
 
 /// `commit = false`: làm đủ mọi bước trong một transaction rồi hoàn tác (xem trước).
 /// `commit = true`: đọc lại sheet, kiểm tra lại từ đầu và lưu.
@@ -285,6 +298,7 @@ async fn sync_equipment(
 
     // Mọi thao tác nằm trong một transaction: lỗi giữa chừng thì không ghi gì cả.
     let mut tx = pool.begin().await?;
+    lock(&mut tx, SyncTarget::Equipment).await?;
 
     // Khóa các dòng thiết bị đang có đến hết transaction để không đè lên một lần sửa tay đang diễn ra.
     type ExRow = (Uuid, String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, String);
@@ -492,6 +506,7 @@ async fn sync_equipment(
         json!({
             "inserted": inserted, "updated": updated, "unchanged": plan.unchanged,
             "not_in_sheet": plan.not_in_sheet.len(), "error_rows": count(&all_issues, Severity::Error),
+            "skipped_hidden": plan.skipped_hidden,
         }),
     )
     .await?;
@@ -502,10 +517,15 @@ async fn sync_equipment(
 
     let (issues, issues_truncated) = issue_dtos(&all_issues);
     let not_in_sheet_total = plan.not_in_sheet.len();
-    let message = if commit {
-        format!("Đã đồng bộ: thêm {inserted} thiết bị, sửa {updated}, giữ nguyên {}.", plan.unchanged)
+    let hidden_note = if plan.skipped_hidden > 0 {
+        format!(", bỏ qua {} thiết bị đang ẩn", plan.skipped_hidden)
     } else {
-        format!("Sẽ thêm {inserted} thiết bị, sửa {updated}, giữ nguyên {}. Chưa lưu gì.", plan.unchanged)
+        String::new()
+    };
+    let message = if commit {
+        format!("Đã đồng bộ: thêm {inserted} thiết bị, sửa {updated}, giữ nguyên {}{hidden_note}.", plan.unchanged)
+    } else {
+        format!("Sẽ thêm {inserted} thiết bị, sửa {updated}, giữ nguyên {}{hidden_note}. Chưa lưu gì.", plan.unchanged)
     };
     Ok(SyncPreview {
         message,
@@ -549,6 +569,7 @@ async fn sync_maintenance(
     }
 
     let mut tx = pool.begin().await?;
+    lock(&mut tx, SyncTarget::MaintenanceLog).await?;
     let fps: Vec<String> = parsed.rows.iter().map(|r| r.fingerprint.clone()).collect();
     let existing: Vec<(String,)> =
         sqlx::query_as("SELECT fingerprint FROM maintenance_log_entries WHERE fingerprint = ANY($1)")
@@ -668,6 +689,7 @@ async fn sync_repairs(
     }
 
     let mut tx = pool.begin().await?;
+    lock(&mut tx, SyncTarget::RepairLog).await?;
     let fps: Vec<String> = parsed.rows.iter().map(|r| r.fingerprint.clone()).collect();
     type ExRow = (
         String,
@@ -721,22 +743,38 @@ async fn sync_repairs(
     }
 
     // Dòng đã có: chỉ cập nhật các cột tiến độ (B, C, H, I, J). Các cột khác giữ như lúc nhập lần đầu.
+    if !plan.updates.is_empty() {
+        // One statement for all rows (a per-row loop costs ~70 ms each on a remote DB: 1,000 rows = 70 s).
+        let (mut fps, mut st, mut co, mut ca, mut so, mut sa) = (vec![], vec![], vec![], vec![], vec![], vec![]);
+        for &i in &plan.updates {
+            let r = &parsed.rows[i];
+            fps.push(r.fingerprint.clone());
+            st.push(r.started);
+            co.push(r.completed);
+            ca.push(r.cause.clone());
+            so.push(r.solution.clone());
+            sa.push(r.status_after.clone());
+        }
+        sqlx::query(
+            "UPDATE repair_log_entries r \
+             SET started_on = t.started_on, completed_on = t.completed_on, cause = t.cause, \
+                 solution = t.solution, status_after = t.status_after \
+             FROM UNNEST($1::text[], $2::date[], $3::date[], $4::text[], $5::text[], $6::text[]) \
+                  AS t(fingerprint, started_on, completed_on, cause, solution, status_after) \
+             WHERE r.fingerprint = t.fingerprint",
+        )
+        .bind(&fps)
+        .bind(&st)
+        .bind(&co)
+        .bind(&ca)
+        .bind(&so)
+        .bind(&sa)
+        .execute(&mut *tx)
+        .await?;
+    }
     let mut changes: Vec<SyncChange> = Vec::new();
     for &i in &plan.updates {
         let r = &parsed.rows[i];
-        sqlx::query(
-            "UPDATE repair_log_entries \
-             SET started_on = $2, completed_on = $3, cause = $4, solution = $5, status_after = $6 \
-             WHERE fingerprint = $1",
-        )
-        .bind(&r.fingerprint)
-        .bind(r.started)
-        .bind(r.completed)
-        .bind(&r.cause)
-        .bind(&r.solution)
-        .bind(&r.status_after)
-        .execute(&mut *tx)
-        .await?;
         let fields = existing.get(&r.fingerprint).map(|old| progress_fields(old, &r.progress())).unwrap_or_default();
         changes.push(SyncChange {
             code: r.code.clone().unwrap_or_else(|| "(không có ID)".to_string()),

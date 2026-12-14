@@ -253,3 +253,121 @@ async fn sheet_sync_against_postgres() {
     }
     assert_eq!(count(&pool, "SELECT count(*) FROM banquet_events").await, 2);
 }
+
+async fn fresh_pool() -> Option<(PgPool, Uuid)> {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("Bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return None;
+    };
+    let pool = PgPoolOptions::new().max_connections(6).connect(&url).await.expect("kết nối database thử");
+    sqlx::raw_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").execute(&pool).await.unwrap();
+    maintenance_dashboard::server::db::run_migrations(&pool).await.expect("chạy migration");
+    let actor: Uuid = sqlx::query_scalar(
+        "INSERT INTO users (username, full_name, password_hash, role) VALUES ('tester', 'Tester', 'x', 'ADMIN') RETURNING id",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    Some((pool, actor))
+}
+
+/// TASK-112: hidden equipment is never re-created; bad codes are rejected like the form does.
+#[tokio::test]
+async fn sync_hidden_and_bad_codes() {
+    let Some((pool, actor)) = fresh_pool().await else { return };
+    let eq = insert_source(&pool, "equipment", "Thiết bị", &"a".repeat(30)).await;
+    let p = run_rows(&pool, actor, &eq, &equipment_sheet(), true).await.expect("commit");
+    assert_eq!(p.new_rows, 3, "{p:?}");
+
+    // TC-06: hide A0002, sync again -> not re-created
+    sqlx::query("UPDATE equipment SET deleted_at = now() WHERE code = 'A0002'").execute(&pool).await.unwrap();
+    for commit in [false, true] {
+        let p = run_rows(&pool, actor, &eq, &equipment_sheet(), commit).await.expect("hidden sync");
+        assert_eq!(p.new_rows, 0, "{p:?}");
+        assert!(p.message.contains("bỏ qua 1 thiết bị đang ẩn"), "{}", p.message);
+        assert!(p.issues.iter().any(|i| i.message.contains("đang ẩn") && i.message.contains("bỏ qua")), "{p:?}");
+        assert_eq!(count(&pool, "SELECT count(*) FROM equipment WHERE upper(code) = 'A0002'").await, 1);
+    }
+    // Legacy duplicate (hidden + active): the active one is updated, nothing added
+    sqlx::query(
+        "INSERT INTO equipment (code, name, group_id, frequency_label) \
+         SELECT 'A0002', 'Tên cũ', group_id, 'Chưa đặt' FROM equipment WHERE code = 'A0001'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let p = run_rows(&pool, actor, &eq, &equipment_sheet(), true).await.expect("dup sync");
+    assert_eq!((p.new_rows, p.updated_rows), (0, 1), "{p:?}");
+    assert_eq!(count(&pool, "SELECT count(*) FROM equipment WHERE upper(code) = 'A0002'").await, 2);
+    assert_eq!(
+        count(&pool, "SELECT count(*) FROM equipment WHERE code = 'A0002' AND deleted_at IS NULL AND name = 'Đèn hành lang'").await,
+        1
+    );
+
+    // TC-07 + AC-05: bad codes are skipped with an error, lower-case code is stored upper-case
+    let mut sheet = equipment_sheet();
+    sheet.push(row(&["A/0104", "Điện", "Đèn", "", "Đèn x", "", "", "", "", "", "", "", ""]));
+    sheet.push(row(&["A 0103", "Điện", "Đèn", "", "Đèn y", "", "", "", "", "", "", "", ""]));
+    sheet.push(row(&["a0200", "Điện", "Đèn", "", "Đèn z", "", "", "", "", "", "", "", ""]));
+    let p = run_rows(&pool, actor, &eq, &sheet, true).await.expect("bad codes");
+    assert_eq!((p.new_rows, p.error_rows), (1, 2), "{p:?}");
+    assert_eq!(count(&pool, "SELECT count(*) FROM equipment WHERE code IN ('A/0104', 'A 0103')").await, 0);
+    assert_eq!(count(&pool, "SELECT count(*) FROM equipment WHERE code = 'A0200'").await, 1);
+}
+
+/// TASK-112 TC-08/09: a held lock makes preview and commit return Busy at once, writing nothing; other kinds are not blocked.
+#[tokio::test]
+async fn sync_lock_busy() {
+    let Some((pool, actor)) = fresh_pool().await else { return };
+    let eq = insert_source(&pool, "equipment", "Thiết bị", &"a".repeat(30)).await;
+    let ml = insert_source(&pool, "maintenance_log", "Bảo trì", &"b".repeat(30)).await;
+
+    let mut holder = pool.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(7310222, 1)").execute(&mut *holder).await.unwrap();
+    for commit in [false, true] {
+        let r = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            run_rows(&pool, actor, &eq, &equipment_sheet(), commit),
+        )
+        .await
+        .expect("must not wait for the lock");
+        assert!(matches!(r, Err(SyncError::Busy)), "{r:?}");
+    }
+    assert_eq!(count(&pool, "SELECT count(*) FROM equipment").await, 0);
+    assert_eq!(count(&pool, "SELECT count(*) FROM maintenance_history").await, 0);
+    // TC-09: another kind is unaffected
+    let p = run_rows(&pool, actor, &ml, &maintenance_sheet(), true).await.expect("other kind");
+    assert!(p.ok, "{}", p.message);
+    // Released -> works again
+    holder.rollback().await.unwrap();
+    let p = run_rows(&pool, actor, &eq, &equipment_sheet(), true).await.expect("after release");
+    assert_eq!(p.new_rows, 3, "{p:?}");
+}
+
+/// TASK-112 TC-05: several repair rows change progress in one statement; NULL dates are handled.
+#[tokio::test]
+async fn sync_repair_progress_batch() {
+    let Some((pool, actor)) = fresh_pool().await else { return };
+    let rp = insert_source(&pool, "repair_log", "Sửa chữa", &"c".repeat(30)).await;
+    let p = run_rows(&pool, actor, &rp, &repair_sheet(""), true).await.expect("commit rp");
+    assert_eq!(p.new_rows, 2, "{p:?}");
+    let mut s = repair_sheet("Quá tải");
+    s[1][1] = "12/01/2025".into(); // started
+    s[2][7] = "Vỡ do va chạm".into(); // cause of the row without ID
+    s[2][8] = "Thay kính".into();
+    s[2][2] = "15/01/2025".into(); // completed
+    let p = run_rows(&pool, actor, &rp, &s, true).await.expect("batch");
+    assert_eq!((p.new_rows, p.updated_rows), (0, 2), "{p:?}");
+    assert_eq!(p.changes.len(), 2, "{p:?}");
+    let (cause, started, completed): (Option<String>, Option<chrono::NaiveDate>, Option<chrono::NaiveDate>) =
+        sqlx::query_as("SELECT cause, started_on, completed_on FROM repair_log_entries WHERE equipment_code = 'A0001'")
+            .fetch_one(&pool).await.unwrap();
+    assert_eq!(cause.as_deref(), Some("Quá tải"));
+    assert_eq!(started, chrono::NaiveDate::from_ymd_opt(2025, 1, 12));
+    assert_eq!(completed, None);
+    let (cause, solution, completed): (Option<String>, Option<String>, Option<chrono::NaiveDate>) =
+        sqlx::query_as("SELECT cause, solution, completed_on FROM repair_log_entries WHERE equipment_code IS NULL")
+            .fetch_one(&pool).await.unwrap();
+    assert_eq!((cause.as_deref(), solution.as_deref()), (Some("Vỡ do va chạm"), Some("Thay kính")));
+    assert_eq!(completed, chrono::NaiveDate::from_ymd_opt(2025, 1, 15));
+}

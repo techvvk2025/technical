@@ -92,7 +92,12 @@ async fn run_due_sources(pool: &PgPool) {
     for (id, kind, label) in due {
         let res = tokio::time::timeout(RUN_TIMEOUT, run_one(pool, actor, id, &kind)).await;
         let (ok, msg) = match res {
-            Ok(r) => r,
+            Ok(Some(r)) => r,
+            Ok(None) => {
+                // Same data kind is being synced elsewhere: leave the source due, retry next round, record nothing.
+                tracing::info!("tự đồng bộ \"{label}\" ({kind}): đang đồng bộ ở nơi khác, để lượt sau");
+                continue;
+            }
             Err(_) => (false, "Quá thời gian chờ (hơn 3 phút).".to_string()),
         };
         tracing::info!("tự đồng bộ \"{label}\" ({kind}): {} - {msg}", if ok { "ok" } else { "lỗi" });
@@ -100,8 +105,9 @@ async fn run_due_sources(pool: &PgPool) {
     }
 }
 
-/// Chạy một nguồn như khi Admin bấm "Đồng bộ" rồi lưu. Trả về (thành công?, câu mô tả).
-pub async fn run_one(pool: &PgPool, actor: Uuid, id: Uuid, kind: &str) -> (bool, String) {
+/// Chạy một nguồn như khi Admin bấm "Đồng bộ" rồi lưu. Trả về (thành công?, câu mô tả);
+/// `None` = đang có lượt đồng bộ khác giữ khoá (không phải lỗi, để lượt sau).
+pub async fn run_one(pool: &PgPool, actor: Uuid, id: Uuid, kind: &str) -> Option<(bool, String)> {
     use crate::server::sheet_sync::db::{fetch, run, SyncError};
     use crate::server::sheet_sources;
 
@@ -115,21 +121,25 @@ pub async fn run_one(pool: &PgPool, actor: Uuid, id: Uuid, kind: &str) -> (bool,
     if kind == "banquet" {
         let src = match sheet_sources::get(pool, id).await {
             Ok(Some(s)) => s,
-            Ok(None) => return (false, "Không tìm thấy nguồn".to_string()),
-            Err(e) => return (false, format!("Lỗi database: {e}")),
+            Ok(None) => return Some((false, "Không tìm thấy nguồn".to_string())),
+            Err(e) => return Some((false, format!("Lỗi database: {e}"))),
         };
         let values = match fetch(&src).await {
             Ok(v) => v,
-            Err(SyncError::Blocked(m)) => return (false, m),
-            Err(SyncError::Db(e)) => return (false, format!("Lỗi database: {e}")),
+            Err(SyncError::Blocked(m)) => return Some((false, m)),
+            Err(SyncError::Db(e)) => return Some((false, format!("Lỗi database: {e}"))),
+            // `fetch` only reads Google and never takes the lock; arm kept for exhaustiveness.
+            Err(SyncError::Busy) => return None,
         };
         return match crate::event_visual::sync::run_rows(pool, actor, &src, values, true).await {
-            Ok(p) => summary(&p),
-            Err(e) => (false, e.to_string()),
+            Ok(p) => Some(summary(&p)),
+            Err(SyncError::Busy) => None,
+            Err(e) => Some((false, e.to_string())),
         };
     }
     match run(pool, actor, id, true).await {
-        Ok(p) => summary(&p),
-        Err(e) => (false, e.to_string()),
+        Ok(p) => Some(summary(&p)),
+        Err(SyncError::Busy) => None,
+        Err(e) => Some((false, e.to_string())),
     }
 }
