@@ -31,13 +31,14 @@ pub struct SubItem {
 pub const SETTINGS_SECTION: usize = 4;
 
 /// Sub menu shown under BẢO TRÌ.
-pub const MAINTENANCE_SUB: [SubItem; 7] = [
+pub const MAINTENANCE_SUB: [SubItem; 8] = [
     SubItem { label: "Tổng quan", href: "/dashboard" },
     SubItem { label: "Thiết bị", href: "/equipment" },
     SubItem { label: "Kế hoạch năm", href: "/maintenance/annual" },
     SubItem { label: "Lịch tháng", href: "/maintenance/monthly" },
     SubItem { label: "Lịch sử", href: "/maintenance/history" },
     SubItem { label: "Sửa chữa", href: "/maintenance/repairs" },
+    SubItem { label: "Sửa chữa cơ sở", href: "/maintenance/facility-repairs" },
     SubItem { label: "Nhập / Xuất", href: "/import-export" },
 ];
 
@@ -127,6 +128,7 @@ pub fn breadcrumb(path: &str) -> Vec<&'static str> {
         "/maintenance/monthly" => vec!["Bảo trì", "Lịch tháng"],
         "/maintenance/history" => vec!["Bảo trì", "Lịch sử"],
         "/maintenance/repairs" => vec!["Bảo trì", "Sửa chữa"],
+        "/maintenance/facility-repairs" => vec!["Bảo trì", "Sửa chữa cơ sở"],
         "/import-export" => vec!["Nhập / Xuất dữ liệu"],
         "/my-department" => vec!["Tài khoản", "Bộ phận của tôi"],
         // Trùng với tiêu đề trang nên không hiện breadcrumb
@@ -173,7 +175,7 @@ mod tests {
 
     #[test]
     fn sub_menus() {
-        assert_eq!(sub_items(Some(1)).len(), 7);
+        assert_eq!(sub_items(Some(1)).len(), 8);
         // QUẢN TRỊ: hàng menu con là các tab của /settings
         assert_eq!(SECTIONS[SETTINGS_SECTION].href, "/settings");
         assert_eq!(sub_items(Some(SETTINGS_SECTION)).len(), 8);

@@ -90,6 +90,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/maintenance/monthly") view=MonthlyPage/>
                     <Route path=path!("/maintenance/history") view=HistoryPage/>
                     <Route path=path!("/maintenance/repairs") view=RepairsPage/>
+                    <Route path=path!("/maintenance/facility-repairs") view=crate::pages::facility_repairs::FacilityRepairsPage/>
                     <Route path=path!("/import-export") view=ImportExportPage/>
                     <Route path=path!("/settings") view=SettingsPage/>
                     <Route path=path!("/my-department") view=crate::pages::my_department::MyDepartmentPage/>
