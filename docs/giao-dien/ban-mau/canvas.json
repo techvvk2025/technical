@@ -573,12 +573,21 @@
     },
     "NguonDuLieu_HoSo.dc.html": {
       "expand": "fill",
-      "is_interactive": true,
-      "x": 13600,
-      "y": 31000,
-      "w": 1280,
       "h": 510,
-      "title": "Quản trị – Nguồn dữ liệu: Hồ sơ – máy tính"
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Hồ sơ – máy tính",
+      "w": 1280,
+      "x": 13600,
+      "y": 31000
+    },
+    "NguonDuLieu_HoSo_MoRong.dc.html": {
+      "expand": "fill",
+      "h": 2130,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Hồ sơ (mở lỗi + hướng dẫn) – máy tính",
+      "w": 1280,
+      "x": 14960,
+      "y": 31000
     },
     "NguonDuLieu_LichTiec.dc.html": {
       "expand": "fill",
@@ -706,6 +715,60 @@
       "x": 1360,
       "y": 10300
     },
+    "UngDung.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – Bảo trì – máy tính",
+      "w": 1280,
+      "x": 16320,
+      "y": 31000
+    },
+    "UngDung_HoSo.dc.html": {
+      "expand": "fill",
+      "h": 480,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – Hồ sơ (ứng dụng đang tắt) – máy tính",
+      "w": 1280,
+      "x": 20400,
+      "y": 31000
+    },
+    "UngDung_LichTiec.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – Lịch tiệc – máy tính",
+      "w": 1280,
+      "x": 19040,
+      "y": 31000
+    },
+    "UngDung_NgoaiLe.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – Ngoại lệ – máy tính",
+      "w": 1280,
+      "x": 21760,
+      "y": 31000
+    },
+    "UngDung_SuaChua.dc.html": {
+      "expand": "fill",
+      "h": 780,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – MAINTENANCE REQUIRED – máy tính",
+      "w": 1280,
+      "x": 17680,
+      "y": 31000
+    },
+    "UngDung_XemThu.dc.html": {
+      "expand": "fill",
+      "h": 1120,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – Xem thử như… – máy tính",
+      "w": 1280,
+      "x": 23120,
+      "y": 31000
+    },
     "XemBeo.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -714,15 +777,6 @@
       "w": 1280,
       "x": 4080,
       "y": 24000
-    },
-    "NguonDuLieu_HoSo_MoRong.dc.html": {
-      "expand": "fill",
-      "is_interactive": true,
-      "x": 14960,
-      "y": 31000,
-      "w": 1280,
-      "h": 2130,
-      "title": "Quản trị – Nguồn dữ liệu: Hồ sơ (mở lỗi + hướng dẫn) – máy tính"
     }
   },
   "createdOnFiles": {
@@ -848,7 +902,14 @@
     "NguonDuLieu_SuaChua.dc.html",
     "NguonDuLieu_SuaChua_MoRong.dc.html",
     "NguonDuLieu_LichTiec.dc.html",
-    "NguonDuLieu_LichTiec_MoRong.dc.html"
+    "NguonDuLieu_LichTiec_MoRong.dc.html",
+    "NguonDuLieu_HoSo_MoRong.dc.html",
+    "UngDung.dc.html",
+    "UngDung_NgoaiLe.dc.html",
+    "UngDung_XemThu.dc.html",
+    "UngDung_SuaChua.dc.html",
+    "UngDung_LichTiec.dc.html",
+    "UngDung_HoSo.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"

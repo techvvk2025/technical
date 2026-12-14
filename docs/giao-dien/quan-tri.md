@@ -12,7 +12,7 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 - **Chỉ tài khoản Admin thấy Quản trị.** Ngoài Admin, không tài khoản nào thấy mục Quản trị hay bất kỳ màn hình nào trong đó.
 - **Không hiện ở trang Tổng quan / trang chủ.** Mọi thẻ của Quản trị chỉ xuất hiện trong mục Quản trị.
-- **Menu Quản trị:** Tài khoản của tôi · Người dùng · Bộ phận · Nhật ký thay đổi · Nguồn dữ liệu · Ứng dụng.
+- **Menu Quản trị:** Tài khoản của tôi · Người dùng · Bộ phận · Nhật ký thay đổi · Nguồn dữ liệu · Cài đặt ứng dụng (code đang gọi là "Ứng dụng").
   - **Đã bỏ "Nhật ký tải dữ liệu"** (code đang có tab `exports`). Khi viết code cần hỏi kỹ: chỉ ẩn tab hay bỏ luôn việc ghi nhật ký tải (`export_logs`).
   - **Đã bỏ "Nhật ký đăng nhập"** (code đang có tab `logins`). Khi viết code cần hỏi kỹ: chỉ ẩn tab hay bỏ luôn việc ghi nhật ký đăng nhập (code dùng nhật ký này để khóa đăng nhập tạm khi sai mật khẩu nhiều lần — [Chưa xác minh], cần kiểm tra code).
   - [Chưa xác minh] Trong code, "Tài khoản của tôi" hiện cho mọi vai trò (người không phải Admin cũng xem được thẻ tài khoản của mình). Cần hỏi kỹ khi viết code: mục này còn nằm trong Quản trị hay chuyển ra chỗ khác cho người không phải Admin.
@@ -104,8 +104,29 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 
 Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ bản điện thoại**: trên điện thoại chỉ cần kéo ngang / cuộn và chọn nội dung trên bố cục máy tính.
 
+### Cài đặt ứng dụng (`/settings?tab=apps`) — đã chốt
+
+6 khung: `UngDung` (ô Bảo trì), `UngDung_SuaChua` (ô MAINTENANCE REQUIRED), `UngDung_LichTiec` (ô Lịch tiệc), `UngDung_HoSo` (ô Hồ sơ, ứng dụng đang tắt), `UngDung_NgoaiLe` (cửa sổ Ngoại lệ), `UngDung_XemThu` (Xem thử như… + chọn bộ phận).
+
+- **Tiêu đề "Cài đặt ứng dụng"**, cùng hàng có "Xem thử như…". Tên mục trên menu Quản trị cũng đổi thành "Cài đặt ứng dụng".
+- **4 ô theo 4 ứng dụng chính:** Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ, mỗi ô ghi "Đang bật / Đang tắt" sau tên.
+- **Hàng ứng dụng:** tên · Được dùng ☑ Người quản trị ☑ Người theo dõi · Bộ phận · công tắc bật/tắt cả ứng dụng. **Không có ô "Admin"**: Admin mặc định dùng và xem được hết. Ứng dụng tắt thì các dòng tính năng mờ đi.
+- **Bảng tính năng:** Tính năng · Người quản trị · Người theo dõi · Bộ phận · Ngoại lệ N · Bật. Vai trò không được phép hiện "—". Tính năng chỉ Admin hiện chữ "Chỉ Admin", không có ô chọn.
+- **Đủ trang và form phụ:** trang chính in đậm, form phụ thụt vào có "└" ngay dưới trang chứa nó:
+  - Bảo trì: Tổng quan · Danh sách thiết bị (└ Thêm thiết bị, Chi tiết thiết bị, Sửa thiết bị, Ẩn thiết bị, Tải file CSV/Excel) · Kế hoạch năm · Lịch bảo trì tháng · Lịch sử bảo trì (└ Thêm lần bảo trì, Xóa lần bảo trì) · Lịch sử sửa chữa (└ Sửa chữa thiết bị) · Đồng bộ Google Sheet (chỉ Admin).
+  - MAINTENANCE REQUIRED: Tổng quan · MAINTENANCE REQUIRED (└ Tạo yêu cầu sửa chữa, Chi tiết yêu cầu sửa chữa, Xác nhận thông tin – nhận sửa, Kết quả: Hoạt động bình thường / Đang theo dõi / Chờ nhà thầu phản hồi / Thiếu vật tư / Không nhận phiếu này / Đề xuất hủy, Duyệt hủy thiết bị (chỉ Admin)).
+  - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng (└ Chi tiết tiệc, Xem phiếu BEO / layout, Xuất PDF, Màn hình sân khấu, Khớp BEO và Chọn phiếu BEO (chỉ Admin)) · Check thiết bị (└ Nhập thông số tiêu chuẩn).
+  - Hồ sơ: Tổng quan · Danh sách hồ sơ (└ Chi tiết hồ sơ, Thêm file / hồ sơ: Gia hạn, Thêm file / hồ sơ: Hạng mục mới) · Hướng dẫn vận hành.
+- **Quét mail không nằm ở đây:** thuộc Nguồn dữ liệu (ô Lịch tiệc), không hiện cho tài khoản nào khác. Code đang có ứng dụng riêng "Quét mail" (`mail.scan`, `mail.refresh`) — khi viết code cần hỏi kỹ cách bỏ.
+- **Ngoại lệ:** cửa sổ Luôn hiện / Luôn ẩn cho từng người, bắt buộc ghi lý do (giống `settings_scope.rs`).
+- **Xem thử như…:** chọn một người, hiện danh sách tính năng người đó dùng được theo từng ứng dụng.
+
+Khi viết code (cần hỏi kỹ từng phần):
+- [Chưa xác minh] Code (`src/apps.rs`) đang phân quyền theo nhóm, ví dụ một quyền "Thêm, sửa, ẩn thiết bị". Tách ra từng form phụ là phần phải viết thêm.
+- Tên tự đặt cần xác nhận lại khi viết code: "Xác nhận thông tin, nhận sửa", "Duyệt hủy thiết bị", "Nhập thông số tiêu chuẩn".
+
 ## 3. Chưa vẽ
 
-- Tài khoản của tôi, Ứng dụng.
+- Tài khoản của tôi.
 - Các cửa sổ: thêm / sửa tài khoản, mật khẩu tạm, đặt lại mật khẩu, khóa / xóa tài khoản, thêm / sửa bộ phận.
 - Bản điện thoại.
