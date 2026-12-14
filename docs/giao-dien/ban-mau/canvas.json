@@ -29,6 +29,33 @@
       "x": 1360,
       "y": 31000
     },
+    "BoPhan_Ngung.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Bộ phận – cửa sổ Ngừng bộ phận – máy tính",
+      "w": 1280,
+      "x": 39440,
+      "y": 31000
+    },
+    "BoPhan_Sua.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Bộ phận – cửa sổ Sửa bộ phận – máy tính",
+      "w": 1280,
+      "x": 38080,
+      "y": 31000
+    },
+    "BoPhan_Them.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Bộ phận – cửa sổ Thêm bộ phận – máy tính",
+      "w": 1280,
+      "x": 36720,
+      "y": 31000
+    },
     "CheckThietBi.dc.html": {
       "expand": "fill",
       "h": 820,
@@ -262,6 +289,38 @@
       "x": 3190,
       "y": 18000
     },
+    "MBoPhan.dc.html": {
+      "h": 760,
+      "is_interactive": true,
+      "title": "Quản trị – Bộ phận – điện thoại",
+      "w": 390,
+      "x": 4700,
+      "y": 33700
+    },
+    "MBoPhan_Ngung.dc.html": {
+      "h": 480,
+      "is_interactive": true,
+      "title": "Quản trị – Ngừng bộ phận – điện thoại",
+      "w": 390,
+      "x": 6110,
+      "y": 33700
+    },
+    "MBoPhan_Sua.dc.html": {
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Sửa bộ phận – điện thoại",
+      "w": 390,
+      "x": 5640,
+      "y": 33700
+    },
+    "MBoPhan_Them.dc.html": {
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Thêm bộ phận – điện thoại",
+      "w": 390,
+      "x": 5170,
+      "y": 33700
+    },
     "MChiTietHoSo.dc.html": {
       "h": 1170,
       "is_interactive": true,
@@ -430,6 +489,70 @@
       "x": 1880,
       "y": 26300
     },
+    "MNguoiDung.dc.html": {
+      "h": 960,
+      "is_interactive": true,
+      "title": "Quản trị – Người dùng – điện thoại",
+      "w": 390,
+      "x": 1410,
+      "y": 33700
+    },
+    "MNguoiDung_DatLai.dc.html": {
+      "h": 460,
+      "is_interactive": true,
+      "title": "Quản trị – Đặt lại mật khẩu – điện thoại",
+      "w": 390,
+      "x": 3290,
+      "y": 33700
+    },
+    "MNguoiDung_Khoa.dc.html": {
+      "h": 480,
+      "is_interactive": true,
+      "title": "Quản trị – Khóa tài khoản – điện thoại",
+      "w": 390,
+      "x": 3760,
+      "y": 33700
+    },
+    "MNguoiDung_MatKhauTam.dc.html": {
+      "h": 560,
+      "is_interactive": true,
+      "title": "Quản trị – Mật khẩu tạm – điện thoại",
+      "w": 390,
+      "x": 2350,
+      "y": 33700
+    },
+    "MNguoiDung_Sua.dc.html": {
+      "h": 700,
+      "is_interactive": true,
+      "title": "Quản trị – Sửa tài khoản – điện thoại",
+      "w": 390,
+      "x": 2820,
+      "y": 33700
+    },
+    "MNguoiDung_Them.dc.html": {
+      "h": 700,
+      "is_interactive": true,
+      "title": "Quản trị – Thêm tài khoản – điện thoại",
+      "w": 390,
+      "x": 1880,
+      "y": 33700
+    },
+    "MNguoiDung_Xoa.dc.html": {
+      "h": 600,
+      "is_interactive": true,
+      "title": "Quản trị – Xóa tài khoản – điện thoại",
+      "w": 390,
+      "x": 4230,
+      "y": 33700
+    },
+    "MNhatKyThayDoi.dc.html": {
+      "h": 1120,
+      "is_interactive": true,
+      "title": "Quản trị – Nhật ký thay đổi – điện thoại",
+      "w": 390,
+      "x": 6580,
+      "y": 33700
+    },
     "MPhieuSuaChua.dc.html": {
       "h": 1550,
       "is_interactive": true,
@@ -437,6 +560,30 @@
       "w": 390,
       "x": 2720,
       "y": 18000
+    },
+    "MTaiKhoan.dc.html": {
+      "h": 700,
+      "is_interactive": true,
+      "title": "Quản trị – Tài khoản của tôi – điện thoại",
+      "w": 390,
+      "x": 0,
+      "y": 33700
+    },
+    "MTaiKhoan_DoiMatKhau.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "title": "Quản trị – Tài khoản của tôi – đổi mật khẩu – điện thoại",
+      "w": 390,
+      "x": 470,
+      "y": 33700
+    },
+    "MTaiKhoan_NguoiThuong.dc.html": {
+      "h": 700,
+      "is_interactive": true,
+      "title": "Quản trị – Tài khoản của tôi – tài khoản thường – điện thoại",
+      "w": 390,
+      "x": 940,
+      "y": 33700
     },
     "MThemHoSo_GiaHan.dc.html": {
       "h": 700,
@@ -461,6 +608,14 @@
       "w": 390,
       "x": 5440,
       "y": 10300
+    },
+    "MUngDung.dc.html": {
+      "h": 1680,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – điện thoại",
+      "w": 390,
+      "x": 7050,
+      "y": 33700
     },
     "MXemBeo.dc.html": {
       "h": 860,
@@ -542,6 +697,60 @@
       "title": "Quản trị – Người dùng – máy tính",
       "w": 1280,
       "x": 0,
+      "y": 31000
+    },
+    "NguoiDung_DatLai.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Người dùng – cửa sổ Đặt lại mật khẩu – máy tính",
+      "w": 1280,
+      "x": 32640,
+      "y": 31000
+    },
+    "NguoiDung_Khoa.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Người dùng – cửa sổ Khóa tài khoản – máy tính",
+      "w": 1280,
+      "x": 34000,
+      "y": 31000
+    },
+    "NguoiDung_MatKhauTam.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Người dùng – cửa sổ Mật khẩu tạm – máy tính",
+      "w": 1280,
+      "x": 29920,
+      "y": 31000
+    },
+    "NguoiDung_Sua.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Người dùng – cửa sổ Sửa tài khoản – máy tính",
+      "w": 1280,
+      "x": 31280,
+      "y": 31000
+    },
+    "NguoiDung_Them.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Người dùng – cửa sổ Thêm tài khoản – máy tính",
+      "w": 1280,
+      "x": 28560,
+      "y": 31000
+    },
+    "NguoiDung_Xoa.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Người dùng – cửa sổ Xóa tài khoản – máy tính",
+      "w": 1280,
+      "x": 35360,
       "y": 31000
     },
     "NguonDuLieu_BaoTri.dc.html": {
@@ -660,6 +869,33 @@
       "w": 1280,
       "x": 0,
       "y": 2940
+    },
+    "TaiKhoan.dc.html": {
+      "expand": "fill",
+      "h": 420,
+      "is_interactive": true,
+      "title": "Quản trị – Tài khoản của tôi – máy tính",
+      "w": 1280,
+      "x": 24480,
+      "y": 31000
+    },
+    "TaiKhoan_DoiMatKhau.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Tài khoản của tôi – đổi mật khẩu – máy tính",
+      "w": 1280,
+      "x": 25840,
+      "y": 31000
+    },
+    "TaiKhoan_NguoiThuong.dc.html": {
+      "expand": "fill",
+      "h": 420,
+      "is_interactive": true,
+      "title": "Quản trị – Tài khoản của tôi – tài khoản thường (không phải Admin) – máy tính",
+      "w": 1280,
+      "x": 27200,
+      "y": 31000
     },
     "ThemHoSo_GiaHan.dc.html": {
       "expand": "fill",
@@ -909,7 +1145,35 @@
     "UngDung_XemThu.dc.html",
     "UngDung_SuaChua.dc.html",
     "UngDung_LichTiec.dc.html",
-    "UngDung_HoSo.dc.html"
+    "UngDung_HoSo.dc.html",
+    "TaiKhoan.dc.html",
+    "TaiKhoan_DoiMatKhau.dc.html",
+    "TaiKhoan_NguoiThuong.dc.html",
+    "NguoiDung_Them.dc.html",
+    "NguoiDung_MatKhauTam.dc.html",
+    "NguoiDung_Sua.dc.html",
+    "NguoiDung_DatLai.dc.html",
+    "NguoiDung_Khoa.dc.html",
+    "NguoiDung_Xoa.dc.html",
+    "BoPhan_Them.dc.html",
+    "BoPhan_Sua.dc.html",
+    "BoPhan_Ngung.dc.html",
+    "MTaiKhoan.dc.html",
+    "MTaiKhoan_DoiMatKhau.dc.html",
+    "MTaiKhoan_NguoiThuong.dc.html",
+    "MNguoiDung.dc.html",
+    "MNguoiDung_Them.dc.html",
+    "MNguoiDung_MatKhauTam.dc.html",
+    "MNguoiDung_Sua.dc.html",
+    "MNguoiDung_DatLai.dc.html",
+    "MNguoiDung_Khoa.dc.html",
+    "MNguoiDung_Xoa.dc.html",
+    "MBoPhan.dc.html",
+    "MBoPhan_Them.dc.html",
+    "MBoPhan_Sua.dc.html",
+    "MBoPhan_Ngung.dc.html",
+    "MNhatKyThayDoi.dc.html",
+    "MUngDung.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"

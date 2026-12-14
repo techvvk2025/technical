@@ -10,7 +10,7 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 ## 1. Chung
 
-- **Chỉ tài khoản Admin thấy Quản trị.** Ngoài Admin, không tài khoản nào thấy mục Quản trị hay bất kỳ màn hình nào trong đó.
+- **Chỉ Admin thấy đủ Quản trị.** Tài khoản thường (không phải Admin) chỉ thấy mục "Tài khoản của tôi" trong Quản trị; không thấy màn hình nào khác. Khung `TaiKhoan_NguoiThuong`, `MTaiKhoan_NguoiThuong` (menu dùng tùy chọn `chiTaiKhoan` của `Nav`).
 - **Không hiện ở trang Tổng quan / trang chủ.** Mọi thẻ của Quản trị chỉ xuất hiện trong mục Quản trị.
 - **Menu Quản trị:** Tài khoản của tôi · Người dùng · Bộ phận · Nhật ký thay đổi · Nguồn dữ liệu · Cài đặt ứng dụng (code đang gọi là "Ứng dụng").
   - **Đã bỏ "Nhật ký tải dữ liệu"** (code đang có tab `exports`). Khi viết code cần hỏi kỹ: chỉ ẩn tab hay bỏ luôn việc ghi nhật ký tải (`export_logs`).
@@ -125,8 +125,31 @@ Khi viết code (cần hỏi kỹ từng phần):
 - [Chưa xác minh] Code (`src/apps.rs`) đang phân quyền theo nhóm, ví dụ một quyền "Thêm, sửa, ẩn thiết bị". Tách ra từng form phụ là phần phải viết thêm.
 - Tên tự đặt cần xác nhận lại khi viết code: "Xác nhận thông tin, nhận sửa", "Duyệt hủy thiết bị", "Nhập thông số tiêu chuẩn".
 
+### Tài khoản của tôi (`/settings?tab=account`) — đã chốt
+
+2 khung: `TaiKhoan` (bình thường), `TaiKhoan_DoiMatKhau` (đang đổi mật khẩu).
+
+- **Thẻ tài khoản:** ảnh chữ cái đầu tên · họ tên · @tên đăng nhập · Vai trò (nhãn) · Bộ phận (★ Trưởng bộ phận nếu có) · "Bộ phận của tôi ▸" · nút "Đổi mật khẩu".
+- **Đổi mật khẩu mở ngay trong thẻ** (code đang chuyển sang trang riêng `/change-password`): Mật khẩu hiện tại · Mật khẩu mới · Nhập lại mật khẩu mới · báo lỗi (ví dụ "Mật khẩu xác nhận không khớp.") · Hủy / Lưu mật khẩu mới.
+- **Nút hiện mật khẩu (con mắt) ở cuối từng ô**, bật/tắt riêng từng ô để người dùng kiểm tra gõ sai ở đâu.
+- **Bỏ chữ giải thích:** bỏ dòng "Quên mật khẩu hoặc cần đổi vai trò? Liên hệ quản trị viên." và dòng quy tắc mật khẩu; quy tắc chỉ hiện dưới dạng báo lỗi khi nhập sai.
+
+Khi viết code (cần hỏi kỹ):
+- Trang `/change-password` vẫn cần cho người đang dùng mật khẩu tạm (bắt buộc đổi khi đăng nhập) — giữ trang đó hay dùng chung form này.
+- Đã chốt: tài khoản thường mở thẻ này trong Quản trị, menu Quản trị chỉ còn "Tài khoản của tôi".
+
+### Các cửa sổ (máy tính) — đã chốt
+
+Mỗi khung là trang nền + cửa sổ. Bỏ chữ giải thích dài; chỉ giữ một dòng ngắn ở cửa sổ không làm lại được.
+
+- **Người dùng:** `NguoiDung_Them` (Tên đăng nhập · Họ tên · Vai trò · Bộ phận · báo lỗi · Hủy / Tạo tài khoản — ô Bộ phận là phần mới so với code), `NguoiDung_MatKhauTam` (mật khẩu tạm + Sao chép · "Chỉ hiện một lần. Chép lại trước khi đóng." · Tôi đã ghi lại), `NguoiDung_Sua` (Tên đăng nhập chỉ xem · Họ tên · Vai trò · Bộ phận · ☑ Trưởng bộ phận), `NguoiDung_DatLai`, `NguoiDung_Khoa` (nút đỏ), `NguoiDung_Xoa` (gõ lại tên đăng nhập, nút đỏ "Xóa vĩnh viễn").
+- **Bộ phận:** `BoPhan_Them`, `BoPhan_Sua` (Tên bộ phận · Mã ngắn · Mô tả · Màu bằng chấm màu), `BoPhan_Ngung` (nút đỏ).
+
+### Điện thoại — đã chốt
+
+16 khung, bảng đổi thành thẻ, lọc 2 cột không nhãn, thanh dưới "QUẢN TRỊ" + các mục con:
+`MTaiKhoan`, `MTaiKhoan_DoiMatKhau`, `MTaiKhoan_NguoiThuong`, `MNguoiDung`, `MBoPhan`, `MNhatKyThayDoi`, `MUngDung` (mỗi tính năng là một khối: tên + công tắc, vai trò, bộ phận, ngoại lệ), và 9 cửa sổ mở toàn màn hình: `MNguoiDung_Them / _MatKhauTam / _Sua / _DatLai / _Khoa / _Xoa`, `MBoPhan_Them / _Sua / _Ngung`. Nguồn dữ liệu không có bản điện thoại.
+
 ## 3. Chưa vẽ
 
-- Tài khoản của tôi.
-- Các cửa sổ: thêm / sửa tài khoản, mật khẩu tạm, đặt lại mật khẩu, khóa / xóa tài khoản, thêm / sửa bộ phận.
-- Bản điện thoại.
+- Không còn màn hình Quản trị nào chưa vẽ.
