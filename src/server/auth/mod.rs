@@ -6,3 +6,5 @@ pub mod password;
 pub mod session;
 pub mod throttle;
 pub mod users;
+#[cfg(all(test, feature = "ssr"))]
+mod delete_tests;

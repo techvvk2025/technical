@@ -86,6 +86,8 @@ pub struct AccountItem {
     pub department_name: String,
     pub department_color: String,
     pub is_head: bool,
+    /// Số yêu cầu sửa chữa người này đang nhận mà chưa xong.
+    pub open_repairs: i64,
 }
 
 /// Kết quả tạo tài khoản hoặc đặt lại mật khẩu. `temp_password` chỉ có khi thành công và chỉ hiện một lần.
@@ -324,13 +326,15 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
 
     let me = require_admin().await?;
     let pool = db::pool();
-    type Row = (Uuid, String, String, String, bool, bool, Option<String>, String, Option<Uuid>, Option<String>, Option<String>, bool);
+    type Row = (Uuid, String, String, String, bool, bool, Option<String>, String, Option<Uuid>, Option<String>, Option<String>, bool, i64);
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT u.id, u.username, u.full_name, u.role, u.must_change_password, u.is_active, \
                 to_char(last_login_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), \
                 to_char(u.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY'), \
-                u.department_id, d.name, d.color, u.is_department_head \
-         FROM users u LEFT JOIN departments d ON d.id = u.department_id ORDER BY u.is_active DESC, u.username",
+                u.department_id, d.name, d.color, u.is_department_head, \
+                (SELECT count(*) FROM facility_repairs r WHERE r.claimed_by = u.id \
+                   AND r.status IN ('IN_PROGRESS','WAITING_PARTS','WAITING_VENDOR','PROPOSE_SCRAP'))::bigint \
+         FROM users u LEFT JOIN departments d ON d.id = u.department_id WHERE u.deleted_at IS NULL ORDER BY u.is_active DESC, u.username",
     )
     .fetch_all(pool)
     .await
@@ -340,7 +344,7 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
     Ok(rows
         .into_iter()
         .map(
-            |(id, username, full_name, role, must_change_password, is_active, last_login, created, dept_id, dept_name, dept_color, is_head)| {
+            |(id, username, full_name, role, must_change_password, is_active, last_login, created, dept_id, dept_name, dept_color, is_head, open_repairs)| {
                 let lock_minutes = locked
                     .get(&username)
                     .map(|secs| throttle::minutes_left(*secs))
@@ -360,6 +364,7 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
                     department_name: dept_name.unwrap_or_default(),
                     department_color: dept_color.unwrap_or_default(),
                     is_head,
+                    open_repairs,
                 }
             },
         )
@@ -488,8 +493,7 @@ pub async fn reset_account_password(user_id: String) -> Result<AccountResult, Se
     }
 }
 
-/// Xóa hẳn tài khoản chưa có hoạt động nào. Chỉ Admin; phải gõ lại đúng tên đăng nhập.
-/// Tài khoản đã có lịch sử thao tác bị từ chối và được hướng dẫn dùng Khóa.
+/// Xóa tài khoản (xóa mềm: lịch sử vẫn giữ, hiện kèm "(đã xóa)"). Chỉ Admin; phải gõ lại đúng tên đăng nhập.
 #[server]
 pub async fn delete_account(user_id: String, confirm_username: String) -> Result<MutationResult, ServerFnError> {
     use crate::api::auth::require_admin;
@@ -521,7 +525,7 @@ pub async fn list_audit_actors() -> Result<Vec<AssigneeOption>, ServerFnError> {
 
     require_admin().await?;
     let rows: Vec<(Uuid, String, String)> =
-        sqlx::query_as("SELECT id, full_name, username FROM users ORDER BY full_name")
+        sqlx::query_as("SELECT id, full_name, COALESCE(deleted_username, username) FROM users ORDER BY deleted_at IS NOT NULL, full_name")
             .fetch_all(db::pool())
             .await
             .map_err(db_error)?;
@@ -669,7 +673,9 @@ pub async fn list_login_log() -> Result<Vec<LoginLogItem>, ServerFnError> {
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT to_char(a.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI:SS'), \
                 u.username, u.full_name, a.ip, a.success \
-         FROM login_attempts a LEFT JOIN users u ON u.username = a.username \
+         FROM login_attempts a LEFT JOIN LATERAL (SELECT COALESCE(deleted_username, username) AS username, full_name FROM users \
+                             WHERE username = a.username OR deleted_username = a.username \
+                             ORDER BY deleted_at NULLS FIRST, deleted_at DESC LIMIT 1) u ON TRUE \
          ORDER BY a.created_at DESC, a.id DESC LIMIT 100",
     )
     .fetch_all(db::pool())

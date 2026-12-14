@@ -165,7 +165,7 @@ pub async fn create_user(
 }
 
 pub async fn find_user_id(pool: &PgPool, username: &str) -> Result<Option<Uuid>, sqlx::Error> {
-    sqlx::query_scalar("SELECT id FROM users WHERE username = $1")
+    sqlx::query_scalar("SELECT id FROM users WHERE username = $1 AND deleted_at IS NULL")
         .bind(username.trim().to_lowercase())
         .fetch_optional(pool)
         .await
@@ -227,7 +227,7 @@ pub async fn authenticate(
 ) -> Result<Option<AuthUser>, sqlx::Error> {
     let row: Option<(Uuid, String, String, String, bool, String, Option<Uuid>)> = sqlx::query_as(
         "SELECT id, username, full_name, role, must_change_password, password_hash, department_id \
-         FROM users WHERE username = $1 AND is_active",
+         FROM users WHERE username = $1 AND is_active AND deleted_at IS NULL",
     )
     .bind(username.trim().to_lowercase())
     .fetch_optional(pool)
@@ -289,7 +289,7 @@ pub struct UserSummary {
 
 pub async fn list_users(pool: &PgPool) -> Result<Vec<UserSummary>, sqlx::Error> {
     let rows: Vec<(String, String, String, bool, bool)> = sqlx::query_as(
-        "SELECT username, full_name, role, must_change_password, is_active FROM users ORDER BY username",
+        "SELECT username, full_name, role, must_change_password, is_active FROM users WHERE deleted_at IS NULL ORDER BY username",
     )
     .fetch_all(pool)
     .await?;
