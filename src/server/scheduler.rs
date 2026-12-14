@@ -108,12 +108,15 @@ async fn run_due_sources(pool: &PgPool) {
 /// Chạy một nguồn như khi Admin bấm "Đồng bộ" rồi lưu. Trả về (thành công?, câu mô tả);
 /// `None` = đang có lượt đồng bộ khác giữ khoá (không phải lỗi, để lượt sau).
 pub async fn run_one(pool: &PgPool, actor: Uuid, id: Uuid, kind: &str) -> Option<(bool, String)> {
-    use crate::server::sheet_sync::db::{fetch, run, SyncError};
+    use crate::server::sheet_sync::db::{fetch, run, RunOpts, SyncError};
     use crate::server::sheet_sources;
 
     let summary = |p: &crate::api::sheet_sync::SyncPreview| {
         if p.ok {
-            (true, format!("{} mới, {} cập nhật, {} giữ nguyên, {} lỗi", p.new_rows, p.updated_rows, p.unchanged_rows, p.error_rows))
+            (true, p.summary_line())
+        } else if !p.confirm_reason.is_empty() {
+            // Large change: the scheduler never confirms by itself, so it stops until an admin syncs by hand.
+            (false, format!("Lượt tự động dừng: {} Hãy đồng bộ tay và xác nhận.", p.message))
         } else {
             (false, p.message.clone())
         }
@@ -137,7 +140,7 @@ pub async fn run_one(pool: &PgPool, actor: Uuid, id: Uuid, kind: &str) -> Option
             Err(e) => Some((false, e.to_string())),
         };
     }
-    match run(pool, actor, id, true).await {
+    match run(pool, actor, id, &RunOpts::auto()).await {
         Ok(p) => Some(summary(&p)),
         Err(SyncError::Busy) => None,
         Err(e) => Some((false, e.to_string())),

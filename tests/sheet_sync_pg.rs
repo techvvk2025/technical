@@ -4,7 +4,7 @@
 #![cfg(feature = "ssr")]
 
 use maintenance_dashboard::server::sheet_sources::SheetSourceRow;
-use maintenance_dashboard::server::sheet_sync::db::{run_rows, SyncError};
+use maintenance_dashboard::server::sheet_sync::db::{run_rows, run_rows_opts, RunOpts, SyncError};
 use sqlx::postgres::PgPoolOptions;
 use sqlx::types::Uuid;
 use sqlx::PgPool;
@@ -370,4 +370,108 @@ async fn sync_repair_progress_batch() {
             .fetch_one(&pool).await.unwrap();
     assert_eq!((cause.as_deref(), solution.as_deref()), (Some("Vỡ do va chạm"), Some("Thay kính")));
     assert_eq!(completed, chrono::NaiveDate::from_ymd_opt(2025, 1, 15));
+}
+
+fn big_equipment_sheet(n: usize, name_suffix: &str) -> Vec<Vec<String>> {
+    let mut v = vec![row(&[
+        "ID THIẾT BỊ", "NHÓM THIẾT BỊ", "LOẠI", "MÃ THIẾT BỊ", "TÊN THIẾT BỊ", "VỊ TRÍ", "MODEL",
+        "NCC BẢO TRÌ", "NĂM SẢN XUẤT", "HẠN BẢO HÀNH", "HÌNH THỨC", "TẦN SUẤT BẢO TRÌ", "TÌNH TRẠNG",
+    ])];
+    for i in 1..=n {
+        let code = format!("B{i:04}");
+        let name = format!("Thiết bị {i}{name_suffix}");
+        v.push(row(&[&code, "Điện", "Đèn", "", &name, "Tầng 1", "", "", "", "", "", "6 tháng", ""]));
+    }
+    v
+}
+
+/// TASK-113 TC-05/06: too few valid rows, or a sheet of the wrong type, is refused before anything is written.
+#[tokio::test]
+async fn sync_refuses_wrong_sheet() {
+    let Some((pool, actor)) = fresh_pool().await else { return };
+    let eq = insert_source(&pool, "equipment", "Thiết bị", &"a".repeat(30)).await;
+
+    let mut sheet = big_equipment_sheet(10, "");
+    for r in sheet.iter_mut().skip(5) {
+        r[0] = r[0].replace('B', "B/"); // 5 bad codes... make it 6 below
+    }
+    let p = run_rows(&pool, actor, &eq, &sheet, true).await.expect("ok result");
+    assert!(!p.ok && p.message.contains("Chỉ 4/10"), "{}", p.message);
+    assert_eq!(p.issues.iter().filter(|i| i.severity == "ERROR").count(), 6, "{p:?}");
+    assert_eq!(count(&pool, "SELECT count(*) FROM equipment").await, 0);
+
+    // all rows invalid: the 50 % message wins over "nothing to sync"
+    let mut all_bad = big_equipment_sheet(3, "");
+    for r in all_bad.iter_mut().skip(1) {
+        r[0] = "X/1".into();
+    }
+    let p = run_rows(&pool, actor, &eq, &all_bad, false).await.expect("ok result");
+    assert!(!p.ok && p.message.contains("Chỉ 0/3"), "{}", p.message);
+
+    // maintenance-log sheet in an equipment source
+    match run_rows(&pool, actor, &eq, &maintenance_sheet(), true).await {
+        Err(SyncError::Blocked(m)) => assert!(m.contains("không phải Danh sách thiết bị"), "{m}"),
+        other => panic!("phải bị chặn: {other:?}"),
+    }
+    assert_eq!(count(&pool, "SELECT count(*) FROM equipment").await, 0);
+    assert_eq!(count(&pool, "SELECT count(*) FROM maintenance_history").await, 0);
+}
+
+/// TASK-113 TC-07..10: large changes need a confirmation tied to the previewed data hash.
+#[tokio::test]
+async fn sync_mass_change_needs_confirmation() {
+    let Some((pool, actor)) = fresh_pool().await else { return };
+    let eq = insert_source(&pool, "equipment", "Thiết bị", &"a".repeat(30)).await;
+    let base = big_equipment_sheet(12, "");
+    let p = run_rows(&pool, actor, &eq, &base, true).await.expect("seed");
+    assert_eq!(p.new_rows, 12, "{p:?}");
+
+    // rename 7 of 12
+    let mut changed = base.clone();
+    for r in changed.iter_mut().skip(1).take(7) {
+        r[4].push_str(" (mới)");
+    }
+    let preview = run_rows_opts(&pool, actor, &eq, &changed, &RunOpts::preview()).await.expect("preview");
+    assert!(preview.ok && !preview.confirm_reason.is_empty(), "{preview:?}");
+    assert!(!preview.data_hash.is_empty());
+    let renamed = "SELECT count(*) FROM equipment WHERE name LIKE '%(mới)'";
+    let hist = "SELECT count(*) FROM maintenance_history WHERE action = 'UPDATE'";
+    let hist_before = count(&pool, hist).await;
+
+    // not confirmed / confirmed without a hash / the scheduler: all refused, nothing written
+    for opts in [
+        RunOpts { commit: true, confirmed: false, expected_hash: Some(preview.data_hash.clone()) },
+        RunOpts { commit: true, confirmed: true, expected_hash: None },
+        RunOpts::auto(),
+    ] {
+        let p = run_rows_opts(&pool, actor, &eq, &changed, &opts).await.expect("refused");
+        assert!(!p.ok && !p.committed && !p.confirm_reason.is_empty(), "{p:?}");
+        assert!(p.message.contains("Cần người xác nhận"), "{}", p.message);
+        assert_eq!(count(&pool, renamed).await, 0);
+        assert_eq!(count(&pool, hist).await, hist_before);
+    }
+
+    // sheet changed after the preview: refused even when confirmed
+    let mut later = changed.clone();
+    later[8][4].push_str(" x");
+    let opts = RunOpts { commit: true, confirmed: true, expected_hash: Some(preview.data_hash.clone()) };
+    match run_rows_opts(&pool, actor, &eq, &later, &opts).await {
+        Err(SyncError::Blocked(m)) => assert!(m.contains("đã thay đổi"), "{m}"),
+        other => panic!("phải bị từ chối: {other:?}"),
+    }
+    assert_eq!(count(&pool, renamed).await, 0);
+
+    // confirmed + same hash: committed
+    let p = run_rows_opts(&pool, actor, &eq, &changed, &opts).await.expect("commit");
+    assert!(p.ok && p.committed, "{p:?}");
+    assert_eq!(count(&pool, renamed).await, 7);
+
+    // small change with a matching hash needs no confirmation
+    let mut small = changed.clone();
+    small[12][4].push_str(" nhỏ");
+    let pv = run_rows_opts(&pool, actor, &eq, &small, &RunOpts::preview()).await.expect("preview small");
+    assert!(pv.confirm_reason.is_empty(), "{pv:?}");
+    let opts = RunOpts { commit: true, confirmed: false, expected_hash: Some(pv.data_hash.clone()) };
+    let p = run_rows_opts(&pool, actor, &eq, &small, &opts).await.expect("commit small");
+    assert!(p.ok && p.committed && p.updated_rows == 1, "{p:?}");
 }

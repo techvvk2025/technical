@@ -78,9 +78,27 @@ pub struct SyncPreview {
     pub not_in_sheet_total: usize,
     pub issues: Vec<IssueDto>,
     pub issues_truncated: bool,
+    /// Equipment that exists only as hidden and was skipped (never re-created).
+    pub skipped_hidden: usize,
+    /// Non-empty = a large change that needs the admin's tick before it can be committed.
+    pub confirm_reason: String,
+    /// Fingerprint of the sheet data this result is based on; sent back with the commit.
+    pub data_hash: String,
 }
 
 impl SyncPreview {
+    /// One-line result for `last_sync_message` (manual and scheduled runs).
+    pub fn summary_line(&self) -> String {
+        let mut s = format!(
+            "{} mới, {} cập nhật, {} giữ nguyên, {} lỗi",
+            self.new_rows, self.updated_rows, self.unchanged_rows, self.error_rows
+        );
+        if self.skipped_hidden > 0 {
+            s.push_str(&format!(", bỏ qua {} thiết bị đang ẩn", self.skipped_hidden));
+        }
+        s
+    }
+
     pub fn blocked(message: impl Into<String>) -> Self {
         Self { ok: false, message: message.into(), ..Default::default() }
     }
@@ -129,19 +147,24 @@ fn db_error(e: sqlx::Error) -> ServerFnError {
 }
 
 #[cfg(feature = "ssr")]
-async fn run_sync(actor: sqlx::types::Uuid, source_id: String, commit: bool) -> Result<SyncPreview, ServerFnError> {
+async fn run_sync(
+    actor: sqlx::types::Uuid,
+    source_id: String,
+    opts: crate::server::sheet_sync::db::RunOpts,
+) -> Result<SyncPreview, ServerFnError> {
     use crate::server::db;
     use crate::server::sheet_sync::db::{run, SyncError};
+    let commit = opts.commit;
 
     let id = match sqlx::types::Uuid::parse_str(source_id.trim()) {
         Ok(v) => v,
         Err(_) => return Ok(SyncPreview::blocked("Mã nguồn không hợp lệ")),
     };
-    let result = run(db::pool(), actor, id, commit).await;
+    let result = run(db::pool(), actor, id, &opts).await;
     if commit {
         // Ghi để Cài đặt hiện "lần đồng bộ gần nhất" cả khi đồng bộ bằng tay
         match &result {
-            Ok(p) if p.ok => crate::server::sync_schedule::record(db::pool(), id, true, &format!("{} mới, {} cập nhật, {} giữ nguyên, {} lỗi", p.new_rows, p.updated_rows, p.unchanged_rows, p.error_rows), false).await,
+            Ok(p) if p.ok => crate::server::sync_schedule::record(db::pool(), id, true, &p.summary_line(), false).await,
             Ok(p) => crate::server::sync_schedule::record(db::pool(), id, false, &p.message, false).await,
             Err(SyncError::Blocked(m)) => crate::server::sync_schedule::record(db::pool(), id, false, m, false).await,
             // Busy is not a failed sync: do not overwrite last_sync_*.
@@ -164,18 +187,25 @@ pub async fn preview_sheet_sync(source_id: String) -> Result<SyncPreview, Server
     let Ok(me) = require_admin().await else {
         return Ok(SyncPreview::blocked(DENIED));
     };
-    run_sync(me.id, source_id, false).await
+    run_sync(me.id, source_id, crate::server::sheet_sync::db::RunOpts::preview()).await
 }
 
 /// Đồng bộ thật. Đọc lại sheet và kiểm tra lại từ đầu (sheet có thể đã đổi từ lúc xem trước).
 #[server(prefix = "/api/maintenance")]
-pub async fn commit_sheet_sync(source_id: String) -> Result<SyncPreview, ServerFnError> {
+// One line on purpose: tests/app_isolation.rs scans for lines that start with `#[server`.
+pub async fn commit_sheet_sync(source_id: String, #[server(default)] confirm: bool, #[server(default)] expected_hash: String) -> Result<SyncPreview, ServerFnError> {
     use crate::api::auth::require_admin;
 
     let Ok(me) = require_admin().await else {
         return Ok(SyncPreview::blocked(DENIED));
     };
-    run_sync(me.id, source_id, true).await
+    let expected = expected_hash.trim();
+    let opts = crate::server::sheet_sync::db::RunOpts {
+        commit: true,
+        confirmed: confirm,
+        expected_hash: (!expected.is_empty()).then(|| expected.to_string()),
+    };
+    run_sync(me.id, source_id, opts).await
 }
 
 /// Danh sách sửa chữa đã đồng bộ (mới nhất trước). `search` lọc theo tên, tình trạng, nguyên nhân, ID, vị trí.
