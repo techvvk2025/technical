@@ -92,7 +92,7 @@ Máy cá nhân: cargo leptos watch ──▶ http://127.0.0.1:3000 ──▶ Neo
 ```
 
 - **Code** nằm trên GitHub. **Render** lấy code về, build và chạy. **Neon** giữ dữ liệu (database). **Google** cho đọc/ghi Sheet và Drive.
-- App **không** tự tạo database: database là Neon, Render chỉ chạy app (`render.yaml` không khai báo database; `doc.md` cũ từng nói khác nên đã bị xoá).
+- App **không** tự tạo database: database là Neon, Render chỉ chạy app (`render.yaml` không khai báo database; hướng dẫn cũ nói "Render tạo PostgreSQL" là sai).
 - App có 5 ứng dụng nhỏ trong một server: **Bảo trì thiết bị**, **Sửa chữa**, **Lịch tiệc**, **Hồ sơ kỹ thuật**, **Quét mail** (xem [D2](#d2-khung-chung-thanh-trên-menu-đổi-ứng-dụng-điện-thoại)).
 
 ### A2. Tài khoản cần có
@@ -119,6 +119,8 @@ Máy cá nhân: cargo leptos watch ──▶ http://127.0.0.1:3000 ──▶ Neo
 
 > ⚠ **Không cho máy mình và bản web dùng chung một database.** Khi bản mới chạy trên máy, nó tự thêm bảng (migration) vào database. Ngày 11/12 và 14/12/2026 bản web từng không khởi động được vì database đã có migration (số 10 và 18) mà bản web chưa có. Từ TASK-109 app không tắt nữa mà chỉ hiện băng vàng cho Admin, nhưng tính năng mới vẫn có thể lỗi.
 > Dùng branch `dev` cho máy mình là cách an toàn nhất.
+
+Với bản web, dùng một database Neon **mới, trống**; đừng trỏ vào database của bản Event Visual cũ (bảng `users`/`sessions` cũ khác kiểu dữ liệu) nếu chưa sao lưu và chưa đối chiếu.
 
 App tự tạo mọi bảng ở lần chạy đầu ([A9](#a9-database-tự-tạo-bảng-migration-và-luật-khi-thêm-bảng)); **không cần chạy SQL tay**.
 

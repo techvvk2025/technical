@@ -1,7 +1,7 @@
 # Tài liệu kỹ thuật: Hub ứng dụng, công tắc theo tính năng, đồng bộ Google Sheet
 
-Dành cho người tiếp tục phát triển. `README.md` mô tả cách chạy và triển khai; file này mô tả **logic** của hai phần được thêm sau:
-(1) hub ứng dụng với công tắc bật/tắt theo app và theo tính năng, (2) đồng bộ Google Sheet (TASK-105).
+Dành cho người tiếp tục phát triển. `README.md` hướng dẫn khởi tạo, chạy, triển khai, sử dụng và sửa lỗi; file này mô tả **logic bên trong**:
+(1) hub ứng dụng với công tắc bật/tắt theo app, theo tính năng, theo bộ phận và theo người, (2) đồng bộ Google Sheet (TASK-105) và đồng bộ định kỳ, (3) các gói đóng kín (Lịch tiệc, Hồ sơ kỹ thuật, Sửa chữa).
 
 Mỗi mục ghi rõ phần nào **đã được test** và phần nào **chưa kiểm chứng** (xem mục 11).
 
@@ -14,10 +14,17 @@ Hệ thống gồm ba lớp:
 | Lớp | Là gì | Bật/tắt được? |
 |---|---|---|
 | **Lõi** | Đăng nhập, đổi mật khẩu, trang danh sách ứng dụng `/apps`, Cài đặt `/settings`, các hàm dùng chung (`current_user`, `current_month`, …) | Không. Để quản trị viên không tự khóa mình ra khỏi hệ thống |
-| **App** | Một nhóm trang + một nhóm hàm server. Hiện có 3: `maintenance`, `events`, `mail` | Có, và có vai trò được dùng |
+| **App** | Một nhóm trang + một nhóm hàm server. Hiện có 5: `maintenance`, `suachua`, `events`, `hoso`, `mail` | Có, và có vai trò được dùng |
 | **Tính năng** | Một phần nhỏ trong app (ví dụ "Sửa lịch tháng", "Đồng bộ Google Sheet") | Có, và có vai trò được dùng |
 
-Quy tắc quyết định (một chỗ duy nhất: `decide` trong `src/server/apps.rs`):
+Quy tắc quyết định. Hàm gộp duy nhất là `evaluate` (`src/server/apps.rs`; lớp chặn `guard`, menu và màn "Xem thử như…" đều dùng nó), dựa trên `decide` cho từng mức app/tính năng. Thứ tự đầy đủ (từ migration 0018/0019 có thêm bộ phận và ngoại lệ theo người):
+
+1. ADMIN luôn được.
+2. App hoặc tính năng đang **tắt** thì chặn mọi người khác (kể cả khi có ngoại lệ "luôn hiện").
+3. Ngoại lệ theo người (`feature_user_overrides`, bắt buộc có lý do): "luôn ẩn" chặn; "luôn hiện" cho dùng, bất kể vai trò và bộ phận.
+4. Không có ngoại lệ: đúng vai trò của app, đúng vai trò của tính năng, và nếu tính năng có `allowed_departments` mà người đó đã có bộ phận thì phải thuộc bộ phận được phép (người chưa có bộ phận chỉ xét vai trò). `min_role` trong code vẫn do từng hàm server tự kiểm.
+
+Phần dưới là bản mô tả gốc theo công tắc + vai trò (vẫn đúng ở các bước 1, 2, 4):
 
 1. **ADMIN luôn được vào và xem được mọi thứ**, kể cả app/tính năng đang tắt (công tắc chỉ dành cho người khác). Trên `/apps`, app đang tắt vẫn hiện cho admin kèm nhãn "Đang tắt · chỉ quản trị viên thấy".
 2. Mục đang **tắt** thì chặn mọi vai trò khác.
@@ -68,12 +75,13 @@ Nguồn duy nhất: `src/apps.rs` (`APPS`, `ROUTE_RULES`). Phần dưới là b�
 | Khóa | Tên | Trang mở | Vai trò mặc định |
 |---|---|---|---|
 | `maintenance` | Bảo trì thiết bị | `/dashboard` | ADMIN, EDITOR, VIEWER |
+| `suachua` | Sửa chữa | `/sua-chua` | ADMIN, EDITOR, VIEWER |
 | `events` | Lịch tiệc | `/events` | ADMIN, EDITOR, VIEWER |
-| `mail` | Quét mail | `/events/admin` | chỉ ADMIN |
 | `hoso` | Hồ sơ kỹ thuật | `/ho-so` | ADMIN, EDITOR, VIEWER |
+| `mail` | Quét mail | `/events/admin` (chuyển hướng tới Cài đặt → Nguồn dữ liệu) | chỉ ADMIN |
 
 Đường dẫn → app (`ROUTE_RULES`, khớp theo đoạn đường dẫn, `/events` khớp `/events/12` nhưng không khớp `/eventsx`):
-`/events/admin`→mail, `/events`→events, và `/dashboard`, `/overview`, `/equipment`, `/maintenance`, `/import-export`, `/export` → maintenance.
+`/events/admin`→mail, `/events`→events, `/ho-so`→hoso, `/sua-chua`→suachua, và `/dashboard`, `/overview`, `/equipment`, `/maintenance`, `/import-export`, `/export` → maintenance.
 `/api/<khóa app>/...` → app có khóa đó. Mọi đường dẫn khác (kể cả `/`, `/login`, `/settings`, `/api/<hàm lõi>`) là lõi.
 
 Trang chủ `/` là **Tổng quan KPI** (`src/home`), như trước khi có hub. Danh sách ứng dụng (hub) ở `/apps` (`src/pages/hub.rs`); `/overview` là đường dẫn cũ của Tổng quan, vẫn mở được.
@@ -85,6 +93,8 @@ Trang chủ `/` là **Tổng quan KPI** (`src/home`), như trước khi có hub.
 Nguồn duy nhất: `src/apps.rs` (`FEATURES`, `FEATURE_FNS`, `FEATURE_ROUTES`). Bảng dưới sinh từ code lúc viết tài liệu.
 "Mức tối thiểu" là `min_role`. Khi mới tạo, vai trò được dùng = mọi vai trò từ mức tối thiểu trở lên.
 
+App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ lịch tiệc 7 ngày ở trang chủ (`upcoming_banquet`) thuộc `events.week`; đồng bộ Google Sheet lịch tiệc thuộc `events.sync`. Các dòng `banquet` / `banquet.*` còn trong `app_settings` / `feature_settings` trên database cũ bị bỏ qua khi nạp cấu hình (`snapshot` chỉ lấy khóa có trong code), không cần xóa. Bảng dưới (27 tính năng) được sinh từ `FEATURES`, `FEATURE_FNS`, `FEATURE_ROUTES` ngày 15/12/2026; nếu lệch thì **code là đúng**.
+
 #### Bảo trì thiết bị (`maintenance`)
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
@@ -92,26 +102,43 @@ Nguồn duy nhất: `src/apps.rs` (`FEATURES`, `FEATURE_FNS`, `FEATURE_ROUTES`).
 | `maintenance.overview` | Tổng quan | Người theo dõi trở lên | `/dashboard`, `/overview` | `dashboard_data` |
 | `maintenance.equipment_view` | Xem thiết bị | Người theo dõi trở lên | `/equipment/*` | `list_equipment`, `equipment_filter_options`, `get_equipment_detail`, `equipment_maintenance_log` |
 | `maintenance.equipment_edit` | Thêm, sửa, ẩn thiết bị | Người quản trị trở lên | — | `create_equipment`, `update_equipment`, `hide_equipment` |
-| `maintenance.annual_view` | Xem kế hoạch năm | Người theo dõi trở lên | `/maintenance/annual` | `list_annual_plan` |
-| `maintenance.monthly_view` | Xem lịch tháng | Người theo dõi trở lên | `/maintenance/monthly` | `list_monthly_grid`, `month_calendar` |
+| `maintenance.annual_view` | Xem kế hoạch năm | Người theo dõi trở lên | `/maintenance/annual` | `list_annual_plan`, `annual_status_counts` |
+| `maintenance.monthly_view` | Xem lịch tháng | Người theo dõi trở lên | `/maintenance/monthly` | `monthly_status_counts`, `list_monthly_grid`, `month_calendar` |
 | `maintenance.history_view` | Xem lịch sử bảo trì | Người theo dõi trở lên | `/maintenance/history` | `list_history` |
 | `maintenance.history_edit` | Thêm, xóa lịch sử bảo trì | Người quản trị trở lên | — | `history_device_options`, `add_history_entry`, `delete_history_entry` |
 | `maintenance.repairs` | Sửa chữa | Người theo dõi trở lên | `/maintenance/repairs` | `list_repairs` |
 | `maintenance.export` | Tải file CSV/Excel | Người theo dõi trở lên | `/export/*` | — |
-| `maintenance.import` | Nhập dữ liệu CSV (lịch sử bảo trì, dự phòng) | Chỉ quản trị viên | — | `preview_import`, `commit_import`, `list_imports` |
+| `maintenance.import` | Nhập dữ liệu CSV | Chỉ quản trị viên | — | `preview_import`, `commit_import`, `list_imports` |
 | `maintenance.sheet_sync` | Đồng bộ Google Sheet | Chỉ quản trị viên | — | `preview_sheet_sync`, `commit_sheet_sync` |
 
-#### Lịch sự kiện (`events`)
+#### Sửa chữa (`suachua`)
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `events.week` | Lịch tháng và Lịch tuần | Người theo dõi trở lên | `/events`, `/events/week` | `load_party_month`, `load_beo_week` |
+| `suachua.view` | Xem yêu cầu sửa chữa | Người theo dõi trở lên | `/sua-chua/anh/:id`, `/sua-chua/*` | `suachua_list`, `suachua_detail`, `suachua_badges` |
+| `suachua.report` | Báo sửa chữa | Người theo dõi trở lên | `/sua-chua/anh` | `suachua_options`, `suachua_search_devices`, `suachua_report`, `suachua_note` |
+| `suachua.handle` | Xử lý yêu cầu sửa chữa | Người quản trị trở lên | — | `suachua_confirm`, `suachua_claim`, `suachua_release`, `suachua_result` |
+| `suachua.approve` | Duyệt hủy thiết bị | Chỉ quản trị viên | — | `suachua_scrap_decide` |
+| `suachua.settings` | Cài đặt Sửa chữa | Chỉ quản trị viên | — | `suachua_settings_get`, `suachua_settings_save`, `suachua_settings_check`, `suachua_sync_now`, `suachua_category_save`, `suachua_area_save` |
+
+#### Lịch tiệc (`events`)
+
+| Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
+|---|---|---|---|---|
+| `events.week` | Lịch tháng và Lịch tuần | Người theo dõi trở lên | `/events/week`, `/events` | `load_week`, `load_banquet_month`, `load_party_month`, `load_beo_week`, `upcoming_banquet` |
 | `events.match` | Ghép tiệc với phiếu BEO | Chỉ quản trị viên | — | `match_detail`, `confirm_party_match`, `set_party_match`, `clear_party_match`, `match_overview` |
 | `events.detail` | Chi tiết sự kiện | Người theo dõi trở lên | `/events/:id` | `get_event` |
 | `events.stage` | Màn hình sân khấu | Người theo dõi trở lên | `/events/:id/stage` | `get_stage` |
-| `events.pdf` | Xuất PDF | Người theo dõi trở lên | `/events/:id/pdf` | — |
+| `events.pdf` | Xuất PDF | Người theo dõi trở lên | `/events/:id/pdf`, `/events/:id/layout-pdf`, `/events/:id/xem-beo`, `/events/:id/xem-layout` | — |
+| `events.sync` | Đồng bộ lịch tiệc | Chỉ quản trị viên | — | `preview_banquet_sync`, `commit_banquet_sync` |
 
-App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ lịch tiệc 7 ngày ở trang chủ (`upcoming_banquet`) thuộc `events.week`; đồng bộ Google Sheet lịch tiệc (`preview_banquet_sync`, `commit_banquet_sync`) thuộc tính năng mới `events.sync` (chỉ quản trị viên). Các dòng `banquet` / `banquet.*` còn lại trong `app_settings` / `feature_settings` trên database cũ bị bỏ qua khi nạp cấu hình (`snapshot` chỉ lấy khóa có trong code), không cần xóa.
+#### Hồ sơ kỹ thuật (`hoso`)
+
+| Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
+|---|---|---|---|---|
+| `hoso.view` | Xem hồ sơ | Người theo dõi trở lên | `/ho-so/tep/:id`, `/ho-so/*` | `hoso_list`, `hoso_item` |
+| `hoso.add` | Thêm / gia hạn file hồ sơ | Người quản trị trở lên | `/ho-so/them` | `hoso_add_options` |
+| `hoso.settings` | Nguồn dữ liệu Hồ sơ | Chỉ quản trị viên | — | `hoso_settings_get`, `hoso_settings_save`, `hoso_check` |
 
 #### Quét mail (`mail`)
 
@@ -136,6 +163,18 @@ Ghi chú:
 | `0010_sheet_sync.sql` | Cột `equipment.device_code`; bảng `maintenance_log_entries`, `repair_log_entries` |
 | `0011_app_hub.sql` | Bảng `app_settings(app_key PK, enabled, allowed_roles text[], updated_by, updated_at)` |
 | `0012_feature_settings.sql` | Bảng `feature_settings(feature_key PK, …)` cùng cấu trúc |
+| `0013_banquet_source.sql` | Cho phép `kind = 'banquet'` trong `sheet_sources` |
+| `0014_history_origin.sql` | `maintenance_log_entries.origin/created_by`; `import_logs.kind` thêm `HISTORY` |
+| `0015_banquet_links.sql` | Bảng `banquet_event_links` (ghép tay Banquet ↔ phiếu BEO) |
+| `0016_stage_layout.sql` | `events.banner/layout_code`, bảng `event_layouts` |
+| `0017_ho_so.sql` | Bảng `ho_so_settings`, `ho_so_log` |
+| `0018_departments.sql` | Bảng `departments`, cột bộ phận/trưởng bộ phận của `users` |
+| `0019_feature_scope.sql` | `feature_settings.allowed_departments`, bảng `feature_user_overrides` |
+| `0020_facility_repairs.sql` | Bảng `facility_repairs`, `facility_repair_events` (Sửa chữa v1) |
+| `0021_sync_schedule.sql` | Cột chu kỳ/kết quả đồng bộ trong `sheet_sources` |
+| `0022_sua_chua_v2.sql` | Sửa chữa v2: `repair_categories`, `repair_areas`, `facility_repair_parts/photos/settings`, thiết bị ngưng sử dụng |
+
+Các migration 0001–0008 tạo nền (người dùng, thiết bị, kế hoạch cũ, nhật ký, phiên, cài đặt, đăng nhập, Lịch tiệc); xem thư mục `migrations/`.
 
 Cả hai bảng cài đặt có `CHECK (allowed_roles <@ ARRAY['ADMIN','EDITOR','VIEWER'])`.
 
@@ -147,7 +186,8 @@ Cả hai bảng cài đặt có `CHECK (allowed_roles <@ ARRAY['ADMIN','EDITOR',
 ### Lưu ý khi viết migration (đã gặp sự cố thật)
 
 sqlx lưu **SHA-384 của đúng các byte** của file migration. Nếu file được commit với dòng CRLF rồi sau đó thành LF (hoặc ngược lại), lần deploy sau báo `migration N was previously applied but has been modified`. Sự cố này đã xảy ra với migration 9 trên Render và đã được sửa bằng cách cập nhật `_sqlx_migrations.checksum` thủ công.
-**Chưa có** file `.gitattributes` để chống tái diễn. Đề xuất (chưa áp dụng): thêm `migrations/*.sql text eol=lf`.
+File `.gitattributes` đã có dòng `migrations/*.sql text eol=lf` để chống tái diễn (đặc biệt trên Windows): không xóa file này, không lưu lại file migration bằng trình soạn thảo đổi dòng.
+Luật chỉ-THÊM (bảng, cột có DEFAULT, index; rollback giữ file migration) xem `README.md` mục A9. Từ TASK-109, `run_migrations` bật `set_ignore_missing(true)`: database có migration mới hơn code thì app vẫn chạy, ghi WARN và hiện băng vàng cho ADMIN (`db::unknown_migrations`); checksum lệch hoặc migration chạy dở vẫn dừng app.
 Không bao giờ sửa file migration đã áp dụng lên database thật; thêm migration mới.
 
 ---
@@ -174,7 +214,7 @@ Hệ quả bắt buộc:
 | `src/components/nav.rs`, `app_header.rs` | Menu chính/phụ ẩn mục của app đang tắt hoặc không đủ quyền. Khi đang tải hoặc lỗi thì **vẫn hiện** (không giấu nhầm) |
 | `src/api/apps.rs` | `my_apps` (mọi người dùng), `list_apps_admin`, `set_app_enabled`, `set_app_roles`, `set_feature_enabled`, `set_feature_roles` (ADMIN) |
 
-Giới hạn đã biết: menu **chỉ ẩn theo app**, chưa ẩn theo tính năng. Nút của tính năng đã tắt (ví dụ nút "Sửa") vẫn hiện, bấm vào sẽ nhận 403 / thông báo lỗi từ server. Chặn thật nằm ở server, nên không có lỗ hổng quyền; chỉ là trải nghiệm chưa gọn. Muốn ẩn nút thì cần đưa danh sách tính năng được phép vào `AppsContext`.
+Menu và nút đã ẩn theo cả app lẫn tính năng (mục 9e, `FeaturesContext`); chặn thật vẫn nằm ở server.
 
 Tắt app A **không chạm** app B ở lớp chặn. Nhưng nếu một trang của A có gọi hàm server của B thì tắt B sẽ làm phần đó của trang A lỗi. Chưa rà soát đầy đủ điểm này [Chưa xác minh].
 
@@ -191,7 +231,7 @@ Hướng dẫn tự sửa chữ/màu/kích thước cho người không chuyên 
 | `src/components/year_select.rs` | `YearSelect`: ô chọn năm gắn với `AppState.year` | Thay cho ô năm trên thanh trên. Đặt trong `PageHeader` của Kế hoạch năm, Lịch sử, Dashboard và đầu Tổng quan `/` |
 | `src/components/segmented.rs` | Thanh tab dạng viên thuốc (Cài đặt) | `overflow-x-auto` + `touch-pan-x` + `overscroll-x-contain`; nút `shrink-0 whitespace-nowrap` nên không xuống dòng mà kéo ngang. Phương án xuống dòng (nhánh `fix-segmented-wrap`) đã bỏ |
 | `src/components/layout.rs` | `Frame`: điện thoại tràn hết bề ngang, không viền; từ `sm` bo tròn | |
-| `src/components/page.rs` | `PageHeader`: điện thoại chữ nhỏ, ẩn mô tả | `breadcrumb.rs` ẩn dưới `sm` |
+| `src/components/page.rs` | `PageHeader`: điện thoại chữ nhỏ, ẩn mô tả | (`breadcrumb.rs` đã bỏ) |
 | `src/components/equipment_table.rs` | Dưới `md`: danh sách thẻ; từ `md`: bảng | Cột `model_code` có nhãn "Mã tài sản" (xem 7.2) |
 | `src/components/slow_hint.rs` | `SlowSpinner` (đặt một lần ở `app.rs`, ngoài khung) kiểm tra mỗi 250 ms xem trang có phần tử mang thuộc tính `data-slow-hint` không (khung xương `TableSkeleton` và `RoutingMarker` khi đang chuyển trang); thấy liên tục ≥ 2 giây thì vẽ đúng một `.slow-spinner`, hết thấy thì tắt ngay. Không còn bộ đếm theo vòng đời component | CSS trong `style/tailwind.css`; điện thoại nâng lên trên thanh dưới (`3.5rem`). **Lý do:** khi hydrate, Leptos dựng khung xương của `Suspense`/`Transition` và chạy Effect của nó dù không hiện và không gỡ, nên bộ đếm cũ kẹt > 0 và vòng xoay hiện mãi (đã đo trên `/`, `/equipment`, `/dashboard`, `/settings`, `/apps`) |
 | `style/tailwind.css` | `body:has(.bottom-nav)` thêm `padding-bottom` dưới 768 px; `.slow-spinner` | Số `3.5rem` phải khớp độ cao thanh dưới (`h-14` trong `BottomNav`) |
@@ -238,10 +278,10 @@ Giá trị cột `model_code` (hiển thị ở bảng, thẻ điện thoại, f
 
 ## 9. Đồng bộ Google Sheet (TASK-105)
 
-Một chiều **sheet → ứng dụng**. Không bao giờ ghi ngược vào sheet.
+Một chiều **sheet → ứng dụng** đối với các nguồn trong `sheet_sources` (thiết bị, lịch sử bảo trì, sửa chữa, Banquet): không ghi ngược vào sheet. Ngoại lệ là hai gói riêng **Hồ sơ kỹ thuật** và **Sửa chữa**, có ghi vào Sheet/Drive (cần quyền Người chỉnh sửa; xem các mục gói bên dưới). Màn hình quản lý nằm ở QUẢN TRỊ → tab **Nguồn dữ liệu**.
 
 **Cấu hình**
-- Mỗi nguồn là một dòng `sheet_sources` (`kind`, `label`, `sheet_id`, `sheet_range` mặc định `A:Z` gồm cả tên tab nếu có, `header_row` mặc định 1, `is_active`; mỗi `label` và mỗi cặp `sheet_id`+`sheet_range` là duy nhất), quản lý ở Cài đặt → nguồn Google Sheet (`src/server/sheet_sources.rs`).
+- Mỗi nguồn là một dòng `sheet_sources` (`kind`, `label`, `sheet_id`, `sheet_range` mặc định `A:Z` gồm cả tên tab nếu có, `header_row` mặc định 1, `is_active`; mỗi `label` và mỗi cặp `sheet_id`+`sheet_range` là duy nhất), quản lý ở Cài đặt → Nguồn dữ liệu (`src/server/sheet_sources.rs`).
 - Khóa Service Account: biến `GOOGLE_SA_KEY_JSON` (nội dung JSON) hoặc `GOOGLE_SA_KEY_FILE` (đường dẫn). Trên Render dùng `GOOGLE_SA_KEY_JSON` (`sync: false` trong `render.yaml`). Phải là khóa dạng **JSON**, không phải P12. Sheet phải được chia sẻ cho email của Service Account.
 - **Repo công khai**: không đưa ID sheet thật, `.env`, khóa vào code, SQL hay git. `.env`, `secrets/`, `data/` đã nằm trong `.gitignore`.
 - `GOOGLE_SHEETS_API_BASE` chỉ dùng cho test (máy chủ giả).
@@ -266,6 +306,8 @@ Một chiều **sheet → ứng dụng**. Không bao giờ ghi ngược vào she
 - Cột có dữ liệu nhưng chương trình chưa lưu (`unsaved_columns`) được báo ở bản xem trước.
 
 **Nguồn Lịch Banquet (`kind = 'banquet'`, migration 0013)**: cùng bảng `sheet_sources`, quản lý, kiểm tra kết nối, bật/tắt, xóa như các nguồn khác; đồng bộ có xem trước nhưng đi qua hai hàm riêng (`preview_banquet_sync`, `commit_banquet_sync` trong `src/event_visual/api.rs`, chỉ ADMIN, thuộc tính năng `events.sync`). Logic ở `src/event_visual/server/banquet.rs`: `pick_columns` lấy cột theo **vị trí** (C=ngày, D=giờ, E=sự kiện, F=khách, G=sảnh), `parse_rows` bỏ dòng không có ngày hợp lệ (kể cả dòng tiêu đề), `plan` so với bảng `banquet_events` theo tập nhiều phần tử (dòng giống hệt vẫn là hai dòng) để ra dòng mới / không đổi / sẽ bị xóa, `run_rows` xem trước (không ghi) hoặc ghi. **Khác thiết bị**: đồng bộ thật **xóa rồi nạp lại toàn bộ** `banquet_events` trong một transaction, nên dòng không còn trong sheet bị xóa (hộp xem trước ghi rõ "SẼ BỊ XÓA"); sheet không có dòng ngày hợp lệ thì bị chặn và giữ nguyên dữ liệu. Mỗi lần đồng bộ thật ghi một dòng `IMPORT` vào `maintenance_history`. Hai biến môi trường cũ `GOOGLE_SHEET_ID` và `GOOGLE_SHEET_RANGE` không còn dùng cho nút đồng bộ (hàm `fetch_rows` cũ vẫn đọc chúng cho `load_banquet`). Nút đồng bộ cũ ở trang Banquet và nút làm mới mail ở trang Lịch đã bỏ.
+
+**Đồng bộ định kỳ (migration 0021):** mỗi nguồn có `sync_interval_minutes` (NULL = tắt; chọn 5, 15, 30, 60, 180, 360, 720, 1440, 10080 phút) và kết quả lần gần nhất (`last_sync_*`). `src/server/scheduler.rs` chạy một vòng lặp nền: lấy khóa tư vấn phiên `7_310_221` (nhiều bản server không chạy chồng), chạy lần lượt nguồn đến hạn (mỗi nguồn tối đa `RUN_TIMEOUT` = 180 giây) cũng như việc nền của Sửa chữa, rồi ngủ 15 giây đến 10 phút. Lượt tự động gặp thay đổi lớn (`confirm_reason`) thì dừng và ghi "Lượt tự động dừng: …" chứ không tự xác nhận. Khóa theo loại dữ liệu (`src/server/sync_lock.rs`, khóa xact `7_310_222` + số loại) chặn đồng bộ tay và tự động chạy chồng nhau. Server ngủ (gói miễn phí) thì lịch tạm dừng, chạy bù khi thức. Chốt an toàn Thiết bị (TASK-112/113): bỏ qua thiết bị đang ẩn, kiểm mã như form, chặn nguồn trỏ nhầm sheet, dưới 50 % dòng hợp lệ thì chặn, thay đổi lớn phải tick xác nhận, sheet đổi sau xem trước thì từ chối (`data_hash`).
 
 **Cấu trúc mã**: `parse.rs` (thuần, không database, không mạng; dễ test), `db.rs` (đọc sheet, so với database, ghi), `mod.rs`.
 
@@ -335,6 +377,19 @@ Quy tắc đã chốt với người dùng (không tự đổi):
 - Mã nằm hết trong gói LỊCH TIỆC; hàm thuần: `stage_text.rs` (chữ hiển thị), `server/stage_info.rs` (tính lệch/số đo/số tấm). Không có hàm server mới nên `apps.rs` chỉ thêm ba luật đường dẫn.
 - **Dữ liệu khách thật không được đưa vào mã/test/git** (repo công khai): test dùng PDF tổng hợp `crates/beo-parser/tests/fixtures/layout-{right,left}.pdf` (sinh bằng `make_fixtures.py`).
 
+## Gói SỬA CHỮA (đóng kín, migration 0020 và 0022)
+
+App `suachua`: yêu cầu sửa thiết bị và cơ sở vật chất (cửa, bàn…), từ lúc báo đến lúc có kết quả. Mã nằm hết trong `src/sua_chua/`, lộ ra qua 5 cửa ở `src/sua_chua/mod.rs`: `api` (hàm server `/api/suachua/...`), `pages` (`/sua-chua`), `ui` (panel Cài đặt → Nguồn dữ liệu → Sửa chữa), `http` (`POST /sua-chua/anh` gửi ảnh, tối đa 10 MB; `GET /sua-chua/anh/{id}` xem ảnh), `sync` (việc nền do `scheduler.rs` gọi). `tests/sua_chua_isolation.rs` canh ranh giới như các gói khác.
+- Tính năng: `suachua.view` và `suachua.report` (VIEWER), `suachua.handle` (EDITOR), `suachua.approve` và `suachua.settings` (ADMIN). Người theo dõi chỉ thấy yêu cầu của mình và của bộ phận mình; kỹ thuật thấy tất cả (`src/sua_chua/server/auth.rs`).
+- Luồng: báo → kỹ thuật xác nhận/cần bổ sung/từ chối → nhận sửa (một người) → kết quả (hoạt động bình thường, thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy, tiếp tục sửa); đề xuất hủy do ADMIN duyệt, duyệt thì thiết bị chuyển sang Ngưng sử dụng. Mỗi thiết bị chỉ có một yêu cầu đang xử lý.
+- Dữ liệu: bảng `facility_repairs`, `facility_repair_events/parts/photos/settings`, `repair_categories`, `repair_areas`. Mỗi yêu cầu luôn lưu trong database và được ghi ra Google Sheet riêng theo mẫu tiêu đề (cột nhận theo tên, thiếu thì thêm ở cuối; `sheet_map.rs`); ảnh lưu ở thư mục Drive riêng. Cần quyền Người chỉnh sửa cho cả Sheet và thư mục.
+- Khác với `maintenance.repairs` (trang `/maintenance/repairs`, chỉ xem lịch sử đồng bộ từ nguồn "Sửa chữa" của `sheet_sources`).
+
+## Bộ phận và ngoại lệ theo người (migration 0018, 0019)
+
+- `departments`: mỗi người thuộc tối đa một bộ phận (có thể trống); mỗi bộ phận có thể có nhiều trưởng. Trang `/my-department` cho trưởng bộ phận xem/thêm/gỡ thành viên (không đổi được vai trò, không tạo tài khoản). Tab Bộ phận ở Cài đặt (ADMIN).
+- `feature_settings.allowed_departments` (NULL = mọi bộ phận) giới hạn tính năng theo bộ phận; `feature_user_overrides` lưu ngoại lệ "luôn hiện"/"luôn ẩn" theo người, lý do bắt buộc (tối đa 200 ký tự). Thứ tự xét: mục 1. Màn "Xem thử như…" (`src/server/feature_scope.rs`, `src/components/settings_scope.rs`) chỉ liệt kê, không đăng nhập thay.
+
 ## 9d. Hiệu năng: giảm số vòng đi-về tới database
 
 Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm độ trễ mạng; truy vấn trên bảng ~1.500 thiết bị / 18.000 dòng lịch sử chỉ mất vài chục mili giây, còn lại là chờ mạng. Quy tắc khi viết thêm trang/hàm server:
@@ -350,7 +405,7 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 
 - `my_features()` (`api/apps.rs`, mọi tài khoản đăng nhập) trả khóa các tính năng tài khoản được dùng, tính bằng `server::apps::allowed_feature_keys` (app bật + đúng vai trò VÀ tính năng bật + đúng vai trò; ADMIN luôn thấy tất cả). Chỉ đọc bộ nhớ đệm cài đặt nên không tốn truy vấn. Client giữ trong `state::FeaturesContext`; `feature_visible`, `app_has_feature`, `nav_item_visible` quyết định hiện/ẩn. Đang tải hoặc lỗi thì coi là hiện (quyền thật vẫn do server chặn từng hàm và từng trang).
 - Đã ẩn theo tính năng: mục menu con của BẢO TRÌ (`nav_item_visible`; Nhập / Xuất hiện khi còn `export` hoặc `import`), mục chính của app khi app hết tính năng nào dùng được (BẢO TRÌ trỏ vào mục con đầu tiên còn dùng được), nút Thêm/Xóa lịch sử (`history_edit`), nút Thêm/Sửa/Ẩn thiết bị (`equipment_edit`), nút tải CSV/Excel (`export`), phần nhập file (`import`, và chỉ quản trị viên). Không còn khung giải thích "Chỉ quản trị viên được nhập dữ liệu" hay dải vàng "Ứng dụng đang tắt".
-- Trang chủ `/` (`src/home/blocks.rs`): khối theo tính năng (đã bỏ hàng lối tắt theo yêu cầu 12/12/2026): 6 thẻ chi tiết (`DetailCards`: tổng thiết bị; cần bảo trì trong năm; cần bảo trì trong tháng; công việc đã hoàn thành / chưa hoàn thành / quá hạn kèm nhóm, dữ liệu `DashboardData.month_groups`), biểu đồ tuần, sắp đến hạn (5 dòng), quá hạn, theo nhóm = `maintenance.overview`; lịch tiệc 7 ngày (`upcoming_banquet`) = `banquet.view`; lịch tiệc THÁNG (`MonthCard`, `load_banquet_month`) = `events.week`; hoạt động gần đây (`home_recent_activity`) = mọi tài khoản đăng nhập. Khối của tính năng bị tắt không được dựng và không gọi dữ liệu. 6 ô "SẮP CÓ" cũ đã bỏ. Trang `/dashboard` giữ nguyên.
+- Trang chủ `/` (`src/home/blocks.rs`): khối theo tính năng (đã bỏ hàng lối tắt theo yêu cầu 12/12/2026): 6 thẻ chi tiết (`DetailCards`: tổng thiết bị; cần bảo trì trong năm; cần bảo trì trong tháng; công việc đã hoàn thành / chưa hoàn thành / quá hạn kèm nhóm, dữ liệu `DashboardData.month_groups`), biểu đồ tuần, sắp đến hạn (5 dòng), quá hạn, theo nhóm = `maintenance.overview`; lịch tiệc 7 ngày (`upcoming_banquet`) = `events.week`; lịch tiệc THÁNG (`MonthCard`, `load_banquet_month`) = `events.week`; hoạt động gần đây (`home_recent_activity`) = mọi tài khoản đăng nhập. Khối của tính năng bị tắt không được dựng và không gọi dữ liệu. 6 ô "SẮP CÓ" cũ đã bỏ. Trang `/dashboard` giữ nguyên.
 - Test: `server::apps::tests::viewer_features_follow_switches_and_roles`, `tests/security_audit.rs` thêm `my_features`, `home_recent_activity`; `tests/app_isolation.rs` thêm `upcoming_banquet`.
 
 ## 10. Chạy test
@@ -358,18 +413,20 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.
 
 ```bash
-# Test thuần (không cần database)
-cargo test --features ssr --lib
+# Test thuần + test tích hợp (test cần database tự bỏ qua nếu không có TEST_DATABASE_URL)
+cargo test --features ssr --lib --bins --tests -- --test-threads=1
 
-# Test tích hợp với PostgreSQL thật
-export TEST_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu
-cargo test --features ssr --test app_hub_pg --test sheet_sync_pg --test app_isolation --test security_audit
+# Test tích hợp với PostgreSQL thật (database THỬ, tạo riêng)
+export TEST_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu   # Windows PowerShell: $env:TEST_DATABASE_URL = "..."
+cargo test --features ssr --lib --bins --tests -- --test-threads=1
 
 # Kiểm tra bản chạy trên trình duyệt (wasm)
 cargo check --lib --no-default-features --features hydrate --target wasm32-unknown-unknown
 ```
 
-**CẢNH BÁO:** `app_hub_pg` và `sheet_sync_pg` chạy `DROP SCHEMA public CASCADE` trên `TEST_DATABASE_URL`. Chỉ trỏ vào database thử, **không bao giờ** trỏ vào Neon thật. Không đặt `TEST_DATABASE_URL` thì các test này tự bỏ qua (và báo pass).
+Không dùng `cargo test --features ssr` trần: nó biên dịch cả `examples/import.rs` (gọi module nhập Kế hoạch năm/Lịch tuần đã xóa) và lỗi. `--test-threads=1` vì các test database dùng chung một database.
+
+**CẢNH BÁO:** **mọi** test trong `tests/*_pg.rs` và `src/sua_chua/server/tests.rs` (và một số test trong `src/event_visual/server/events.rs`) chạy `DROP SCHEMA public CASCADE` trên `TEST_DATABASE_URL`. Chỉ trỏ vào database thử, **không bao giờ** vào Neon của bản web hay branch đang có dữ liệu. Không đặt `TEST_DATABASE_URL` thì các test này tự bỏ qua (và báo pass).
 
 Máy ít RAM có thể bị kill khi biên dịch: dùng `CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0`. File `main.rs` có `#![recursion_limit = "256"]` vì từng gặp `queries overflow the depth limit`.
 
@@ -391,7 +448,7 @@ Cập nhật theo lần chạy gần nhất; xem lịch sử commit để biết
 - Chưa xem bố cục với dữ liệu thật (ảnh chụp dùng dữ liệu thử, các thẻ đang trống).
 - Chưa mở giao diện trong trình duyệt thật cho bố cục tab Ứng dụng, thông báo trên hub.
 - Chưa đọc Google Sheet thật (test dùng dữ liệu mẫu).
-- Chưa chạy migration 0010, 0011, 0012 trên Neon thật.
+- (Cập nhật 15/12/2026) Migration 0001–0022 đã chạy trên Neon thật của người dùng; sự cố 11/12 và 14/12 là do database chạy migration mới hơn bản web (đã xử lý bằng TASK-109).
 - Chưa chạy nhiều bản server song song (cache 10 giây).
 - Chưa rà soát việc trang của app này có gọi hàm server của app khác.
 
@@ -401,9 +458,9 @@ Cập nhật theo lần chạy gần nhất; xem lịch sử commit để biết
 
 - (Đã xong) `.gitattributes` cho `migrations/*.sql` đã có.
 - (Đã xong ở mục 9c) Trước đây còn ba chỗ dùng bảng cũ `maintenance_schedules`/`maintenance_executions`: trang Lịch sử `/maintenance/history`, ba thẻ "Công việc hoàn thành / chưa hoàn thành / quá hạn" ở Tổng quan, và nhập kế hoạch/lịch tuần từ CSV ở Nhập / Xuất.
-- Ẩn nút của tính năng đã tắt trên giao diện (hiện chỉ chặn ở server).
+- (Đã xong, mục 9e) Ẩn nút/menu của tính năng đã tắt.
 - Quyết định có hiển thị `device_code` (cột D của sheet) hay không; nếu có thì đặt nhãn đúng.
-- Nhánh `fix-segmented-wrap` (sửa thanh tab Cài đặt không cuộn được trên điện thoại) chưa merge, chưa có PR.
+- Nhánh `fix-segmented-wrap`: phương án đó đã bỏ (xem 7.1); nhánh có thể còn trên GitHub, không dùng.
 
 ## Lịch tiệc: ghép tiệc Banquet với phiếu BEO (migration 0015)
 
