@@ -544,6 +544,78 @@
       "x": 0,
       "y": 31000
     },
+    "NguonDuLieu_BaoTri.dc.html": {
+      "expand": "fill",
+      "h": 610,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Bảo trì – máy tính",
+      "w": 1280,
+      "x": 4080,
+      "y": 31000
+    },
+    "NguonDuLieu_BaoTri_LoiHeThong.dc.html": {
+      "expand": "fill",
+      "h": 1410,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Bảo trì (lỗi khóa + lỗi hệ thống) – máy tính",
+      "w": 1280,
+      "x": 6800,
+      "y": 31000
+    },
+    "NguonDuLieu_BaoTri_MoRong.dc.html": {
+      "expand": "fill",
+      "h": 2345,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Bảo trì (mở lỗi + hướng dẫn) – máy tính",
+      "w": 1280,
+      "x": 5440,
+      "y": 31000
+    },
+    "NguonDuLieu_HoSo.dc.html": {
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 13600,
+      "y": 31000,
+      "w": 1280,
+      "h": 510,
+      "title": "Quản trị – Nguồn dữ liệu: Hồ sơ – máy tính"
+    },
+    "NguonDuLieu_LichTiec.dc.html": {
+      "expand": "fill",
+      "h": 510,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Lịch tiệc – máy tính",
+      "w": 1280,
+      "x": 10880,
+      "y": 31000
+    },
+    "NguonDuLieu_LichTiec_MoRong.dc.html": {
+      "expand": "fill",
+      "h": 2400,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Lịch tiệc (mở lỗi + hướng dẫn) – máy tính",
+      "w": 1280,
+      "x": 12240,
+      "y": 31000
+    },
+    "NguonDuLieu_SuaChua.dc.html": {
+      "expand": "fill",
+      "h": 640,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: MAINTENANCE REQUIRED – máy tính",
+      "w": 1280,
+      "x": 8160,
+      "y": 31000
+    },
+    "NguonDuLieu_SuaChua_MoRong.dc.html": {
+      "expand": "fill",
+      "h": 2245,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: MAINTENANCE REQUIRED (mở lỗi + hướng dẫn) – máy tính",
+      "w": 1280,
+      "x": 9520,
+      "y": 31000
+    },
     "NhatKySuaChua.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -642,6 +714,15 @@
       "w": 1280,
       "x": 4080,
       "y": 24000
+    },
+    "NguonDuLieu_HoSo_MoRong.dc.html": {
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 14960,
+      "y": 31000,
+      "w": 1280,
+      "h": 2130,
+      "title": "Quản trị – Nguồn dữ liệu: Hồ sơ (mở lỗi + hướng dẫn) – máy tính"
     }
   },
   "createdOnFiles": {
@@ -759,7 +840,15 @@
     "MHuongDanVanHanh.dc.html",
     "NguoiDung.dc.html",
     "BoPhan.dc.html",
-    "NhatKyThayDoi.dc.html"
+    "NhatKyThayDoi.dc.html",
+    "NguonDuLieu_HoSo.dc.html",
+    "NguonDuLieu_BaoTri.dc.html",
+    "NguonDuLieu_BaoTri_MoRong.dc.html",
+    "NguonDuLieu_BaoTri_LoiHeThong.dc.html",
+    "NguonDuLieu_SuaChua.dc.html",
+    "NguonDuLieu_SuaChua_MoRong.dc.html",
+    "NguonDuLieu_LichTiec.dc.html",
+    "NguonDuLieu_LichTiec_MoRong.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
