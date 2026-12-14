@@ -17,3 +17,6 @@ data/
 
 *.bak
 .vscode/
+secrets/
+*.pem
+*-sa.json

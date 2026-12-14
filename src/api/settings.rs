@@ -295,6 +295,24 @@ fn push_audit_filters(qb: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>, p: &Parse
     }
 }
 
+/// Cảnh báo "database mới hơn bản app đang chạy". Chỉ Admin thấy; người khác (hoặc không có cảnh báo) nhận `None`.
+#[server]
+pub async fn db_schema_warning() -> Result<Option<String>, ServerFnError> {
+    use crate::api::auth::require_admin;
+
+    if require_admin().await.is_err() {
+        return Ok(None);
+    }
+    let versions = crate::server::db::unknown_migrations();
+    if versions.is_empty() {
+        return Ok(None);
+    }
+    let list = versions.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(", ");
+    Ok(Some(format!(
+        "Database mới hơn bản app đang chạy (migration {list}). Cần deploy bản code mới nhất; một số chức năng mới có thể chưa dùng được."
+    )))
+}
+
 /// Danh sách mọi tài khoản. Chỉ Admin.
 #[server]
 pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {

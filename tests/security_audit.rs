@@ -4,8 +4,9 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 
-/// Tự kiểm tra bên trong hàm (đăng nhập, đăng xuất, đổi mật khẩu, thông tin người dùng hiện tại).
-const SELF_CHECKED: &[&str] = &["current_user", "login", "logout", "change_password"];
+/// Tự kiểm tra bên trong hàm (đăng nhập, đăng xuất, đổi mật khẩu, thông tin người dùng hiện tại;
+/// `db_schema_warning` tự kiểm Admin và trả `None` cho người khác thay vì báo lỗi).
+const SELF_CHECKED: &[&str] = &["current_user", "login", "logout", "change_password", "db_schema_warning"];
 
 /// Mọi người dùng đã đăng nhập (kể cả Viewer): chỉ ĐỌC dữ liệu.
 const USER: &[&str] = &[
@@ -185,6 +186,7 @@ fn every_server_function_is_classified_and_guarded() {
 
     // Các hàm tự kiểm tra: đảm bảo những lớp bảo vệ quan trọng không bị lỡ tay gỡ mất
     let body_of = |name: &str| found.iter().find(|f| f.name == name).map(|f| f.body.as_str()).unwrap_or("");
+    assert!(body_of("db_schema_warning").contains("require_admin().await"), "db_schema_warning chỉ được lộ cho Admin");
     assert!(body_of("login").contains("throttle::check"), "login phải kiểm tra khóa tạm");
     assert!(body_of("login").contains("throttle::record"), "login phải ghi lần thử");
     assert!(

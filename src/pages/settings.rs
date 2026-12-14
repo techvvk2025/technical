@@ -3,7 +3,7 @@ use leptos_router::hooks::use_query_map;
 
 use crate::api::auth::CurrentUser;
 use crate::api::departments::my_department;
-use crate::api::settings::{role_badge_class, role_label};
+use crate::api::settings::{db_schema_warning, role_badge_class, role_label};
 use crate::components::equipment_table::TableSkeleton;
 use crate::components::settings_accounts::AccountsPanel;
 use crate::components::settings_apps::AppsPanel;
@@ -94,7 +94,15 @@ fn MyAccount(user: CurrentUser) -> impl IntoView {
 #[component]
 fn AdminSettings(user: CurrentUser) -> impl IntoView {
     let query = use_query_map();
+    let warning = Resource::new(|| (), |_| db_schema_warning());
     view! {
+        <Suspense fallback=|| ()>
+            {move || warning.get().and_then(|r| r.ok()).flatten().map(|msg| view! {
+                <div role="alert" class="mb-4 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200">
+                    {msg}
+                </div>
+            })}
+        </Suspense>
         {move || {
             let tab = query.get().get("tab");
             match settings_tab_key(tab.as_deref()) {

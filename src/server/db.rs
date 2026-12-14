@@ -4,6 +4,8 @@ use std::time::Duration;
 use sqlx::postgres::{PgPool, PgPoolOptions};
 
 static POOL: OnceLock<PgPool> = OnceLock::new();
+/// Migration versions the database has but this build does not (set once at startup).
+static UNKNOWN_MIGRATIONS: OnceLock<Vec<i64>> = OnceLock::new();
 
 /// Kết nối rỗi từ ngần này giây trở lên thì ping kiểm tra trước khi giao (xem `connect`).
 const PING_IF_IDLE_SECS: u64 = 15;
@@ -53,8 +55,28 @@ fn idle_timeout_secs() -> u64 {
         .unwrap_or(240)
 }
 
-pub async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
-    sqlx::migrate!("./migrations").run(pool).await
+/// Runs pending migrations. Returns the versions the database has applied but this build lacks
+/// (ascending; empty = in sync). Checksum mismatch and dirty migrations still return an error.
+pub async fn run_migrations(pool: &PgPool) -> Result<Vec<i64>, sqlx::migrate::MigrateError> {
+    let mut migrator = sqlx::migrate!("./migrations");
+    // DB may be ahead of this build (newer code already migrated a shared DB): keep running, caller warns.
+    migrator.set_ignore_missing(true);
+    migrator.run(pool).await?;
+    let applied: Vec<i64> =
+        sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE success ORDER BY version")
+            .fetch_all(pool)
+            .await?;
+    Ok(applied.into_iter().filter(|v| !migrator.version_exists(*v)).collect())
+}
+
+/// Remember the versions found by `run_migrations` so the settings page can warn ADMIN.
+pub fn set_unknown_migrations(versions: Vec<i64>) {
+    let _ = UNKNOWN_MIGRATIONS.set(versions);
+}
+
+/// Versions the database has but this build lacks (empty before startup finished).
+pub fn unknown_migrations() -> &'static [i64] {
+    UNKNOWN_MIGRATIONS.get().map(|v| v.as_slice()).unwrap_or(&[])
 }
 
 /// Lưu pool để các hàm phía server (server function, middleware) dùng chung. Gọi một lần lúc khởi động.
