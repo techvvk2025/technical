@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Menu chung</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="box-sizing: border-box; width: 100%; height: 100%; background: #ffffff; border-right: 1px solid #e4e2dc; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #16202a">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px">
+<div style="width: 34px; height: 34px; border-radius: 8px; background: #0f5f63; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">KT</div>
+<div><div style="font-weight: 700; font-size: 15px">Kỹ thuật</div><div style="font-size: 12px; color: #5d6670">Quản lý vận hành</div></div>
+</div>
+<nav aria-label="Điều hướng chính" style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column">
+<sc-if value="{{s.on}}" hint-placeholder-val="{{false}}">
+<a href="{{s.href}}" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: #e3efee; color: #0b4f52; font-weight: 700; font-size: 13px; letter-spacing: 0.04em; text-decoration: none">{{s.label}}</a>
+</sc-if>
+<sc-if value="{{s.off}}" hint-placeholder-val="{{true}}">
+<a href="{{s.href}}" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; color: #3b4550; font-weight: 600; font-size: 13px; letter-spacing: 0.04em; text-decoration: none">{{s.label}}</a>
+</sc-if>
+<sc-if value="{{s.open}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 1px; margin: 4px 0 8px 18px; padding-left: 10px; border-left: 2px solid #e4e2dc">
+<sc-for list="{{s.subs}}" as="c" hint-placeholder-count="4">
+<div>
+<sc-if value="{{c.on}}" hint-placeholder-val="{{false}}">
+<a href="{{c.href}}" style="display: flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 6px; background: #f1f6f5; color: #0b4f52; font-weight: 600; font-size: 14px; text-decoration: none">{{c.label}}</a>
+</sc-if>
+<sc-if value="{{c.off}}" hint-placeholder-val="{{true}}">
+<a href="{{c.href}}" style="display: flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 6px; color: #4a535d; font-size: 14px; text-decoration: none">{{c.label}}</a>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","baotri","suachua","lichtiec","hoso","quantri"],"default":"home"},"sub":{"editor":"int","default":0},"$preview":{"width":260,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? 'home';
+    const sub = Number(this.props.sub ?? 0);
+    const S = [
+      ['home', 'TRANG CHỦ', 'Main.dc.html', []],
+      ['baotri', 'BẢO TRÌ', 'BaoTri.dc.html', ['Tổng quan|BaoTri.dc.html', 'Danh sách thiết bị|ThietBi.dc.html', 'Kế hoạch năm|KeHoachNam.dc.html', 'Lịch bảo trì tháng|LichThang.dc.html', 'Lịch sử bảo trì|LichSu.dc.html', 'Lịch sử sửa chữa|NhatKySuaChua.dc.html']],
+      ['suachua', 'MAINTENANCE REQUIRED', 'SuaChua.dc.html', ['Tổng quan|SuaChua.dc.html', 'MAINTENANCE REQUIRED|PhieuSuaChua.dc.html']],
+      ['lichtiec', 'LỊCH TIỆC', 'LichTiec.dc.html', ['Tổng quan|LichTiec.dc.html', 'Lịch tuần|LichTiecTuan.dc.html', 'Lịch tháng|LichTiecThang.dc.html', 'Check thiết bị|CheckThietBi.dc.html']],
+      ['hoso', 'HỒ SƠ', 'HoSo.dc.html', ['Tổng quan|HoSo.dc.html', 'Danh sách hồ sơ|DanhSachHoSo.dc.html', 'Hướng dẫn vận hành|HuongDanVanHanh.dc.html']],
+      ['quantri', 'QUẢN TRỊ', '#', ['Tài khoản của tôi', 'Người dùng|NguoiDung.dc.html', 'Bộ phận', 'Nhật ký thay đổi', 'Nhật ký tải dữ liệu', 'Nhật ký đăng nhập', 'Nguồn dữ liệu', 'Ứng dụng']]
+    ];
+    const sections = S.map(([k, label, href, subs]) => ({
+      label, href, on: a === k, off: a !== k, open: a === k && subs.length > 0,
+      subs: subs.map((x, i) => { const [l, h] = x.split('|'); return { label: l, href: h || '#', on: i === sub, off: i !== sub }; })
+    }));
+    return { sections };
+  }
+}
+</script>
+</body>
+</html>

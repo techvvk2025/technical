@@ -1,0 +1,163 @@
+# Giao diện màn hình chức năng Lịch tiệc (đã chốt)
+
+Tài liệu này ghi lại giao diện các màn hình chức năng của ứng dụng Lịch tiệc đã chốt trên bản vẽ (canvas).
+**Hiện mới chốt giao diện hiển thị.** Việc nối code làm ở bước sau. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
+
+- Bản vẽ gốc nằm ở `docs/giao-dien/ban-mau/` (các file `.dc.html`, cần trình xem canvas mới hiển thị đúng).
+- Quy tắc chung giống `bao-tri.md` mục 1:
+  - bỏ chữ giải thích;
+  - nút và ô lọc nằm cùng hàng tiêu đề;
+  - ngày dạng dd/mm/yyyy;
+  - quy tắc điện thoại.
+- Code hiện tại: `src/event_visual/party.rs` (Lịch tháng, Lịch tuần, Khớp BEO) và `src/event_visual/app.rs` (Chi tiết tiệc, Xem BEO/layout, Mô phỏng sân khấu).
+
+## 1. Chung
+
+- **Màu sắc:** Lịch tiệc dùng chung giao diện sáng với các ứng dụng khác. Code hiện có giao diện tối riêng (`event-visual.css`) và hiệu ứng chữ "glitch" ở tiêu đề: cả hai đều bỏ.
+- **Chữ:** đổi chữ in hoa ở nút và tiêu đề thành chữ thường (ví dụ "XEM PHIẾU BEO ›" → "Xem phiếu BEO ›").
+- **Màu buổi:** sáng màu vàng, chiều màu tím (viền trái thẻ, vạch trong ô lịch).
+- **Màu sảnh:** FELIX nền xanh, NORA nền tím.
+- **Menu Lịch tiệc:** Tổng quan · Lịch tuần · Lịch tháng · Check thiết bị.
+  - Mục "Sân khấu & sàn" đã đổi tên thành "Check thiết bị". Code chưa có trang này.
+- **Bỏ hai thẻ "LỊCH THÁNG / LỊCH TUẦN"** ở đầu trang, vì menu đã có.
+- **Trang Quản trị Lịch tiệc** (quét mail BEO, thẻ ghép Banquet ↔ BEO) nằm ở Cài đặt → Nguồn dữ liệu, thuộc phần Quản trị, chưa vẽ.
+
+## 2. Màn hình máy tính
+
+### Lịch tiệc tháng (`/events`)
+
+- **Dòng tiêu đề:** "Lịch tiệc tháng" · ‹ Tháng 12/2026 ▾ › · tổng "86 tiệc · 41.250 khách" · nút **Hôm nay (mới)**.
+- **Bên trái là lịch tháng T2–CN.** Mỗi ô ngày gồm:
+  - số ngày;
+  - vòng tròn số tiệc, đổi màu theo mức đông (dưới 3 / 3–4 / từ 5);
+  - vạch sáng và vạch chiều.
+- **Bên phải là danh sách tiệc của ngày đang chọn:**
+  - Đầu danh sách: "Thứ 2, 14/12/2026 · 4 tiệc · 2.350 khách".
+  - Nhóm ☀ Sáng và ☾ Chiều.
+- **Mỗi thẻ tiệc gồm:**
+  - giờ;
+  - tên, kèm nhãn "✓ BEO" hoặc "tên dự kiến";
+  - sảnh · tầng · số khách;
+  - dòng đỏ "Sân khấu lệch…" khi có;
+  - nút "Xem phiếu BEO ›" + nhãn "khớp %" hoặc "thủ công · %". Chưa có phiếu thì ghi "Tiệc chưa gửi beo".
+- **Đã bỏ:** "Sắp xếp: FELIX trước, NORA sau" và dòng chú thích "Sáng / Chiều / Số trong vòng tròn = số tiệc".
+
+### Lịch tiệc tuần (`/events/week`)
+
+- **Dòng tiêu đề:** "Lịch tiệc tuần" · ‹ Tuần 51 · 14/12 – 20/12/2026 › · Hôm nay · "18 phiếu".
+  - Code có 3 nút "◀ TUẦN TRƯỚC · HÔM NAY · TUẦN SAU ▶". Bản vẽ gộp lại như trên.
+- **Thứ tự các ngày:**
+  1. Khối **Hôm nay** đứng đầu, viền xanh.
+  2. Các ngày sắp tới, chỉ ngày có phiếu.
+  3. **Ngày đã qua** để cuối, thu gọn còn một dòng: ▸ ngày · số phiếu · Xem.
+- **Mỗi ngày gồm:**
+  - Tổng sân khấu / Tổng catwalk (số tấm, chia sáng/chiều);
+  - hàng SÁNG và hàng CHIỀU, mỗi hàng 3 thẻ;
+  - buổi không có phiếu ghi "Chưa có phiếu".
+- **Thẻ phiếu:** giờ · "Chi tiết ›" · tên · sảnh · dòng đỏ lệch sân khấu · dòng số tấm.
+- **Đã bỏ:** "· BẤM ĐỂ XEM" ở dòng Ngày đã qua.
+
+### Chi tiết tiệc (`/events/:id`)
+
+- **Đầu trang:** "‹ Lịch tiệc tuần" (đi từ Lịch tháng thì về Lịch tháng) · tên tiệc.
+- **Ba nút cùng một hàng:** Chi tiết BEO ▸ · Xem layout ▸ · **Mô phỏng sân khấu ▸**. Code đặt nút Mô phỏng sân khấu trong mục Kỹ thuật.
+- **6 ô thông tin (3 cột):** Ngày, Loại hình sự kiện, Tên, Vị trí, Giờ set up, Giờ sự kiện.
+- **Thông tin hướng dẫn.**
+- **Kỹ thuật:**
+  - nội dung nguyên văn từ phiếu;
+  - dòng xanh số tấm dưới dòng sân khấu và dòng catwalk;
+  - ô đỏ "Sân khấu lệch…";
+  - ô đỏ "Kích thước trong BEO khác layout";
+  - Biểu ngữ & phông màn.
+- **Cuối trang:** Hợp đồng · Phiếu đặt tiệc lần N · Cập nhật.
+- **Đã bỏ:**
+  - dòng "Thứ · ngày · buổi" trên tiêu đề;
+  - câu giải thích khi chưa có PDF ("Admin quét lại từ ngày cần xem…").
+
+### Xem phiếu BEO / layout (`/events/:id/xem-beo`, `/xem-layout`)
+
+- **Một khung dùng cho cả hai trang:**
+  - "‹ Chi tiết tiệc";
+  - tiêu đề "Phiếu BEO · tên tiệc · ngày" (layout thì ghi "Layout sân khấu");
+  - khung PDF.
+- **Khung PDF có thanh thu phóng:** − · mức % · + · Vừa khung. Người dùng phóng to, thu nhỏ tùy ý.
+- **Đã bỏ:**
+  - nút "Mở toàn màn hình ↗" và "Tải PDF ⬇";
+  - câu giải thích dưới khung.
+
+### Mô phỏng sân khấu (`/events/:id/stage`)
+
+- **Đầu trang:**
+  - "‹ Chi tiết tiệc";
+  - tiêu đề "Mô phỏng sân khấu · tên tiệc";
+  - nút "Xem file layout ▸" cùng hàng tiêu đề.
+- **Dải đỏ** "Sân khấu lệch phải · Layout … (trái N dãy · phải N dãy)".
+- **Sơ đồ nhìn từ trên xuống** (cùng cách tính tỉ lệ như code) gồm:
+  - lưới 1,2 m;
+  - sân khấu, catwalk;
+  - kích thước;
+  - tường và khoảng cách tới tường;
+  - dòng "Khán giả / sảnh tiệc".
+- **Cột phải:**
+  - số đo kèm số tấm sàn;
+  - "Dòng trong phiếu dùng để vẽ".
+- **Đã bỏ:** 4 câu giải thích (vuốt ngang trên điện thoại, nguồn số đo, chưa có layout, "không phải bản vẽ thi công") và chữ nhỏ trong sơ đồ.
+
+### Khớp BEO (chỉ admin, mở từ nhãn "khớp %")
+
+- **Cửa sổ "Khớp 94%" + nhãn ADMIN:**
+  - Phiếu BEO: tên.
+  - Bảng tiêu chí: Ngày ✓ · Giờ (20) · Sảnh (30) · Tên (50). Mỗi dòng có cột Banquet, Phiếu BEO, Điểm.
+  - Tổng "94 / 100 · trên 80%".
+  - Chế độ Tự động (mặc định) / Thủ công.
+  - Nút: Đóng · Đổi phiếu khác › · Xác nhận phiếu này.
+- **Cửa sổ "Chọn phiếu cho tiệc này":**
+  - Tiệc Banquet: tên dự kiến.
+  - Danh sách phiếu cùng ngày theo điểm. Mỗi phiếu có nút chọn, %, tên, sảnh, giờ, và "đang chọn" hoặc "đã ghép với tiệc khác (…)".
+  - Nút: ‹ Quay lại · Bỏ ghép · về tự động · Đóng · Chọn phiếu đã tích · đặt thủ công.
+- **Đã bỏ:** "· các phiếu BEO cùng ngày, xếp theo điểm khớp".
+
+### Check thiết bị (bản mẫu, code chưa có)
+
+Trang mới, mới vẽ mẫu. Sau này còn phải triển khai thêm.
+
+- **Đầu trang:** tiêu đề "Check thiết bị"; cùng hàng là ngày cần check: ‹ Thứ 4, 16/12/2026 ▾ › · Hôm nay.
+- **Bảng tính thiết bị:**
+  - Dòng: Sân khấu tấm 1,2×2,4 · Sân khấu tấm 1,2×1,2 · Catwalk tấm 1,2×2,4 · Loa full · Loa sub · Loa monitor · Xà đèn · Đèn beam · Đèn moving · Đèn lon.
+  - Cột: từng tiệc trong ngày, chia ca Sáng (vàng) / Chiều (tím), mỗi tiệc có sảnh, tên, loại sự kiện · Tổng sáng · Tổng chiều · Cần nhiều nhất · Có trong kho · Kết quả ("Đủ" hoặc "Thiếu N").
+- **Thông số tiêu chuẩn theo loại sự kiện:**
+  - Bảng nhập số lượng loa, xà đèn, đèn cho mỗi loại sự kiện (mẫu: Tiệc cưới, Hội nghị, Gala, Sinh nhật / thôi nôi).
+  - Nút: + Thêm loại sự kiện · Lưu.
+- [Suy luận] Cách tính trong bản mẫu, chưa chốt:
+  - số tấm sân khấu và catwalk lấy từ phiếu BEO của từng tiệc;
+  - thiết bị khác lấy theo thông số tiêu chuẩn của loại sự kiện;
+  - "Cần nhiều nhất" = số lớn hơn giữa tổng sáng và tổng chiều, đem so với số trong kho.
+- [Suy đoán] "xào đèn" trong yêu cầu được hiểu là "Xà đèn". Chưa xác nhận.
+- Chưa vẽ bản điện thoại.
+
+## 3. Điện thoại
+
+Đã chốt 7 màn hình: Lịch tiệc tháng, Lịch tiệc tuần, Chi tiết tiệc, Xem phiếu BEO / layout, Mô phỏng sân khấu, Khớp BEO, Chọn phiếu BEO.
+
+- **Đầu trang và thanh dưới** giống Tổng quan Lịch tiệc trên điện thoại. Thanh dưới có 4 tab: Tổng quan · Lịch tuần · Lịch tháng · Check thiết bị.
+- **Lịch tháng:**
+  - ô ngày nhỏ: số ngày, vòng số tiệc, vạch sáng/chiều;
+  - danh sách tiệc của ngày đang chọn nằm dưới lịch.
+- **Lịch tuần:** thẻ xếp 1 cột; tổng sân khấu/catwalk thành 2 dòng nhỏ.
+- **Chi tiết tiệc:** 3 nút chia đều một hàng; 6 ô thông tin 2 cột.
+- **Mô phỏng sân khấu:** sơ đồ thu theo chiều ngang; số đo và dòng trong phiếu xếp dưới sơ đồ.
+- **Khớp BEO:** bảng tiêu chí đổi thành danh sách, mỗi tiêu chí một dòng; nút xếp dọc hoặc chia đôi.
+
+## 4. Khác biệt với code (cần hỏi kỹ trước khi viết code)
+
+- **Giao diện:** bỏ giao diện tối riêng và hiệu ứng glitch, dùng giao diện sáng chung.
+- **Menu:** bỏ hai thẻ Lịch tháng / Lịch tuần ở đầu trang, dùng menu.
+- **Nút mới:** "Hôm nay" ở Lịch tháng.
+- **Gộp nút:** nút chuyển tuần ở Lịch tuần.
+- **Dời nút:** "Mô phỏng sân khấu" lên hàng nút đầu trang Chi tiết tiệc.
+- **Xem PDF:**
+  - bỏ nút mở toàn màn hình và tải PDF;
+  - thêm thanh thu phóng.
+  - [Suy luận] Code hiện dùng trình xem PDF của trình duyệt, nên muốn thu phóng giống nhau trên mọi máy có lẽ phải tự vẽ trang PDF (ví dụ pdf.js). Chưa kiểm tra trên dự án.
+- **Còn chờ duyệt:** nút đóng khi xem PDF toàn màn hình trên điện thoại (việc cũ, liên quan tới trang này).
+- **Trang "Check thiết bị"** (đổi tên từ "Sân khấu & sàn"): code chưa có. Cần nguồn số tồn kho thiết bị, bảng thông số tiêu chuẩn theo loại sự kiện và cách xác định loại sự kiện của từng tiệc. Chưa kiểm tra code có các dữ liệu này hay chưa.

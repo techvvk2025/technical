@@ -1,0 +1,99 @@
+# Giao diện màn hình chức năng Bảo trì (đã chốt)
+
+Tài liệu này ghi lại giao diện các màn hình chức năng của ứng dụng Bảo trì đã được chốt trên bản vẽ (canvas).
+Đây là căn cứ để viết code giao diện sau này. Phần code chưa viết; mỗi phần code phải được duyệt trước.
+
+Bản vẽ gốc nằm ở `docs/giao-dien/ban-mau/` (các file `.dc.html` chép từ canvas, chỉ để tham khảo; cần trình xem canvas mới hiển thị đúng).
+Trang chủ và trang Tổng quan: xem `tong-quan.md`.
+
+## 1. Quy tắc chung (áp dụng cho mọi màn hình sau này)
+
+- **Tên cột theo dữ liệu thật trong Google Sheet:**
+  - "Nhóm" (Nhóm thiết bị) = ÂM THANH, ÁNH SÁNG…
+  - "Loại" = AMPLY, CÔNG SUẤT, LOA FULL, LOA SUB…
+  - Chỉ đổi tên hiển thị. Cách tính toán trong code giữ nguyên.
+- **Bộ lọc nằm cùng dòng với tiêu đề** (máy tính). Ô lọc vừa với chữ, nhãn nằm bên trái ô, không để khoảng trống thừa. Đẩy nội dung sát lên tiêu đề.
+- **Bỏ chữ giải thích**: dòng mô tả dưới tiêu đề, dòng tóm tắt, dòng chú thích màu, phụ đề giải thích dưới tên thẻ.
+- **Ngày hiển thị dạng ngày/tháng/năm** (dd/mm/yyyy).
+- **Ô chọn thiết bị trong form**: có gợi ý khi gõ, chỉ chọn được thiết bị có trong danh sách, không nhập tay. Tên thiết bị (và vị trí nếu cần) tự điền, không sửa được.
+- **Số đánh dấu màu tím** trên bản vẽ chỉ để duyệt, không phải giao diện thật (tắt bằng tùy chọn `soDanhDau`).
+- **Điện thoại**: bảng chuyển thành danh sách thẻ; ô lọc xếp lưới 2 cột ngay dưới tiêu đề, không có nhãn chữ (tên nằm trong lựa chọn đầu: "Tất cả loại"…); tiêu đề 20px; ô và nút cao 38px; thu gọn khoảng trắng.
+
+## 2. Menu Bảo trì
+
+Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì tháng · Lịch sử bảo trì · Lịch sử sửa chữa.
+
+- **Đã bỏ "Nhập / Xuất"** khỏi menu (máy tính và thanh dưới điện thoại). Nút Xuất Excel/CSV ở từng trang vẫn giữ.
+- Đổi tên so với code (`src/components/nav.rs`): Thiết bị → Danh sách thiết bị; Lịch tháng → Lịch bảo trì tháng; Lịch sử → Lịch sử bảo trì; Sửa chữa → Lịch sử sửa chữa.
+- Chưa quyết: mục "Kế hoạch năm" có đổi thành "Kế hoạch bảo trì năm" (khớp tiêu đề trang) hay không.
+
+## 3. Từng màn hình (máy tính)
+
+### Danh sách thiết bị (`src/pages/equipment.rs`)
+
+- Dòng tiêu đề: "Danh sách thiết bị" · lọc Nhóm thiết bị, Loại, Vị trí, Tần suất · Xóa bộ lọc · Xuất (Excel/CSV) · "+ Thêm thiết bị".
+- Đã bỏ ô tìm kiếm.
+- Dòng "1.500 thiết bị · 30 thiết bị mỗi trang". Bảng gọn (dòng thấp), 30 dòng mỗi trang.
+- Cột: ID · Tên thiết bị · Nhóm · **Loại (mới)** · Vị trí · Mã tài sản · Tần suất.
+- Phân trang "Trang 1 / 50".
+
+### Thêm thiết bị / Sửa thiết bị / Ẩn thiết bị (`src/components/equipment_form.rs`, `src/pages/equipment_detail.rs`)
+
+- Thêm: Mã thiết bị (ID) · Tên thiết bị · Nhóm thiết bị · **Loại (mới)** · Vị trí (không bắt buộc) · Mã tài sản (không bắt buộc) · Tần suất bảo trì · Hủy / Thêm thiết bị. Hai ô một hàng.
+- Sửa: như Thêm nhưng không có ô ID (có dòng "Thiết bị A0004" ở đầu), nút "Lưu thay đổi".
+- Ẩn: "Ẩn thiết bị này?" · ô thông tin thiết bị (ID, tên, nhóm · loại · vị trí) · câu giải thích từ code · Hủy / Ẩn thiết bị.
+
+### Chi tiết thiết bị (`src/pages/equipment_detail.rs`)
+
+- "← Danh sách thiết bị" · ID, tên, nhãn Nhóm + Loại · nút Sửa, Ẩn thiết bị.
+- Thanh Sửa chữa: tình trạng · Báo hỏng · Lịch sử sửa chữa.
+- Thông tin (Nhóm, Loại, Vị trí, Mã tài sản, Tần suất) · Kế hoạch bảo trì (gần nhất, kỳ tiếp theo, ô T1–T12).
+- Lịch sử bảo trì (Ngày · Hình thức · Nội dung · Người thực hiện) · Lịch sử thay đổi.
+- Bỏ phụ đề giải thích và chú thích màu.
+
+### Kế hoạch bảo trì năm (`src/pages/annual.rs`)
+
+- Dòng tiêu đề: "Kế hoạch bảo trì năm" · lọc **Loại** (thay ô Tháng), Nhóm thiết bị · Xóa bộ lọc · Năm · Xuất.
+- Nút trạng thái: "Tổng thiết bị trong bộ lọc (N)" · "Tổng kế hoạch (N)" · Quá hạn · Hoàn thành.
+- **Đã bỏ** dòng tóm tắt năm và dòng chú thích màu.
+- Cột: ID · Tên thiết bị · Loại · Nhóm · Gần nhất · T1–T12 (bỏ cột Tần suất trên trang này).
+
+### Lịch bảo trì tháng (`src/pages/monthly.rs`)
+
+- Dòng tiêu đề: "Lịch bảo trì tháng" · Loại, Nhóm thiết bị · Xóa bộ lọc · ‹ Tháng 12/2026 › · Bảng / Lịch · Xuất.
+- Bỏ ô lọc Tháng (đã có nút chọn tháng). Nút trạng thái như Kế hoạch năm.
+- Chế độ Bảng: ID · Tên · Loại · Nhóm · Tuần 49–53 (kèm khoảng ngày).
+- Chế độ Lịch: mỗi tuần một thẻ (số tuần, khoảng ngày, dải T2–CN, số thiết bị, các ô "mã · tên" 3 cột).
+
+### Lịch sử bảo trì (`src/pages/history.rs`)
+
+- Dòng tiêu đề: "Lịch sử bảo trì" · Loại, Nhóm thiết bị, Tháng · Xóa bộ lọc · Năm · Xuất · "+ Thêm lần bảo trì".
+- **Đã bỏ** ô lọc Nguồn dữ liệu và cột Nguồn; bỏ dòng tóm tắt và câu giải thích "Kỳ kế tiếp".
+- Cột: Ngày · ID · Tên thiết bị · Loại · Nhóm · Hình thức · Nội dung · Người thực hiện · Kỳ kế tiếp · Xóa.
+
+### Form "Bảo trì thiết bị" và "Xóa lần bảo trì" (`src/components/history_forms.rs`)
+
+- Bảo trì thiết bị (đổi tên từ "Thêm lần bảo trì"): Thiết bị (ID, chọn có gợi ý) · **Tên thiết bị (mới, tự điền)** · Ngày bảo trì (dd/mm/yyyy) · Hình thức · Nội dung bảo trì · Người thực hiện · Người hỗ trợ · Ghi chú · Hủy / Thêm.
+- Xóa lần bảo trì: ô thông tin (ID, tên, ngày) · câu cảnh báo từ code · Hủy / Xóa.
+
+### Lịch sử sửa chữa (`src/pages/repairs.rs`)
+
+- Đổi tên từ "Sửa chữa" (code). Bộ lọc giống Lịch sử bảo trì: Loại, Nhóm thiết bị, Tháng · Xóa bộ lọc · Năm · Xuất · "+ Thêm lần sửa chữa".
+- Cột: Ngày ghi nhận · ID · Thiết bị / sự cố (+ vị trí) · Loại · Nhóm · Tình trạng / mã lỗi · Xử lý (Nguyên nhân / Phương án) · Sau sửa chữa (Bắt đầu / Xong) · Người nhập.
+- Form "Sửa chữa thiết bị" (mới, code hiện chỉ xem): Thiết bị (ID) · Tên thiết bị · Vị trí · Ngày ghi nhận · Sự cố · Tình trạng / mã lỗi · Nguyên nhân · Phương án · Tình trạng sau sửa chữa · Ngày bắt đầu · Ngày xong · Người nhập · Hủy / Thêm. Tên ô chưa đối chiếu với cột thật trong sheet sửa chữa.
+
+## 4. Điện thoại
+
+Đã chốt 6 màn hình: Danh sách thiết bị, Kế hoạch năm (mỗi thiết bị có lưới T1–T12 6×2), Lịch bảo trì tháng (5 ô tuần), Lịch sử bảo trì, Lịch sử sửa chữa, Chi tiết thiết bị.
+
+- Đầu trang và thanh dưới đáy giống trang Tổng quan trên điện thoại; thanh dưới có 6 tab theo tên mới.
+- Chưa vẽ: chế độ "Lịch" của Lịch bảo trì tháng trên điện thoại; các cửa sổ (Thêm/Sửa/Ẩn thiết bị, Bảo trì thiết bị, Xóa lần bảo trì, Sửa chữa thiết bị) trên điện thoại.
+
+## 5. Khác biệt với code hiện tại (cần làm khi viết code)
+
+- Thêm trường **Loại** cho thiết bị (cột, ô lọc, form) và đổi tên hiển thị Nhóm/Loại theo sheet.
+- Bỏ trang Nhập / Xuất khỏi menu (trang hiện có phần nhập lịch sử bảo trì từ CSV cho Admin).
+- Ô chọn thiết bị chỉ chọn trong danh sách (code hiện cho gõ tự do kèm gợi ý); thêm ô Tên thiết bị tự điền.
+- Ô ngày hiển thị dd/mm/yyyy (code dùng ô chọn ngày của trình duyệt, dạng phụ thuộc máy).
+- Lịch sử sửa chữa: thêm bộ lọc, nút Xuất, form thêm mới (code hiện chỉ xem dữ liệu đồng bộ từ Google Sheet).
+- Đổi tên menu và tiêu đề như mục 2.

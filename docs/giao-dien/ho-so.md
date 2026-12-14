@@ -1,0 +1,77 @@
+# Giao diện màn hình chức năng Hồ sơ (đã chốt)
+
+Tài liệu này ghi lại giao diện các màn hình chức năng của ứng dụng Hồ sơ đã chốt trên bản vẽ (canvas).
+**Hiện mới chốt giao diện hiển thị.** Việc nối code làm ở bước sau. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
+
+- Bản vẽ gốc nằm ở `docs/giao-dien/ban-mau/` (các file `.dc.html`, cần trình xem canvas mới hiển thị đúng).
+- Quy tắc chung giống `bao-tri.md` mục 1:
+  - bỏ chữ giải thích;
+  - nút và ô lọc nằm cùng hàng tiêu đề;
+  - ngày dạng dd/mm/yyyy;
+  - chữ in hoa trong code đổi thành chữ thường;
+  - quy tắc điện thoại.
+- Code hiện tại: `src/ho_so/page.rs` (`ListBody`, `row_view`, `AddDialog`/`AddForm`, `HoSoItemPage`/`ItemBody`) và `src/ho_so/logic.rs` (nhãn tình trạng).
+
+## 1. Chung
+
+- **Menu Hồ sơ:** Tổng quan · Danh sách hồ sơ · Hướng dẫn vận hành.
+  - Mục "Thêm hồ sơ" đã đổi thành **"Hướng dẫn vận hành"** (việc thêm hồ sơ đã có nút "+ Thêm file / hồ sơ"). Đã đổi ở menu máy tính và tab dưới trên điện thoại.
+
+- **Tên nút:** cả hai nút "＋ THÊM FILE / HỒ SƠ" (Danh sách) và "＋ FILE / GIA HẠN" (Chi tiết) đều đổi thành **"+ Thêm file / hồ sơ"**, vì cùng mở một cửa sổ có đủ hai chức năng gia hạn / thêm file và hạng mục mới.
+- Nút "+ File" ở từng hàng của Danh sách giữ tên ngắn; mở cùng cửa sổ, chọn sẵn hạng mục của hàng.
+- Màu tình trạng: đã hết hạn đỏ, sắp hết hạn vàng, còn hiệu lực xanh, chưa có hạn xám.
+
+## 2. Màn hình máy tính
+
+### Danh sách hồ sơ (`/ho-so`)
+
+- **Hàng tiêu đề:** "Danh sách hồ sơ" · ô tìm · ô chọn Loại hồ sơ · nút "+ Thêm file / hồ sơ".
+- **Nút lọc tình trạng:** Đã hết hạn · Sắp hết hạn (≤ 60 ngày) · Còn hiệu lực · Chưa có hạn · Tổng hồ sơ. Số nằm **sau** chữ.
+- **Bảng:** STT · Danh mục · Loại · Tần suất · Hiệu lực đến · Tình trạng · nút "Xem hồ sơ ▸" / "+ File".
+- **STT:** đánh 1, 2, 3… theo thứ tự hàng đang hiển thị, **không lấy STT của Sheet**. Lọc thay đổi thì STT đánh lại.
+- **Đã bỏ:** các chip TẤT CẢ / HẾT HẠN…, dòng "Hôm nay…", chú thích cuối bảng.
+
+### Chi tiết hồ sơ (`/ho-so/:key`)
+
+- **Hàng tiêu đề:** tên hạng mục + nhãn tình trạng · nút "‹ Danh sách hồ sơ" · "Tải file ⬇" · "+ Thêm file / hồ sơ".
+- **Cột trái "Thư mục hồ sơ":** nhóm theo Loại kèm số hạng mục; mỗi hạng mục có chấm màu tình trạng; hạng mục đang xem tô nền.
+- **Thông tin:** Loại + mức độ · Hiệu lực (từ → đến · tần suất) · Đơn giá · Ghi chú · Thư mục Drive.
+- **Danh sách file:** Hiện hành / Bản cũ, ngày sửa, dung lượng.
+- **Xem PDF:** thanh thu phóng (−, %, +, Vừa khung), giống Xem BEO của Lịch tiệc.
+- **Đã bỏ:** dòng đường dẫn "Hồ sơ kỹ thuật › … › …", nút "Mở toàn màn hình", chú thích chấm màu, chú thích xem PDF trên điện thoại.
+- Chưa vẽ: dải báo lỗi (`notice`) và màn hình cho file không xem trực tiếp được.
+
+### Cửa sổ "Thêm file / hồ sơ"
+
+- Hai nút chuyển chế độ: **Gia hạn / thêm file** · **Hạng mục mới**.
+- **Gia hạn / thêm file:** Hạng mục * (chọn trong danh sách "Loại › Tên") · Hiệu lực hiện tại · Ngày bắt đầu * · Ngày kết thúc * · Đơn giá · File * · Hủy / Lưu.
+- **Hạng mục mới:** Loại hồ sơ * · Mức độ ưu tiên · Tên hạng mục * · Tần suất (gõ tự do, có gợi ý) · Đơn giá · Ngày bắt đầu * · Ngày kết thúc * · Ghi chú · File * · Hủy / Lưu.
+- Ngày kết thúc vẫn tự tính theo tần suất như code, sửa được.
+- **Đã bỏ:** dòng giới thiệu, khung "Sẽ lưu … vào thư mục … trên Drive …", dòng "PDF, ảnh, Word, Excel · tối đa … MB", chữ "(tự tính theo tần suất, sửa được)". Nút "LƯU VÀO SHEET & DRIVE" đổi thành "Lưu".
+
+### Hướng dẫn vận hành (bản mẫu, code chưa có)
+
+Trang mới, bố cục giống Danh sách hồ sơ. Code viết sau.
+
+- **Hàng tiêu đề:** "Hướng dẫn vận hành" · ô tìm · ô chọn Thiết bị · nút "+ Thêm hướng dẫn".
+- **Nút lọc theo nhóm** (số sau chữ): Điện · Nước · PCCC · Thang máy · Điều hòa · Bếp · Tất cả.
+- **Bảng:** STT (1, 2, 3… theo danh sách đang hiển thị) · Tên hướng dẫn · Nhóm · Thiết bị · Phiên bản · Cập nhật · nút "Xem hướng dẫn ▸" / "+ File".
+- [Suy đoán] Các cột, các nhóm và nội dung mẫu do người vẽ tự đặt, chưa có trong code. Phải chốt lại khi viết code.
+
+## 3. Điện thoại
+
+Đã chốt 5 màn hình: Danh sách hồ sơ, Chi tiết hồ sơ, Thêm file / hồ sơ (2 chế độ), Hướng dẫn vận hành.
+Thanh dưới có 3 tab: Tổng quan · Danh sách hồ sơ · Hướng dẫn vận hành.
+
+- **Danh sách:** nút "+ Thêm file / hồ sơ" cùng hàng tiêu đề; ô tìm và ô Loại 2 cột không nhãn; nút lọc tình trạng 2 cột, "Tổng hồ sơ" cả hàng; bảng đổi thành thẻ (STT, tên, nhãn tình trạng, loại, hiệu lực đến, tần suất, 2 nút).
+- **Chi tiết:** "‹ Danh sách hồ sơ" ở đầu; cây "Thư mục hồ sơ" đổi thành một ô chọn (nhóm theo Loại); 2 nút Tải file / + Thêm file / hồ sơ chia một hàng; thông tin, danh sách file, khung PDF có thu phóng.
+- **Hướng dẫn vận hành:** nút "+ Thêm" cùng hàng tiêu đề; ô tìm và ô Thiết bị 2 cột; nút lọc nhóm 3 cột, "Tất cả" cả hàng; danh sách thẻ (STT, tên, nhóm, thiết bị · phiên bản · cập nhật, 2 nút).
+- **Thêm file / hồ sơ:** các ô xếp một cột, hai ô ngày (và Tần suất / Đơn giá) xếp 2 cột; nút chọn file ghi "Chọn file / chụp ảnh"; Hủy / Lưu chia đôi một hàng.
+
+## 4. Khác biệt với code (cần hỏi kỹ trước khi viết code)
+
+- STT tự đánh theo danh sách đang hiển thị, thay cho STT của Sheet.
+- Đổi tên nút và bỏ các dòng chữ giải thích như trên.
+- Bỏ giới hạn dung lượng hiển thị: [Suy luận] người dùng chỉ biết file quá lớn khi bấm Lưu và nhận lỗi.
+- Điện thoại: cây thư mục đổi thành ô chọn, không còn chấm màu tình trạng.
+- Mục menu "Thêm hồ sơ" đổi thành "Hướng dẫn vận hành": trang này code chưa có.

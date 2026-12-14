@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Chi tiết tiệc</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f3ef}
+a{color:#0b4f52}a:hover{color:#06393b}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #ecebe6;padding:4px 8px;text-align:left;line-height:1.35}
+.t tbody tr:last-child td{border-bottom:0}
+.t td.m{text-align:center;padding:3px 2px}
+.pc{display:inline-flex;align-items:center;justify-content:center;height:22px;min-width:36px;border-radius:5px;color:#a3a8ad}
+.pd{background:#e5f2ea;color:#1d5e37;font-size:11px;font-weight:600}
+.pu{background:#fff1d6;color:#8a4b00;font-size:12px;font-weight:700}
+.mk{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#c026d3;color:#ffffff;font:700 11px/1 system-ui,sans-serif;flex-shrink:0;box-sizing:border-box}
+.mk2{min-width:30px;margin-right:4px;font-size:10px}
+.po{background:#fde2da;color:#9a3412;font-size:12px;font-weight:700}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 100vh; background: #f4f3ef; font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #16202a">
+<div style="flex: 1 1 220px; max-width: 100%; position: relative"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true" style="position: absolute; top: 8px; right: 8px; z-index: 2">1</span></sc-if><dc-import name="Nav" active="lichtiec" sub="{{1}}" hint-size="100%,900px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 10px 32px 40px; display: flex; flex-direction: column; gap: 10px">
+<a href="#" style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; text-decoration: none"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">2</span></sc-if>‹ Lịch tiệc tuần</a>
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h1 style="margin: 0; font-size: 26px; display: flex; align-items: center; gap: 8px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">3</span></sc-if>Happy Wedding · Minh Anh &amp; Quốc Huy</h1></div>
+<div style="display: flex; align-items: center; gap: 8px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">4</span></sc-if><a href="#" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid #0f5f63; border-radius: 8px; background: #ffffff; color: #0b4f52; font-size: 13px; font-weight: 600; text-decoration: none; background: #0f5f63; color: #ffffff">Chi tiết BEO ▸</a><a href="#" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid #0f5f63; border-radius: 8px; background: #ffffff; color: #0b4f52; font-size: 13px; font-weight: 600; text-decoration: none">Xem layout ▸</a><a href="#" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid #0f5f63; border-radius: 8px; background: #ffffff; color: #0b4f52; font-size: 13px; font-weight: 600; text-decoration: none">Mô phỏng sân khấu ▸</a></div>
+</header>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<section style="background: #ffffff; border: 1px solid #e4e2dc; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #5d6670; display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">5</span></sc-if>NGÀY</h3><div style="font-size: 14px">Thứ 4, 16/12/2026</div></section><section style="background: #ffffff; border: 1px solid #e4e2dc; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #5d6670; display: flex; align-items: center; gap: 6px">LOẠI HÌNH SỰ KIỆN</h3><div style="font-size: 14px">Happy Wedding</div></section><section style="background: #ffffff; border: 1px solid #e4e2dc; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #5d6670; display: flex; align-items: center; gap: 6px">TÊN</h3><div style="font-size: 14px">Minh Anh &amp; Quốc Huy</div></section>
+<section style="background: #ffffff; border: 1px solid #e4e2dc; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #5d6670; display: flex; align-items: center; gap: 6px">VỊ TRÍ</h3><div style="font-size: 14px">FELIX 3 · 6 LINES · TẦNG 2</div></section><section style="background: #ffffff; border: 1px solid #e4e2dc; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #5d6670; display: flex; align-items: center; gap: 6px">GIỜ SET UP</h3><div style="font-size: 14px">08:00</div></section><section style="background: #ffffff; border: 1px solid #e4e2dc; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #5d6670; display: flex; align-items: center; gap: 6px">GIỜ SỰ KIỆN</h3><div style="font-size: 14px">11:00 – 14:00</div></section>
+</div>
+<section style="background: #ffffff; border: 1px solid #e4e2dc; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #5d6670; display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">6</span></sc-if>THÔNG TIN HƯỚNG DẪN</h3><div style="font-size: 14px">Đón khách tại sảnh tầng 2. Nghi lễ 11:30, khai tiệc 12:00.</div></section>
+<section style="background: #ffffff; border: 1px solid #e4e2dc; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #5d6670; display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">7</span></sc-if>KỸ THUẬT</h3>
+<div style="font-size: 14px; line-height: 1.55; white-space: pre-line">- Âm thanh: 2 loa full + 2 loa sub, 4 micro không dây
+- Sân khấu: 4,8m x 3,6m x 0,6m, lệch phải
+<div style="display: flex; align-items: center; gap: 6px; margin: 2px 0; padding: 4px 8px; border-radius: 6px; background: #e5f2ea; color: #1d5e37; font-size: 13px; font-weight: 600; white-space: normal"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">8</span></sc-if>Sân khấu: 1,2×2,4 = 6 tấm (6×2,88 = 17,28 m²)</div>- Catwalk: 1,2m x 4,8m
+<div style="margin: 2px 0; padding: 4px 8px; border-radius: 6px; background: #e5f2ea; color: #1d5e37; font-size: 13px; font-weight: 600; white-space: normal">Catwalk: 1,2×2,4 = 2 tấm (2×2,88 = 5,76 m²)</div>- Ánh sáng: 8 đèn moving head, 1 máy khói
+- Màn LED: 6m x 3m</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 8px; background: #fde2da; color: #9a3412; font-size: 13px; font-weight: 600"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">9</span></sc-if>Sân khấu lệch, xem kỹ layout sân khấu.</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: #fde2da; color: #9a3412; font-size: 13px"><b style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">10</span></sc-if>Kích thước trong BEO khác layout:</b><span>Sân khấu: BEO 4,8m x 3,6m · layout 4,8m x 3,0m</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid #ecebe6"><h4 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #5d6670; display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">11</span></sc-if>BIỂU NGỮ &amp; PHÔNG MÀN</h4><div style="font-size: 14px; white-space: pre-line">- Phông chính: HAPPY WEDDING · MINH ANH &amp; QUỐC HUY
+- Standee lối vào: 2 cái</div></div>
+</section>
+<p style="margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #5d6670"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">12</span></sc-if>Hợp đồng HĐ-2026-1187 · Phiếu đặt tiệc lần 2 · Cập nhật 15/12/2026 09:30</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"soDanhDau":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":850}}'>
+class Component extends DCLogic {
+  renderVals() { return { marks: this.props.soDanhDau ?? true }; }
+}
+</script>
+</body>
+</html>
