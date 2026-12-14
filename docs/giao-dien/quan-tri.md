@@ -46,7 +46,7 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 ### Nguồn dữ liệu (`/settings?tab=sources`)
 
-Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt ô **Bảo trì**, ô **MAINTENANCE REQUIRED** và ô **Lịch tiệc**; ô Hồ sơ chưa vẽ lại (khung `NguonDuLieu_HoSo` trên bản vẽ chỉ là bản cũ, chưa chốt).
+Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt cả 4 ô.
 
 #### Ô Bảo trì (đã chốt)
 
@@ -90,9 +90,22 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 - **Phần mới so với code:** báo dòng Banquet bị bỏ qua, kiểm tra kết nối mail, tự quét mail theo lịch, lưu ghi chú lần quét, ghép tay ngay trong Nguồn dữ liệu.
 - **Chưa trả lời, hỏi lại khi viết code:** có tự quét mail theo lịch không (nếu không thì bỏ ô Tự quét); có cho sửa cấu hình hộp thư trên giao diện không (mật khẩu sẽ phải lưu trong database).
 
+#### Ô Hồ sơ (đã chốt)
+
+2 khung: `NguonDuLieu_HoSo` (bình thường), `NguonDuLieu_HoSo_MoRong` (đã mở hướng dẫn và chi tiết lỗi).
+
+- **Không đồng bộ:** ứng dụng đọc trực tiếp sheet khi mở trang (cột thứ 3 đổi tên "Cập nhật": "Đọc trực tiếp khi mở trang").
+- **Google Sheet danh mục hồ sơ:** tên tab · ID · nhãn "✔ Đủ 4/4 cột bắt buộc" (Danh mục, Loại hồ sơ, Ngày kết thúc, File) · Đã kết nối · lần kiểm tra (Đọc N hạng mục, Ghi: có quyền chỉnh sửa) · Kiểm tra kết nối · "⋯" (Sửa / Gỡ kết nối). Chi tiết lỗi "✖ Ghi Sheet: mới có quyền xem" và "⚠ STT trống / trùng" (bảng dòng · ô · nội dung đọc được · lỗi · cách sửa · "Mở ô ↗").
+- **Thư mục Drive gốc:** tên · ID · "Loại hồ sơ / Danh mục / file" · nhãn "✔ Đọc và ghi được" · thư mục cấp 1 · khớp tên hạng mục. Hướng dẫn có sơ đồ cây thư mục. Chi tiết "⚠ N hạng mục chưa khớp thư mục" (tên gần giống / 2 thư mục cùng tên / chưa có) có "Mở thư mục ↗".
+- **Cảnh báo hạn:** Sắp hết hạn khi còn ≤ [N] ngày · Lưu.
+- **Phần mới so với code:** liệt kê từng dòng STT lỗi, tìm thư mục tên gần giống, "Mở ô ↗" / "Mở thư mục ↗", lưu kết quả lần kiểm tra gần nhất.
+
+#### Điện thoại
+
+Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ bản điện thoại**: trên điện thoại chỉ cần kéo ngang / cuộn và chọn nội dung trên bố cục máy tính.
+
 ## 3. Chưa vẽ
 
 - Tài khoản của tôi, Ứng dụng.
-- Nguồn dữ liệu: ô Hồ sơ.
 - Các cửa sổ: thêm / sửa tài khoản, mật khẩu tạm, đặt lại mật khẩu, khóa / xóa tài khoản, thêm / sửa bộ phận.
 - Bản điện thoại.
