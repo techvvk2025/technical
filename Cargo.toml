@@ -114,3 +114,6 @@ lib-default-features = false
 lib-profile-release = "wasm-release"
 # Tên file JS/WASM/CSS có hash theo nội dung: mỗi bản build một tên, trình duyệt không dùng nhầm file cũ
 hash-files = true
+# Chỉ cho test: kiểm tra dữ liệu gửi từ trình duyệt (hàm server mặc định gửi dạng form, danh sách rỗng bị bỏ mất)
+[dev-dependencies]
+serde_qs = "0.15"

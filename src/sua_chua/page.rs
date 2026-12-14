@@ -16,6 +16,15 @@ use crate::components::page::PageHeader;
 use crate::components::toast::Toasts;
 
 const NETWORK_ERROR: &str = "Không kết nối được máy chủ. Vui lòng thử lại.";
+
+/// Thông báo đúng với loại lỗi: máy chủ đã trả lời (có lý do) khác với không tới được máy chủ.
+fn fail_text(e: &ServerFnError) -> String {
+    match e {
+        ServerFnError::ServerError(m) if !m.trim().is_empty() => m.clone(),
+        ServerFnError::Request(_) => NETWORK_ERROR.to_string(),
+        other => format!("Máy chủ trả về phản hồi không đọc được ({other}). Tải lại trang rồi thử lại; nếu vẫn lỗi hãy báo quản trị."),
+    }
+}
 const PRIMARY_BTN: &str = "h-9 rounded-xl bg-cyan-400 px-4 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60";
 const GHOST_BTN: &str = "h-9 rounded-xl border border-white/10 px-4 text-sm text-slate-200 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-60";
 const DANGER_BTN: &str = "h-9 rounded-xl border border-rose-400/40 px-4 text-sm text-rose-200 transition hover:bg-rose-400/10 disabled:cursor-not-allowed disabled:opacity-60";
@@ -68,7 +77,7 @@ where
                 // Thất bại do người khác vừa nhận/xong: vẫn làm mới để thấy tình trạng mới nhất
                 on_ok.run(());
             }
-            Err(_) => toasts.push(false, NETWORK_ERROR),
+            Err(e) => toasts.push(false, fail_text(&e)),
         }
         busy.set(false);
     });
@@ -413,7 +422,7 @@ fn ReportModal(options: Options, prefill: Option<String>, on_close: Callback<()>
                     return;
                 }
                 Ok(o) => { let _ = error.try_set(o.message); }
-                Err(_) => { let _ = error.try_set(NETWORK_ERROR.to_string()); }
+                Err(e) => { let _ = error.try_set(fail_text(&e)); }
             }
             let _ = busy.try_set(false);
             let _ = progress.try_set(String::new());
@@ -798,7 +807,7 @@ fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done: Callback<(
                     return;
                 }
                 Ok(o) => { let _ = error.try_set(o.message); }
-                Err(_) => { let _ = error.try_set(NETWORK_ERROR.to_string()); }
+                Err(e) => { let _ = error.try_set(fail_text(&e)); }
             }
             let _ = busy.try_set(false);
         });

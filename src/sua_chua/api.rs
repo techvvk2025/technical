@@ -211,6 +211,8 @@ pub struct PartInput {
 pub struct ResultInput {
     pub outcome: String,
     pub reason: String,
+    /// Danh sách rỗng không được gửi đi khi mã hóa dạng form, nên phải có mặc định
+    #[serde(default)]
     pub parts: Vec<PartInput>,
     /// yyyy-mm-dd hoặc rỗng
     pub eta: String,
@@ -427,5 +429,23 @@ mod tests {
         let rows = |total, size| RepairRows { items: vec![], total, page: 1, page_size: size, counts: RepairCounts::default(), me: Me::default() };
         assert_eq!(rows(0, 20).total_pages(), 1);
         assert_eq!(rows(41, 20).total_pages(), 3);
+    }
+}
+
+#[cfg(test)]
+mod wire_tests {
+    use super::*;
+
+    /// Hàm server gửi tham số dạng form (serde_qs): danh sách rỗng KHÔNG được gửi đi,
+    /// nên mọi danh sách trong dữ liệu vào phải có `#[serde(default)]` (lỗi thật: ghi "Hoạt động bình thường" báo không kết nối được máy chủ).
+    #[test]
+    fn inputs_survive_the_form_encoding_with_empty_lists() {
+        let input = ResultInput { outcome: "DONE".into(), reason: String::new(), parts: Vec::new(), eta: String::new() };
+        let wire = serde_qs::to_string(&input).unwrap();
+        let back: ResultInput = serde_qs::from_str(&wire).unwrap_or_else(|e| panic!("{wire:?}: {e}"));
+        assert_eq!(back, input);
+        let with = ResultInput { outcome: "WAITING_PARTS".into(), reason: "x".into(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2 }], eta: "2026-12-20".into() };
+        let back: ResultInput = serde_qs::from_str(&serde_qs::to_string(&with).unwrap()).unwrap();
+        assert_eq!(back, with);
     }
 }
