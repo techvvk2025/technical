@@ -661,6 +661,24 @@
       "x": 0,
       "y": 2940
     },
+    "TaiKhoan.dc.html": {
+      "expand": "fill",
+      "h": 420,
+      "is_interactive": true,
+      "title": "Quản trị – Tài khoản của tôi – máy tính",
+      "w": 1280,
+      "x": 24480,
+      "y": 31000
+    },
+    "TaiKhoan_DoiMatKhau.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Tài khoản của tôi – đổi mật khẩu – máy tính",
+      "w": 1280,
+      "x": 25840,
+      "y": 31000
+    },
     "ThemHoSo_GiaHan.dc.html": {
       "expand": "fill",
       "h": 620,
@@ -909,7 +927,9 @@
     "UngDung_XemThu.dc.html",
     "UngDung_SuaChua.dc.html",
     "UngDung_LichTiec.dc.html",
-    "UngDung_HoSo.dc.html"
+    "UngDung_HoSo.dc.html",
+    "TaiKhoan.dc.html",
+    "TaiKhoan_DoiMatKhau.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"

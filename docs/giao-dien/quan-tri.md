@@ -125,8 +125,20 @@ Khi viết code (cần hỏi kỹ từng phần):
 - [Chưa xác minh] Code (`src/apps.rs`) đang phân quyền theo nhóm, ví dụ một quyền "Thêm, sửa, ẩn thiết bị". Tách ra từng form phụ là phần phải viết thêm.
 - Tên tự đặt cần xác nhận lại khi viết code: "Xác nhận thông tin, nhận sửa", "Duyệt hủy thiết bị", "Nhập thông số tiêu chuẩn".
 
+### Tài khoản của tôi (`/settings?tab=account`) — đã chốt
+
+2 khung: `TaiKhoan` (bình thường), `TaiKhoan_DoiMatKhau` (đang đổi mật khẩu).
+
+- **Thẻ tài khoản:** ảnh chữ cái đầu tên · họ tên · @tên đăng nhập · Vai trò (nhãn) · Bộ phận (★ Trưởng bộ phận nếu có) · "Bộ phận của tôi ▸" · nút "Đổi mật khẩu".
+- **Đổi mật khẩu mở ngay trong thẻ** (code đang chuyển sang trang riêng `/change-password`): Mật khẩu hiện tại · Mật khẩu mới · Nhập lại mật khẩu mới · báo lỗi (ví dụ "Mật khẩu xác nhận không khớp.") · Hủy / Lưu mật khẩu mới.
+- **Nút hiện mật khẩu (con mắt) ở cuối từng ô**, bật/tắt riêng từng ô để người dùng kiểm tra gõ sai ở đâu.
+- **Bỏ chữ giải thích:** bỏ dòng "Quên mật khẩu hoặc cần đổi vai trò? Liên hệ quản trị viên." và dòng quy tắc mật khẩu; quy tắc chỉ hiện dưới dạng báo lỗi khi nhập sai.
+
+Khi viết code (cần hỏi kỹ):
+- Trang `/change-password` vẫn cần cho người đang dùng mật khẩu tạm (bắt buộc đổi khi đăng nhập) — giữ trang đó hay dùng chung form này.
+- Code cho mọi vai trò xem thẻ này; mục Quản trị chỉ Admin thấy. Cần chốt người không phải Admin mở thẻ tài khoản ở đâu.
+
 ## 3. Chưa vẽ
 
-- Tài khoản của tôi.
 - Các cửa sổ: thêm / sửa tài khoản, mật khẩu tạm, đặt lại mật khẩu, khóa / xóa tài khoản, thêm / sửa bộ phận.
 - Bản điện thoại.

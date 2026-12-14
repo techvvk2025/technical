@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Tài khoản của tôi – đổi mật khẩu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f3ef}
+a{color:#0b4f52}a:hover{color:#06393b}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #ecebe6;padding:4px 8px;text-align:left;line-height:1.35}
+.t tbody tr:last-child td{border-bottom:0}
+.t td.m{text-align:center;padding:3px 2px}
+.pc{display:inline-flex;align-items:center;justify-content:center;height:22px;min-width:36px;border-radius:5px;color:#a3a8ad}
+.pd{background:#e5f2ea;color:#1d5e37;font-size:11px;font-weight:600}
+.pu{background:#fff1d6;color:#8a4b00;font-size:12px;font-weight:700}
+.mk{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#c026d3;color:#ffffff;font:700 11px/1 system-ui,sans-serif;flex-shrink:0;box-sizing:border-box}
+.mk2{min-width:30px;margin-right:4px;font-size:10px}
+.po{background:#fde2da;color:#9a3412;font-size:12px;font-weight:700}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 100vh; background: #f4f3ef; font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #16202a">
+<div style="flex: 1 1 220px; max-width: 100%; position: relative"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true" style="position: absolute; top: 8px; right: 8px; z-index: 2">1</span></sc-if><dc-import name="Nav" active="quantri" sub="{{0}}" hint-size="100%,900px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 10px 32px 40px; display: flex; flex-direction: column; gap: 10px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px">
+<h1 style="margin: 0; font-size: 28px; display: flex; align-items: center; gap: 8px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">2</span></sc-if>Tài khoản của tôi</h1>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"></div>
+</header>
+<section style="max-width: 560px; padding: 16px 18px; background: #ffffff; border: 1px solid #e4e2dc; border-radius: 14px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 12px; padding-bottom: 12px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">3</span></sc-if><span style="display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 999px; background: #0f5f63; color: #ffffff; font-size: 18px; font-weight: 700">QT</span><span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 17px">Quản Trị Viên Thử</b><span style="font-family: ui-monospace, monospace; font-size: 13px; color: #5d6670">@admin</span></span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #ecebe6; font-size: 14px"><span style="display: flex; align-items: center; gap: 6px; color: #5d6670"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">4</span></sc-if>Vai trò</span><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: #e3eef0; color: #0b4f52; font-size: 13px; font-weight: 600; white-space: nowrap">Admin</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #ecebe6; font-size: 14px"><span style="display: flex; align-items: center; gap: 6px; color: #5d6670"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">5</span></sc-if>Bộ phận</span><span style="display: flex; align-items: center; gap: 12px"><b>Kỹ thuật</b><span style="color: #8a6d00">★ Trưởng bộ phận</span><a href="#" style="color: #0b4f52; font-weight: 600; text-decoration: none">Bộ phận của tôi ▸</a></span></div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid #ecebe6">
+<b style="display: flex; align-items: center; gap: 6px; font-size: 15px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">6</span></sc-if>Đổi mật khẩu</b>
+<div style="display: flex; align-items: flex-end; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">7</span></sc-if><div style="flex: 1"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d">Mật khẩu hiện tại<span style="position: relative; display: block"><input type="password" value="••••••••••" style="min-height: 40px; width: 100%; padding: 0 10px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; padding-right: 44px; "><button type="button" aria-label="Hiện mật khẩu" aria-pressed="false" style="position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #5d6670"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label></div></div>
+<div style="display: flex; align-items: flex-end; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">8</span></sc-if><div style="flex: 1; display: flex; flex-direction: column; gap: 10px"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d">Mật khẩu mới<span style="position: relative; display: block"><input type="text" value="VuonHoa2026!" style="min-height: 40px; width: 100%; padding: 0 10px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; padding-right: 44px; "><button type="button" aria-label="Ẩn mật khẩu" aria-pressed="true" style="position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: #e3eef0; color: #0b4f52"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></button><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true" style="position: absolute; right: -26px; top: 10px">11</span></sc-if></span></label><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d">Nhập lại mật khẩu mới<span style="position: relative; display: block"><input type="password" value="••••••••••" style="min-height: 40px; width: 100%; padding: 0 10px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; padding-right: 44px; border-color: #c2410c"><button type="button" aria-label="Hiện mật khẩu" aria-pressed="false" style="position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: #5d6670"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label></div></div>
+<div role="alert" style="display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 8px; background: #fde2da; color: #9a3412; font-size: 13px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">9</span></sc-if>Mật khẩu xác nhận không khớp.</div>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">10</span></sc-if><button type="button" style="min-height: 40px; padding: 0 16px; border: 1px solid #d5d3cc; border-radius: 10px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; white-space: nowrap">Hủy</button><button type="button" style="min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #0f5f63; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap">Lưu mật khẩu mới</button></div>
+</div></section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"soDanhDau":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return { marks: this.props.soDanhDau ?? true }; }
+}
+</script>
+</body>
+</html>
