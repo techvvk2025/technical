@@ -278,6 +278,7 @@ pub async fn run_for_source(source_id: String, commit: bool) -> Result<crate::ap
         Ok(v) => v,
         Err(SyncError::Blocked(m)) => return Ok(SyncPreview::blocked(m)),
         Err(SyncError::Db(e)) => return Err(internal(e)),
+        Err(SyncError::Busy) => return Ok(SyncPreview::blocked(SyncError::Busy.to_string())),
     };
     let result = run_rows(pool, me.id, &src, values, commit).await;
     if commit {
@@ -285,12 +286,13 @@ pub async fn run_for_source(source_id: String, commit: bool) -> Result<crate::ap
             Ok(p) if p.ok => crate::server::sync_schedule::record(pool, id, true, &format!("{} mới, {} cập nhật, {} giữ nguyên, {} lỗi", p.new_rows, p.updated_rows, p.unchanged_rows, p.error_rows), false).await,
             Ok(p) => crate::server::sync_schedule::record(pool, id, false, &p.message, false).await,
             Err(SyncError::Blocked(m)) => crate::server::sync_schedule::record(pool, id, false, m, false).await,
-            Err(SyncError::Db(_)) => {}
+            Err(SyncError::Db(_)) | Err(SyncError::Busy) => {}
         }
     }
     match result {
         Ok(p) => Ok(p),
         Err(SyncError::Blocked(m)) => Ok(SyncPreview::blocked(m)),
+        Err(SyncError::Busy) => Ok(SyncPreview::blocked(SyncError::Busy.to_string())),
         Err(SyncError::Db(e)) => Err(internal(e)),
     }
 }

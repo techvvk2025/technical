@@ -144,12 +144,14 @@ async fn run_sync(actor: sqlx::types::Uuid, source_id: String, commit: bool) -> 
             Ok(p) if p.ok => crate::server::sync_schedule::record(db::pool(), id, true, &format!("{} mới, {} cập nhật, {} giữ nguyên, {} lỗi", p.new_rows, p.updated_rows, p.unchanged_rows, p.error_rows), false).await,
             Ok(p) => crate::server::sync_schedule::record(db::pool(), id, false, &p.message, false).await,
             Err(SyncError::Blocked(m)) => crate::server::sync_schedule::record(db::pool(), id, false, m, false).await,
-            Err(SyncError::Db(_)) => {}
+            // Busy is not a failed sync: do not overwrite last_sync_*.
+            Err(SyncError::Db(_)) | Err(SyncError::Busy) => {}
         }
     }
     match result {
         Ok(p) => Ok(p),
         Err(SyncError::Blocked(m)) => Ok(SyncPreview::blocked(m)),
+        Err(SyncError::Busy) => Ok(SyncPreview::blocked(crate::server::sync_lock::BUSY_MSG)),
         Err(SyncError::Db(e)) => Err(db_error(e)),
     }
 }

@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use chrono::NaiveDate;
 use sha2::{Digest, Sha256};
 
+use crate::api::validate::{check_code, check_name, check_optional};
 use crate::server::import::report::Issue;
 use crate::server::import::text::{clean, clean_opt, key, parse_frequency};
 use crate::server::sheets::column_letter;
@@ -384,6 +385,24 @@ pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<E
             issues.push(Issue::error(line, format!("Thiếu {}: dòng này không được đồng bộ", missing.join(", "))));
             continue;
         }
+        // Same rules as the add-equipment form (server/equipment.rs::normalize): upper-case code, name, lengths.
+        let code = code.to_uppercase();
+        if let Err(m) = check_code(&code) {
+            issues.push(Issue::error(line, format!("{code}: {m} Dòng này không được đồng bộ.")));
+            continue;
+        }
+        if let Err(m) = check_name(&name) {
+            issues.push(Issue::error(line, format!("{code}: {m} Dòng này không được đồng bộ.")));
+            continue;
+        }
+        let location = opt(row, &mapping, "location");
+        let model_code = opt(row, &mapping, "model_code");
+        if let Err(m) = check_optional("Vị trí", location.as_deref(), 200)
+            .and_then(|_| check_optional("Mã tài sản", model_code.as_deref(), 100))
+        {
+            issues.push(Issue::error(line, format!("{code}: {m} Dòng này không được đồng bộ.")));
+            continue;
+        }
         if let Some(first) = first_line.get(&key(&code)) {
             issues.push(Issue::warning(
                 line,
@@ -407,8 +426,8 @@ pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<E
             group,
             type_label: opt(row, &mapping, "type_label"),
             device_code: opt(row, &mapping, "device_code"),
-            location: opt(row, &mapping, "location"),
-            model_code: opt(row, &mapping, "model_code"),
+            location,
+            model_code,
             frequency,
         });
     }
@@ -479,6 +498,8 @@ pub struct EquipmentPlan {
     /// Mã thiết bị có trong ứng dụng nhưng không có trong sheet (quy tắc 4: giữ nguyên, chỉ liệt kê).
     pub not_in_sheet: Vec<String>,
     pub issues: Vec<Issue>,
+    /// Codes that exist only as hidden equipment: skipped, never re-created (PRD TASK-105 R12).
+    pub skipped_hidden: usize,
 }
 
 pub fn plan_equipment(
@@ -495,10 +516,15 @@ pub fn plan_equipment(
         match by_key.get(&k) {
             None => {
                 if hidden_codes.contains(&k) {
+                    plan.skipped_hidden += 1;
                     plan.issues.push(Issue::warning(
                         r.line,
-                        format!("{}: trước đây thiết bị này đã bị ẩn trong ứng dụng, đồng bộ sẽ tạo thiết bị mới cùng mã", r.code),
+                        format!(
+                            "{}: thiết bị này đang ẩn trong ứng dụng nên bị bỏ qua (không tạo lại). Muốn dùng lại mã này thì đổi ID trong sheet hoặc nhờ quản trị khôi phục.",
+                            r.code
+                        ),
                     ));
+                    continue; // never push to inserts
                 }
                 plan.inserts.push(i);
             }
@@ -978,12 +1004,46 @@ mod tests {
         assert_eq!(plan.unchanged, 1);
         assert_eq!(plan.updates.len(), 1);
         assert_eq!(plan.updates[0].0, 1);
-        assert_eq!(plan.inserts, vec![2]);
+        // A0003 only exists hidden: skipped, never re-created
+        assert!(plan.inserts.is_empty(), "{:?}", plan.inserts);
+        assert_eq!(plan.skipped_hidden, 1);
         assert_eq!(plan.not_in_sheet, vec!["Z9".to_string()]);
-        // Cảnh báo thiết bị từng bị ẩn, và ghi chú tần suất khác nhau (A0001: app "6 tháng", sheet "Không áp dụng")
+        // Cảnh báo thiết bị đang ẩn, và ghi chú tần suất khác nhau (A0001: app "6 tháng", sheet "Không áp dụng")
         let msgs: Vec<&str> = plan.issues.iter().map(|i| i.message.as_str()).collect();
-        assert!(msgs.iter().any(|m| m.contains("đã bị ẩn")), "{msgs:?}");
+        assert!(msgs.iter().any(|m| m.contains("đang ẩn") && m.contains("bỏ qua")), "{msgs:?}");
         assert!(msgs.iter().any(|m| m.contains("giữ nguyên tần suất")), "{msgs:?}");
+    }
+
+    #[test]
+    fn equipment_rows_follow_form_rules() {
+        let long = "x".repeat(201);
+        let mut rows = equipment_sheet();
+        rows.push(r(&["A/0104", "ÂM THANH", "L", "", "Tên", "", ""]));
+        rows.push(r(&["A 0103", "ÂM THANH", "L", "", "Tên", "", ""]));
+        rows.push(r(&["Á0001", "ÂM THANH", "L", "", "Tên", "", ""]));
+        rows.push(r(&["A", "ÂM THANH", "L", "", "Tên", "", ""]));
+        rows.push(r(&[&"B".repeat(33), "ÂM THANH", "L", "", "Tên", "", ""]));
+        rows.push(r(&["N0001", "ÂM THANH", "L", "", &long, "", ""]));
+        rows.push(r(&["L0001", "ÂM THANH", "L", "", "Tên", &long, ""]));
+        rows.push(r(&["M0001", "ÂM THANH", "L", "", "Tên", "", &"m".repeat(101)]));
+        rows.push(r(&["a0200", "ÂM THANH", "L", "", "Tên hợp lệ", "", ""]));
+        let p = parse_equipment(&rows, 1).unwrap();
+        let errs: Vec<usize> =
+            p.issues.iter().filter(|i| matches!(i.severity, crate::server::import::report::Severity::Error)).map(|i| i.line).collect();
+        // sheet has header (line 1) + 4 rows (lines 2-5); bad rows are lines 6..=13
+        assert_eq!(errs, vec![6, 7, 8, 9, 10, 11, 12, 13], "{:?}", p.issues);
+        let codes: Vec<&str> = p.rows.iter().map(|r| r.code.as_str()).collect();
+        assert_eq!(codes, vec!["A0001", "A0002", "A0003", "A0200"]); // upper-cased
+    }
+
+    #[test]
+    fn lower_case_sheet_code_matches_existing() {
+        let mut rows = equipment_sheet();
+        rows[1][0] = "a0001".into();
+        let p = parse_equipment(&rows, 1).unwrap();
+        assert_eq!(p.rows[0].code, "A0001");
+        let plan = plan_equipment(&[existing("A0001")], &HashSet::new(), &p.rows[..1]);
+        assert!(plan.inserts.is_empty());
     }
 
     fn maintenance_sheet() -> Vec<Vec<String>> {

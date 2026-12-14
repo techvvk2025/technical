@@ -91,9 +91,9 @@ async fn schedule_flow() {
     assert!(ss::due(&pool).await.unwrap().is_empty());
 
     // Chạy một nguồn khi chưa có khóa Google: báo lỗi rõ, không panic, và được ghi lại
-    let (ok, msg) = scheduler::run_one(&pool, boss, eq, "equipment").await;
+    let (ok, msg) = scheduler::run_one(&pool, boss, eq, "equipment").await.expect("not locked");
     assert!(!ok && !msg.is_empty(), "{msg}");
-    let (ok, msg) = scheduler::run_one(&pool, boss, Uuid::max(), "equipment").await;
+    let (ok, msg) = scheduler::run_one(&pool, boss, Uuid::max(), "equipment").await.expect("not locked");
     assert!(!ok && msg.contains("Không tìm thấy"), "{msg}");
 
     // Một lượt của bộ lập lịch: nguồn đến hạn nhưng không có khóa Google -> ghi lỗi (tự động), vẫn chờ tiếp, không treo
