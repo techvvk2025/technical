@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Thêm file / hồ sơ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f3ef}
+a{color:#0b4f52}a:hover{color:#06393b}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #ecebe6;padding:4px 8px;text-align:left;line-height:1.35}
+.t tbody tr:last-child td{border-bottom:0}
+.t td.m{text-align:center;padding:3px 2px}
+.pc{display:inline-flex;align-items:center;justify-content:center;height:22px;min-width:36px;border-radius:5px;color:#a3a8ad}
+.pd{background:#e5f2ea;color:#1d5e37;font-size:11px;font-weight:600}
+.pu{background:#fff1d6;color:#8a4b00;font-size:12px;font-weight:700}
+.mk{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#c026d3;color:#ffffff;font:700 11px/1 system-ui,sans-serif;flex-shrink:0;box-sizing:border-box}
+.mk2{min-width:30px;margin-right:4px;font-size:10px}
+.po{background:#fde2da;color:#9a3412;font-size:12px;font-weight:700}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; background: rgba(22,32,42,0.45); font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #16202a">
+<div role="dialog" aria-modal="true" aria-label="Thêm file / hồ sơ" style="width: 100%; max-width: 600px; background: #ffffff; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 20px; border-bottom: 1px solid #ecebe6"><h2 style="margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">1</span></sc-if>Thêm file / hồ sơ</h2><button type="button" aria-label="Đóng" style="width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; font-size: 20px; color: #4a535d">×</button></div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 14px 20px 18px">
+<div style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">2</span></sc-if><div role="group" aria-label="Chế độ" style="flex: 1; display: flex; gap: 6px"><button type="button" aria-pressed="false" style="flex: 1; min-height: 38px; border-radius: 8px; font: inherit; font-size: 14px; border: 1px solid #d5d3cc; background: #ffffff; color: #16202a">Gia hạn / thêm file</button><button type="button" aria-pressed="true" style="flex: 1; min-height: 38px; border-radius: 8px; font: inherit; font-size: 14px; border: 0; background: #0f5f63; color: #ffffff; font-weight: 600">Hạng mục mới</button></div></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">3</span></sc-if>Loại hồ sơ *</span><select style="min-height: 40px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; width: 100%"><option selected>Kiểm định</option><option>Giấy phép</option><option>Bảo hiểm</option><option>Hợp đồng</option></select></label><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">4</span></sc-if>Mức độ ưu tiên</span><select style="min-height: 40px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; width: 100%"><option>Bắt buộc theo quy định nhà nước</option><option selected>Quan trọng</option><option>Bình thường</option></select></label></div>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">5</span></sc-if>Tên hạng mục *</span><input type="text" value="" placeholder="VD: Hệ thống PCCC" style="min-height: 40px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; width: 100%"></label>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">6</span></sc-if>Tần suất</span><input type="text" value="1 năm" placeholder="VD: 1 năm" style="min-height: 40px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; width: 100%"></label><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">7</span></sc-if>Đơn giá</span><input type="text" value="" placeholder="3.200.000" style="min-height: 40px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; width: 100%"></label></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">8</span></sc-if>Ngày bắt đầu *</span><input type="text" value="14/12/2026" placeholder="dd/mm/yyyy" style="min-height: 40px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; width: 100%"></label><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">9</span></sc-if>Ngày kết thúc *</span><input type="text" value="14/12/2027" placeholder="dd/mm/yyyy" style="min-height: 40px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; width: 100%"></label></div>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">10</span></sc-if>Ghi chú</span><input type="text" value="" placeholder="" style="min-height: 40px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; width: 100%"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">11</span></sc-if>File *</span><div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px dashed #b9b6ad; border-radius: 8px; background: #faf9f6"><button type="button" style="min-height: 40px; padding: 0 16px; border: 1px solid #d5d3cc; border-radius: 10px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; min-height: 34px; padding: 0 12px; font-size: 13px">Chọn file</button><span style="font-size: 14px; color: #16202a">📎 Bien-ban-kiem-dinh-gaz-2026.pdf · 1,9 MB</span></div></label>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">12</span></sc-if><button type="button" style="min-height: 40px; padding: 0 16px; border: 1px solid #d5d3cc; border-radius: 10px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a">Hủy</button><button type="button" style="min-height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: #0f5f63; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600">Lưu</button></div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"soDanhDau":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return { marks: this.props.soDanhDau ?? true }; }
+}
+</script>
+</body>
+</html>

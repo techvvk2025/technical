@@ -29,6 +29,15 @@
       "x": 1360,
       "y": 27800
     },
+    "ChiTietHoSo.dc.html": {
+      "expand": "fill",
+      "h": 920,
+      "is_interactive": true,
+      "title": "Hồ sơ – Chi tiết hồ sơ – máy tính",
+      "w": 1280,
+      "x": 2720,
+      "y": 27800
+    },
     "ChiTietPhieu.dc.html": {
       "expand": "fill",
       "h": 1350,
@@ -235,6 +244,14 @@
       "x": 3190,
       "y": 18000
     },
+    "MChiTietHoSo.dc.html": {
+      "h": 1170,
+      "is_interactive": true,
+      "title": "Hồ sơ – Chi tiết hồ sơ – điện thoại",
+      "w": 390,
+      "x": 470,
+      "y": 29700
+    },
     "MChiTietPhieu.dc.html": {
       "h": 1320,
       "is_interactive": true,
@@ -258,6 +275,14 @@
       "w": 390,
       "x": 940,
       "y": 26300
+    },
+    "MDanhSachHoSo.dc.html": {
+      "h": 1080,
+      "is_interactive": true,
+      "title": "Hồ sơ – Danh sách hồ sơ – điện thoại",
+      "w": 390,
+      "x": 0,
+      "y": 29700
     },
     "MKeHoachNam.dc.html": {
       "h": 1800,
@@ -387,6 +412,22 @@
       "x": 2720,
       "y": 18000
     },
+    "MThemHoSo_GiaHan.dc.html": {
+      "h": 700,
+      "is_interactive": true,
+      "title": "Hồ sơ – Thêm file / hồ sơ: Gia hạn – điện thoại",
+      "w": 390,
+      "x": 940,
+      "y": 29700
+    },
+    "MThemHoSo_HangMucMoi.dc.html": {
+      "h": 870,
+      "is_interactive": true,
+      "title": "Hồ sơ – Thêm file / hồ sơ: Hạng mục mới – điện thoại",
+      "w": 390,
+      "x": 1410,
+      "y": 29700
+    },
     "MThietBi.dc.html": {
       "h": 1500,
       "is_interactive": true,
@@ -494,6 +535,24 @@
       "w": 1280,
       "x": 0,
       "y": 2940
+    },
+    "ThemHoSo_GiaHan.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Hồ sơ – Thêm file / hồ sơ: Gia hạn / thêm file",
+      "w": 1280,
+      "x": 0,
+      "y": 28900
+    },
+    "ThemHoSo_HangMucMoi.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "title": "Hồ sơ – Thêm file / hồ sơ: Hạng mục mới",
+      "w": 1280,
+      "x": 1360,
+      "y": 28900
     },
     "ThietBi.dc.html": {
       "expand": "fill",
@@ -644,7 +703,14 @@
     "MKhopBeo.dc.html",
     "MKhopBeoChon.dc.html",
     "DanhSachHoSo.dc.html",
-    "CheckThietBi.dc.html"
+    "CheckThietBi.dc.html",
+    "ChiTietHoSo.dc.html",
+    "ThemHoSo_GiaHan.dc.html",
+    "ThemHoSo_HangMucMoi.dc.html",
+    "MDanhSachHoSo.dc.html",
+    "MChiTietHoSo.dc.html",
+    "MThemHoSo_GiaHan.dc.html",
+    "MThemHoSo_HangMucMoi.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
