@@ -2,7 +2,7 @@
 //! so two runs touching the same data never overlap (TASK-110 QA-1-15, RV-1-02).
 //! Transaction-scoped locks: released automatically on commit/rollback, never leak a pooled connection.
 //! Target numbers are fixed forever (other tasks reuse them): 1 equipment, 2 maintenance_log, 3 repair_log,
-//! 4 reserved for the Sửa chữa app sync (sua_chua), 5 reserved for banquet.
+//! 4 reserved for the Sửa chữa app sync (sua_chua), 5 banquet (TASK-148, one lock for all Banquet sources).
 
 use sqlx::{Postgres, Transaction};
 
@@ -17,6 +17,7 @@ pub enum SyncTarget {
     Equipment = 1,
     MaintenanceLog = 2,
     RepairLog = 3,
+    Banquet = 5,
 }
 
 /// Try (never wait) to take the lock inside `tx`. `Ok(false)` = someone else is syncing the same target.

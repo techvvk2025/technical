@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::api::import::IssueDto;
+pub use crate::api::import::IssueDto;
 
 /// Số mục tối đa của mỗi danh sách trong bản xem trước (phần còn lại chỉ hiện số lượng).
 pub const MAX_LIST: usize = 200;
