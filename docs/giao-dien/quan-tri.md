@@ -12,7 +12,9 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 - **Chỉ tài khoản Admin thấy Quản trị.** Ngoài Admin, không tài khoản nào thấy mục Quản trị hay bất kỳ màn hình nào trong đó.
 - **Không hiện ở trang Tổng quan / trang chủ.** Mọi thẻ của Quản trị chỉ xuất hiện trong mục Quản trị.
-- **Menu Quản trị** (theo `SETTINGS_TABS` trong code): Tài khoản của tôi · Người dùng · Bộ phận · Nhật ký thay đổi · Nhật ký tải dữ liệu · Nhật ký đăng nhập · Nguồn dữ liệu · Ứng dụng.
+- **Menu Quản trị:** Tài khoản của tôi · Người dùng · Bộ phận · Nhật ký thay đổi · Nguồn dữ liệu · Ứng dụng.
+  - **Đã bỏ "Nhật ký tải dữ liệu"** (code đang có tab `exports`). Khi viết code cần hỏi kỹ: chỉ ẩn tab hay bỏ luôn việc ghi nhật ký tải (`export_logs`).
+  - **Đã bỏ "Nhật ký đăng nhập"** (code đang có tab `logins`). Khi viết code cần hỏi kỹ: chỉ ẩn tab hay bỏ luôn việc ghi nhật ký đăng nhập (code dùng nhật ký này để khóa đăng nhập tạm khi sai mật khẩu nhiều lần — [Chưa xác minh], cần kiểm tra code).
   - [Chưa xác minh] Trong code, "Tài khoản của tôi" hiện cho mọi vai trò (người không phải Admin cũng xem được thẻ tài khoản của mình). Cần hỏi kỹ khi viết code: mục này còn nằm trong Quản trị hay chuyển ra chỗ khác cho người không phải Admin.
 - Nút lọc kiểu "chữ + số" (số nằm sau chữ) thay cho các dòng tóm tắt.
 
@@ -44,6 +46,6 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 ## 3. Chưa vẽ
 
-- Tài khoản của tôi, Nhật ký tải dữ liệu, Nhật ký đăng nhập, Nguồn dữ liệu (gồm quét mail BEO và ghép Banquet ↔ BEO của Lịch tiệc), Ứng dụng.
+- Tài khoản của tôi, Nguồn dữ liệu (gồm quét mail BEO và ghép Banquet ↔ BEO của Lịch tiệc), Ứng dụng.
 - Các cửa sổ: thêm / sửa tài khoản, mật khẩu tạm, đặt lại mật khẩu, khóa / xóa tài khoản, thêm / sửa bộ phận.
 - Bản điện thoại.
