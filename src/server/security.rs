@@ -61,7 +61,7 @@ pub fn csp_policy(dev_websocket: bool) -> String {
         "default-src 'self'; \
          script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; \
          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; \
-         img-src 'self' data:; \
+         img-src 'self' data: blob:; \
          font-src 'self' https://fonts.gstatic.com; \
          connect-src {connect}; \
          object-src 'none'; \

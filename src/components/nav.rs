@@ -12,9 +12,11 @@ pub struct Section {
 }
 
 /// Main menu. Edit labels here; do not change `href`.
-pub const SECTIONS: [Section; 5] = [
+pub const SECTIONS: [Section; 6] = [
     Section { label: "TRANG CHỦ", href: "/", admin_only: false, app: None, icon: IconKind::Home },
     Section { label: "BẢO TRÌ", href: "/dashboard", admin_only: false, app: Some("maintenance"), icon: IconKind::Equipment },
+    // SỬA CHỮA: thẻ chính riêng (báo sửa thiết bị/cơ sở vật chất, xử lý, kết quả), trang riêng /sua-chua.
+    Section { label: "SỬA CHỮA", href: "/sua-chua", admin_only: false, app: Some("suachua"), icon: IconKind::Wrench },
     // LỊCH TIỆC thay cho hai mục LỊCH và BANQUET cũ: bên trong có hai thẻ Lịch Tháng (Google Sheet) và Lịch Tuần (mail BEO).
     Section { label: "LỊCH TIỆC", href: "/events", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
     Section { label: "HỒ SƠ", href: "/ho-so", admin_only: false, app: Some("hoso"), icon: IconKind::Folder },
@@ -28,17 +30,16 @@ pub struct SubItem {
 }
 
 /// Vị trí mục QUẢN TRỊ trong `SECTIONS` (mục cuối).
-pub const SETTINGS_SECTION: usize = 4;
+pub const SETTINGS_SECTION: usize = 5;
 
 /// Sub menu shown under BẢO TRÌ.
-pub const MAINTENANCE_SUB: [SubItem; 8] = [
+pub const MAINTENANCE_SUB: [SubItem; 7] = [
     SubItem { label: "Tổng quan", href: "/dashboard" },
     SubItem { label: "Thiết bị", href: "/equipment" },
     SubItem { label: "Kế hoạch năm", href: "/maintenance/annual" },
     SubItem { label: "Lịch tháng", href: "/maintenance/monthly" },
     SubItem { label: "Lịch sử", href: "/maintenance/history" },
     SubItem { label: "Sửa chữa", href: "/maintenance/repairs" },
-    SubItem { label: "Sửa chữa cơ sở", href: "/maintenance/facility-repairs" },
     SubItem { label: "Nhập / Xuất", href: "/import-export" },
 ];
 
@@ -86,9 +87,13 @@ pub fn active_section(path: &str) -> Option<usize> {
         return Some(SETTINGS_SECTION);
     }
     if is_active(p, "/ho-so") {
-        return Some(3);
+        return Some(4);
     }
     if is_active(p, "/events") {
+        return Some(3);
+    }
+    // Trang cũ /maintenance/facility-repairs chuyển hướng sang /sua-chua
+    if is_active(p, "/sua-chua") || is_active(p, "/maintenance/facility-repairs") {
         return Some(2);
     }
     if ["/dashboard", "/overview", "/equipment", "/maintenance", "/import-export"]
@@ -128,7 +133,8 @@ pub fn breadcrumb(path: &str) -> Vec<&'static str> {
         "/maintenance/monthly" => vec!["Bảo trì", "Lịch tháng"],
         "/maintenance/history" => vec!["Bảo trì", "Lịch sử"],
         "/maintenance/repairs" => vec!["Bảo trì", "Sửa chữa"],
-        "/maintenance/facility-repairs" => vec!["Bảo trì", "Sửa chữa cơ sở"],
+        "/sua-chua" => vec!["Sửa chữa"],
+        "/maintenance/facility-repairs" => vec!["Sửa chữa"],
         "/import-export" => vec!["Nhập / Xuất dữ liệu"],
         "/my-department" => vec!["Tài khoản", "Bộ phận của tôi"],
         // Trùng với tiêu đề trang nên không hiện breadcrumb
@@ -147,11 +153,14 @@ mod tests {
         for p in ["/dashboard", "/dashboard/", "/equipment", "/equipment/A01", "/maintenance/annual", "/import-export"] {
             assert_eq!(active_section(p), Some(1), "{p}");
         }
-        for p in ["/events", "/events/week", "/events/12", "/events/12/stage"] {
+        for p in ["/sua-chua", "/sua-chua/", "/maintenance/facility-repairs"] {
             assert_eq!(active_section(p), Some(2), "{p}");
         }
-        for p in ["/ho-so", "/ho-so/8", "/ho-so/r12"] {
+        for p in ["/events", "/events/week", "/events/12", "/events/12/stage"] {
             assert_eq!(active_section(p), Some(3), "{p}");
+        }
+        for p in ["/ho-so", "/ho-so/8", "/ho-so/r12"] {
+            assert_eq!(active_section(p), Some(4), "{p}");
         }
         assert_eq!(active_section("/events/admin"), Some(SETTINGS_SECTION));
         assert_eq!(active_section("/settings"), Some(SETTINGS_SECTION));
@@ -175,15 +184,18 @@ mod tests {
 
     #[test]
     fn sub_menus() {
-        assert_eq!(sub_items(Some(1)).len(), 8);
+        assert_eq!(sub_items(Some(1)).len(), 7);
+        assert!(!MAINTENANCE_SUB.iter().any(|s| s.href.contains("facility")), "Sửa chữa đã thành thẻ chính");
         // QUẢN TRỊ: hàng menu con là các tab của /settings
         assert_eq!(SECTIONS[SETTINGS_SECTION].href, "/settings");
         assert_eq!(sub_items(Some(SETTINGS_SECTION)).len(), 8);
-        for i in [Some(0), Some(2), Some(3), None] {
+        for i in [Some(0), Some(2), Some(3), Some(4), None] {
             assert!(sub_items(i).is_empty());
         }
-        assert_eq!(SECTIONS[2].label, "LỊCH TIỆC");
-        assert_eq!(SECTIONS[3].href, "/ho-so");
+        assert_eq!(SECTIONS[2].label, "SỬA CHỮA");
+        assert_eq!(SECTIONS[2].href, "/sua-chua");
+        assert_eq!(SECTIONS[3].label, "LỊCH TIỆC");
+        assert_eq!(SECTIONS[4].href, "/ho-so");
         assert!(SECTIONS[SETTINGS_SECTION].admin_only);
         assert!(!SECTIONS[0].admin_only);
     }

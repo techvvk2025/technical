@@ -60,7 +60,7 @@ async fn app_hub_toggles_apps_independently() {
 
     apps::ensure_defaults(&pool).await.unwrap();
     let map = apps::settings(&pool).await.unwrap();
-    assert_eq!(map.len(), 4);
+    assert_eq!(map.len(), 5);
     assert!(map.values().all(|s| s.enabled));
     assert_eq!(map["mail"].allowed_roles, vec!["ADMIN".to_string()], "Quét mail mặc định chỉ dành cho quản trị viên");
 
@@ -91,6 +91,10 @@ async fn app_hub_toggles_apps_independently() {
         .route("/ho-so/tep/{id}", get(ok))
         .route("/ho-so/them", post(ok))
         .route("/api/hoso/hoso_list123", post(ok))
+        .route("/sua-chua", get(ok))
+        .route("/sua-chua/anh", post(ok))
+        .route("/sua-chua/anh/{id}", get(ok))
+        .route("/api/suachua/suachua_list123", post(ok))
         .layer(middleware::from_fn(guard));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -133,6 +137,21 @@ async fn app_hub_toggles_apps_independently() {
     assert_eq!(c.status("GET", "/ho-so/tep/abcDEF_123-xyz", &viewer_tok).await.0, 200);
     apps::set_feature_enabled(&pool, admin_id, "hoso.add", true).await.unwrap();
     assert_eq!(c.status("POST", "/ho-so/them", &editor_tok).await.0, 200);
+
+    // 1c. Sửa chữa là app riêng: ai cũng xem/báo sửa được; công tắc "Báo sửa" chỉ chặn gửi yêu cầu và ảnh, không chặn xem
+    for tok in [&admin_tok, &editor_tok, &viewer_tok] {
+        for p in ["/sua-chua", "/sua-chua/anh/0b6f1a3e-0000-4000-8000-000000000001"] {
+            assert_eq!(c.status("GET", p, tok).await.0, 200, "{p}");
+        }
+        assert_eq!(c.status("POST", "/api/suachua/suachua_list123", tok).await.0, 200);
+        assert_eq!(c.status("POST", "/sua-chua/anh", tok).await.0, 200);
+    }
+    apps::set_feature_enabled(&pool, admin_id, "suachua.report", false).await.unwrap();
+    assert_eq!(c.status("POST", "/sua-chua/anh", &viewer_tok).await.0, 303);
+    assert_eq!(c.status("GET", "/sua-chua", &viewer_tok).await.0, 200);
+    assert_eq!(c.status("GET", "/dashboard", &viewer_tok).await.0, 200, "app Bảo trì không bị ảnh hưởng");
+    apps::set_feature_enabled(&pool, admin_id, "suachua.report", true).await.unwrap();
+    assert_eq!(c.status("POST", "/sua-chua/anh", &viewer_tok).await.0, 200);
 
     // 2. Tắt "Bảo trì": chỉ đúng app này bị chặn, trừ quản trị viên (vẫn xem được)
     apps::set_enabled(&pool, admin_id, "maintenance", false).await.unwrap();
@@ -177,7 +196,7 @@ async fn app_hub_toggles_apps_independently() {
     // 6. Nhật ký: mỗi thay đổi thật có một dòng, đặt lại đúng giá trị cũ không ghi thêm
     let before: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'app'")
         .fetch_one(&pool).await.unwrap();
-    assert_eq!(before, 5, "tắt/bật Thêm file, tắt, bật, đổi quyền");
+    assert_eq!(before, 7, "tắt/bật Thêm file, tắt/bật Báo sửa, tắt, bật, đổi quyền");
     apps::set_enabled(&pool, admin_id, "maintenance", true).await.unwrap();
     let after: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'app'")
         .fetch_one(&pool).await.unwrap();

@@ -279,7 +279,16 @@ pub async fn run_for_source(source_id: String, commit: bool) -> Result<crate::ap
         Err(SyncError::Blocked(m)) => return Ok(SyncPreview::blocked(m)),
         Err(SyncError::Db(e)) => return Err(internal(e)),
     };
-    match run_rows(pool, me.id, &src, values, commit).await {
+    let result = run_rows(pool, me.id, &src, values, commit).await;
+    if commit {
+        match &result {
+            Ok(p) if p.ok => crate::server::sync_schedule::record(pool, id, true, &format!("{} mới, {} cập nhật, {} giữ nguyên, {} lỗi", p.new_rows, p.updated_rows, p.unchanged_rows, p.error_rows), false).await,
+            Ok(p) => crate::server::sync_schedule::record(pool, id, false, &p.message, false).await,
+            Err(SyncError::Blocked(m)) => crate::server::sync_schedule::record(pool, id, false, m, false).await,
+            Err(SyncError::Db(_)) => {}
+        }
+    }
+    match result {
         Ok(p) => Ok(p),
         Err(SyncError::Blocked(m)) => Ok(SyncPreview::blocked(m)),
         Err(SyncError::Db(e)) => Err(internal(e)),

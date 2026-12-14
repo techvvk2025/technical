@@ -71,6 +71,8 @@ async fn main() {
         }
     }
     log!("Cấu hình bảo mật: {:?}", security::config());
+    // Đồng bộ định kỳ các nguồn Google Sheet theo chu kỳ Admin đặt trong Cài đặt (không nguồn nào có lịch thì gần như không làm gì)
+    maintenance_dashboard::server::scheduler::spawn(pool.clone());
 
     let conf = get_configuration(None).unwrap();
     // Render (và các nơi chạy container khác) cho biết cổng qua biến PORT; phải lắng nghe trên mọi địa chỉ mạng.
@@ -125,6 +127,13 @@ async fn main() {
             axum::routing::post(maintenance_dashboard::ho_so::http::add_handler)
                 .layer(axum::extract::DefaultBodyLimit::max(21 * 1024 * 1024)),
         )
+        // Sửa chữa: gửi ảnh (thân yêu cầu là ảnh đã nén, tối đa 10 MB) và xem ảnh
+        .route(
+            "/sua-chua/anh",
+            axum::routing::post(maintenance_dashboard::sua_chua::http::upload_handler)
+                .layer(axum::extract::DefaultBodyLimit::max(11 * 1024 * 1024)),
+        )
+        .route("/sua-chua/anh/{id}", get(maintenance_dashboard::sua_chua::http::photo_handler))
         .leptos_routes(&leptos_options, routes, {
             let leptos_options = leptos_options.clone();
             move || shell(leptos_options.clone())

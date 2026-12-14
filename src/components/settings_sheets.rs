@@ -7,7 +7,7 @@ use super::modal::Modal;
 use super::sheet_sync_modal::SheetSyncModal;
 use super::toast::Toasts;
 use crate::api::sheet_sources::{
-    create_sheet_source, delete_sheet_source, list_sheet_sources, set_sheet_source_active, sheet_account_info,
+    create_sheet_source, delete_sheet_source, list_sheet_sources, set_sheet_source_active, set_sheet_source_interval, sheet_account_info,
     test_sheet_source, update_sheet_source, SheetCheckResult, SheetSourceInput, SheetSourceItem, KINDS,
 };
 
@@ -31,6 +31,19 @@ fn kind_label(kind: &str) -> &'static str {
 }
 
 /// ID dài rút gọn cho dễ nhìn: `1AbCdE…xYz9`. ID chỉ gồm ký tự ASCII (đã kiểm tra ở server).
+/// Chu kỳ tự đồng bộ cho người đọc.
+fn interval_label(m: i32) -> String {
+    match m {
+        m if m < 60 => format!("Mỗi {m} phút"),
+        m if m % 1440 == 0 => format!("Mỗi {} ngày", m / 1440),
+        m if m % 60 == 0 => format!("Mỗi {} giờ", m / 60),
+        m => format!("Mỗi {m} phút"),
+    }
+}
+
+/// Các chu kỳ cho chọn (phút), khớp `server::sync_schedule::INTERVAL_CHOICES` (file đó chỉ có trên server).
+const INTERVAL_CHOICES: [i32; 9] = [5, 15, 30, 60, 180, 360, 720, 1440, 10080];
+
 fn short_id(id: &str) -> String {
     let chars: Vec<char> = id.chars().collect();
     if chars.len() <= 14 {
@@ -217,7 +230,22 @@ fn SourceCard(
         let id = id_for_toggle.clone();
         async move { set_sheet_source_active(id, !is_active).await }
     });
-    let busy = Signal::derive(move || test.pending().get() || toggle.pending().get());
+    let id_for_interval = item.id.clone();
+    let interval = Action::new(move |m: &i32| {
+        let id = id_for_interval.clone();
+        let m = *m;
+        async move { set_sheet_source_interval(id, if m > 0 { Some(m) } else { None }).await }
+    });
+    let busy = Signal::derive(move || test.pending().get() || toggle.pending().get() || interval.pending().get());
+    Effect::new(move |_| match interval.value().get() {
+        Some(Ok(r)) if r.ok => {
+            toasts.push(true, r.message.clone());
+            on_changed.run(());
+        }
+        Some(Ok(r)) => toasts.push(false, r.message.clone()),
+        Some(Err(_)) => toasts.push(false, NETWORK_ERROR),
+        None => {}
+    });
 
     // Kết quả vừa kiểm tra (kèm bảng xem trước) giữ tại thẻ; không làm mới danh sách để khỏi mất bảng này
     let live = RwSignal::new(None::<SheetCheckResult>);
@@ -290,6 +318,32 @@ fn SourceCard(
                 <button type="button" class=SMALL_BTN_CLASS disabled=move || busy.get() on:click=move |_| on_delete.run(item_delete.clone())>
                     "Xóa"
                 </button>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-300">
+                <label class="flex items-center gap-2">
+                    <span>"Tự đồng bộ"</span>
+                    <select
+                        class="rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5 text-xs text-white"
+                        disabled=move || busy.get() || !is_active
+                        on:change=move |ev| {
+                            let m = event_target_value(&ev).parse::<i32>().unwrap_or(0);
+                            interval.dispatch(m);
+                        }
+                    >
+                        <option value="0" selected=item.sync_interval_minutes.is_none()>"Tắt (chỉ khi bấm Đồng bộ)"</option>
+                        {INTERVAL_CHOICES.iter().map(|m| {
+                            let m = *m;
+                            view! { <option value=m.to_string() selected=item.sync_interval_minutes == Some(m)>{interval_label(m)}</option> }
+                        }).collect_view()}
+                    </select>
+                </label>
+                {(!item.next_sync_at.is_empty()).then(|| view! { <span class="text-slate-400">"Lần tới: " {item.next_sync_at.clone()}</span> })}
+                {(!item.last_sync_at.is_empty()).then(|| {
+                    let ok = item.last_sync_ok.unwrap_or(false);
+                    let class = if ok { "text-emerald-300" } else { "text-rose-300" };
+                    let who = if item.last_sync_auto { "tự động" } else { "bấm tay" };
+                    view! { <span class=class>{format!("Lần gần nhất ({who}) {}: {}", item.last_sync_at, item.last_sync_message)}</span> }
+                })}
             </div>
             {move || match live.get() {
                 Some(r) => view! { <CheckResultView result=r /> }.into_any(),

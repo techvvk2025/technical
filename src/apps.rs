@@ -49,6 +49,14 @@ pub const APPS: &[AppDef] = &[
         default_roles: &["ADMIN", "EDITOR", "VIEWER"],
     },
     AppDef {
+        key: "suachua",
+        name: "Sửa chữa",
+        description: "Báo sửa thiết bị và cơ sở vật chất (cửa, bàn...) kèm ảnh, kỹ thuật xác nhận, nhận sửa, ghi kết quả; ghi ra Google Sheet và lưu ảnh trên Google Drive.",
+        icon: "🔧",
+        href: "/sua-chua",
+        default_roles: &["ADMIN", "EDITOR", "VIEWER"],
+    },
+    AppDef {
         key: "mail",
         name: "Quét mail",
         description: "Quét hộp thư để tạo sự kiện.",
@@ -69,6 +77,7 @@ pub const ROUTE_RULES: &[(&str, &str)] = &[
     ("/events/admin", "mail"),
     ("/events", "events"),
     ("/ho-so", "hoso"),
+    ("/sua-chua", "suachua"),
     ("/dashboard", "maintenance"),
     ("/overview", "maintenance"),
     ("/equipment", "maintenance"),
@@ -132,8 +141,11 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "maintenance.history_view", name: "Xem lịch sử bảo trì", description: "Trang lịch sử các lần bảo trì đã thực hiện, từ Google Sheet, file nhập và nhập tay (tắt là chặn cả trang).", min_role: "VIEWER" },
     FeatureDef { key: "maintenance.history_edit", name: "Thêm, xóa lịch sử bảo trì", description: "Thêm tay một lần bảo trì, xóa dòng nhập tay hoặc từ file (dòng từ Google Sheet không xóa được).", min_role: "EDITOR" },
     FeatureDef { key: "maintenance.repairs", name: "Sửa chữa", description: "Trang danh sách sửa chữa đồng bộ từ Google Sheet.", min_role: "VIEWER" },
-    FeatureDef { key: "maintenance.facility_repairs", name: "Xem Sửa chữa cơ sở", description: "Hàng đợi yêu cầu sửa thiết bị, thông số thiết bị và tiến độ xử lý (tắt là chặn cả trang).", min_role: "VIEWER" },
-    FeatureDef { key: "maintenance.facility_repairs_edit", name: "Báo hỏng, nhận sửa, hoàn tất sửa", description: "Báo hỏng thiết bị, Nhận sửa, Hoàn tất, Trả lại hàng đợi và ghi chú xử lý.", min_role: "EDITOR" },
+    FeatureDef { key: "suachua.view", name: "Xem yêu cầu sửa chữa", description: "Danh sách và chi tiết yêu cầu sửa chữa, ảnh đính kèm (người xem thường chỉ thấy yêu cầu của mình và của bộ phận mình; kỹ thuật thấy tất cả). Tắt là chặn cả trang.", min_role: "VIEWER" },
+    FeatureDef { key: "suachua.report", name: "Báo sửa chữa", description: "Gửi yêu cầu sửa kèm ảnh, tìm thiết bị, ghi chú và thêm ảnh cho yêu cầu của mình.", min_role: "VIEWER" },
+    FeatureDef { key: "suachua.handle", name: "Xử lý yêu cầu sửa chữa", description: "Xác nhận thông tin, nhận sửa, ghi kết quả (thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy), trả lại hàng đợi.", min_role: "EDITOR" },
+    FeatureDef { key: "suachua.approve", name: "Duyệt hủy thiết bị", description: "Duyệt hoặc từ chối đề xuất hủy; duyệt thì thiết bị chuyển sang Ngưng sử dụng.", min_role: "ADMIN" },
+    FeatureDef { key: "suachua.settings", name: "Cài đặt Sửa chữa", description: "Google Sheet, thư mục Drive, chu kỳ đồng bộ, danh sách hạng mục và khu vực.", min_role: "ADMIN" },
     FeatureDef { key: "maintenance.export", name: "Tải file CSV/Excel", description: "Tải dữ liệu thiết bị, kế hoạch, lịch tháng, lịch sử bảo trì.", min_role: "VIEWER" },
     FeatureDef { key: "maintenance.import", name: "Nhập dữ liệu CSV", description: "Nhập lịch sử bảo trì từ file CSV (dự phòng): xem trước, lưu và xem nhật ký nhập.", min_role: "ADMIN" },
     FeatureDef { key: "maintenance.sheet_sync", name: "Đồng bộ Google Sheet", description: "Đồng bộ thiết bị, lịch sử bảo trì, sửa chữa từ Google Sheet.", min_role: "ADMIN" },
@@ -179,15 +191,6 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("add_history_entry", "maintenance.history_edit"),
     ("delete_history_entry", "maintenance.history_edit"),
     ("list_repairs", "maintenance.repairs"),
-    ("list_facility_repairs", "maintenance.facility_repairs"),
-    ("facility_repair_detail", "maintenance.facility_repairs"),
-    ("facility_repair_groups", "maintenance.facility_repairs"),
-    ("search_repair_devices", "maintenance.facility_repairs_edit"),
-    ("report_facility_repair", "maintenance.facility_repairs_edit"),
-    ("claim_facility_repair", "maintenance.facility_repairs_edit"),
-    ("release_facility_repair", "maintenance.facility_repairs_edit"),
-    ("complete_facility_repair", "maintenance.facility_repairs_edit"),
-    ("note_facility_repair", "maintenance.facility_repairs_edit"),
     ("preview_import", "maintenance.import"),
     ("commit_import", "maintenance.import"),
     ("list_imports", "maintenance.import"),
@@ -213,6 +216,24 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("hoso_settings_get", "hoso.settings"),
     ("hoso_settings_save", "hoso.settings"),
     ("hoso_check", "hoso.settings"),
+    ("suachua_list", "suachua.view"),
+    ("suachua_detail", "suachua.view"),
+    ("suachua_badges", "suachua.view"),
+    ("suachua_options", "suachua.report"),
+    ("suachua_search_devices", "suachua.report"),
+    ("suachua_report", "suachua.report"),
+    ("suachua_note", "suachua.report"),
+    ("suachua_confirm", "suachua.handle"),
+    ("suachua_claim", "suachua.handle"),
+    ("suachua_release", "suachua.handle"),
+    ("suachua_result", "suachua.handle"),
+    ("suachua_scrap_decide", "suachua.approve"),
+    ("suachua_settings_get", "suachua.settings"),
+    ("suachua_settings_save", "suachua.settings"),
+    ("suachua_settings_check", "suachua.settings"),
+    ("suachua_sync_now", "suachua.settings"),
+    ("suachua_category_save", "suachua.settings"),
+    ("suachua_area_save", "suachua.settings"),
     ("scan_mail", "mail.scan"),
     ("refresh_mail", "mail.refresh"),
 ];
@@ -223,6 +244,9 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/ho-so/them", false, Some("hoso.add")),
     ("/ho-so/tep/:id", false, Some("hoso.view")),
     ("/ho-so", true, Some("hoso.view")),
+    ("/sua-chua/anh/:id", false, Some("suachua.view")),
+    ("/sua-chua/anh", false, Some("suachua.report")),
+    ("/sua-chua", true, Some("suachua.view")),
     ("/events/admin", false, None),
     ("/events/week", false, Some("events.week")),
     ("/events/:id/stage", false, Some("events.stage")),
@@ -239,7 +263,6 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/maintenance/monthly", false, Some("maintenance.monthly_view")),
     ("/maintenance/history", false, Some("maintenance.history_view")),
     ("/maintenance/repairs", false, Some("maintenance.repairs")),
-    ("/maintenance/facility-repairs", false, Some("maintenance.facility_repairs")),
     ("/export", true, Some("maintenance.export")),
     // Trang này chứa cả nhập lẫn tải file nên chỉ chặn ở mức hàm server, không chặn cả trang.
     ("/import-export", false, None),
@@ -303,6 +326,26 @@ mod tests {
         assert_eq!(feature_for_path("/api/hoso/hoso_check5"), Some("hoso.settings"));
         assert_eq!(find_feature("hoso.add").unwrap().min_role, "EDITOR");
         assert_eq!(find_feature("hoso.settings").unwrap().min_role, "ADMIN");
+    }
+
+    #[test]
+    fn sua_chua_pages_photos_and_functions_belong_to_the_suachua_app() {
+        for p in ["/sua-chua", "/sua-chua/anh", "/sua-chua/anh/6b1f3a2e-0000-4000-8000-000000000000"] {
+            assert_eq!(app_for_path(p), Some("suachua"), "{p}");
+        }
+        assert_eq!(app_for_path("/sua-chuax"), None);
+        assert_eq!(app_for_path("/api/suachua/suachua_list77"), Some("suachua"));
+        assert_eq!(feature_for_path("/sua-chua"), Some("suachua.view"));
+        assert_eq!(feature_for_path("/sua-chua/anh"), Some("suachua.report"), "gửi ảnh");
+        assert_eq!(feature_for_path("/sua-chua/anh/6b1f3a2e"), Some("suachua.view"), "xem ảnh");
+        assert_eq!(feature_for_path("/api/suachua/suachua_claim5"), Some("suachua.handle"));
+        assert_eq!(feature_for_path("/api/suachua/suachua_scrap_decide5"), Some("suachua.approve"));
+        assert_eq!(feature_for_path("/api/suachua/suachua_settings_save5"), Some("suachua.settings"));
+        assert_eq!(find_feature("suachua.report").unwrap().min_role, "VIEWER", "ai cũng báo được");
+        assert_eq!(find_feature("suachua.handle").unwrap().min_role, "EDITOR");
+        assert_eq!(find_feature("suachua.approve").unwrap().min_role, "ADMIN");
+        // trang cũ chuyển hướng sang /sua-chua và không còn tính năng riêng
+        assert_eq!(feature_for_path("/maintenance/facility-repairs"), None);
     }
 
     #[test]

@@ -21,9 +21,6 @@ const USER: &[&str] = &[
     "dashboard_data",
     "list_history",
     "list_repairs",
-    "list_facility_repairs",
-    "facility_repair_detail",
-    "facility_repair_groups",
     "equipment_maintenance_log",
     "my_apps",
     "my_features",
@@ -38,12 +35,6 @@ const EDITOR: &[&str] = &[
     "history_device_options",
     "add_history_entry",
     "delete_history_entry",
-    "search_repair_devices",
-    "report_facility_repair",
-    "claim_facility_repair",
-    "release_facility_repair",
-    "complete_facility_repair",
-    "note_facility_repair",
 ];
 
 /// Chỉ Admin: người dùng, nhập dữ liệu, nhật ký.
@@ -66,6 +57,7 @@ const ADMIN: &[&str] = &[
     "create_sheet_source",
     "update_sheet_source",
     "set_sheet_source_active",
+    "set_sheet_source_interval",
     "delete_sheet_source",
     "test_sheet_source",
     "sheet_account_info",

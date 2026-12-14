@@ -1,0 +1,571 @@
+//! Ánh xạ giữa yêu cầu sửa chữa và dòng Google Sheet (hàm thuần, có test; không gọi mạng, không đụng database).
+//!
+//! Cột được nhận theo TÊN tiêu đề (không theo vị trí), nên người dùng đổi thứ tự cột hay thêm cột riêng đều không sao.
+//! Tiêu đề còn thiếu được thêm vào cuối hàng tiêu đề. Ghi bằng `RAW` nên chữ bắt đầu bằng `=` không bị Sheet hiểu thành công thức.
+
+use std::collections::HashMap;
+
+use unicode_normalization::UnicodeNormalization;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Field {
+    Timestamp,
+    Department,
+    Requester,
+    TargetLocation,
+    Description,
+    Quantity,
+    Priority,
+    RequestPhotos,
+    Confirm,
+    StartDate,
+    EndDate,
+    Result,
+    ResultPhotos,
+    TechReply,
+    NotDoneReason,
+    // Cột thêm vào (chuẩn hóa dữ liệu)
+    Code,
+    Category,
+    Target,
+    EquipmentCode,
+    Area,
+    LocationDetail,
+    Status,
+}
+
+/// (trường, tiêu đề chuẩn khi tự tạo, các mẫu nhận diện đã bỏ dấu viết thường). Mẫu khớp nếu tiêu đề chuẩn hóa CHỨA mẫu.
+/// Thứ tự quan trọng: mẫu cụ thể đứng trước mẫu chung.
+pub const SCHEMA: &[(Field, &str, &[&str])] = &[
+    (Field::Timestamp, "Timestamp", &["timestamp", "dau thoi gian", "thoi gian gui"]),
+    (Field::Department, "BỘ PHẬN YÊU CẦU", &["bo phan yeu cau", "bo phan"]),
+    (Field::Requester, "NGƯỜI YÊU CẦU", &["nguoi yeu cau", "nguoi de nghi"]),
+    (Field::TargetLocation, "HẠNG MỤC SỬA CHỮA YÊU CẦU - VỊ TRÍ", &["hang muc sua chua yeu cau", "hang muc sua chua"]),
+    (Field::Description, "MÔ TẢ CHI TIẾT TÌNH TRẠNG TTB/CCDC", &["mo ta chi tiet", "mo ta tinh trang"]),
+    (Field::Quantity, "SỐ LƯỢNG CẦN BẢO TRÌ", &["so luong"]),
+    (Field::Priority, "MỨC ĐỘ YÊU CẦU", &["muc do yeu cau", "muc do"]),
+    (Field::RequestPhotos, "HÌNH ẢNH TTB", &["hinh anh ttb", "hinh anh thiet bi"]),
+    (Field::Confirm, "BP TECH XÁC NHẬN THÔNG TIN", &["xac nhan thong tin", "bp tech xac nhan"]),
+    (Field::StartDate, "NGÀY BẮT ĐẦU BẢO TRÌ", &["ngay bat dau"]),
+    (Field::EndDate, "NGÀY KẾT THÚC BẢO TRÌ", &["ngay ket thuc"]),
+    (Field::ResultPhotos, "HÌNH ẢNH HOÀN THÀNH", &["hinh anh hoan thanh"]),
+    (Field::TechReply, "PHẢN HỒI TỪ BP KỸ THUẬT (Mua vật tư, thiết bị)", &["phan hoi tu bp", "phan hoi tu"]),
+    (Field::NotDoneReason, "NẾU LÍ DO KHÔNG THỰC HIỆN", &["ly do khong thuc hien", "neu li do", "neu ly do"]),
+    (Field::Result, "KẾT QUẢ", &["ket qua"]),
+    (Field::Code, "MÃ YÊU CẦU", &["ma yeu cau", "ma phieu"]),
+    (Field::Category, "PHÂN LOẠI HẠNG MỤC", &["phan loai hang muc", "phan loai"]),
+    (Field::Target, "ĐỐI TƯỢNG", &["doi tuong"]),
+    (Field::EquipmentCode, "MÃ THIẾT BỊ", &["ma thiet bi"]),
+    (Field::Area, "KHU VỰC", &["khu vuc"]),
+    (Field::LocationDetail, "VỊ TRÍ CHI TIẾT", &["vi tri chi tiet"]),
+    (Field::Status, "TRẠNG THÁI", &["trang thai"]),
+];
+
+/// Bỏ dấu tiếng Việt, viết thường, gộp mọi ký tự không phải chữ/số thành một dấu cách.
+pub fn fold(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut last_space = true;
+    for c in s.nfd() {
+        if ('\u{0300}'..='\u{036f}').contains(&c) {
+            continue;
+        }
+        let c = match c {
+            'đ' | 'Đ' => 'd',
+            c => c.to_ascii_lowercase(),
+        };
+        if c.is_ascii_alphanumeric() {
+            out.push(c);
+            last_space = false;
+        } else if !last_space {
+            out.push(' ');
+            last_space = true;
+        }
+    }
+    out.trim_end().to_string()
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Columns {
+    pub index: HashMap<Field, usize>,
+    /// Số cột của hàng tiêu đề (sau khi thêm cột còn thiếu)
+    pub width: usize,
+}
+
+/// Nhận cột theo tiêu đề. Trả về cột đã nhận và danh sách (chỉ số cột, tiêu đề) CẦN THÊM vào hàng tiêu đề.
+/// Mỗi cột Sheet chỉ gán cho một trường (trường đứng trước trong SCHEMA thắng).
+pub fn plan_headers(header: &[String]) -> (Columns, Vec<(usize, String)>) {
+    let folded: Vec<String> = header.iter().map(|h| fold(h)).collect();
+    let mut taken = vec![false; header.len()];
+    let mut index = HashMap::new();
+    // Khớp chính xác trước, rồi mới khớp "chứa", để "KẾT QUẢ" không nuốt "HÌNH ẢNH HOÀN THÀNH"/"…KẾT THÚC…"
+    for exact in [true, false] {
+        for (field, _, pats) in SCHEMA {
+            if index.contains_key(field) {
+                continue;
+            }
+            let hit = folded.iter().enumerate().find(|(i, h)| {
+                !taken[*i] && !h.is_empty() && pats.iter().any(|p| if exact { h == p } else { h.contains(p) })
+            });
+            if let Some((i, _)) = hit {
+                taken[i] = true;
+                index.insert(*field, i);
+            }
+        }
+    }
+    let mut width = header.len();
+    // Hàng tiêu đề có thể có ô trống ở cuối: bỏ ô trống cuối khi tính chỗ thêm
+    while width > 0 && header[width - 1].trim().is_empty() {
+        width -= 1;
+    }
+    let mut add = Vec::new();
+    for (field, title, _) in SCHEMA {
+        if !index.contains_key(field) {
+            index.insert(*field, width);
+            add.push((width, title.to_string()));
+            width += 1;
+        }
+    }
+    (Columns { index, width: width.max(header.len()) }, add)
+}
+
+/// Ký hiệu cột kiểu A, B, ..., Z, AA (chỉ số từ 0).
+pub fn col_letter(mut i: usize) -> String {
+    let mut s = String::new();
+    loop {
+        s.insert(0, (b'A' + (i % 26) as u8) as char);
+        if i < 26 {
+            break;
+        }
+        i = i / 26 - 1;
+    }
+    s
+}
+
+/// Địa chỉ A1 của một dòng (dòng từ 1): `'Tab'!A5:K5`.
+pub fn row_range(tab: &str, row1: usize, last_col: usize) -> String {
+    format!("{}!A{row1}:{}{row1}", quote_tab(tab), col_letter(last_col))
+}
+
+pub fn quote_tab(tab: &str) -> String {
+    format!("'{}'", tab.replace('\'', "''"))
+}
+
+/// Dữ liệu của một yêu cầu để ghi ra Sheet (đã là chữ hiển thị, giờ Việt Nam).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SheetRow {
+    pub code: String,
+    pub timestamp: String,
+    pub department: String,
+    pub requester: String,
+    pub category: String,
+    pub target: String,
+    pub equipment_code: String,
+    pub area: String,
+    pub location_detail: String,
+    pub description: String,
+    pub quantity_text: String,
+    pub priority: String,
+    pub request_photos: String,
+    pub confirm: String,
+    pub start_date: String,
+    pub end_date: String,
+    pub result: String,
+    pub result_photos: String,
+    pub tech_reply: String,
+    pub not_done_reason: String,
+    pub status: String,
+}
+
+impl SheetRow {
+    fn value(&self, f: Field) -> String {
+        match f {
+            Field::Timestamp => self.timestamp.clone(),
+            Field::Department => self.department.clone(),
+            Field::Requester => self.requester.clone(),
+            Field::TargetLocation => {
+                let loc = crate::sua_chua::logic::location_text(&self.area, &self.location_detail);
+                match (self.target.trim(), loc.as_str()) {
+                    (t, "") => t.to_string(),
+                    ("", l) => l.to_string(),
+                    (t, l) => format!("{t} - {l}"),
+                }
+            }
+            Field::Description => self.description.clone(),
+            Field::Quantity => self.quantity_text.clone(),
+            Field::Priority => self.priority.clone(),
+            Field::RequestPhotos => self.request_photos.clone(),
+            Field::Confirm => self.confirm.clone(),
+            Field::StartDate => self.start_date.clone(),
+            Field::EndDate => self.end_date.clone(),
+            Field::Result => self.result.clone(),
+            Field::ResultPhotos => self.result_photos.clone(),
+            Field::TechReply => self.tech_reply.clone(),
+            Field::NotDoneReason => self.not_done_reason.clone(),
+            Field::Code => self.code.clone(),
+            Field::Category => self.category.clone(),
+            Field::Target => self.target.clone(),
+            Field::EquipmentCode => self.equipment_code.clone(),
+            Field::Area => self.area.clone(),
+            Field::LocationDetail => self.location_detail.clone(),
+            Field::Status => self.status.clone(),
+        }
+    }
+}
+
+/// Dòng mới ghi vào Sheet: đủ `cols.width` ô.
+pub fn new_row(r: &SheetRow, cols: &Columns) -> Vec<String> {
+    let mut v = vec![String::new(); cols.width];
+    for (f, i) in &cols.index {
+        v[*i] = r.value(*f);
+    }
+    v
+}
+
+/// Cập nhật dòng đã có: chỉ đổi các ô thuộc cột đã nhận, GIỮ NGUYÊN cột riêng của người dùng.
+pub fn overlay_row(existing: &[String], r: &SheetRow, cols: &Columns) -> Vec<String> {
+    let mut v: Vec<String> = existing.to_vec();
+    if v.len() < cols.width {
+        v.resize(cols.width, String::new());
+    }
+    for (f, i) in &cols.index {
+        v[*i] = r.value(*f);
+    }
+    v
+}
+
+/// Dòng trong Sheet do người khác nhập (Google Form hay tay) mà app chưa quản lý (cột Mã yêu cầu trống).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ImportRow {
+    /// Dòng 1-based trong Sheet
+    pub row1: usize,
+    pub reported_at: Option<chrono::NaiveDateTime>,
+    pub department: String,
+    pub requester: String,
+    pub target_location: String,
+    pub description: String,
+    pub quantity: i64,
+    pub priority: &'static str,
+    pub photo_links: String,
+    pub start_date: Option<chrono::NaiveDate>,
+    pub end_date: Option<chrono::NaiveDate>,
+    pub result: String,
+    pub tech_reply: String,
+    pub not_done_reason: String,
+    pub fingerprint: String,
+}
+
+fn cell<'a>(row: &'a [String], cols: &Columns, f: Field) -> &'a str {
+    cols.index.get(&f).and_then(|i| row.get(*i)).map(|s| s.trim()).unwrap_or("")
+}
+
+/// Ngày giờ kiểu Việt Nam `dd/MM/yyyy HH:mm:ss` (cũng nhận `dd/MM/yyyy`, `yyyy-MM-dd`, có/không giây).
+pub fn parse_datetime(s: &str) -> Option<chrono::NaiveDateTime> {
+    use chrono::{NaiveDate, NaiveDateTime};
+    let s = s.trim();
+    for fmt in ["%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%d-%m-%Y %H:%M:%S"] {
+        if let Ok(d) = NaiveDateTime::parse_from_str(s, fmt) {
+            return Some(d);
+        }
+    }
+    for fmt in ["%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y"] {
+        if let Ok(d) = NaiveDate::parse_from_str(s, fmt) {
+            return d.and_hms_opt(0, 0, 0);
+        }
+    }
+    None
+}
+
+pub fn priority_from_text(s: &str) -> &'static str {
+    let f = fold(s);
+    if f.contains("cap thiet") || f.contains("gap") || f.contains("khan") {
+        "URGENT"
+    } else if f.contains("thang") {
+        "MONTHLY"
+    } else {
+        "WEEKLY"
+    }
+}
+
+/// Số lượng trong ô (lấy số đầu tiên; không có thì 1; giới hạn 1..=100000).
+pub fn quantity_from_text(s: &str) -> i64 {
+    let digits: String = s.trim().chars().skip_while(|c| !c.is_ascii_digit()).take_while(|c| c.is_ascii_digit()).collect();
+    digits.parse::<i64>().unwrap_or(1).clamp(1, 100_000)
+}
+
+/// Vân tay chống nhập trùng: cùng thời điểm, bộ phận, người yêu cầu, hạng mục và mô tả thì coi là một yêu cầu.
+pub fn fingerprint(ts: &str, dept: &str, requester: &str, target: &str, desc: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let joined = [ts, dept, requester, target, desc].iter().map(|s| fold(s)).collect::<Vec<_>>().join("|");
+    hex::encode(Sha256::digest(joined.as_bytes()))
+}
+
+/// Tìm các dòng cần nhập (cột Mã yêu cầu trống và dòng có nội dung). `data` là các dòng dưới hàng tiêu đề,
+/// `first_row1` là số dòng (1-based) của dòng đầu tiên trong `data`.
+pub fn find_imports(data: &[Vec<String>], first_row1: usize, cols: &Columns) -> Vec<ImportRow> {
+    let mut out = Vec::new();
+    for (k, row) in data.iter().enumerate() {
+        if !cell(row, cols, Field::Code).is_empty() {
+            continue;
+        }
+        let description = cell(row, cols, Field::Description);
+        let target_location = cell(row, cols, Field::TargetLocation);
+        // Dòng trống hoặc chưa có nội dung yêu cầu thì bỏ qua
+        if description.is_empty() && target_location.is_empty() {
+            continue;
+        }
+        let ts = cell(row, cols, Field::Timestamp);
+        let dept = cell(row, cols, Field::Department);
+        let requester = cell(row, cols, Field::Requester);
+        out.push(ImportRow {
+            row1: first_row1 + k,
+            reported_at: parse_datetime(ts),
+            department: dept.to_string(),
+            requester: requester.to_string(),
+            target_location: target_location.to_string(),
+            description: description.to_string(),
+            quantity: quantity_from_text(cell(row, cols, Field::Quantity)),
+            priority: priority_from_text(cell(row, cols, Field::Priority)),
+            photo_links: cell(row, cols, Field::RequestPhotos).to_string(),
+            start_date: parse_datetime(cell(row, cols, Field::StartDate)).map(|d| d.date()),
+            end_date: parse_datetime(cell(row, cols, Field::EndDate)).map(|d| d.date()),
+            result: cell(row, cols, Field::Result).to_string(),
+            tech_reply: cell(row, cols, Field::TechReply).to_string(),
+            not_done_reason: cell(row, cols, Field::NotDoneReason).to_string(),
+            fingerprint: fingerprint(ts, dept, requester, target_location, description),
+        });
+    }
+    out
+}
+
+/// Trạng thái của yêu cầu nhập từ Sheet: dòng có ngày kết thúc hoặc kết quả là đã đóng; có ngày bắt đầu là đang sửa.
+pub fn imported_status(r: &ImportRow) -> &'static str {
+    let res = fold(&r.result);
+    if r.end_date.is_some() || !res.is_empty() {
+        if res.contains("khong thuc hien") || res.contains("tu choi") || (!r.not_done_reason.trim().is_empty() && !res.contains("hoan") && !res.contains("binh thuong") && !res.contains("xong")) {
+            "NOT_DONE"
+        } else {
+            "DONE"
+        }
+    } else if r.start_date.is_some() {
+        "IN_PROGRESS"
+    } else {
+        "OPEN"
+    }
+}
+
+/// Mã hạng mục trong ô "HẠNG MỤC - VỊ TRÍ" cũ: tách "Tên - vị trí" ở dấu gạch ngang đầu tiên có khoảng trắng hai bên.
+pub fn split_target_location(s: &str) -> (String, String) {
+    match s.split_once(" - ") {
+        Some((t, l)) => (t.trim().to_string(), l.trim().to_string()),
+        None => (s.trim().to_string(), String::new()),
+    }
+}
+
+/// Đọc cột "Mã yêu cầu" của các dòng dữ liệu: mã -> dòng (1-based).
+pub fn code_rows(data: &[Vec<String>], first_row1: usize, cols: &Columns) -> HashMap<String, usize> {
+    let mut m = HashMap::new();
+    for (k, row) in data.iter().enumerate() {
+        let c = cell(row, cols, Field::Code);
+        if !c.is_empty() {
+            m.insert(c.to_string(), first_row1 + k);
+        }
+    }
+    m
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn h(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    const USER_HEADER: [&str; 15] = [
+        "Timestamp",
+        "BỘ PHẬN YÊU CẦU",
+        "NGƯỜI YÊU CẦU",
+        "HẠNG MỤC SỬA CHỮA YÊU CẦU - VỊ TRÍ",
+        "MÔ TẢ CHI TIẾT TÌNH TRẠNG TTB/CCDC",
+        "SỐ LƯỢNG CẦN BẢO TRÌ",
+        "MỨC ĐỘ YÊU CẦU",
+        "HÌNH ẢNH TTB",
+        "BP TECH XÁC NHẬN THÔNG TIN",
+        "NGÀY BẮT ĐẦU BẢO TRÌ",
+        "NGÀY KẾT THÚC BẢO TRÌ",
+        "KẾT QUẢ",
+        "HÌNH ẢNH HOÀN THÀNH",
+        "PHẢN HỒI TỪ BP KỶ THUẬT (Mua vật tư, thiết bị)",
+        "NẾU LÍ DO KHÔNG THỰC HIỆN",
+    ];
+
+    #[test]
+    fn fold_removes_vietnamese_marks() {
+        assert_eq!(fold("PHẢN HỒI TỪ BP KỶ THUẬT (Mua vật tư)"), "phan hoi tu bp ky thuat mua vat tu");
+        assert_eq!(fold("  Đèn  –  Cửa "), "den cua");
+        assert_eq!(fold("NẾU LÍ DO KHÔNG THỰC HIỆN"), "neu li do khong thuc hien");
+    }
+
+    #[test]
+    fn users_template_maps_every_column_and_adds_only_new_ones() {
+        let header = h(&USER_HEADER);
+        let (cols, add) = plan_headers(&header);
+        // 15 cột của người dùng nhận đủ, đúng vị trí
+        assert_eq!(cols.index[&Field::Timestamp], 0);
+        assert_eq!(cols.index[&Field::TargetLocation], 3);
+        assert_eq!(cols.index[&Field::Result], 11, "KẾT QUẢ không nuốt cột khác");
+        assert_eq!(cols.index[&Field::ResultPhotos], 12);
+        assert_eq!(cols.index[&Field::TechReply], 13, "chấp nhận lỗi chính tả KỶ");
+        assert_eq!(cols.index[&Field::NotDoneReason], 14);
+        assert_eq!(cols.index[&Field::EndDate], 10);
+        // thêm đúng 7 cột còn thiếu ở cuối
+        let titles: Vec<&str> = add.iter().map(|(_, t)| t.as_str()).collect();
+        assert_eq!(titles, ["MÃ YÊU CẦU", "PHÂN LOẠI HẠNG MỤC", "ĐỐI TƯỢNG", "MÃ THIẾT BỊ", "KHU VỰC", "VỊ TRÍ CHI TIẾT", "TRẠNG THÁI"]);
+        assert_eq!(add[0].0, 15);
+        assert_eq!(cols.width, 22);
+    }
+
+    #[test]
+    fn reordered_and_extra_columns_are_respected() {
+        let header = h(&["Ghi chú riêng", "MÃ YÊU CẦU", "Mức độ yêu cầu", "Timestamp"]);
+        let (cols, add) = plan_headers(&header);
+        assert_eq!(cols.index[&Field::Code], 1);
+        assert_eq!(cols.index[&Field::Priority], 2);
+        assert_eq!(cols.index[&Field::Timestamp], 3);
+        assert!(add.iter().all(|(i, _)| *i >= 4));
+        // cột riêng không bị nhận nhầm
+        assert!(!cols.index.values().any(|i| *i == 0));
+    }
+
+    #[test]
+    fn empty_header_gets_every_column() {
+        let (cols, add) = plan_headers(&[]);
+        assert_eq!(add.len(), SCHEMA.len());
+        assert_eq!(cols.width, SCHEMA.len());
+        assert_eq!(add[0], (0, "Timestamp".to_string()));
+    }
+
+    #[test]
+    fn column_letters() {
+        assert_eq!(col_letter(0), "A");
+        assert_eq!(col_letter(25), "Z");
+        assert_eq!(col_letter(26), "AA");
+        assert_eq!(col_letter(27), "AB");
+        assert_eq!(col_letter(701), "ZZ");
+        assert_eq!(col_letter(702), "AAA");
+        assert_eq!(row_range("Phiếu 'SC'", 5, 10), "'Phiếu ''SC'''!A5:K5");
+    }
+
+    fn sample() -> SheetRow {
+        SheetRow {
+            code: "SC-2026-000007".into(),
+            timestamp: "11/12/2026 08:30:00".into(),
+            department: "Bếp".into(),
+            requester: "Nguyễn A".into(),
+            category: "Cơ sở vật chất".into(),
+            target: "Cửa".into(),
+            area: "Sảnh Diamond".into(),
+            location_detail: "cửa thoát hiểm trái".into(),
+            description: "=HYPERLINK(\"http://x\")".into(),
+            quantity_text: "2 cái".into(),
+            priority: "Cấp thiết".into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn new_row_follows_user_columns() {
+        let (cols, _) = plan_headers(&h(&USER_HEADER));
+        let row = new_row(&sample(), &cols);
+        assert_eq!(row.len(), cols.width);
+        assert_eq!(row[0], "11/12/2026 08:30:00");
+        assert_eq!(row[3], "Cửa - Sảnh Diamond · cửa thoát hiểm trái");
+        assert_eq!(row[6], "Cấp thiết");
+        assert_eq!(row[cols.index[&Field::Code]], "SC-2026-000007");
+        assert_eq!(row[cols.index[&Field::Area]], "Sảnh Diamond");
+    }
+
+    #[test]
+    fn overlay_keeps_users_own_columns() {
+        let header = h(&["Ghi chú riêng", "MÃ YÊU CẦU", "TRẠNG THÁI"]);
+        let (cols, _) = plan_headers(&header);
+        let existing = vec!["của tôi".to_string(), "SC-2026-000007".to_string(), "Mới".to_string()];
+        let mut r = sample();
+        r.status = "Đang sửa".into();
+        let v = overlay_row(&existing, &r, &cols);
+        assert_eq!(v[0], "của tôi", "cột riêng giữ nguyên");
+        assert_eq!(v[cols.index[&Field::Status]], "Đang sửa");
+        assert_eq!(v.len(), cols.width);
+    }
+
+    #[test]
+    fn parses_vietnamese_dates_and_numbers() {
+        let d = parse_datetime("11/12/2026 08:30:05").unwrap();
+        assert_eq!(d.to_string(), "2026-12-11 08:30:05");
+        assert_eq!(parse_datetime("05/01/2026").unwrap().to_string(), "2026-01-05 00:00:00");
+        assert!(parse_datetime("không phải ngày").is_none());
+        assert_eq!(quantity_from_text("2 cái"), 2);
+        assert_eq!(quantity_from_text(""), 1);
+        assert_eq!(quantity_from_text("0"), 1);
+        assert_eq!(quantity_from_text("999999999"), 100_000);
+        assert_eq!(priority_from_text("Cấp thiết"), "URGENT");
+        assert_eq!(priority_from_text("Kế hoạch tháng"), "MONTHLY");
+        assert_eq!(priority_from_text("Kế hoạch tuần"), "WEEKLY");
+        assert_eq!(priority_from_text(""), "WEEKLY");
+    }
+
+    #[test]
+    fn imports_only_unmanaged_rows_and_dedupes_by_fingerprint() {
+        let (cols, _) = plan_headers(&h(&USER_HEADER));
+        let code_col = cols.index[&Field::Code];
+        let mut managed = vec![String::new(); cols.width];
+        managed[code_col] = "SC-2026-000001".into();
+        managed[4] = "đã quản lý".into();
+        let mut form = vec![String::new(); cols.width];
+        form[0] = "10/12/2026 09:00:00".into();
+        form[1] = "Bếp".into();
+        form[2] = "Lan".into();
+        form[3] = "Bàn inox - Bếp nóng".into();
+        form[4] = "Gãy chân".into();
+        form[5] = "3".into();
+        form[6] = "Kế hoạch tháng".into();
+        form[10] = "12/12/2026".into();
+        form[11] = "Hoạt động bình thường".into();
+        let blank = vec![String::new(); cols.width];
+        let data = vec![managed, form.clone(), blank];
+        let imps = find_imports(&data, 2, &cols);
+        assert_eq!(imps.len(), 1);
+        let i = &imps[0];
+        assert_eq!(i.row1, 3);
+        assert_eq!(i.quantity, 3);
+        assert_eq!(i.priority, "MONTHLY");
+        assert_eq!(imported_status(i), "DONE");
+        assert_eq!(split_target_location(&i.target_location), ("Bàn inox".to_string(), "Bếp nóng".to_string()));
+        // cùng nội dung -> cùng vân tay; đổi chữ hoa/dấu cách vẫn trùng
+        let again = find_imports(&[form], 9, &cols);
+        assert_eq!(again[0].fingerprint, i.fingerprint);
+        assert_eq!(fingerprint("10/12/2026 09:00:00", "BẾP", "lan", "Bàn inox - Bếp nóng", "gãy  chân"), i.fingerprint);
+    }
+
+    #[test]
+    fn imported_status_rules() {
+        let base = ImportRow::default();
+        assert_eq!(imported_status(&base), "OPEN");
+        let started = ImportRow { start_date: parse_datetime("01/12/2026").map(|d| d.date()), ..Default::default() };
+        assert_eq!(imported_status(&started), "IN_PROGRESS");
+        let not_done = ImportRow { result: "Không thực hiện".into(), not_done_reason: "Hết ngân sách".into(), ..Default::default() };
+        assert_eq!(imported_status(&not_done), "NOT_DONE");
+        let done = ImportRow { end_date: parse_datetime("02/12/2026").map(|d| d.date()), ..Default::default() };
+        assert_eq!(imported_status(&done), "DONE");
+    }
+
+    #[test]
+    fn code_lookup() {
+        let (cols, _) = plan_headers(&h(&USER_HEADER));
+        let mut r = vec![String::new(); cols.width];
+        r[cols.index[&Field::Code]] = "SC-2026-000002".into();
+        let m = code_rows(&[vec![], r], 2, &cols);
+        assert_eq!(m.len(), 1);
+        assert_eq!(m["SC-2026-000002"], 3);
+    }
+}
