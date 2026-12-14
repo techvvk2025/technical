@@ -669,6 +669,24 @@
       "w": 1280,
       "x": 4080,
       "y": 24000
+    },
+    "NguonDuLieu_SuaChua.dc.html": {
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 8160,
+      "y": 31000,
+      "w": 1280,
+      "h": 640,
+      "title": "Quản trị – Nguồn dữ liệu: MAINTENANCE REQUIRED – máy tính"
+    },
+    "NguonDuLieu_SuaChua_MoRong.dc.html": {
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 9520,
+      "y": 31000,
+      "w": 1280,
+      "h": 2245,
+      "title": "Quản trị – Nguồn dữ liệu: MAINTENANCE REQUIRED (mở lỗi + hướng dẫn) – máy tính"
     }
   },
   "createdOnFiles": {

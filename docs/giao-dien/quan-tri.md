@@ -46,9 +46,11 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 ### Nguồn dữ liệu (`/settings?tab=sources`)
 
-Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt ô **Bảo trì**; 3 ô còn lại chưa vẽ lại (khung `NguonDuLieu_HoSo` trên bản vẽ chỉ là bản cũ, chưa chốt).
+Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt ô **Bảo trì** và ô **MAINTENANCE REQUIRED**; ô Lịch tiệc và ô Hồ sơ chưa vẽ lại (khung `NguonDuLieu_HoSo` trên bản vẽ chỉ là bản cũ, chưa chốt).
 
-Ô Bảo trì — 3 khung: `NguonDuLieu_BaoTri` (bình thường), `NguonDuLieu_BaoTri_MoRong` (đã mở chi tiết lỗi và hướng dẫn), `NguonDuLieu_BaoTri_LoiHeThong` (lỗi khóa và lỗi hệ thống).
+#### Ô Bảo trì (đã chốt)
+
+3 khung: `NguonDuLieu_BaoTri` (bình thường), `NguonDuLieu_BaoTri_MoRong` (đã mở chi tiết lỗi và hướng dẫn), `NguonDuLieu_BaoTri_LoiHeThong` (lỗi khóa và lỗi hệ thống).
 
 - **3 nhóm, đúng tên trang con:** Danh sách thiết bị · Lịch sử bảo trì · Lịch sử sửa chữa. Mỗi nhóm có số nguồn sau tên, nút "Hướng dẫn cài đặt ▾" và "+ Thêm nguồn" (bấm ở nhóm nào thì form biết sẵn loại dữ liệu). Một nhóm có thể có nhiều nguồn.
 - **Mỗi nguồn:** tên · ID · vùng đọc · hàng tiêu đề · nhãn khớp cột ("✔ Đủ 8/8 cột" / "✖ Thiếu cột …") · Trạng thái · Tự đồng bộ (+ "Lần tới") · Lần gần nhất (Đồng bộ, Kiểm tra, **Ghi lên sheet**) · Kiểm tra kết nối · Đồng bộ · "⋯" (Sửa / Tắt nguồn / Xóa nguồn).
@@ -66,9 +68,21 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 - **Bỏ nhập CSV** ở trang Nhập / Xuất (`/import-export`), chỉ giữ phần xuất.
 - Phần mới so với code: chấm màu trên nút ứng dụng, nhãn khớp cột, lưu danh sách lỗi của lần đồng bộ gần nhất, "Mở ô ↗", gợi ý cách sửa từng loại lỗi, danh sách không còn trong sheet có Giữ / Ẩn, dòng Ghi lên sheet, nội dung lỗi thật từ Google, mã tra cứu lỗi hệ thống, lưu lỗi của lần đồng bộ bấm tay, đếm số lần lỗi liên tiếp.
 
+#### Ô MAINTENANCE REQUIRED (đã chốt)
+
+2 khung: `NguonDuLieu_SuaChua` (bình thường), `NguonDuLieu_SuaChua_MoRong` (đã mở hướng dẫn và chi tiết lỗi). Lỗi khóa và lỗi hệ thống dùng chung khung đỏ / khung tím của ô Bảo trì.
+
+- **1 Google Sheet + 1 thư mục ảnh Drive** (không có "+ Thêm nguồn"). Nhóm "Google Sheet phiếu sửa chữa" và nhóm "Thư mục ảnh Google Drive", mỗi nhóm có "Hướng dẫn cài đặt ▾".
+- **Dòng Sheet:** tên tab · ID · nhãn "✔ Đủ 22/22 cột" · Đã kết nối · Tự đồng bộ (+ Lần tới) · Lần gần nhất (câu kết quả như code: "N dòng ghi/cập nhật, N dòng mới nhập từ Sheet, N ảnh tải lên Drive") · Kiểm tra · Ghi lên sheet · Kiểm tra kết nối · Đồng bộ ngay · "⋯" (Sửa / Gỡ kết nối).
+- **Dòng thư mục ảnh:** tên · ID · "xếp theo năm-tháng / mã thiết bị" · nhãn "✔ Ghi được" · "Cùng lượt đồng bộ sheet" · Tải ảnh (số ảnh chờ) · Kiểm tra kết nối · "⋯".
+- **Chi tiết lỗi (ẩn sẵn):** "✖ N phiếu chưa ghi" (nội dung lỗi, nguyên nhân, ảnh hưởng, bảng phiếu chờ có "Mở phiếu", các bước sửa); "⚠ N ảnh chờ tải lên" (bảng ảnh chờ có "Xem ảnh", các bước sửa).
+- **Hướng dẫn cài đặt:** 6 bước, danh sách 22 cột (MÃ YÊU CẦU là cột khóa), lưu ý "sheet này khác sheet Lịch sử sửa chữa của Bảo trì".
+- **Danh mục** ngay dưới bảng: thẻ Hạng mục sửa chữa (nhãn "Bắt buộc vị trí", mục ngừng gạch ngang, "⋯", ô thêm + ô tích "Bắt buộc vị trí") và thẻ Khu vực. [Chưa xác minh] Chưa hỏi xong việc giữ danh mục ở đây hay chuyển sang trang riêng của MAINTENANCE REQUIRED.
+- **Phần mới so với code:** danh sách từng phiếu / ảnh đang chờ (code chỉ đếm), "Mở phiếu", "Xem ảnh", "Gỡ kết nối", nhãn khớp cột.
+
 ## 3. Chưa vẽ
 
 - Tài khoản của tôi, Ứng dụng.
-- Nguồn dữ liệu: ô MAINTENANCE REQUIRED, ô Lịch tiệc (gồm quét mail BEO và ghép Banquet ↔ BEO), ô Hồ sơ.
+- Nguồn dữ liệu: ô Lịch tiệc (gồm quét mail BEO và ghép Banquet ↔ BEO), ô Hồ sơ.
 - Các cửa sổ: thêm / sửa tài khoản, mật khẩu tạm, đặt lại mật khẩu, khóa / xóa tài khoản, thêm / sửa bộ phận.
 - Bản điện thoại.
