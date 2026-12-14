@@ -38,6 +38,15 @@
       "x": 2720,
       "y": 10300
     },
+    "ChiTietTiec.dc.html": {
+      "expand": "fill",
+      "h": 850,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Chi tiết tiệc – máy tính",
+      "w": 1280,
+      "x": 2720,
+      "y": 24000
+    },
     "HoSo.dc.html": {
       "expand": "fill",
       "h": 1320,
@@ -110,6 +119,24 @@
       "x": 1360,
       "y": 21500
     },
+    "KhopBeo.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Khớp BEO (admin) – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 25400
+    },
+    "KhopBeoChon.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Chọn phiếu BEO (admin) – máy tính",
+      "w": 1280,
+      "x": 1360,
+      "y": 25400
+    },
     "LichSu.dc.html": {
       "expand": "fill",
       "h": 1300,
@@ -164,6 +191,24 @@
       "x": 0,
       "y": 4380
     },
+    "LichTiecThang.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Lịch tiệc tháng – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 24000
+    },
+    "LichTiecTuan.dc.html": {
+      "expand": "fill",
+      "h": 1250,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Lịch tiệc tuần – máy tính",
+      "w": 1280,
+      "x": 1360,
+      "y": 24000
+    },
     "MBaoSua.dc.html": {
       "h": 1250,
       "is_interactive": true,
@@ -187,6 +232,14 @@
       "w": 390,
       "x": 5440,
       "y": 19500
+    },
+    "MChiTietTiec.dc.html": {
+      "h": 1030,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Chi tiết tiệc – điện thoại",
+      "w": 390,
+      "x": 940,
+      "y": 26300
     },
     "MKeHoachNam.dc.html": {
       "h": 1800,
@@ -244,6 +297,22 @@
       "x": 1410,
       "y": 22400
     },
+    "MKhopBeo.dc.html": {
+      "h": 670,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Khớp BEO (admin) – điện thoại",
+      "w": 390,
+      "x": 2350,
+      "y": 26300
+    },
+    "MKhopBeoChon.dc.html": {
+      "h": 670,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Chọn phiếu BEO (admin) – điện thoại",
+      "w": 390,
+      "x": 2820,
+      "y": 26300
+    },
     "MLichSu.dc.html": {
       "h": 1700,
       "is_interactive": true,
@@ -268,6 +337,30 @@
       "x": 5440,
       "y": 13840
     },
+    "MLichTiecThang.dc.html": {
+      "h": 1190,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Lịch tiệc tháng – điện thoại",
+      "w": 390,
+      "x": 0,
+      "y": 26300
+    },
+    "MLichTiecTuan.dc.html": {
+      "h": 1270,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Lịch tiệc tuần – điện thoại",
+      "w": 390,
+      "x": 470,
+      "y": 26300
+    },
+    "MMoPhongSanKhau.dc.html": {
+      "h": 920,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Mô phỏng sân khấu – điện thoại",
+      "w": 390,
+      "x": 1880,
+      "y": 26300
+    },
     "MPhieuSuaChua.dc.html": {
       "h": 1550,
       "is_interactive": true,
@@ -284,6 +377,14 @@
       "x": 5440,
       "y": 10300
     },
+    "MXemBeo.dc.html": {
+      "h": 860,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Xem phiếu BEO / layout – điện thoại",
+      "w": 390,
+      "x": 1410,
+      "y": 26300
+    },
     "Main.dc.html": {
       "expand": "fill",
       "h": 1120,
@@ -292,6 +393,15 @@
       "w": 1280,
       "x": 0,
       "y": 0
+    },
+    "MoPhongSanKhau.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Mô phỏng sân khấu – máy tính",
+      "w": 1280,
+      "x": 5440,
+      "y": 24000
     },
     "Mobile.dc.html": {
       "h": 1500,
@@ -402,6 +512,15 @@
       "w": 1280,
       "x": 1360,
       "y": 10300
+    },
+    "XemBeo.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Lịch tiệc – Xem phiếu BEO / layout – máy tính",
+      "w": 1280,
+      "x": 4080,
+      "y": 24000
     }
   },
   "createdOnFiles": {
@@ -491,7 +610,21 @@
     "MKetQuaSua_TheoDoi.dc.html",
     "MKetQuaSua_NhaThau.dc.html",
     "MKetQuaSua_KeHoach.dc.html",
-    "MKetQuaSua_DeXuatHuy.dc.html"
+    "MKetQuaSua_DeXuatHuy.dc.html",
+    "LichTiecThang.dc.html",
+    "LichTiecTuan.dc.html",
+    "ChiTietTiec.dc.html",
+    "XemBeo.dc.html",
+    "MoPhongSanKhau.dc.html",
+    "KhopBeo.dc.html",
+    "KhopBeoChon.dc.html",
+    "MLichTiecThang.dc.html",
+    "MLichTiecTuan.dc.html",
+    "MChiTietTiec.dc.html",
+    "MXemBeo.dc.html",
+    "MMoPhongSanKhau.dc.html",
+    "MKhopBeo.dc.html",
+    "MKhopBeoChon.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"

@@ -116,7 +116,7 @@ Quy tắc:
 - Ô chọn Tháng/Quý chưa có. Hiện chỉ có chọn năm ở một số trang.
 - Trong `src/components/nav.rs`, Sửa chữa, Lịch tiệc, Hồ sơ **chưa có mục con nào**. Các mục con sau trong bản vẽ là **đề xuất**, chưa chốt chức năng:
   - Sửa chữa: ~~Tổng quan · Phiếu sửa chữa · Tạo phiếu~~ → đã chốt: Tổng quan · MAINTENANCE REQUIRED (tên tạm), xem `sua-chua.md`
-  - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng · Sân khấu & sàn
+  - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng · Sân khấu & sàn → đã chốt các màn hình, xem `lich-tiec.md` ("Sân khấu & sàn" chưa có trang, chưa quyết)
   - Hồ sơ: Tổng quan · Danh sách hồ sơ · Thêm hồ sơ
 - Trong code, nhóm phiếu mới của Sửa chữa tên là "Mới" (gồm Mới, Đã xác nhận, Cần bổ sung). Bản vẽ dùng "Chờ xử lý": cần quyết khi viết code.
 - Một số ô số chưa kiểm tra được code có đủ dữ liệu để tính hay không: "Đang chờ vật tư, nhà thầu", "Cần kiểm tra sân khấu", "Theo loại" (Hồ sơ).
@@ -125,6 +125,7 @@ Quy tắc:
 ## 6. Việc tiếp theo
 
 1. ~~Vẽ các màn hình chức năng của Bảo trì~~: đã chốt, xem `bao-tri.md`.
-   ~~Sửa chữa (MAINTENANCE REQUIRED)~~: đã chốt, xem `sua-chua.md`. Tiếp theo: Lịch tiệc, Hồ sơ.
+   ~~Sửa chữa (MAINTENANCE REQUIRED)~~: đã chốt, xem `sua-chua.md`.
+   ~~Lịch tiệc~~: đã chốt, xem `lich-tiec.md`. Tiếp theo: Hồ sơ.
 2. Vẽ màn hình cài đặt ô "Cần xử lý hôm nay" (chỉ ADMIN).
 3. Sau khi chốt giao diện mới viết code, và mỗi phần code phải được duyệt trước.
