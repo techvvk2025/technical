@@ -44,7 +44,7 @@
 </nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","baotri","suachua","lichtiec","hoso","quantri"],"default":"home"},"sub":{"editor":"int","default":0},"$preview":{"width":260,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","baotri","suachua","lichtiec","hoso","quantri"],"default":"home"},"sub":{"editor":"int","default":0},"chiTaiKhoan":{"editor":"boolean","default":false},"$preview":{"width":260,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const a = this.props.active ?? 'home';
@@ -55,12 +55,13 @@ class Component extends DCLogic {
       ['suachua', 'MAINTENANCE REQUIRED', 'SuaChua.dc.html', ['Tổng quan|SuaChua.dc.html', 'MAINTENANCE REQUIRED|PhieuSuaChua.dc.html']],
       ['lichtiec', 'LỊCH TIỆC', 'LichTiec.dc.html', ['Tổng quan|LichTiec.dc.html', 'Lịch tuần|LichTiecTuan.dc.html', 'Lịch tháng|LichTiecThang.dc.html', 'Check thiết bị|CheckThietBi.dc.html']],
       ['hoso', 'HỒ SƠ', 'HoSo.dc.html', ['Tổng quan|HoSo.dc.html', 'Danh sách hồ sơ|DanhSachHoSo.dc.html', 'Hướng dẫn vận hành|HuongDanVanHanh.dc.html']],
-      ['quantri', 'QUẢN TRỊ', '#', ['Tài khoản của tôi', 'Người dùng|NguoiDung.dc.html', 'Bộ phận|BoPhan.dc.html', 'Nhật ký thay đổi|NhatKyThayDoi.dc.html', 'Nguồn dữ liệu|NguonDuLieu_BaoTri.dc.html', 'Cài đặt ứng dụng|UngDung.dc.html']]
+      ['quantri', 'QUẢN TRỊ', '#', ['Tài khoản của tôi|TaiKhoan.dc.html', 'Người dùng|NguoiDung.dc.html', 'Bộ phận|BoPhan.dc.html', 'Nhật ký thay đổi|NhatKyThayDoi.dc.html', 'Nguồn dữ liệu|NguonDuLieu_BaoTri.dc.html', 'Cài đặt ứng dụng|UngDung.dc.html']]
     ];
-    const sections = S.map(([k, label, href, subs]) => ({
+    const only = this.props.chiTaiKhoan ?? false;
+    const sections = S.map(([k, label, href, subs0]) => { const subs = (only && k === 'quantri') ? subs0.slice(0, 1) : subs0; return ({
       label, href, on: a === k, off: a !== k, open: a === k && subs.length > 0,
       subs: subs.map((x, i) => { const [l, h] = x.split('|'); return { label: l, href: h || '#', on: i === sub, off: i !== sub }; })
-    }));
+    }); });
     return { sections };
   }
 }
