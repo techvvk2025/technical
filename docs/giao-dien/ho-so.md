@@ -14,6 +14,9 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 
 ## 1. Chung
 
+- **Menu Hồ sơ:** Tổng quan · Danh sách hồ sơ · Hướng dẫn vận hành.
+  - Mục "Thêm hồ sơ" đã đổi thành **"Hướng dẫn vận hành"** (việc thêm hồ sơ đã có nút "+ Thêm file / hồ sơ"). Đã đổi ở menu máy tính và tab dưới trên điện thoại.
+
 - **Tên nút:** cả hai nút "＋ THÊM FILE / HỒ SƠ" (Danh sách) và "＋ FILE / GIA HẠN" (Chi tiết) đều đổi thành **"+ Thêm file / hồ sơ"**, vì cùng mở một cửa sổ có đủ hai chức năng gia hạn / thêm file và hạng mục mới.
 - Nút "+ File" ở từng hàng của Danh sách giữ tên ngắn; mở cùng cửa sổ, chọn sẵn hạng mục của hàng.
 - Màu tình trạng: đã hết hạn đỏ, sắp hết hạn vàng, còn hiệu lực xanh, chưa có hạn xám.
@@ -46,12 +49,23 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - Ngày kết thúc vẫn tự tính theo tần suất như code, sửa được.
 - **Đã bỏ:** dòng giới thiệu, khung "Sẽ lưu … vào thư mục … trên Drive …", dòng "PDF, ảnh, Word, Excel · tối đa … MB", chữ "(tự tính theo tần suất, sửa được)". Nút "LƯU VÀO SHEET & DRIVE" đổi thành "Lưu".
 
+### Hướng dẫn vận hành (bản mẫu, code chưa có)
+
+Trang mới, bố cục giống Danh sách hồ sơ. Code viết sau.
+
+- **Hàng tiêu đề:** "Hướng dẫn vận hành" · ô tìm · ô chọn Thiết bị · nút "+ Thêm hướng dẫn".
+- **Nút lọc theo nhóm** (số sau chữ): Điện · Nước · PCCC · Thang máy · Điều hòa · Bếp · Tất cả.
+- **Bảng:** STT (1, 2, 3… theo danh sách đang hiển thị) · Tên hướng dẫn · Nhóm · Thiết bị · Phiên bản · Cập nhật · nút "Xem hướng dẫn ▸" / "+ File".
+- [Suy đoán] Các cột, các nhóm và nội dung mẫu do người vẽ tự đặt, chưa có trong code. Phải chốt lại khi viết code.
+
 ## 3. Điện thoại
 
-Đã chốt 4 màn hình: Danh sách hồ sơ, Chi tiết hồ sơ, Thêm file / hồ sơ (2 chế độ).
+Đã chốt 5 màn hình: Danh sách hồ sơ, Chi tiết hồ sơ, Thêm file / hồ sơ (2 chế độ), Hướng dẫn vận hành.
+Thanh dưới có 3 tab: Tổng quan · Danh sách hồ sơ · Hướng dẫn vận hành.
 
 - **Danh sách:** nút "+ Thêm file / hồ sơ" cùng hàng tiêu đề; ô tìm và ô Loại 2 cột không nhãn; nút lọc tình trạng 2 cột, "Tổng hồ sơ" cả hàng; bảng đổi thành thẻ (STT, tên, nhãn tình trạng, loại, hiệu lực đến, tần suất, 2 nút).
 - **Chi tiết:** "‹ Danh sách hồ sơ" ở đầu; cây "Thư mục hồ sơ" đổi thành một ô chọn (nhóm theo Loại); 2 nút Tải file / + Thêm file / hồ sơ chia một hàng; thông tin, danh sách file, khung PDF có thu phóng.
+- **Hướng dẫn vận hành:** nút "+ Thêm" cùng hàng tiêu đề; ô tìm và ô Thiết bị 2 cột; nút lọc nhóm 3 cột, "Tất cả" cả hàng; danh sách thẻ (STT, tên, nhóm, thiết bị · phiên bản · cập nhật, 2 nút).
 - **Thêm file / hồ sơ:** các ô xếp một cột, hai ô ngày (và Tần suất / Đơn giá) xếp 2 cột; nút chọn file ghi "Chọn file / chụp ảnh"; Hủy / Lưu chia đôi một hàng.
 
 ## 4. Khác biệt với code (cần hỏi kỹ trước khi viết code)
@@ -60,3 +74,4 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - Đổi tên nút và bỏ các dòng chữ giải thích như trên.
 - Bỏ giới hạn dung lượng hiển thị: [Suy luận] người dùng chỉ biết file quá lớn khi bấm Lưu và nhận lỗi.
 - Điện thoại: cây thư mục đổi thành ô chọn, không còn chấm màu tình trạng.
+- Mục menu "Thêm hồ sơ" đổi thành "Hướng dẫn vận hành": trang này code chưa có.

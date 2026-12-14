@@ -117,7 +117,7 @@ Quy tắc:
 - Trong `src/components/nav.rs`, Sửa chữa, Lịch tiệc, Hồ sơ **chưa có mục con nào**. Các mục con sau trong bản vẽ là **đề xuất**, chưa chốt chức năng:
   - Sửa chữa: ~~Tổng quan · Phiếu sửa chữa · Tạo phiếu~~ → đã chốt: Tổng quan · MAINTENANCE REQUIRED (tên tạm), xem `sua-chua.md`
   - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng · Check thiết bị (đổi tên từ "Sân khấu & sàn") → đã chốt các màn hình, xem `lich-tiec.md` (Check thiết bị mới là bản mẫu, code chưa có)
-  - Hồ sơ: Tổng quan · Danh sách hồ sơ · Thêm hồ sơ → đã chốt các màn hình, xem `ho-so.md`
+  - Hồ sơ: Tổng quan · Danh sách hồ sơ · Hướng dẫn vận hành (đổi từ "Thêm hồ sơ") → đã chốt các màn hình, xem `ho-so.md`
 - Trong code, nhóm phiếu mới của Sửa chữa tên là "Mới" (gồm Mới, Đã xác nhận, Cần bổ sung). Bản vẽ dùng "Chờ xử lý": cần quyết khi viết code.
 - Một số ô số chưa kiểm tra được code có đủ dữ liệu để tính hay không: "Đang chờ vật tư, nhà thầu", "Cần kiểm tra sân khấu", "Theo loại" (Hồ sơ).
 - Phần cài đặt ô "Cần xử lý hôm nay" chưa có trong code và chưa có bản vẽ màn hình cài đặt.

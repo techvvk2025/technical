@@ -83,6 +83,15 @@
       "x": 0,
       "y": 5820
     },
+    "HuongDanVanHanh.dc.html": {
+      "expand": "fill",
+      "h": 560,
+      "is_interactive": true,
+      "title": "Hồ sơ – Hướng dẫn vận hành – máy tính",
+      "w": 1280,
+      "x": 4080,
+      "y": 27800
+    },
     "KeHoachNam.dc.html": {
       "expand": "fill",
       "h": 1450,
@@ -282,6 +291,14 @@
       "title": "Hồ sơ – Danh sách hồ sơ – điện thoại",
       "w": 390,
       "x": 0,
+      "y": 29700
+    },
+    "MHuongDanVanHanh.dc.html": {
+      "h": 1080,
+      "is_interactive": true,
+      "title": "Hồ sơ – Hướng dẫn vận hành – điện thoại",
+      "w": 390,
+      "x": 1880,
       "y": 29700
     },
     "MKeHoachNam.dc.html": {
@@ -710,7 +727,9 @@
     "MDanhSachHoSo.dc.html",
     "MChiTietHoSo.dc.html",
     "MThemHoSo_GiaHan.dc.html",
-    "MThemHoSo_HangMucMoi.dc.html"
+    "MThemHoSo_HangMucMoi.dc.html",
+    "HuongDanVanHanh.dc.html",
+    "MHuongDanVanHanh.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
