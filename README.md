@@ -1,217 +1,747 @@
-tech-gop-app
+# Tech-gop-new — Ứng dụng phòng Kỹ thuật (Bảo trì, Sửa chữa, Lịch tiệc, Hồ sơ)
 
-Ứng dụng Rust full-stack dùng **Leptos 0.8 + Axum + SQLx + PostgreSQL (Neon)**. Hai phân hệ chạy trong cùng một server, cùng một Router, cùng một database và cùng một hệ thống đăng nhập.
+Ứng dụng web nội bộ của phòng Kỹ thuật: bảo trì thiết bị, báo và xử lý sửa chữa, lịch tiệc (Banquet + phiếu BEO lấy từ mail), hồ sơ kỹ thuật. Một server Rust (Leptos 0.8 + Axum) dùng database PostgreSQL trên Neon, chạy trên Render; đọc/ghi Google Sheet và Google Drive bằng tài khoản dịch vụ (Service Account).
 
-## Phân hệ
+> ⚠ **Đẩy (push) lên nhánh `main` = cập nhật bản web đang chạy thật.** Render tự build, mỗi lần khoảng 18–20 phút, và gói miễn phí chỉ có khoảng 500 phút build mỗi tháng (theo gói miễn phí, 12/2026 — kiểm lại trên trang Render). Đọc [C5](#c5-phút-build-giới-hạn-mỗi-tháng) trước khi push.
 
-- **Bảo trì:** dashboard, thiết bị, kế hoạch năm/tháng, lịch sử, nhập/xuất và quản trị tài khoản.
-- **Sự kiện:** lịch tiệc theo tuần, chi tiết sự kiện, lưu/xem PDF gốc, mô phỏng sân khấu, quét mail POP3 và đồng bộ BANQUET từ Google Sheets.
+Tài liệu này viết cho người **không chuyên lập trình**, máy **Windows** là chính (có ghi thêm cách làm trên macOS). Các bước làm trên Windows mà chưa được chạy thử thật được đánh dấu **(chưa kiểm chứng trên Windows)**; các lệnh còn lại đã được kiểm trên macOS.
 
-## Đăng nhập và phân quyền
+## Mục lục
 
-- Một bảng `users`, một bảng `sessions`, cookie `md_session` và cơ chế xác thực của Maintenance Dashboard.
-- Vai trò chung: `ADMIN`, `EDITOR`, `VIEWER`. Event Visual dùng chung tài khoản; thao tác quản trị Event Visual yêu cầu `ADMIN`.
-- Khi database chưa có người dùng, server tạo tài khoản ADMIN đầu tiên từ `ADMIN_USERNAME` và `ADMIN_PASSWORD`. Mật khẩu phải đáp ứng chính sách tối thiểu 10 ký tự và các quy tắc trong mã nguồn.
-- Đổi mật khẩu tạm theo luồng của phân hệ Bảo trì trước khi truy cập chức năng nghiệp vụ.
+- [Đọc nhanh: tôi muốn… thì xem mục nào](#đọc-nhanh-tôi-muốn-thì-xem-mục-nào)
+- [A. Khởi tạo ứng dụng (làm một lần)](#a-khởi-tạo-ứng-dụng-làm-một-lần)
+  - [A1. Hệ thống gồm những gì](#a1-hệ-thống-gồm-những-gì)
+  - [A2. Tài khoản cần có](#a2-tài-khoản-cần-có)
+  - [A3. Tạo database Neon](#a3-tạo-database-neon)
+  - [A4. Lấy khóa Google Service Account](#a4-lấy-khóa-google-service-account)
+  - [A5. Chuẩn bị Google Sheet và thư mục Drive](#a5-chuẩn-bị-google-sheet-và-thư-mục-drive)
+  - [A6. Hộp thư nhận phiếu BEO (tuỳ chọn)](#a6-hộp-thư-nhận-phiếu-beo-tuỳ-chọn)
+  - [A7. File .env và các biến môi trường](#a7-file-env-và-các-biến-môi-trường)
+  - [A8. Tài khoản Admin đầu tiên và người dùng](#a8-tài-khoản-admin-đầu-tiên-và-người-dùng)
+  - [A9. Database tự tạo bảng (migration) và luật khi thêm bảng](#a9-database-tự-tạo-bảng-migration-và-luật-khi-thêm-bảng)
+  - [A10. Danh sách kiểm tra sau khi khởi tạo](#a10-danh-sách-kiểm-tra-sau-khi-khởi-tạo)
+- [B. Chạy ứng dụng trên máy cá nhân](#b-chạy-ứng-dụng-trên-máy-cá-nhân)
+  - [B1. Cài công cụ](#b1-cài-công-cụ)
+  - [B2. Lấy code và đồng bộ code mới](#b2-lấy-code-và-đồng-bộ-code-mới)
+  - [B3. File .env cho máy mình](#b3-file-env-cho-máy-mình)
+  - [B4. Chạy và mở app](#b4-chạy-và-mở-app)
+  - [B5. Chạy kiểm thử (test)](#b5-chạy-kiểm-thử-test)
+  - [B6. Quản lý tài khoản bằng dòng lệnh](#b6-quản-lý-tài-khoản-bằng-dòng-lệnh)
+  - [B7. Gửi thay đổi lên GitHub](#b7-gửi-thay-đổi-lên-github)
+- [C. Chạy trên web (Render) cho người dùng](#c-chạy-trên-web-render-cho-người-dùng)
+  - [C1. Đường đi của một lần cập nhật](#c1-đường-đi-của-một-lần-cập-nhật)
+  - [C2. Tạo service Render lần đầu](#c2-tạo-service-render-lần-đầu)
+  - [C3. Biến môi trường trên Render](#c3-biến-môi-trường-trên-render)
+  - [C4. Auto-Deploy, Manual Deploy, xem Events và Logs](#c4-auto-deploy-manual-deploy-xem-events-và-logs)
+  - [C5. Phút build (giới hạn mỗi tháng)](#c5-phút-build-giới-hạn-mỗi-tháng)
+  - [C6. Gói miễn phí tự ngủ và cách giữ thức](#c6-gói-miễn-phí-tự-ngủ-và-cách-giữ-thức)
+  - [C7. Cập nhật có migration: thứ tự an toàn](#c7-cập-nhật-có-migration-thứ-tự-an-toàn)
+  - [C8. Quay lại bản cũ (rollback)](#c8-quay-lại-bản-cũ-rollback)
+  - [C9. Sao lưu và khôi phục database Neon](#c9-sao-lưu-và-khôi-phục-database-neon)
+  - [C10. Kiểm tra sau mỗi lần deploy](#c10-kiểm-tra-sau-mỗi-lần-deploy)
+  - [C11. Bảo mật](#c11-bảo-mật)
+- [D. Sử dụng giao diện](#d-sử-dụng-giao-diện)
+  - [D1. Vai trò, bộ phận và quyền](#d1-vai-trò-bộ-phận-và-quyền)
+  - [D2. Khung chung: thanh trên, menu, đổi ứng dụng, điện thoại](#d2-khung-chung-thanh-trên-menu-đổi-ứng-dụng-điện-thoại)
+  - [D3. Từng màn hình: làm gì, ai thấy, dữ liệu lấy từ đâu](#d3-từng-màn-hình-làm-gì-ai-thấy-dữ-liệu-lấy-từ-đâu)
+  - [D4. Bảo trì: kế hoạch tự tính, lịch sử, nhập/xuất](#d4-bảo-trì-kế-hoạch-tự-tính-lịch-sử-nhậpxuất)
+  - [D5. Sửa chữa](#d5-sửa-chữa)
+  - [D6. Lịch tiệc](#d6-lịch-tiệc)
+  - [D7. Hồ sơ kỹ thuật](#d7-hồ-sơ-kỹ-thuật)
+  - [D8. Quản trị (Cài đặt): từng tab](#d8-quản-trị-cài-đặt-từng-tab)
+  - [D9. Nguồn dữ liệu và đồng bộ Google Sheet](#d9-nguồn-dữ-liệu-và-đồng-bộ-google-sheet)
+  - [D10. Bật/tắt ứng dụng và tính năng; phân quyền theo bộ phận](#d10-bậttắt-ứng-dụng-và-tính-năng-phân-quyền-theo-bộ-phận)
+  - [D11. Cách thay đổi giao diện](#d11-cách-thay-đổi-giao-diện)
+- [E. Sửa lỗi](#e-sửa-lỗi)
+  - [E0. Công cụ kiểm tra (dùng cho mọi lỗi)](#e0-công-cụ-kiểm-tra-dùng-cho-mọi-lỗi)
+  - [E1. Lỗi khi khởi tạo (bước A)](#e1-lỗi-khi-khởi-tạo-bước-a)
+  - [E2. Lỗi khi chạy trên máy mình (bước B)](#e2-lỗi-khi-chạy-trên-máy-mình-bước-b)
+  - [E3. Lỗi khi triển khai và chạy trên Render (bước C)](#e3-lỗi-khi-triển-khai-và-chạy-trên-render-bước-c)
+  - [E4. Lỗi khi sử dụng (bước D)](#e4-lỗi-khi-sử-dụng-bước-d)
+  - [E5. Không tự sửa được: gửi gì cho nhóm](#e5-không-tự-sửa-được-gửi-gì-cho-nhóm)
+- [Phụ lục](#phụ-lục)
+  - [Tài liệu khác trong repo](#tài-liệu-khác-trong-repo)
+  - [Cấu trúc thư mục code](#cấu-trúc-thư-mục-code)
 
-## Cấu trúc URL
+## Đọc nhanh: tôi muốn… thì xem mục nào
 
-| URL | Nội dung |
+| Tôi muốn… | Xem mục |
 |---|---|
-| `/` | Trang chủ — bảng điều khiển (thẻ/ô sửa ở `src/home/config.rs`) |
-| `/login` | Đăng nhập chung |
-| `/dashboard` | Tổng quan bảo trì |
-| `/equipment` | Thiết bị |
-| `/maintenance/annual` | Kế hoạch bảo trì năm |
-| `/maintenance/monthly` | Lịch bảo trì tháng |
-| `/maintenance/history` | Lịch sử bảo trì |
-| `/settings` | Quản trị tài khoản chung, nhật ký, nguồn Google Sheet (tab cuối, chỉ ADMIN) |
-| `/events` | Lịch sự kiện |
-| `/events/:id` | Chi tiết sự kiện |
-| `/events/:id/stage` | Mô phỏng sân khấu |
-| `/events/admin` | Quản trị quét mail |
+| Dựng lại hệ thống từ con số 0 (Neon, Google, Render) | [A1](#a1-hệ-thống-gồm-những-gì) đến [A10](#a10-danh-sách-kiểm-tra-sau-khi-khởi-tạo) |
+| Chạy ứng dụng trên máy mình để xem/thử | [B1](#b1-cài-công-cụ) đến [B4](#b4-chạy-và-mở-app) |
+| Đưa bản mới lên web cho mọi người dùng | [C1](#c1-đường-đi-của-một-lần-cập-nhật), [C4](#c4-auto-deploy-manual-deploy-xem-events-và-logs), [C5](#c5-phút-build-giới-hạn-mỗi-tháng) |
+| Biết một menu/thẻ làm gì, ai thấy, dữ liệu lấy từ đâu | [D3](#d3-từng-màn-hình-làm-gì-ai-thấy-dữ-liệu-lấy-từ-đâu) |
+| Thêm một Google Sheet làm nguồn dữ liệu | [D9](#d9-nguồn-dữ-liệu-và-đồng-bộ-google-sheet) |
+| Đổi chữ, màu, tên app, thứ tự menu | [D11](#d11-cách-thay-đổi-giao-diện) |
+| Web không vào được / chậm / deploy lỗi | [E3](#e3-lỗi-khi-triển-khai-và-chạy-trên-render-bước-c) |
+| Đồng bộ Google Sheet báo lỗi | [E4](#e4-lỗi-khi-sử-dụng-bước-d) |
+| Quên mật khẩu, tài khoản bị khoá | [E4](#e4-lỗi-khi-sử-dụng-bước-d) |
+| Không tự sửa được, cần nhờ nhóm/bot | [E5](#e5-không-tự-sửa-được-gửi-gì-cho-nhóm) |
 
-## Chạy cục bộ
+## A. Khởi tạo ứng dụng (làm một lần)
 
-Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`, `cargo-leptos` 0.3.12.
+Phần này làm **một lần** khi dựng hệ thống từ đầu (hoặc dựng lại sau sự cố). Làm theo thứ tự A1 → A10.
 
-```bash
-rustup target add wasm32-unknown-unknown
-cargo install cargo-leptos --version 0.3.12
-cp .env.example .env
-# Điền DATABASE_URL, ADMIN_USERNAME, ADMIN_PASSWORD.
-cargo leptos watch
+### A1. Hệ thống gồm những gì
+
+```text
+Trình duyệt ──https──▶ Render (Docker, file chạy maintenance_dashboard) ──▶ Neon (PostgreSQL)
+                               │  ├─▶ Google Sheets / Drive (Service Account)
+                               │  └─▶ Hộp thư POP3 (phiếu BEO, khi Admin bấm Quét)
+Máy cá nhân: cargo leptos watch ──▶ http://127.0.0.1:3000 ──▶ Neon (branch riêng) hoặc PostgreSQL trên máy
 ```
 
-Khi khởi động, ứng dụng tự chạy các migration trong `migrations/`. Migration `0008_event_visual.sql` chỉ tạo các bảng nghiệp vụ Event Visual; không tạo bảng tài khoản/phiên đăng nhập thứ hai.
+- **Code** nằm trên GitHub. **Render** lấy code về, build và chạy. **Neon** giữ dữ liệu (database). **Google** cho đọc/ghi Sheet và Drive.
+- App **không** tự tạo database: database là Neon, Render chỉ chạy app (`render.yaml` không khai báo database; hướng dẫn cũ nói "Render tạo PostgreSQL" là sai).
+- App có 5 ứng dụng nhỏ trong một server: **Bảo trì thiết bị**, **Sửa chữa**, **Lịch tiệc**, **Hồ sơ kỹ thuật**, **Quét mail** (xem [D2](#d2-khung-chung-thanh-trên-menu-đổi-ứng-dụng-điện-thoại)).
 
-### Luật viết migration
+### A2. Tài khoản cần có
 
-1. Database Neon có thể dùng chung cho bản mới (máy local) và bản cũ (Render). Bản cũ gặp database có migration mới hơn sẽ **vẫn chạy** và báo ở Cài đặt (băng cảnh báo cho ADMIN); vì vậy migration mới chỉ được **THÊM**: bảng, cột, index.
-2. Không xoá/đổi tên bảng hoặc cột trong cùng đợt thêm tính năng; muốn xoá thì làm ở đợt sau, khi mọi nơi đã chạy bản mới.
+| Dịch vụ | Dùng để | Bắt buộc? | Quyền cần |
+|---|---|---|---|
+| GitHub | Chứa code; Render đọc code từ đây | Bắt buộc | Chủ repo; người khác muốn đẩy code cần quyền ghi |
+| Neon (neon.tech) | Database PostgreSQL | Bắt buộc | Chủ project (tạo branch, dùng SQL Editor) |
+| Render (render.com) | Chạy bản web | Bắt buộc khi đưa lên web | Kết nối với GitHub |
+| Google Cloud | Tạo Service Account + bật Sheets/Drive API | Cần nếu dùng Google Sheet/Drive | Tạo được project và khoá |
+| Tài khoản Google sở hữu Sheet/Drive | Chia sẻ file cho Service Account | Cần nếu dùng Google | Chủ file hoặc người được quyền chia sẻ |
+| Hộp thư POP3 | Nhận phiếu BEO (tiêu đề bắt đầu `[beo.np.vvk]`) | Tuỳ chọn | Tên đăng nhập + mật khẩu hộp thư |
+| UptimeRobot (hoặc dịch vụ ping tương tự) | Giữ web không ngủ ([C6](#c6-gói-miễn-phí-tự-ngủ-và-cách-giữ-thức)) | Tuỳ chọn | Tài khoản miễn phí |
+
+### A3. Tạo database Neon
+
+1. Vào neon.tech → đăng nhập → **New Project** → đặt tên.
+2. Ở ô **Region** chọn **Singapore** (cùng vùng với Render: `region: singapore` trong `render.yaml`) → **Create**.
+3. Project mới có sẵn một branch (thường tên `main` hoặc `production`). Branch này dành **cho bản web**.
+4. Tạo **branch riêng cho máy cá nhân**: menu **Branches** → **Create branch** → tên `dev` → tạo từ branch của bản web (lấy dữ liệu tại thời điểm đó). Mỗi branch có chuỗi kết nối riêng.
+5. Lấy chuỗi kết nối: chọn branch → **Connect** → chọn database → chép chuỗi dạng `postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require`.
+6. Khuyên chọn kết nối **trực tiếp** (tắt "Connection pooling", chuỗi không có `-pooler`), vì bộ đồng bộ nền dùng khoá của PostgreSQL gắn với phiên kết nối (`src/server/scheduler.rs`). Đây là khuyến nghị, **chưa kiểm chứng** với chuỗi pooler.
+7. Chuỗi của branch web → biến `DATABASE_URL` trên Render ([C3](#c3-biến-môi-trường-trên-render)). Chuỗi của branch `dev` → file `.env` trên máy mình ([B3](#b3-file-env-cho-máy-mình)).
+
+> ⚠ **Không cho máy mình và bản web dùng chung một database.** Khi bản mới chạy trên máy, nó tự thêm bảng (migration) vào database. Ngày 11/12 và 14/12/2026 bản web từng không khởi động được vì database đã có migration (số 10 và 18) mà bản web chưa có. Từ TASK-109 app không tắt nữa mà chỉ hiện băng vàng cho Admin, nhưng tính năng mới vẫn có thể lỗi.
+> Dùng branch `dev` cho máy mình là cách an toàn nhất.
+
+Với bản web, dùng một database Neon **mới, trống**; đừng trỏ vào database của bản Event Visual cũ (bảng `users`/`sessions` cũ khác kiểu dữ liệu) nếu chưa sao lưu và chưa đối chiếu.
+
+App tự tạo mọi bảng ở lần chạy đầu ([A9](#a9-database-tự-tạo-bảng-migration-và-luật-khi-thêm-bảng)); **không cần chạy SQL tay**.
+
+### A4. Lấy khóa Google Service Account
+
+Service Account là "tài khoản robot" của Google. Ứng dụng dùng nó để đọc/ghi Sheet và Drive. Làm một lần:
+
+1. Mở console.cloud.google.com → chọn hoặc tạo một project.
+2. **APIs & Services → Library**: tìm và bật **Google Sheets API**; tìm và bật **Google Drive API** (Drive cần cho Hồ sơ kỹ thuật và ảnh của Sửa chữa).
+3. **IAM & Admin → Service Accounts → Create service account** → đặt tên → bỏ qua phần cấp vai trò → **Done**.
+4. Bấm vào Service Account vừa tạo → thẻ **Keys** → **Add key → Create new key** → chọn **JSON** → file `.json` được tải về.
+5. > ⚠ File này **là mật khẩu**: không gửi qua chat/email, không đưa vào repo.
+6. **Máy mình:** tạo thư mục `secrets` ở gốc repo (cạnh `Cargo.toml`), chép file vào và đặt tên `google-sa.json`; trong `.env` ghi `GOOGLE_SA_KEY_FILE=secrets/google-sa.json`. Thư mục `secrets/` đã bị `.gitignore` chặn.
+7. **Render:** mở file bằng Notepad, chọn tất cả, chép **toàn bộ** nội dung, dán vào biến `GOOGLE_SA_KEY_JSON` (không cần nháy). Nếu đặt `GOOGLE_SA_KEY_JSON` trong `.env` thì phải để **một dòng** và bọc bằng nháy đơn `'…'`.
+8. Email của Service Account (dạng `…@….iam.gserviceaccount.com`) hiện ở đầu **QUẢN TRỊ → Nguồn dữ liệu** sau khi app chạy. Dùng email này để chia sẻ file ([A5](#a5-chuẩn-bị-google-sheet-và-thư-mục-drive)).
+
+### A5. Chuẩn bị Google Sheet và thư mục Drive
+
+Mỗi loại dữ liệu cần một file Google Sheet (hoặc thư mục Drive) **đã chia sẻ cho email Service Account**. Cách chia sẻ: mở file → **Chia sẻ** → dán email Service Account → chọn quyền → **Gửi**.
+
+| Dữ liệu | File cần | Quyền chia sẻ | Cột cần có | Khai báo ở đâu |
+|---|---|---|---|---|
+| Danh sách thiết bị | Google Sheet | **Người xem** | Bắt buộc `ID THIẾT BỊ`, `NHÓM THIẾT BỊ`, `TÊN THIẾT BỊ`; thêm `LOẠI`, `MÃ THIẾT BỊ`, `VỊ TRÍ`, `MODEL`, `TẦN SUẤT BẢO TRÌ` | Nguồn dữ liệu → Google Sheet, loại "Danh sách thiết bị" |
+| Lịch sử bảo trì | Google Sheet | **Người xem** | Bắt buộc `NGÀY BẢO TRÌ`, `ID THIẾT BỊ`; thêm `HÌNH THỨC`, `NỘI DUNG BẢO TRÌ`, `NGƯỜI THỰC HIỆN`, `NGƯỜI HỖ TRỢ`, `GHI CHÚ`… | loại "Lịch sử bảo trì" |
+| Sửa chữa (lịch sử, ở app Bảo trì) | Google Sheet | **Người xem** | Bắt buộc `NGÀY GHI NHẬN`, `ID THIẾT BỊ`, `TÊN THIẾT BỊ`, `TÌNH TRẠNG/ MÃ LỖI` | loại "Sửa chữa" |
+| Lịch Banquet | Google Sheet | **Người xem** | Theo **vị trí cột**: C ngày, D giờ, E sự kiện, F số khách, G sảnh | loại "Lịch Banquet" |
+| Hồ sơ kỹ thuật | Google Sheet (tab `DANH MỤC HỒ SƠ`) + thư mục Drive gốc | **Người chỉnh sửa** (app ghi ngược) | `STT`, `Danh mục`, `Loại hồ sơ`, `Mức độ ưu tiên`, `Tần suất`, `Tình trạng`, `Ngày bắt đầu`, `Ngày kết thúc`, `Đơn giá`, `File`, `Ghi chú` | Nguồn dữ liệu → nhóm "Hồ sơ kỹ thuật" |
+| Sửa chữa (app SỬA CHỮA) | Google Sheet + thư mục Drive chứa ảnh | **Người chỉnh sửa** | Cột nhận theo tiêu đề; cột còn thiếu được app tự thêm ở cuối | Nguồn dữ liệu → nhóm "Sửa chữa" |
+
+Ghi chú:
+- Tên cột so **không phân biệt hoa/thường và bỏ khoảng trắng** (riêng Lịch Banquet theo vị trí cột, không theo tên).
+- File phải là **Google Sheet gốc**. File Excel (.xlsx) tải lên Drive thì mở ra → **Tệp → Lưu dưới dạng Google Trang tính** rồi dùng file mới.
+- ⚠ Không ghi Sheet ID thật vào code/README/SQL (repo công khai). Chỉ nhập ID trên màn hình **Nguồn dữ liệu**.
+- Service Account không có dung lượng Drive riêng. Nếu tải file/ảnh lên báo lỗi dung lượng (quota), hãy dùng thư mục nằm trong **Drive dùng chung (Shared drive)** và thêm Service Account làm thành viên. App đã hỗ trợ Drive dùng chung (`supportsAllDrives`). **Chưa kiểm chứng** với Google thật.
+
+### A6. Hộp thư nhận phiếu BEO (tuỳ chọn)
+
+Chỉ cần nếu dùng **Lịch tuần** của Lịch tiệc. App đọc hộp thư POP3 bằng các biến `MAIL_*` ([A7](#a7-file-env-và-các-biến-môi-trường)), chỉ lấy mail có tiêu đề bắt đầu bằng `MAIL_SUBJECT_PREFIX` (mặc định `[beo.np.vvk]`) và đọc file PDF phiếu.
+
+- App **không tự quét theo lịch**. Admin bấm **Quét ngay** hoặc **Quét mail mới (3 ngày gần đây)** ở **QUẢN TRỊ → Nguồn dữ liệu → Mail**.
+- Lần quét đầu lấy mail trong `MAIL_INITIAL_SINCE_DAYS` ngày gần nhất (mặc định 7).
+- Không dùng mail thì để trống `MAIL_HOST`.
+
+### A7. File .env và các biến môi trường
+
+File `.env` ở gốc repo chứa cấu hình **cho máy mình**. Trên Render thì nhập các biến này ở mục Environment ([C3](#c3-biến-môi-trường-trên-render)).
+
+1. Mở PowerShell tại thư mục repo, chạy: `Copy-Item .env.example .env` (macOS/Linux: `cp .env.example .env`).
+2. Mở `.env` bằng Notepad (`notepad .env`) và điền theo bảng dưới.
+3. ⚠ `.env` đã bị `.gitignore` chặn; **không gửi file này cho ai**, không dán nội dung vào chat.
+
+Biến đã đặt sẵn trong terminal/hệ điều hành **thắng** giá trị trong `.env` (app đọc `.env` nhưng không ghi đè biến có sẵn).
+
+| Biến | Loại | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `DATABASE_URL` | **Bắt buộc** | — | Chuỗi kết nối PostgreSQL (Neon). Thiếu thì app thoát với "Thiếu biến môi trường DATABASE_URL" |
+| `ADMIN_USERNAME` | Bắt buộc **khi bảng `users` còn trống** | — | Tên ADMIN đầu tiên; tự đổi thành chữ thường; 3–32 ký tự `a-z 0-9 . _ -` |
+| `ADMIN_PASSWORD` | Bắt buộc khi `users` trống | — | 10–128 ký tự; không chứa tên đăng nhập; không toàn chữ số/toàn một ký tự; không chứa mẫu dễ đoán (`password`, `matkhau`, `qwerty`, `12345678`, `admin123`, `changeme`…). Đã có người dùng thì **không đọc nữa** |
+| `GOOGLE_SA_KEY_JSON` | Tuỳ chọn (cần cho mọi tính năng Google) | — | Cả nội dung file JSON khoá. **Ưu tiên** hơn `GOOGLE_SA_KEY_FILE`. Có giá trị mà JSON hỏng ⇒ coi như **không có khoá** (không thử file) |
+| `GOOGLE_SA_KEY_FILE` | Tuỳ chọn (nên dùng trên máy mình) | — | Đường dẫn file JSON khoá, tính từ gốc repo (vd `secrets/google-sa.json`) hoặc đường dẫn đầy đủ |
+| `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_RANGE` | **Không còn dùng** | — | Giữ trống. Lịch Banquet nay khai báo ở **Nguồn dữ liệu** |
+| `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD` | Bắt buộc nếu dùng quét mail | — | Hộp thư POP3. Thiếu ⇒ "Chưa cấu hình MAIL_HOST trên server." |
+| `MAIL_TLS` | Tuỳ chọn | `ssl` | `ssl` / `starttls` (hoặc `stls`) / `none` (hoặc `plain`) |
+| `MAIL_PORT` | Tuỳ chọn | 995 nếu `ssl`, 110 nếu khác | Cổng POP3 |
+| `MAIL_SUBJECT_PREFIX` | Tuỳ chọn | `[beo.np.vvk]` | Chỉ lấy mail có tiêu đề bắt đầu bằng chuỗi này |
+| `MAIL_ACCEPT_INVALID_CERTS` | Tuỳ chọn | `false` | `true`/`1`/`yes` = chấp nhận chứng chỉ TLS sai (chỉ khi máy chủ mail nội bộ) |
+| `MAIL_INITIAL_SINCE_DAYS` | Tuỳ chọn | `7` | Lần quét đầu lấy mail bao nhiêu ngày gần đây |
+| `COOKIE_SECURE` | Tuỳ chọn | `false` | `true` = cookie đăng nhập có cờ Secure và gửi HSTS. **Render: `true`. Máy mình (http): `false`** |
+| `TRUST_PROXY`, `CLIENT_IP_HEADER` | Tuỳ chọn | `false`, trống | Lấy IP người dùng từ tiêu đề (Render: `true` và `cf-connecting-ip`). **Không bật ở máy mình** |
+| `APP_ENV` | Tuỳ chọn | (không phải production) | `production` = tắt WebSocket tự tải lại của chế độ phát triển |
+| `CSP_MODE` | Tuỳ chọn | `report` | Chính sách nội dung: `report` chỉ báo ở Console, `enforce` chặn, `off` tắt |
+| `RUST_LOG` | Tuỳ chọn | `info` | Mức log |
+| `PORT` | Render tự đặt | — | Có `PORT` thì app nghe trên `0.0.0.0:PORT`; không có thì dùng `127.0.0.1:3000` |
+| `DB_IDLE_TIMEOUT_SECS` | Chỉ để thử | `240` (chấp nhận 5–3600) | Đóng kết nối rỗi trước khi Neon cắt |
+| `TEST_DATABASE_URL` | Chỉ cho test | — | Database cho test tích hợp. ⚠ Test chạy `DROP SCHEMA public CASCADE` ([B5](#b5-chạy-kiểm-thử-test)) |
+| `GOOGLE_SHEETS_API_BASE`, `GOOGLE_DRIVE_API_BASE` | Chỉ cho test | API thật của Google | Trỏ sang máy Google giả khi test. **Không đặt** khi chạy thật |
+| `LEPTOS_*` (6 biến) | Đặt sẵn trong `Dockerfile` | | Không sửa trên Render |
+
+### A8. Tài khoản Admin đầu tiên và người dùng
+
+1. Lần chạy đầu với database **trống**, app tạo ADMIN từ `ADMIN_USERNAME` / `ADMIN_PASSWORD` (không bắt đổi mật khẩu lần đầu).
+2. Tên và mật khẩu phải đúng quy tắc ở bảng [A7](#a7-file-env-và-các-biến-môi-trường). Sai thì app **không khởi động** và in "Không thể khởi tạo ADMIN: …" (xem [E1](#e1-lỗi-khi-khởi-tạo-bước-a)).
+3. Đã có người dùng thì hai biến này **không còn tác dụng**. Muốn đổi mật khẩu: **QUẢN TRỊ → Tài khoản của tôi**, hoặc lệnh `reset` ở [B6](#b6-quản-lý-tài-khoản-bằng-dòng-lệnh). Sau khi đăng nhập được, nên xoá `ADMIN_PASSWORD` khỏi Render (tuỳ chọn).
+4. Tạo người khác: **QUẢN TRỊ → Người dùng → Thêm tài khoản** → nhập tên đăng nhập, họ tên, vai trò → **Tạo tài khoản**. App hiện **"Mật khẩu tạm"** đúng **một lần** (chép lại rồi bấm **Tôi đã ghi lại**). Người đó đăng nhập lần đầu sẽ bị đưa tới trang **Đổi mật khẩu**.
+5. Có thể tạo hàng loạt bằng dòng lệnh ([B6](#b6-quản-lý-tài-khoản-bằng-dòng-lệnh)).
+
+### A9. Database tự tạo bảng (migration) và luật khi thêm bảng
+
+Thư mục `migrations/` có các file `0001_…sql` đến `0022_…sql`. Mỗi lần khởi động, app tự chạy file nào database chưa có và ghi vào bảng `_sqlx_migrations`. **Không cần chạy tay.**
+
+| Tình huống | App làm gì |
+|---|---|
+| Database thiếu migration | Tự chạy |
+| Database có migration **mới hơn** code (vd máy mình chạy bản mới trên database chung) | Vẫn chạy; ghi WARN vào log; Admin thấy **băng vàng** ở QUẢN TRỊ |
+| File migration đã chạy bị **sửa** (checksum lệch), hoặc migration chạy dở | **Dừng**, in "Chạy migration thất bại: …" |
+
+Luật khi viết migration mới (người phát triển):
+1. Database có thể bị dùng chung giữa bản mới và bản cũ, nên migration mới chỉ được **THÊM**: bảng, cột (có `DEFAULT` nếu `NOT NULL`), index.
+2. Không xoá/đổi tên bảng hoặc cột trong cùng đợt thêm tính năng dùng nó; muốn xoá thì làm ở đợt sau, khi mọi nơi đã chạy bản mới.
 3. Cột mới `NOT NULL` phải có `DEFAULT` (bản cũ INSERT không biết cột này).
-4. Không sửa file migration đã chạy (đổi checksum ⇒ app dừng). Muốn sửa thì thêm file migration mới.
-5. Gỡ bỏ một thay đổi có migration: gỡ phần code, **giữ lại file migration**.
+4. Không sửa file migration đã chạy (đổi checksum ⇒ app dừng). Muốn sửa thì thêm file migration mới. File `.sql` trong `migrations/` luôn dùng dòng kết thúc LF (`.gitattributes` đã ép; Windows dùng CRLF sẽ làm lệch checksum nếu bỏ qua file này).
+5. Gỡ một thay đổi có migration: gỡ phần **code**, **giữ lại file migration**.
+6. Số migration tăng dần; luôn kéo code mới ([B2](#b2-lấy-code-và-đồng-bộ-code-mới)) trước khi thêm file mới.
 
-## Đồng bộ code về máy
+> ⚠ **Không xoá dòng nào trong bảng `_sqlx_migrations`** để "cho hết lỗi": làm vậy app sẽ chạy lại migration và hỏng dữ liệu.
 
-Dùng khi có bản code mới trên GitHub và muốn xem trên máy mình. Chọn **một** trong ba cách.
+### A10. Danh sách kiểm tra sau khi khởi tạo
 
-### Trước khi kéo code
+- [ ] Neon có 2 branch: một cho web, một (`dev`) cho máy mình.
+- [ ] Khoá JSON để ở `secrets/google-sa.json` (máy) và trong biến `GOOGLE_SA_KEY_JSON` (Render).
+- [ ] Đã bật **Google Sheets API** và **Google Drive API** trong đúng project của khoá.
+- [ ] Đã chia sẻ đủ file/thư mục cho email Service Account, đúng quyền ([A5](#a5-chuẩn-bị-google-sheet-và-thư-mục-drive)).
+- [ ] `.env` đủ biến bắt buộc; Render đủ biến ([C3](#c3-biến-môi-trường-trên-render)).
+- [ ] Đăng nhập Admin được.
+- [ ] **QUẢN TRỊ → Nguồn dữ liệu** thấy email Service Account và bấm **Kiểm tra kết nối** ra màu xanh.
 
+## B. Chạy ứng dụng trên máy cá nhân
+
+Mục tiêu: mở app ở `http://127.0.0.1:3000` trên máy mình để xem/thử trước khi đẩy lên web. **Windows là chính** (PowerShell); macOS ghi ngắn bên cạnh.
+
+> **Về độ tin cậy:** các bước Windows dưới đây dựa trên tài liệu chính thức (rustup, aws-lc-rs, cargo-leptos) và **chưa được chạy thử trên máy Windows** (máy kiểm thử của nhóm là macOS). Nếu gặp lỗi khác, ghi lại câu lỗi và gửi nhóm ([E5](#e5-không-tự-sửa-được-gửi-gì-cho-nhóm)) để bổ sung vào [E2](#e2-lỗi-khi-chạy-trên-máy-mình-bước-b).
+> Lệnh `cargo`, `git`, `rustup` giống nhau trên cả hai hệ.
+
+### B1. Cài công cụ
+
+Nguồn chính thức: [rustup trên Windows (MSVC)](https://rust-lang.github.io/rustup/installation/windows-msvc.html), [rustup.rs](https://rustup.rs), [yêu cầu của aws-lc-rs trên Windows](https://aws.github.io/aws-lc-rs/requirements/windows.html), [cargo-leptos](https://github.com/leptos-rs/cargo-leptos), [Git for Windows](https://git-scm.com/download/win).
+
+**Windows (PowerShell) — chưa chạy thử trên Windows:**
+
+1. Cài **Visual Studio 2022 Build Tools** (hoặc Community), tích chọn workload **"Desktop development with C++"**. Không có bước này, Rust không liên kết (link) được chương trình. Bước 2 có thể tự cài giúp. Bản Community miễn phí cho cá nhân; dùng cho công ty thì xem giấy phép của Microsoft.
+2. Tải `rustup-init.exe` từ https://rustup.rs → chạy → chọn mặc định (phím `1`). **Đóng rồi mở lại PowerShell.** Kiểm: `rustc --version` và `cargo --version` đều in ra phiên bản.
+3. Cài **Git for Windows** (hoặc GitHub Desktop). Kiểm: `git --version`.
+4. Thư viện mã hoá (`aws-lc-rs`) cần **NASM** trên Windows. Chọn một trong hai cách:
+   - Cài NASM từ https://www.nasm.us và thêm thư mục cài vào `PATH`; **hoặc**
+   - Mỗi lần mở PowerShell để build, chạy trước: `$env:AWS_LC_SYS_PREBUILT_NASM = "1"` (dùng bản NASM dựng sẵn). Muốn đặt vĩnh viễn: Settings → System → About → Advanced system settings → Environment Variables → New, tên `AWS_LC_SYS_PREBUILT_NASM`, giá trị `1`.
+   - Không cần CMake (chỉ chế độ FIPS mới cần).
+5. Lấy code về ([B2](#b2-lấy-code-và-đồng-bộ-code-mới)), mở PowerShell **trong thư mục repo**, rồi: `rustup toolchain install nightly` và `rustup target add wasm32-unknown-unknown --toolchain nightly`. Repo có `rust-toolchain.toml` (`channel = "nightly"`) nên mọi lệnh `cargo` trong thư mục repo tự dùng bản nightly.
+6. Cài cargo-leptos **đúng bản 0.3.12**: `cargo install cargo-leptos --version 0.3.12 --locked`. Lệnh này biên dịch tại chỗ, thường mất khoảng 5–15 phút (ước lượng, chưa đo trên Windows). Kiểm: `cargo leptos --version`. Lý do dùng `--locked` và đúng bản: `Dockerfile` trên Render cũng dùng 0.3.12.
+7. (Khuyên) `git config --global core.longpaths true` — đường dẫn trong thư mục `target\` có thể rất dài (khuyến nghị chung, chưa gặp lỗi thật).
+8. Về xuống dòng (CRLF/LF): Git for Windows mặc định đổi xuống dòng. File `.gitattributes` của repo ép `migrations/*.sql` dùng LF (vì checksum migration tính theo từng byte). ⚠ **Không xoá `.gitattributes`; không mở rồi lưu lại file trong `migrations\` bằng trình soạn thảo tự đổi xuống dòng.**
+9. Tailwind (tạo CSS): **không cần cài**; lần build đầu cargo-leptos tự tải (cần Internet).
+
+**macOS (đã chạy thử):** `xcode-select --install`; cài rustup theo https://rustup.rs; làm bước 5–6 như trên; không cần NASM. Nếu build báo thiếu `cmake`: `brew install cmake` (`Dockerfile` cài `cmake` trong ảnh build).
+
+### B2. Lấy code và đồng bộ code mới
+
+Lần đầu: `git clone https://github.com/<tài-khoản-GitHub>/tech-gop-new.git` rồi `cd tech-gop-new` (hoặc GitHub Desktop → File → Clone repository). Về sau, khi có bản code mới trên GitHub và muốn xem trên máy mình, chọn **một** trong ba cách (phím tắt dưới đây là của Windows; macOS dùng Cmd thay Ctrl).
+
+**Trước khi kéo code:**
 1. Nếu bạn có sửa gì trên máy mà chưa commit, hãy commit hoặc gửi cho nhóm trước.
 2. Không chắc thì nhắn bot trong nhóm Code Together, đừng kéo vội.
 
-### Cách 1 — GitHub Desktop
-
+**Cách 1 — GitHub Desktop:**
 1. Mở GitHub Desktop, chọn repo `tech-gop-new`.
 2. Bấm **Fetch origin**.
 3. Nếu nút đổi thành **Pull origin** thì bấm tiếp.
 
-### Cách 2 — VS Code
-
+**Cách 2 — VS Code:**
 1. Mở thư mục repo bằng VS Code.
 2. Góc dưới bên trái (cạnh tên nhánh `main`) bấm **Sync Changes**.
 3. Hoặc mở Source Control (Ctrl+Shift+G), bấm `…` rồi chọn **Pull**.
 
-### Cách 3 — dòng lệnh
-
+**Cách 3 — dòng lệnh:**
 1. Mở terminal, `cd` vào thư mục repo.
 2. Chạy `git pull`.
 
-### Chạy lại app
-
-1. Nếu `cargo leptos watch` đang chạy, nó tự build lại. Đợi dòng "listening on" rồi tải lại trình duyệt.
+**Chạy lại app sau khi kéo:**
+1. Nếu `cargo leptos watch` đang chạy, nó tự build lại. Đợi dòng `listening on` rồi tải lại trình duyệt.
 2. Nếu báo lỗi hoặc chưa chạy: bấm Ctrl+C rồi chạy lại `cargo leptos watch`.
 3. Mở `http://127.0.0.1:3000`.
 
-### Khi bị báo xung đột
-
+**Khi bị báo xung đột:**
 1. Nếu thấy chữ "conflict", "would be overwritten" hoặc "diverged" thì dừng lại.
 2. **Không xoá file, không bấm Discard.**
 3. Chụp màn hình rồi gửi vào nhóm Code Together.
 
-## Cách đổi giao diện
+### B3. File .env cho máy mình
 
-> Lưu ý (12/12/2026): các bảng tra bên dưới nhắc `src/home/kpi.rs`, `src/home/widgets.rs` và `KPIS` — các file/hằng này đã bị xóa khi trang chủ đổi sang 6 thẻ chi tiết (`DetailCards` trong `src/home/blocks.rs`). Phần hướng dẫn chưa được viết lại theo cấu trúc mới.
+1. Windows: `Copy-Item .env.example .env`, rồi `notepad .env` (hoặc mở bằng VS Code). macOS: `cp .env.example .env`.
+2. `DATABASE_URL` = chuỗi của branch **`dev`** trên Neon ([A3](#a3-tạo-database-neon)). Cách khác: PostgreSQL cài trên máy (Windows: bộ cài tại https://www.postgresql.org/download/windows/, tạo database `tech_dev` bằng pgAdmin; macOS: `brew install postgresql@17` rồi `createdb tech_dev`), chuỗi dạng `postgres://postgres:<mật-khẩu>@localhost:5432/tech_dev`.
+   Cách Neon `dev` đơn giản hơn nên được khuyên.
+3. `ADMIN_USERNAME`, `ADMIN_PASSWORD`: theo quy tắc ở [A7](#a7-file-env-và-các-biến-môi-trường).
+4. `COOKIE_SECURE=false`; **không** bật `TRUST_PROXY`; `MAIL_*` để trống nếu không dùng quét mail.
+5. Khoá Google: `GOOGLE_SA_KEY_FILE=secrets/google-sa.json` (dấu `/` dùng được trên Windows; đường dẫn tính từ thư mục chạy lệnh = gốc repo). Đường dẫn tuyệt đối nên viết dạng `C:/Users/ten/…/google-sa.json` (dùng `/` để tránh lỗi dấu `\` trong `.env`; chưa chạy thử trên Windows).
+6. Lưu file đúng tên `.env` (Notepad có thể tự thêm `.txt` — xem [E2](#e2-lỗi-khi-chạy-trên-máy-mình-bước-b)).
 
-Phần này dành cho việc tự sửa chữ, màu, thứ tự thẻ… trên máy mình. Trước khi sửa, hãy **kéo code mới về** (xem [Đồng bộ code về máy](#đồng-bộ-code-về-máy)) và báo nhóm để bot không sửa cùng file lúc đó.
+### B4. Chạy và mở app
 
-Mẹo tìm nhanh: trong VS Code bấm **Ctrl+P** gõ tên file để mở; trong file bấm **Ctrl+F** gõ tên (vd `APP_NAME`). Số dòng ghi bên dưới chỉ để tham khảo, có thể lệch khi code đổi.
+1. Mở PowerShell/Terminal **tại thư mục repo** (Windows: mở thư mục trong Explorer → chuột phải → **Open in Terminal**; hoặc `cd C:\đường\dẫn\tech-gop-new`).
+2. (Windows, nếu chọn cách không cài NASM) chạy `$env:AWS_LC_SYS_PREBUILT_NASM = "1"`.
+3. Chạy `cargo leptos watch`.
+4. Lần đầu build **lâu** (thường 10–30 phút, ước lượng; Windows có thể lâu hơn; Windows Defender có thể làm chậm thêm). Lần sau nhanh hơn nhiều.
+5. Thấy dòng `listening on http://127.0.0.1:3000` → mở trình duyệt `http://127.0.0.1:3000` → hiện trang **Đăng nhập**. Đăng nhập bằng `ADMIN_USERNAME`/`ADMIN_PASSWORD` trong `.env`. Windows có thể hiện hộp Firewall hỏi quyền mạng → chọn **Private networks** (có thể).
+6. Sửa file và lưu (Ctrl+S): app tự build lại và trang tự tải lại (cổng phụ 3001).
+7. Dừng app: **Ctrl+C** ở cửa sổ đó. ⚠ Không dùng lệnh tắt tiến trình hàng loạt (`taskkill /IM …`, `killall`, `pkill`) — có thể tắt nhầm chương trình khác.
+8. (Tuỳ chọn) Chạy giống bản web: `cargo leptos build --release` rồi `cargo leptos serve --release`.
 
-### Giao diện hiện tại
+Các dòng log khi khởi động thành công (theo thứ tự):
 
-- **Một thanh tiêu đề chung** (nền tối) ở mọi trang sau khi đăng nhập: logo, tên app, giờ (chỉ hiện trên màn hình rộng), tên người dùng (bấm vào để mở Cài đặt), Đăng xuất. **Không còn hiển thị "Kỳ" và ô chọn năm ở thanh này**: năm mặc định là năm hiện tại; trang nào cần đổi năm có ô chọn "Năm" riêng (xem mục 8). Code: `src/components/app_header.rs`.
-- **Menu chính**: TRANG CHỦ · BẢO TRÌ · LỊCH · BANQUET · QUẢN TRỊ (chỉ quản trị viên). **Menu con** hiện dưới menu chính khi ở BẢO TRÌ (Tổng quan, Thiết bị, Kế hoạch năm, Lịch tháng, Lịch sử, Sửa chữa, Sửa chữa cơ sở, Nhập / Xuất) và QUẢN TRỊ (các tab của Cài đặt: Tài khoản của tôi, Người dùng, 3 loại Nhật ký, **Nguồn dữ liệu**, Ứng dụng; chọn tab bằng `?tab=` trên đường dẫn, ví dụ `/settings?tab=sources`). Chữ và thứ tự menu: `src/components/nav.rs`. **Trên điện thoại** (màn hình hẹp hơn 768 px) hai hàng menu này ẩn đi và thay bằng một thanh nằm ngang ở dòng cuối màn hình (mục 8).
-- **Trang chủ** `/` nền tối. **Bảo trì, Lịch, Banquet, Quản trị** nền **trắng ấm** `#faf7f2`.
-- Màu phần Bảo trì: bảng `.theme-warm` trong `style/tailwind.css`. Màu phần Sự kiện: biến `--bg`, `--text`… trong `public/event-visual.css` (khối "giao diện sáng").
-- Trang Đăng nhập / Đổi mật khẩu giữ nền tối, không có thanh tiêu đề.
-
-### Bảng tra nhanh
-
-Muốn đổi gì thì tìm dòng tương ứng: mở file (VS Code **Ctrl+P** gõ tên file), bấm **Ctrl+F** dán đoạn ở cột "Tìm đoạn này", sửa theo cột "Sửa thành", lưu (Ctrl+S) rồi xem lại ở `http://127.0.0.1:3000`. Số dòng chỉ để tham khảo.
-
-**Cách đọc tên lớp màu (Tailwind).** Màu, nền và cỡ chữ được viết bằng các "lớp" trong `class="…"`:
-- `text-…` = màu chữ, `bg-…` = màu nền, `border-…` = màu viền, `stroke-…` / `fill-…` = màu nét / màu tô của hình vẽ.
-- Tên màu + độ đậm: `text-cyan-300` = chữ **xanh ngọc** độ đậm 300. Số càng nhỏ càng nhạt (50, 100 … 900, 950). Màu hay dùng: `slate` (xám xanh), `white`, `cyan` (xanh ngọc), `sky` (xanh trời), `blue`, `emerald` (xanh lá), `orange` (cam), `amber` (vàng cam), `rose` (đỏ hồng), `violet` (tím).
-- `/60` ở cuối = độ đậm 60% (trong suốt 40%). Vd `bg-slate-900/60`.
-Trong phần Bảo trì (nền sáng), tên màu trong code vẫn là tên cũ của giao diện tối; màu thật xem bảng `.theme-warm` trong `style/tailwind.css`.
-- `bg-[#0a0f1c]` = nền theo **mã màu hex** tự chọn (`#` + 6 ký tự). Chọn mã ở trang tìm "color picker" bất kỳ.
-- Bảng màu đầy đủ: https://tailwindcss.com/docs/colors
-- Cỡ chữ: `text-[11px]`, `text-xs`, `text-sm`, `text-base`, `text-xl`, `text-3xl` (to dần). `uppercase` = chữ IN HOA, `tracking-[0.2em]` / `tracking-widest` = giãn chữ, `font-semibold` = chữ đậm.
-
-#### A. Nền
-
-| Muốn đổi gì | Mở file (dòng) | Tìm đoạn này (Ctrl+F) | Sửa thành (ví dụ) | Ảnh hưởng tới đâu |
-|---|---|---|---|---|
-| Màu nền toàn trang chủ | `src/home/mod.rs` (39) | `bg-[#0a0f1c] text-slate-100` | `bg-[#0b1530] text-slate-100` | Chỉ trang chủ `/` |
-| Màu nền các trang Bảo trì | `src/components/layout.rs` (23) | `min-h-screen bg-[#faf7f2]` | `min-h-screen bg-[#fffaf0]` | Mọi trang Bảo trì (`/dashboard`, `/equipment`…) |
-| Bảng màu sáng phần Bảo trì (thẻ, chữ, viền, màu nhấn) | `style/tailwind.css` (34) | `.theme-warm {` | `--color-slate-900: #fffaf3;` | Mọi trang Bảo trì |
-| Màu nền trang Đăng nhập / Đổi mật khẩu | `src/components/auth_shell.rs` (12) | `bg-[#0a0f1c] px-4 py-10` | `bg-[#0b1530] px-4 py-10` | `/login`, `/change-password` |
-| Màu nền lót dưới cùng (lúc trang đang tải) | `style/tailwind.css` (12) | `background-color: #0a0f1c;` | `background-color: #0b1530;` | Mọi trang |
-| Nền 4 thẻ số trang chủ | `src/home/kpi.rs` (152) | `rounded-xl border border-white/10 bg-slate-900/60 p-4` | đổi `bg-slate-900/60` → `bg-slate-800/70` | 4 thẻ số trang chủ |
-| Nền 6 ô (a)…(f) trang chủ | `src/home/widgets.rs` (79) | `flex min-h-64 flex-col rounded-xl` | đổi `bg-slate-900/60` cùng dòng → `bg-slate-800/70` | 6 ô trang chủ |
-| Nền thanh tiêu đề chung (logo, tên app, kỳ, menu) | `src/components/app_header.rs` (29) | `shrink-0 bg-[#0a0f1c] text-slate-100` | `shrink-0 bg-[#0b1530] text-slate-100` | Thanh tiêu đề ở **mọi trang** |
-| Nền viên trạng thái "HOẠT ĐỘNG •" | `src/components/app_header.rs` (107) | `border-cyan-400/40 bg-cyan-400/5` | `border-sky-400/40 bg-sky-400/5` | Thanh tiêu đề (mọi trang) |
-| Nền mục menu chính đang chọn | `src/components/app_header.rs` (151) | `"bg-cyan-400/20 text-white"` | `"bg-orange-400/20 text-white"` | Hàng menu chính (mọi trang) |
-| Nền viên so sánh trong thẻ số | `src/home/kpi.rs` (134–135) | `bg-emerald-400/15` / `bg-orange-400/15` | `bg-green-400/15` / `bg-amber-400/15` | 4 thẻ số trang chủ |
-| Nền thẻ số trang Tổng quan | `src/components/cards.rs` (15) | `rounded-2xl border border-white/10 bg-slate-900/60 p-5` | `bg-slate-900/60` → `bg-slate-900/90` (màu thật theo `.theme-warm`) | Thẻ số `/dashboard` |
-| Nền các trang `/events` (trắng ấm) | `public/event-visual.css` (332–333) | `--bg: #faf7f2;` / `--bg2: #faf7f2;` | `--bg: #fffaf0;` (đổi cả `--bg2` cho khớp) | Lịch, Banquet, Quản trị, chi tiết, sân khấu `/events…` |
-
-#### B. Font chữ
-
-| Muốn đổi gì | Mở file (dòng) | Tìm đoạn này (Ctrl+F) | Sửa thành (ví dụ) | Ảnh hưởng tới đâu |
-|---|---|---|---|---|
-| Font chung (hiện là font mặc định của máy) | `style/tailwind.css` (16) | `@theme {` | **Thêm** một dòng ngay dưới: `  --font-sans: "Chakra Petch", system-ui, sans-serif;` | Trang chủ, Bảo trì, Đăng nhập |
-| Font các trang `/events` | `public/event-visual.css` (14) | `--font: "Chakra Petch"` | `--font: system-ui, sans-serif;` | Chỉ `/events…` |
-| Font số (giờ trên thanh trên) | `src/components/app_header.rs` (98) | `font-mono text-slate-400` | bỏ `font-mono` | Đồng hồ (mọi trang) |
-| Tên app IN HOA + giãn chữ | `src/components/app_header.rs` (86) | `uppercase tracking-[0.2em] text-cyan-300` | bỏ `uppercase` = chữ thường; `tracking-[0.1em]` = giãn ít hơn | Tên app (mọi trang) |
-| Cỡ chữ tên app | `src/components/app_header.rs` (86) | `text-sm font-semibold uppercase` | `text-base font-semibold uppercase` | Tên app (mọi trang) |
-| Chữ mục menu chính (cỡ, IN HOA, giãn) | `src/components/app_header.rs` (158) | `text-xs font-semibold uppercase tracking-[0.18em]` | `text-sm font-semibold uppercase tracking-[0.1em]` | Hàng menu chính (mọi trang) |
-| Cỡ số lớn trong thẻ | `src/home/kpi.rs` (123, 125) | `"text-3xl font-semibold` (2 chỗ) | `"text-4xl font-semibold` | 4 thẻ số |
-| Nhãn thẻ số (cỡ, giãn) | `src/home/kpi.rs` (154) | `text-[11px] uppercase tracking-[0.18em] text-slate-400` | `text-xs uppercase tracking-[0.1em] text-slate-400` | 4 thẻ số |
-| Tiêu đề 6 ô (cỡ, giãn) | `src/home/widgets.rs` (80) | `text-[12px] font-semibold uppercase tracking-[0.18em]` | `text-sm font-semibold uppercase tracking-[0.1em]` | 6 ô |
-
-Lưu ý font: chỉ dùng được font **máy đã có** hoặc font **app đã nạp sẵn** (hiện có "Chakra Petch" và "JetBrains Mono", nạp ở `src/app.rs` dòng 30). Muốn font khác (vd "Be Vietnam Pro") thì nhờ bot thêm link nạp font.
-
-#### C. Tên / chữ hiển thị
-
-| Muốn đổi gì | Mở file (dòng) | Tìm đoạn này (Ctrl+F) | Sửa thành (ví dụ) | Ảnh hưởng tới đâu |
-|---|---|---|---|---|
-| Tên app góc trái thanh tiêu đề | `src/home/config.rs` (8) | `"TECH // VẬN HÀNH"` | `"KỸ THUẬT // KHÁCH SẠN"` | Thanh tiêu đề (mọi trang) |
-| Phụ đề cạnh tên app | `src/home/config.rs` (9) | `"// BẢO TRÌ & SỰ KIỆN"` | `"// PHÒNG KỸ THUẬT"` | Thanh tiêu đề, mọi trang (ẩn trên điện thoại) |
-| Chữ góc phải thanh đáy | `src/home/config.rs` (10) | `"TECH-GOP-NEW // TRANG CHỦ"` | `"KỸ THUẬT // TRANG CHỦ"` | Thanh đáy trang chủ |
-| Chữ góc trái thanh đáy | `src/home/mod.rs` (66) | `HỆ THỐNG ỔN ĐỊNH • CẬP NHẬT` | `ĐANG HOẠT ĐỘNG • CẬP NHẬT` (giữ nguyên `{}`) | Thanh đáy trang chủ |
-| Chữ "HOẠT ĐỘNG •" trên viên trạng thái | `src/components/app_header.rs` (110) | `"HOẠT ĐỘNG • "` | `"XIN CHÀO • "` | Thanh tiêu đề (mọi trang) |
-| Nhãn thẻ số 1 | `src/home/kpi.rs` (37) | `"THIẾT BỊ ĐANG QUẢN LÝ"` | `"TỔNG THIẾT BỊ"` | Thẻ số 1 |
-| Nhãn thẻ số 2 | `src/home/kpi.rs` (48) | `"CẦN BẢO TRÌ THÁNG {m}/{y}"` | `"BẢO TRÌ THÁNG {m}/{y}"` (giữ `{m}/{y}`) | Thẻ số 2 (test sẽ báo, xem cảnh báo mục 2) |
-| Nhãn thẻ số 3 | `src/home/kpi.rs` (70) | `"CÔNG VIỆC QUÁ HẠN"` | `"VIỆC TRỄ HẠN"` | Thẻ số 3 |
-| Nhãn thẻ số 4 | `src/home/kpi.rs` (90) | `"TỈ LỆ HOÀN THÀNH NĂM {y}"` | `"HOÀN THÀNH NĂM {y}"` | Thẻ số 4 |
-| Chữ viên so sánh trong thẻ | `src/home/kpi.rs` (40, 65, 85, 104) | `"{} NHÓM"`, `"ĐÃ LÀM: {} / {}"`, `"CHƯA XONG: {}"`, `"{} / {} VIỆC"` | vd `"{} NHÓM THIẾT BỊ"` (giữ `{}`) | Thẻ số (test có thể báo) |
-| Chữ khi chưa có dữ liệu | `src/home/kpi.rs` (53, 75, 95) | `"Chưa có thiết bị nào có tần suất bảo trì"`, `"Chưa có công việc năm {y}"` | `"Chưa có dữ liệu"` | Thẻ số 2–4 khi trống (test có thể báo) |
-| Tiêu đề / mô tả / dòng đáy 6 ô | `src/home/config.rs` (37–42) | vd `"PHỄU BẢO TRÌ NĂM"`, `"Số thiết bị và tỉ trọng từng nhóm"`, `"SẮP CÓ: TASK-091"` | sửa chữ trong ngoặc kép | Từng ô (đổi dòng đáy thì test có thể báo) |
-| Chữ "SẮP CÓ" giữa ô | `src/home/widgets.rs` (85) | `"SẮP CÓ"` | `"ĐANG XÂY DỰNG"` | 6 ô |
-| Mục menu chính (TRANG CHỦ · BẢO TRÌ · LỊCH · BANQUET · QUẢN TRỊ) | `src/components/nav.rs` (10–14) | `label: "BẢO TRÌ"` | `label: "BẢO DƯỠNG"` (không đổi `href`) | Hàng menu chính ở mọi trang |
-| Mục menu con (BẢO TRÌ: Tổng quan, Thiết bị…) | `src/components/nav.rs` (28) | `label: "Lịch sử"` | `label: "Thực hiện"` (không đổi `href`) | Hàng menu con |
-| Tiêu đề tab trình duyệt | `src/app.rs` (52) | `<Title text="Quản lý bảo trì thiết bị"/>` | `<Title text="Kỹ thuật — Vận hành"/>` | Tên trên tab trình duyệt, mọi trang |
-| Tiêu đề lớn các trang Bảo trì | xem mục **5. Đổi chữ ở các trang khác** bên dưới | `title="Tổng quan"`… | | Từng trang |
-
-#### D. Màu chữ
-
-| Muốn đổi gì | Mở file (dòng) | Tìm đoạn này (Ctrl+F) | Sửa thành (ví dụ) | Ảnh hưởng tới đâu |
-|---|---|---|---|---|
-| Màu chữ chung trang chủ | `src/home/mod.rs` (39) | `bg-[#0a0f1c] text-slate-100` | `bg-[#0a0f1c] text-slate-200` | Chữ mặc định trang chủ |
-| Màu chữ chung phần Bảo trì | `src/components/layout.rs` (26) | `theme-warm relative overflow-x-hidden text-slate-100` | `… text-slate-300` (trong khung sáng, `text-slate-100` = chữ đậm, xem `.theme-warm`) | Mọi trang Bảo trì |
-| Màu tên app | `src/components/app_header.rs` (86) | `tracking-[0.2em] text-cyan-300` | `tracking-[0.2em] text-orange-300` | Tên app (mọi trang) |
-| Màu logo tròn | `src/components/app_header.rs` (83–84) | `stroke-cyan-400` / `fill-cyan-400` | `stroke-orange-400` / `fill-orange-400` | Logo (mọi trang) |
-| Màu phụ đề + kỳ/giờ | `src/components/app_header.rs` (87, 89) | `tracking-widest text-slate-400`, `tracking-widest text-slate-300` | `text-slate-300`, `text-white` | Thanh tiêu đề (mọi trang) |
-| Màu nhãn thẻ số | `src/home/kpi.rs` (154) | `tracking-[0.18em] text-slate-400` | `tracking-[0.18em] text-slate-300` | 4 thẻ số |
-| Màu số lớn (thẻ 1–3) | `src/home/kpi.rs` (125) | `"text-3xl font-semibold text-white"` | `"text-3xl font-semibold text-sky-200"` | Thẻ số 1–3 |
-| Màu số % (thẻ 4) | `src/home/kpi.rs` (123) | `"text-3xl font-semibold text-cyan-300"` | `"text-3xl font-semibold text-emerald-300"` | Thẻ số 4 |
-| Màu viên so sánh tốt / cảnh báo | `src/home/kpi.rs` (134–135) | `text-emerald-300` / `text-orange-300` | `text-green-300` / `text-rose-300` | Thẻ số |
-| Màu thanh tiến độ tốt / cảnh báo | `src/home/widgets.rs` (47–48) | `"bg-cyan-400"` / `"bg-orange-400"` | `"bg-sky-400"` / `"bg-rose-400"` | Thẻ số 2, 3 |
-| Màu đường xu hướng (thẻ 1) | `src/home/widgets.rs` (38–39) | `fill-cyan-400/10`, `stroke-cyan-400` | `fill-sky-400/10`, `stroke-sky-400` | Thẻ số 1 |
-| Màu vòng tròn % (thẻ 4) | `src/home/widgets.rs` (66) | `class="stroke-cyan-400"` | `class="stroke-emerald-400"` | Thẻ số 4 |
-| Màu tiêu đề / mô tả 6 ô | `src/home/widgets.rs` (80, 83) | `tracking-[0.18em] text-slate-200`, `text-xs text-slate-400` | `text-white`, `text-slate-300` | 6 ô |
-| Màu chữ menu chính (thường / đang chọn) | `src/components/app_header.rs` (151, 153) | `"bg-cyan-400/20 text-white"` / `"text-slate-400 hover:text-white"` | `"text-slate-300 hover:text-white"` | Hàng menu chính (mọi trang) |
-| Màu chữ thanh đáy | `src/home/mod.rs` (63) | `tracking-widest text-slate-500` | `tracking-widest text-slate-400` | Thanh đáy trang chủ |
-| Màu nhấn **xanh ngọc** trong thẻ/ô trang chủ | cả thư mục `src/home` | `cyan-` | dùng **Ctrl+Shift+H**: Find `cyan-`, Replace `sky-`, files to include `src/home` | Thẻ số, ô trang chủ (5 dòng), không đụng thanh tiêu đề và Bảo trì |
-| Màu nhấn **xanh ngọc** của thanh tiêu đề chung | `src/components/app_header.rs` | `cyan-` | như trên, files to include `src/components/app_header.rs` | Thanh tiêu đề ở **mọi trang** (6 dòng) |
-| Màu chữ `/events` | `public/event-visual.css` (336–339) | `--text: #1c1917;`, `--cyan: #0369a1;`, `--pink: #1d4ed8;` | `--text: #111827;` | `/events…` |
-
-### 1. Đổi chữ trên trang chủ
-
-File: `src/home/config.rs`
-
-| Chữ trên màn | Sửa ở |
+| Dòng log | Nghĩa |
 |---|---|
-| Tên góc trái thanh tiêu đề "TECH // VẬN HÀNH" | `APP_NAME` (khoảng dòng 8) |
-| Dòng phụ "// BẢO TRÌ & SỰ KIỆN" | `SUBTITLE` (dòng 9) |
-| Chữ góc phải thanh đáy | `FOOTER_RIGHT` (dòng 10) |
-| Tiêu đề, mô tả, dòng đáy của 6 ô (a)…(f) | `PANELS` (dòng 36–43), các trường `title`, `description`, `footer` |
-| Nhãn 4 thẻ số ("THIẾT BỊ ĐANG QUẢN LÝ"…) | file khác: `src/home/kpi.rs`, hàm `kpi_view` (dòng 32–108), vì nhãn có kèm tháng/năm |
+| `Pool database: idle_timeout=240s…` | Cấu hình kết nối database |
+| `Kết nối database thành công: PostgreSQL …` | Đã kết nối được database (và đã chạy migration) |
+| `Cấu hình bảo mật: …` | Chế độ cookie/HSTS/CSP đang dùng |
+| `File giao diện: hash bật` | Tên file giao diện có hash |
+| `listening on http://127.0.0.1:3000` | Sẵn sàng; mở trình duyệt |
 
-Ví dụ đổi tên app:
+### B5. Chạy kiểm thử (test)
+
+```powershell
+# Test không cần database (an toàn)
+cargo test --features ssr --lib --bins --tests -- --test-threads=1
+# Kiểm phần chạy trên trình duyệt (WASM)
+cargo check --lib --no-default-features --features hydrate --target wasm32-unknown-unknown
+# Build đầy đủ như Render
+cargo leptos build --release
+```
+
+- **Đừng** dùng `cargo test --features ssr` (không có `--lib --bins --tests`): lệnh đó biên dịch cả `examples/import.rs` đang lỗi (công cụ nhập Excel cũ đã bỏ).
+- `--test-threads=1`: các test database dùng chung một database, chạy song song sẽ báo lỗi giả.
+- Test cần database chỉ chạy khi có `TEST_DATABASE_URL`; không đặt thì tự bỏ qua (vẫn báo đạt). Muốn chạy: tạo một database thử riêng (vd `tech_test`, hoặc một branch Neon riêng tên `test`), rồi chỉ trong cửa sổ đó:
+  Windows `$env:TEST_DATABASE_URL = "postgres://postgres:<mật-khẩu>@localhost:5432/tech_test"`; macOS `export TEST_DATABASE_URL=postgres://localhost/tech_test`. Biến mất khi đóng cửa sổ (an toàn).
+- > ⚠ **Test có database sẽ XOÁ SẠCH database được trỏ tới** (`DROP SCHEMA public CASCADE`). Chỉ đặt `TEST_DATABASE_URL` vào database thử tạo riêng. **Không bao giờ** trỏ vào database của bản web hay branch `dev` đang có dữ liệu, và **không** đặt biến này vĩnh viễn trong Environment Variables của Windows.
+- GitHub Actions "Rust" (`.github/workflows/rust.yml`) chỉ build phần mặc định (không có `ssr`): dấu ✓ xanh trên GitHub **không** có nghĩa là Render build được. Phép thử thật là `cargo leptos build --release`.
+
+### B6. Quản lý tài khoản bằng dòng lệnh
+
+Chạy ở gốc repo (cần `.env` có `DATABASE_URL`). Ba vai trò: `ADMIN`, `EDITOR`, `VIEWER`.
+
+```powershell
+cargo run --features ssr --example users -- create --username <tên> --name "<họ tên>" --role <ADMIN|EDITOR|VIEWER>
+cargo run --features ssr --example users -- list
+cargo run --features ssr --example users -- reset --username <tên>
+cargo run --features ssr --example users -- unlock --username <tên>
+cargo run --features ssr --example users -- bulk
+```
+
+- `create`/`reset` in ra mật khẩu tạm; người dùng phải đổi khi đăng nhập. `unlock` mở khoá đăng nhập tạm thời. `bulk` đọc `data/users.csv` và ghi `data/mat_khau_tam.csv` (thư mục `data/` bị `.gitignore` chặn; file mật khẩu tạm không được đưa lên GitHub).
+- ⚠ Lệnh tác động vào database trong `DATABASE_URL` của `.env`. Muốn sửa tài khoản trên **bản web**, tạm đặt `DATABASE_URL` = chuỗi Neon của branch web, làm xong đổi lại ngay.
+- `examples/import.rs` (nhập Kế hoạch năm/Lịch tuần cũ) **không dùng được nữa**.
+
+### B7. Gửi thay đổi lên GitHub
+
+1. Chạy thử ở máy mình ([B4](#b4-chạy-và-mở-app)) và test ([B5](#b5-chạy-kiểm-thử-test)) trước.
+2. VS Code → Source Control (Ctrl+Shift+G) → gõ nội dung ngắn vào ô Message (vd "Đổi tên app trên trang chủ") → **Commit** → **Sync Changes**. Hoặc GitHub Desktop: **Commit to main** → **Push origin**.
+3. Nhắn nhóm "đã đẩy sửa giao diện" để bot thêm dòng vào `docs/nhat-ky-giao-dien.md`.
+
+> ⚠ **Push lên `main` là deploy thật**, tốn một lần build trên Render (~18–20 phút) ([C5](#c5-phút-build-giới-hạn-mỗi-tháng)). Gom nhiều thay đổi rồi push một lần; sửa tài liệu cũng tốn một lần build.
+
+## C. Chạy trên web (Render) cho người dùng
+
+### C1. Đường đi của một lần cập nhật
+
+1. Bạn (hoặc bot) push lên nhánh `main` của GitHub.
+2. Render thấy commit mới (nếu **Auto-Deploy** bật) → build ảnh Docker theo `Dockerfile` (giai đoạn 1 biên dịch, khoảng 18–20 phút ở gói miễn phí; giai đoạn 2 là ảnh chạy nhỏ).
+3. Render khởi động `/app/maintenance_dashboard`, rồi gọi `/healthz` (trả `ok`, **không** chạm database).
+4. Đạt ⇒ người dùng chuyển sang bản mới. Không đạt ⇒ **bản cũ vẫn chạy**.
+5. Khi khởi động, app tự chạy migration mới ([A9](#a9-database-tự-tạo-bảng-migration-và-luật-khi-thêm-bảng)).
+
+### C2. Tạo service Render lần đầu
+
+Chọn một trong hai cách (tên nút trên Render có thể khác chút theo thời gian):
+
+- **(a) Blueprint:** **New → Blueprint** → chọn repo → Render đọc `render.yaml` (service `maintenance-dashboard`, Docker, gói free, vùng Singapore, healthcheck `/healthz`) → điền các biến đánh dấu `sync: false` ([C3](#c3-biến-môi-trường-trên-render)) → Apply.
+- **(b) Web Service:** **New → Web Service** → chọn repo → Language **Docker** → Region **Singapore** → Instance **Free** → Health Check Path `/healthz` → nhập biến môi trường bằng tay.
+
+`render.yaml` **không** tạo database (database là Neon). Sau khi tạo, vào **Settings** kiểm tra **Auto-Deploy** đang bật và nhánh là `main`. Render cấp địa chỉ dạng `https://ten-app-cua-ban.onrender.com` (địa chỉ minh hoạ — địa chỉ thật xem trong Render).
+
+### C3. Biến môi trường trên Render
+
+Vào service → **Environment**. Đổi biến xong lưu lại; Render tự khởi động lại.
+
+| Nhóm | Biến | Giá trị |
+|---|---|---|
+| **Phải nhập tay** | `DATABASE_URL` | Chuỗi Neon của branch **web** ([A3](#a3-tạo-database-neon)) |
+| | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Admin đầu tiên ([A8](#a8-tài-khoản-admin-đầu-tiên-và-người-dùng)); chỉ dùng khi bảng `users` trống |
+| | `GOOGLE_SA_KEY_JSON` | Cả nội dung file JSON khoá ([A4](#a4-lấy-khóa-google-service-account)) |
+| | `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD` | Chỉ khi dùng quét mail |
+| **Có sẵn trong `render.yaml`** | `APP_ENV` | `production` |
+| | `COOKIE_SECURE` | `true` |
+| | `TRUST_PROXY` | `true` |
+| | `CLIENT_IP_HEADER` | `cf-connecting-ip` |
+| | `CSP_MODE` | `report` |
+| | `RUST_LOG` | `info` |
+| | `MAIL_PORT`, `MAIL_TLS`, `MAIL_SUBJECT_PREFIX`, `MAIL_ACCEPT_INVALID_CERTS`, `MAIL_INITIAL_SINCE_DAYS` | Mặc định như bảng [A7](#a7-file-env-và-các-biến-môi-trường) |
+| **Không đặt** | `PORT` | Render tự đặt |
+| | `GOOGLE_SA_KEY_FILE`, `TEST_DATABASE_URL`, `GOOGLE_*_API_BASE` | Chỉ dùng trên máy mình/test |
+| | `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_RANGE` | Không còn dùng — để trống |
+
+### C4. Auto-Deploy, Manual Deploy, xem Events và Logs
+
+- **Auto-Deploy:** Settings → Build & Deploy → **Auto-Deploy** = On Commit ⇒ mỗi commit mới của `main` tự deploy. Kiểm một lần sau khi tạo service.
+- **Manual Deploy:** nút **Manual Deploy** → "Deploy latest commit" (deploy lại commit mới nhất) hoặc "Clear build cache & deploy" (khi build lỗi lạ do cache).
+- Tab **Events:** lịch sử deploy, trạng thái Live/Failed, thông báo như "Build blocked…".
+- Tab **Logs:** log của app; có ô tìm kiếm.
+
+### C5. Phút build (giới hạn mỗi tháng)
+
+Gói miễn phí có **500 phút build mỗi tháng** (theo gói miễn phí, 12/2026 — kiểm lại ở Render → Billing). Mỗi lần build app này mất khoảng 18–20 phút ⇒ chỉ khoảng 25 lần/tháng.
+
+- Hết phút: Render báo "Build blocked … run out of pipeline minutes". **Bản đang chạy vẫn chạy**, nhưng không lên được bản mới tới tháng sau (hoặc đến khi nâng gói).
+- Vì vậy: **gom nhiều thay đổi rồi push một lần**; không push chỉ để thử (thử ở máy mình — [B4](#b4-chạy-và-mở-app)); sửa README cũng tốn một lần build.
+- Trong lúc hết phút vẫn có thể push `main`; xem bản mới bằng cách chạy ở máy mình, Render sẽ tự build commit mới nhất khi có lại phút.
+
+### C6. Gói miễn phí tự ngủ và cách giữ thức
+
+Gói miễn phí tự ngủ sau khoảng 15 phút không ai mở (theo gói miễn phí, 12/2026 — kiểm lại trên trang Render). Lần mở sau phải chờ khởi động lại (thường 30 giây đến vài phút); Neon cũng có thể đang ngủ (kết nối đầu chậm vài giây; quá 20 giây thì app thoát và Render tự thử lại).
+
+Khi web ngủ, **đồng bộ Google Sheet tự động cũng dừng**; thức dậy sẽ chạy bù.
+
+Giữ thức (tuỳ chọn, cách làm thường dùng, **chưa kiểm chứng** trong dự án): đăng ký UptimeRobot → **Add New Monitor** → loại HTTP(s) → URL `https://ten-app-cua-ban.onrender.com/healthz` → Interval 5 phút (theo gói miễn phí, 12/2026 — kiểm lại) → Create.
+`/healthz` không đụng database nên ping không đánh thức Neon; nhưng khi web luôn thức, bộ đồng bộ nền kiểm tra database tối đa 10 phút một lần nên Neon ít được ngủ hơn — kiểm lại giới hạn giờ chạy của gói Render/Neon trên trang của họ.
+
+### C7. Cập nhật có migration: thứ tự an toàn
+
+1. Xem commit sắp đẩy có file mới trong thư mục `migrations/` không.
+2. Nếu có: **sao lưu** database web ([C9](#c9-sao-lưu-và-khôi-phục-database-neon)).
+3. Push → chờ Events báo **Live**.
+4. Làm [C10](#c10-kiểm-tra-sau-mỗi-lần-deploy).
+5. Nếu máy mình trỏ chung database với web (không khuyên): kéo code mới về ([B2](#b2-lấy-code-và-đồng-bộ-code-mới)) trước khi chạy app ở máy mình.
+
+### C8. Quay lại bản cũ (rollback)
+
+- Render → **Events** → chọn một deploy cũ → nút **Rollback** (hoặc tương đương; tên nút theo giao diện Render hiện có). Rollback có thể tốn thêm phút build nếu Render phải build lại.
+- Bản cũ chạy được trên database mới nhờ TASK-109 (chỉ hiện băng vàng cho Admin).
+- Gỡ một thay đổi trong code: `git revert` **phần code nhưng giữ lại file migration** (nếu xoá file migration, app báo thiếu migration). Không dùng `git revert` nguyên commit khi commit đó có file migration.
+
+### C9. Sao lưu và khôi phục database Neon
+
+- **Sao lưu nhanh:** Neon → Branches → tạo branch từ branch web, tên `backup-AAAAMMDD` (bản chụp tức thời).
+- **Khôi phục:** dùng chức năng **Restore** của Neon về thời điểm trước (trong giới hạn lưu lịch sử của gói — kiểm lại trên trang Neon), hoặc trỏ `DATABASE_URL` trên Render sang branch backup.
+- Tuỳ chọn: `pg_dump "<chuỗi kết nối>" > backup.sql` (cần cài PostgreSQL client).
+- ⚠ File backup chứa dữ liệu thật — không để trong repo.
+
+### C10. Kiểm tra sau mỗi lần deploy
+
+1. Mở `https://ten-app-cua-ban.onrender.com/healthz` → thấy `ok`.
+2. Mở trang chủ → bị đưa về `/login`; đăng nhập Admin được.
+3. QUẢN TRỊ → không có băng vàng về migration.
+4. Xem nguồn trang `/login` (Ctrl+U) có file dạng `maintenance_dashboard.<chuỗi>.wasm` (tên có hash).
+5. Ai đang mở sẵn tab từ trước deploy: bấm F5 một lần. Thanh xanh mảnh ở đầu trang nghĩa là đang tải; băng "Ứng dụng gặp lỗi hoặc vừa được cập nhật. Tải lại trang" ⇒ bấm **Tải lại trang**.
+
+### C11. Bảo mật
+
+- Không commit `.env`; không đưa file khoá Google (JSON/private key) vào frontend hay vào repo; không gửi `DATABASE_URL` hoặc mật khẩu mail cho người khác.
+- `GOOGLE_SA_KEY_JSON` chỉ nằm ở biến môi trường của Render.
+- Repo **công khai**: không ghi Sheet ID, email thật, địa chỉ Render thật hay tên khách vào code/README/SQL.
+- Đăng nhập: khoá tạm sau 5 lần sai cho một tên hoặc 30 lần cho một địa chỉ IP trong 15 phút; phiên đăng nhập 7 ngày.
+
+## D. Sử dụng giao diện
+
+### D1. Vai trò, bộ phận và quyền
+
+| Mã trong database | Tên trên màn hình | Làm được gì (chung) |
+|---|---|---|
+| `ADMIN` | **Admin** | Mọi thứ, kể cả ứng dụng/tính năng đang tắt; vào được QUẢN TRỊ |
+| `EDITOR` | **Người quản trị** | Thêm/sửa/xử lý (thiết bị, lịch sử, xử lý sửa chữa, thêm hồ sơ…) |
+| `VIEWER` | **Người theo dõi** | Xem; báo sửa chữa |
+
+Thứ tự xét quyền khi một người mở một ứng dụng hoặc một tính năng:
+1. **Admin luôn được.**
+2. Ứng dụng hoặc tính năng đang **Tắt** ⇒ chặn mọi người khác.
+3. **Ngoại lệ theo người**: "Luôn ẩn" chặn, "Luôn hiện" cho dùng.
+4. Không có ngoại lệ: phải đúng vai trò, và nếu tính năng giới hạn bộ phận thì phải đúng bộ phận (người chưa có bộ phận chỉ xét vai trò).
+
+Công tắc chỉ **thu hẹp** quyền, không cấp quá mức tối thiểu có trong code. Chi tiết kỹ thuật: `read.md`.
+
+Đăng nhập: sai 5 lần với một tên (hoặc 30 lần từ một IP) trong 15 phút thì bị khoá tạm, thông báo "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau … phút."; phiên đăng nhập 7 ngày; mật khẩu tạm bắt đổi ở lần đầu. Phần Lịch tiệc dùng chung tài khoản, cookie `md_session`, bảng `users` và `sessions` với phần Bảo trì.
+
+### D2. Khung chung: thanh trên, menu, đổi ứng dụng, điện thoại
+
+- **Thanh trên** (mọi trang sau đăng nhập): logo tròn, tên app, phụ đề, giờ (chỉ màn rộng), tên người dùng (bấm để mở Cài đặt), **Đăng xuất**. Trang **Đăng nhập** và **Đổi mật khẩu** không có thanh này.
+- **Menu chính (6 mục):** TRANG CHỦ · BẢO TRÌ · SỬA CHỮA · LỊCH TIỆC · HỒ SƠ · QUẢN TRỊ. Mục của ứng dụng bị tắt hoặc người dùng không có quyền thì **ẩn**. QUẢN TRỊ chỉ hiện với Admin.
+- **Menu con của BẢO TRÌ (7 mục):** Tổng quan, Thiết bị, Kế hoạch năm, Lịch tháng, Lịch sử, Sửa chữa, Nhập / Xuất.
+- **Menu con của QUẢN TRỊ (8 tab):** Tài khoản của tôi, Người dùng, Bộ phận, Nhật ký thay đổi, Nhật ký tải dữ liệu, Nhật ký đăng nhập, Nguồn dữ liệu, Ứng dụng ([D8](#d8-quản-trị-cài-đặt-từng-tab)).
+- **Đổi ứng dụng:**
+  1. **Máy tính:** bấm mục ở menu chính.
+  2. **Điện thoại** (màn hình hẹp hơn 768 px): hai hàng menu ẩn đi, thay bằng một **thanh nằm ngang ở dòng cuối màn hình**. Nút bên trái ghi tên ứng dụng đang mở (kèm mũi tên): bấm để mở danh sách ứng dụng, chọn một ứng dụng để chuyển; bấm ra ngoài hoặc chọn xong thì đóng. Cuối danh sách có **"Tất cả ứng dụng"** (đi tới `/apps`).
+     Bên phải nút là các mục con của ứng dụng đang mở, vuốt ngang để xem hết.
+  3. **Trang `/apps`** ("Ứng dụng — Chọn một ứng dụng để bắt đầu."): các thẻ ứng dụng bạn được vào. Ứng dụng đang tắt chỉ Admin thấy, kèm nhãn **"Đang tắt · chỉ quản trị viên thấy"**.
+  4. Bị chặn thì được đưa về `/apps` kèm thông báo: `"<Tên ứng dụng>" đang tắt. Liên hệ quản trị viên nếu bạn cần dùng.` hoặc `Bạn không có quyền dùng "<…>". Liên hệ quản trị viên nếu bạn cần dùng.`
+- **Ô chọn Năm**: có ở Trang chủ, Tổng quan, Kế hoạch năm, Lịch sử. Năm mặc định = năm hiện tại (giờ Việt Nam).
+- Thiết bị trên điện thoại hiện dạng **danh sách thẻ**; khi trang tải chậm hơn 2 giây có **vòng tròn xoay ở góc phải dưới**.
+
+### D3. Từng màn hình: làm gì, ai thấy, dữ liệu lấy từ đâu
+
+Cột "Ai thấy" ghi tên tính năng và vai trò tối thiểu mặc định (Admin đặt lại được ở [D10](#d10-bậttắt-ứng-dụng-và-tính-năng-phân-quyền-theo-bộ-phận)). Mọi đường dẫn dưới đây đều bắt đăng nhập.
+
+| Màn hình | Đường dẫn | Ai thấy | Làm được gì | Dữ liệu lấy từ đâu |
+|---|---|---|---|---|
+| Đăng nhập / Đổi mật khẩu | `/login`, `/change-password` | Mọi người | Vào hệ thống; đổi mật khẩu | Bảng `users`, `sessions`, `login_attempts` |
+| Danh sách ứng dụng | `/apps` | Mọi người | Chọn ứng dụng | Cài đặt `app_settings`, `feature_settings` |
+| **TRANG CHỦ** | `/` (cũ: `/overview`) | Mọi người (khối nào hiện tuỳ tính năng) | Thẻ số, biểu đồ tuần, Sắp đến hạn, Quá hạn, Theo nhóm thiết bị; Lịch tiệc 7 ngày tới, Lịch tiệc tháng; Hoạt động gần đây | Thiết bị `equipment` + lịch sử `maintenance_log_entries` (tự tính); `banquet_events`; nhật ký thay đổi và nhật ký nhập |
+| BẢO TRÌ → Tổng quan | `/dashboard` | Tổng quan — Người theo dõi | Số liệu bảo trì năm/tháng | Như trên |
+| BẢO TRÌ → Thiết bị | `/equipment`, `/equipment/<mã>` | Xem thiết bị — Người theo dõi; **Thêm thiết bị / Sửa / Ẩn thiết bị** — Người quản trị | Danh sách, bộ lọc, chi tiết, kế hoạch và lịch sử của một thiết bị | `equipment`, `equipment_groups` (từ Google Sheet "Danh sách thiết bị" hoặc thêm tay) |
+| BẢO TRÌ → Kế hoạch năm | `/maintenance/annual` | Người theo dõi | Lưới 12 tháng, **tự tính, chỉ xem/xuất** | Tính từ tần suất và lịch sử bảo trì (không lưu) |
+| BẢO TRÌ → Lịch tháng | `/maintenance/monthly` | Người theo dõi | Lưới theo tuần, tự tính | Như trên |
+| BẢO TRÌ → Lịch sử | `/maintenance/history` | Xem — Người theo dõi; **Thêm lần bảo trì / Xoá** — Người quản trị | Các lần bảo trì đã làm | `maintenance_log_entries` (Google Sheet / file CSV / nhập tay) |
+| BẢO TRÌ → Sửa chữa | `/maintenance/repairs` | Người theo dõi | Lịch sử sửa chữa **chỉ xem** | `repair_log_entries` (Google Sheet loại "Sửa chữa") |
+| BẢO TRÌ → Nhập / Xuất | `/import-export` | Xuất — Người theo dõi; **nhập CSV — Admin** | Xuất CSV/Excel; nhập lịch sử từ CSV (xem trước rồi xác nhận) | `import_logs`, `export_logs`; tải file qua `/export/*` |
+| **SỬA CHỮA** | `/sua-chua` | Xem, Báo — Người theo dõi; Xử lý — Người quản trị; Duyệt hủy — Admin | Báo sửa, xác nhận, nhận sửa, ghi kết quả ([D5](#d5-sửa-chữa)). **Khác** "Sửa chữa" trong menu con BẢO TRÌ | `facility_repairs` và các bảng `facility_repair_*`; ghi ra Google Sheet, ảnh lên Drive |
+| **LỊCH TIỆC** | `/events` (LỊCH THÁNG), `/events/week` (LỊCH TUẦN) | Người theo dõi | Xem lịch tháng/tuần ([D6](#d6-lịch-tiệc)) | `banquet_events` (Sheet "Lịch Banquet"); `events` (phiếu BEO từ mail) |
+| Chi tiết tiệc | `/events/<số>`, `/events/<số>/stage`, `/events/<số>/xem-beo`, `/events/<số>/xem-layout`, `/events/<số>/pdf` | Người theo dõi | Phiếu BEO, mô phỏng sân khấu, xem PDF | `events`, `event_layouts`; ghép: `banquet_event_links` |
+| **HỒ SƠ** | `/ho-so`, `/ho-so/<khoá>` | Xem — Người theo dõi; thêm/gia hạn — Người quản trị | Hồ sơ theo hạn ([D7](#d7-hồ-sơ-kỹ-thuật)) | Google Sheet + Drive trực tiếp; cài đặt `ho_so_settings`, nhật ký `ho_so_log` |
+| Bộ phận của tôi | `/my-department` | Trưởng bộ phận | Xem/thêm/gỡ thành viên | `departments`, `users` |
+| **QUẢN TRỊ** | `/settings?tab=<khoá>` | Admin | 8 tab ([D8](#d8-quản-trị-cài-đặt-từng-tab)) | Theo từng tab |
+
+Các đường dẫn cũ vẫn mở được nhưng chuyển hướng: `/events/admin` → `/settings?tab=sources`; `/maintenance/facility-repairs` → `/sua-chua`.
+
+### D4. Bảo trì: kế hoạch tự tính, lịch sử, nhập/xuất
+
+**Kế hoạch bảo trì tự động.** Kế hoạch năm, Lịch tháng, thẻ "Cần bảo trì" ở Tổng quan, mục "Sắp đến hạn" và khung "Kế hoạch bảo trì" ở trang chi tiết thiết bị đều được **tự tính mỗi lần xem**, không nhập tay và không lưu lại. Hai trang chỉ để xem và xuất Excel/CSV.
+
+Quy tắc tính (code: `src/server/auto_plan.rs`, mọi quy tắc có test):
+1. Chỉ thiết bị đang quản lý **có tần suất bảo trì** (1 tháng, 3 tháng, 6 tháng, 1 năm…) mới được lên kế hoạch. "Không áp dụng" và "Chưa đặt" thì bỏ qua.
+2. Lấy **ngày bảo trì gần nhất** của thiết bị trong Lịch sử bảo trì (khớp theo ID thiết bị, không phân biệt hoa/thường). Kỳ đến hạn = ngày gần nhất + 1 × tần suất, + 2 × tần suất… Ví dụ gần nhất 01/01/2026, tần suất 6 tháng: đến hạn 01/07/2026, rồi 01/01/2027.
+3. Mỗi ô (tháng ở Kế hoạch năm, tuần ISO ở Lịch tháng): nếu Lịch sử **đã có ngày bảo trì trong ô** thì hiện **ngày đó** (xanh, dd/mm); chưa có mà có kỳ đến hạn rơi vào ô thì hiện **X** (vàng = chưa quá hạn, đỏ = ngày dự kiến đã qua); còn lại để trống.
+4. Kỳ đã quá hạn mà chưa làm thì các kỳ sau cộng dồn (ngày gần nhất + 1×, 2×, 3×… tần suất); kỳ nào chưa làm đều hiện X.
+5. Thiết bị có tần suất nhưng **chưa có dòng nào** trong Lịch sử: không lên lịch, hiện ghi chú "Chưa bảo trì".
+6. Kỳ đến hạn **trước** ngày bảo trì gần nhất không được dựng lại (không có căn cứ).
+7. "Quá hạn" = ngày dự kiến nhỏ hơn hôm nay (giờ Việt Nam). **Mọi dòng Lịch sử có ngày đều được tính là đã bảo trì, kể cả ngày sau hôm nay** (gõ nhầm năm sẽ làm lệch kỳ — sửa ngay trong sheet). Riêng **Thêm tay** và **Nhập CSV** từ chối ngày sau hôm nay.
+8. Lịch tháng chia theo tuần thứ Hai đến Chủ nhật (số tuần ISO 8601). Tuần vắt qua hai tháng hiện ở cả hai tháng, mỗi tháng chỉ tính các ngày thuộc tháng đó (02/01/2027 chỉ nằm ở tháng 1/2027, tuần 53).
+
+**Cách dùng:** để kế hoạch đúng cần (a) đặt tần suất cho thiết bị (trang Thiết bị → Sửa, hoặc cột `TẦN SUẤT BẢO TRÌ` trong sheet danh sách thiết bị), (b) đồng bộ sheet Lịch sử bảo trì ở **QUẢN TRỊ → Nguồn dữ liệu** ([D9](#d9-nguồn-dữ-liệu-và-đồng-bộ-google-sheet)).
+Bộ lọc ở hai trang **áp dụng ngay** khi chọn (không có nút "Xem kết quả"): ô Tháng, ô Nhóm thiết bị, nút **Xóa bộ lọc** và 4 nút trạng thái **Tất cả / Đã lên kế hoạch / Quá hạn / Hoàn thành** kèm số lượt.
+
+**Lịch sử bảo trì** (`/maintenance/history`) liệt kê các lần bảo trì đã làm. Mỗi dòng có **Nguồn**: *Google Sheet* (đồng bộ), *File nhập* (CSV ở Nhập / Xuất) hoặc *Nhập tay* (nút "Thêm lần bảo trì"). Cả ba nguồn đổ vào một bảng nên Kế hoạch năm, Lịch tháng và Tổng quan tự cập nhật.
+Cột "Kỳ kế tiếp" = ngày bảo trì gần nhất + tần suất, chỉ hiện ở dòng gần nhất của mỗi thiết bị có tần suất. ID chưa có trong danh sách thiết bị hiện màu vàng (vẫn lưu, tự khớp khi thiết bị được thêm).
+
+- **Thêm tay** (Người quản trị trở lên): bấm "Thêm lần bảo trì", chọn thiết bị, ngày (không được sau hôm nay), hình thức, nội dung. Trùng một dòng đã có (cùng ngày, ID, hình thức, nội dung — kể cả từ sheet) thì bị từ chối. **Xoá** chỉ áp dụng cho dòng nhập tay và dòng từ file; dòng từ Google Sheet sẽ được đồng bộ lại nên hãy sửa trong sheet.
+  Mỗi lần thêm/xoá ghi vào Nhật ký thay đổi (đối tượng "Lịch sử bảo trì").
+- **Nhập CSV** (Nhập / Xuất, chỉ Admin; dùng khi chưa đồng bộ được Google Sheet): **Tải file mẫu (CSV)**, điền, chọn file, xem trước (chưa ghi gì), rồi xác nhận. Cột giống sheet Lịch sử bảo trì:
+  `NGÀY BẢO TRÌ`, `ID THIẾT BỊ` (bắt buộc), `HÌNH THỨC`, `NỘI DUNG BẢO TRÌ`, `NGƯỜI THỰC HIỆN`, `NGƯỜI HỖ TRỢ`, `GHI CHÚ`… Dòng lỗi (ngày sai, thiếu ID, ngày tương lai) bị bỏ qua, các dòng hợp lệ vẫn nhập. Nhập lại cùng file không nhân đôi.
+
+**Việc không còn dùng nữa:** các bảng cũ `maintenance_plans`, `plan_months`, `maintenance_schedules`, `maintenance_executions` vẫn nằm trong database (dữ liệu nhập tay cũ) nhưng không còn được đọc hay hiển thị. Loại nhập Kế hoạch năm và Lịch tuần cũ đã bỏ.
+
+**Mã tài sản:** giá trị đang hiển thị ở nhãn "Mã tài sản" (cột `model_code`) là mã do kế toán quyết định; tiêu đề "MÃ THIẾT BỊ" trong file xuất/nhập CSV giữ nguyên để nhập lại file đã xuất vẫn chạy.
+
+Muốn đổi cách tính hoặc giao diện phần này, xem bảng "Muốn đổi cách tính / bảng của phần Bảo trì" ở [D11](#d11-cách-thay-đổi-giao-diện).
+
+### D5. Sửa chữa
+
+Ứng dụng **SỬA CHỮA** (`/sua-chua`) quản lý yêu cầu sửa thiết bị **và cơ sở vật chất** (cửa, bàn…). Nút **+ Báo sửa** ở đầu trang.
+
+1. **Báo sửa:** chọn *Hạng mục sửa chữa*, (không bắt buộc) chọn thiết bị trong danh sách, ghi *Đối tượng cần sửa*, *Khu vực*, *Vị trí cụ thể*, *Mô tả chi tiết tình trạng*, *Số lượng*, *Mức độ yêu cầu*, chụp/chọn tối đa 4 ảnh → **Gửi yêu cầu**.
+2. **Kỹ thuật xác nhận** (Người quản trị trở lên): mở **Chi tiết** → **Xác nhận thông tin** / **Cần bổ sung** / **Từ chối** (cần bổ sung và từ chối bắt buộc ghi chú).
+3. **Nhận sửa:** nút **Nhận sửa** — một người nhận, có thể **Trả lại hàng đợi**.
+4. **Ghi kết quả** (hộp "Kết quả sửa chữa"): Hoạt động bình thường · Thiếu vật tư · Chờ nhà thầu ngoài · Không thực hiện · Hư hỏng, không sửa được, đề xuất hủy · Tiếp tục sửa. "Thiếu vật tư" bắt nhập danh sách vật tư/thiết bị cần mua; "Không thực hiện" và "đề xuất hủy" bắt nhập lý do.
+5. **Admin** duyệt đề xuất hủy: **Duyệt hủy thiết bị** (thiết bị chuyển sang Ngưng sử dụng) hoặc **Từ chối hủy**.
+
+Ai thấy gì: Người theo dõi chỉ thấy yêu cầu của mình và của bộ phận mình; Người quản trị/Admin thấy tất cả. Nhóm lọc: **Chờ xử lý / Đang sửa / Đang chờ / Đã đóng / Tất cả**, có ô tìm kiếm và lọc theo hạng mục. Mỗi yêu cầu luôn lưu trong app và được ghi ra Google Sheet theo mẫu tiêu đề của bộ phận.
+Cài đặt (Sheet, tab, thư mục ảnh, chu kỳ tự đồng bộ, hạng mục, khu vực): **Nguồn dữ liệu → nhóm "Sửa chữa"** (Admin).
+
+### D6. Lịch tiệc
+
+- Hai thẻ ở đầu trang: **LỊCH THÁNG** (từ Google Sheet "Lịch Banquet") và **LỊCH TUẦN** (phiếu BEO lấy từ mail, trong khoảng hôm nay ±30 ngày). Mục HÔM NAY luôn hiện đầu; Lịch tuần thu gọn các ngày đã qua (bấm mới mở).
+- Tiệc trong Sheet **tự ghép** với phiếu BEO cùng ngày khi điểm khớp trên 80 % (giờ 20 + sảnh 30 + tên 50). Chưa ghép được thì hiện nhãn **"Tiệc chưa gửi beo"**. Admin bấm chip "khớp %" của tiệc để xem điểm, xác nhận hoặc đổi phiếu thủ công.
+- Trang chi tiết có **CHI TIẾT BEO ▸**, **XEM LAYOUT ▸**, **MÔ PHỎNG SÂN KHẤU ▸**. Sân khấu lệch có dòng đỏ "Sân khấu lệch, xem kỹ layout sân khấu."
+- Dữ liệu vào bằng **quét mail** ([A6](#a6-hộp-thư-nhận-phiếu-beo-tuỳ-chọn)) và **đồng bộ Sheet Banquet** ([D9](#d9-nguồn-dữ-liệu-và-đồng-bộ-google-sheet)); mỗi lần đồng bộ **thay toàn bộ** lịch Banquet (hộp xem trước liệt kê dòng sẽ bị xoá).
+- Chỉ Admin quét mail/đồng bộ. Các trang Lịch chỉ để xem.
+
+### D7. Hồ sơ kỹ thuật
+
+- Trang **HỒ SƠ KỸ THUẬT** (`/ho-so`) liệt kê hồ sơ (giấy phép, kiểm định, hợp đồng, bảo hành) theo hạn, có 4 nhóm: **ĐÃ HẾT HẠN**, **SẮP HẾT HẠN (≤ N ngày)**, **CÒN HIỆU LỰC**, **CHƯA CÓ HẠN**, cùng **TỔNG HỒ SƠ**; có ô tìm theo tên và lọc **Loại hồ sơ**. Bấm **XEM HỒ SƠ ▸** để xem file lưu trên Drive.
+- Nút **＋ THÊM FILE / HỒ SƠ** (Người quản trị trở lên): chọn hạng mục cần gia hạn hoặc tạo hạng mục mới, chọn file (tối đa 20 MB), ngày bắt đầu/kết thúc. App lưu file vào Drive (file cũ giữ lại thành BẢN CŨ) và ghi ngược vào Sheet. **App không bao giờ ghi cột Tình trạng** (là công thức của Sheet).
+- Cài đặt (Admin): **QUẢN TRỊ → Nguồn dữ liệu → nhóm "Hồ sơ kỹ thuật"**: link Sheet (tab `DANH MỤC HỒ SƠ`), thư mục Drive gốc, ngưỡng "sắp hết hạn" (mặc định 60 ngày), nút kiểm tra kết nối. Cần quyền **Người chỉnh sửa** trên cả Sheet và thư mục ([A5](#a5-chuẩn-bị-google-sheet-và-thư-mục-drive)).
+
+### D8. Quản trị (Cài đặt): từng tab
+
+Chọn tab bằng `?tab=` trên đường dẫn (vd `/settings?tab=sources`). Người không phải Admin chỉ thấy "Tài khoản của tôi".
+
+| Tab | `?tab=` | Làm gì | Dữ liệu |
+|---|---|---|---|
+| Tài khoản của tôi | `account` | Đổi mật khẩu của chính mình | `users` |
+| Người dùng (mặc định) | `users` | Thêm tài khoản; sửa họ tên/vai trò/bộ phận/trưởng bộ phận; khoá/mở khoá; đặt lại mật khẩu; xoá (chỉ tài khoản chưa có lịch sử thao tác) | `users` |
+| Bộ phận | `departments` | Thêm/sửa/ngừng/xoá bộ phận; xem trưởng và thành viên | `departments` |
+| Nhật ký thay đổi | `audit` | Ai đổi gì, lúc nào (cả thay đổi cài đặt ứng dụng, nguồn Google Sheet, đồng bộ tự động) | `maintenance_history` |
+| Nhật ký tải dữ liệu | `exports` | Các lần tải CSV/Excel | `export_logs` |
+| Nhật ký đăng nhập | `logins` | Các lần đăng nhập (đúng/sai, IP), giữ 60 ngày | `login_attempts` |
+| Nguồn dữ liệu | `sources` | Khai báo Google Sheet, Hồ sơ, Sửa chữa, Mail; đồng bộ ([D9](#d9-nguồn-dữ-liệu-và-đồng-bộ-google-sheet)) | `sheet_sources` và các bảng cài đặt riêng |
+| Ứng dụng | `apps` | Bật/tắt ứng dụng, tính năng; vai trò, bộ phận, ngoại lệ ([D10](#d10-bậttắt-ứng-dụng-và-tính-năng-phân-quyền-theo-bộ-phận)) | `app_settings`, `feature_settings`, `feature_user_overrides` |
+
+Đầu trang Cài đặt có thể hiện **băng vàng** "Database mới hơn bản app đang chạy (migration …). Cần deploy bản code mới nhất; một số chức năng mới có thể chưa dùng được." — xem [E3](#e3-lỗi-khi-triển-khai-và-chạy-trên-render-bước-c).
+
+### D9. Nguồn dữ liệu và đồng bộ Google Sheet
+
+Tab **Nguồn dữ liệu** là nơi duy nhất lấy dữ liệu vào ứng dụng. Chỉ Admin thấy. Có 4 nhóm: **Google Sheet** (thiết bị, lịch sử bảo trì, sửa chữa và lịch Banquet), **Hồ sơ kỹ thuật**, **Sửa chữa**, **Mail** (kèm "Ghép Banquet ↔ phiếu BEO"). Các trang Lịch tiệc chỉ để xem, không có nút đồng bộ.
+
+Nhóm **Google Sheet** chỉ **đọc** sheet (không ghi ngược). Hồ sơ kỹ thuật và Sửa chữa thì **ghi** vào Sheet/Drive nên cần quyền **Người chỉnh sửa**.
+
+**Chuẩn bị một lần:** khoá Google đã cấu hình; đã bật Google Sheets API; mỗi file là Google Sheet gốc ([A4](#a4-lấy-khóa-google-service-account), [A5](#a5-chuẩn-bị-google-sheet-và-thư-mục-drive)).
+
+**Cách thêm một nguồn:**
+1. **QUẢN TRỊ → Nguồn dữ liệu**. Đầu tab có khung ghi **email Service Account** (bôi đen để chép).
+2. Mở file Google Sheet → **Chia sẻ** → thêm email đó với quyền **Người xem**.
+3. Bấm **+ Thêm nguồn** và điền:
+   - **Loại dữ liệu:** Danh sách thiết bị / Lịch sử bảo trì / Sửa chữa / Lịch Banquet. Lịch Banquet đọc theo **vị trí cột** (C = ngày, D = giờ, E = sự kiện, F = số khách, G = sảnh).
+   - **Nhãn:** tên gọi tự đặt, không trùng nhãn khác (tối đa 60 ký tự).
+   - **ID hoặc đường link Google Sheet:** dán nguyên link hoặc chỉ phần ID.
+   - **Tên tab / vùng đọc:** `A:Z` (tab đầu tiên) hoặc ghi tên tab, ví dụ `Sheet1!A:Z`. Tên tab có dấu cách thì ghi trong nháy đơn, ví dụ `'Danh sách'!A:Z`.
+   - **Hàng tiêu đề:** số dòng chứa tên cột (thường là 1; ghi 0 nếu không có tiêu đề; từ 0 đến 50).
+4. Bấm **Kiểm tra kết nối** (kiểm tra được cả khi chưa lưu). Thành công hiện "Các cột ứng dụng đọc được" và "Dòng mẫu". Đúng thì bấm **Lưu**.
+
+**Nút trên mỗi thẻ nguồn:** **Kiểm tra kết nối**, **Đồng bộ**, **Sửa**, **Tắt/Bật** (tạm dừng, không mất khai báo), **Xóa** (chỉ xoá khai báo; dữ liệu đã nhập không bị xoá).
+
+**Đồng bộ (bấm tay):**
+1. Bấm **Đồng bộ** trên thẻ → hộp "Đồng bộ: <nhãn>" đọc sheet và **xem trước** ("Đây là bản xem trước, chưa lưu gì"): số dòng Thêm mới / Cập nhật / Không đổi / Bỏ qua (lỗi), danh sách cảnh báo/lỗi từng dòng.
+2. Xem kỹ rồi bấm **Đồng bộ** trong hộp để lưu. Xem trước chạy đủ các bước nhưng hoàn tác, nên số liệu xem trước là số thật sẽ ghi.
+3. Nếu hộp hiện **"Thay đổi lớn: …"** (sẽ sửa hơn 50 % thiết bị trùng ID, hoặc thêm hơn 50 % so với số thiết bị đang có), phải tick ô **"Tôi đã xem danh sách thay đổi và đã sao lưu dữ liệu (nếu cần)."** mới bấm được **Đồng bộ**. Nên sao lưu Neon trước ([C9](#c9-sao-lưu-và-khôi-phục-database-neon)).
+
+**Tự đồng bộ theo chu kỳ:** ô **Tự đồng bộ** trên thẻ: Tắt (chỉ khi bấm Đồng bộ) hoặc mỗi 5, 15, 30 phút, 1, 3, 6, 12 giờ, 1 ngày, 7 ngày. Dòng "Lần tới: …" và "Lần gần nhất (tự động/bấm tay) …" cho biết kết quả. Bộ lập lịch chỉ chạy khi server đang thức ([C6](#c6-gói-miễn-phí-tự-ngủ-và-cách-giữ-thức)); nguồn quá hạn được chạy bù.
+Lượt tự động **không bao giờ tự xác nhận** thay đổi lớn: nó dừng và ghi **"Lượt tự động dừng: … Hãy đồng bộ tay và xác nhận."**
+
+**Quy tắc từng loại:**
+- **Danh sách thiết bị:** khoá là ID (cột `ID THIẾT BỊ`, tự đổi sang chữ hoa; 2–32 ký tự chữ không dấu, số, `.`, `_`, `-`). Thêm mới hoặc cập nhật theo ID; **thiết bị có trong app mà không còn trong sheet chỉ được liệt kê, giữ nguyên**. **Thiết bị đang ẩn trong app bị bỏ qua** (không tạo lại). Dòng có mã sai bị **bỏ dòng** (không đồng bộ); mã trùng trong sheet thì giữ dòng đầu.
+- **Lịch sử bảo trì:** thêm theo "vân tay" (ngày, ID, hình thức, nội dung) nên đồng bộ lại không nhân đôi; ID lạ vẫn nhập và tự khớp khi thiết bị được thêm sau.
+- **Sửa chữa (lịch sử):** cập nhật các cột tiến độ của dòng cũ thay vì tạo dòng mới.
+- **Lịch Banquet:** **xoá rồi nạp lại toàn bộ** lịch trong một giao dịch; hộp xem trước liệt kê rõ những dòng "SẼ BỊ XÓA". Sheet không có dòng ngày hợp lệ thì bị chặn.
+- **An toàn:** nếu nguồn "Danh sách thiết bị" trỏ nhầm sang sheet khác loại (vd có cột `NGÀY BẢO TRÌ`), app chặn: "Sheet này có cột … không phải Danh sách thiết bị…". Nếu chỉ dưới 50 % dòng hợp lệ: "Chỉ X/Y dòng hợp lệ (dưới 50 %)…". Nếu sheet đổi giữa lúc xem trước và lúc bấm Đồng bộ: "Sheet đã thay đổi sau khi xem trước. Đóng hộp thoại và mở lại…".
+  Hai lượt đồng bộ cùng loại dữ liệu không chạy chồng nhau ("Đang có một lượt đồng bộ khác…").
+
+**Nhóm Hồ sơ kỹ thuật, Sửa chữa, Mail:** xem [D7](#d7-hồ-sơ-kỹ-thuật), [D5](#d5-sửa-chữa), [A6](#a6-hộp-thư-nhận-phiếu-beo-tuỳ-chọn). Nhóm Mail có nút **Quét ngay**, **Quét mail mới (3 ngày gần đây)** và ô "Quét lại từ ngày".
+
+**Lưu ý an toàn:** repo công khai nên **không ghi Sheet ID thật vào code hay file SQL**; chỉ nhập ID trên màn hình này. Mỗi lần thêm/sửa/bật-tắt/xoá nguồn ghi vào **Nhật ký thay đổi** (đối tượng "Nguồn Google Sheet"). Có thể quản lý nguồn bằng SQL trên Neon qua `docs/sql/sheet_sources.sql`, nhưng cách này **không ghi nhật ký** nên nên ưu tiên giao diện.
+
+### D10. Bật/tắt ứng dụng và tính năng; phân quyền theo bộ phận
+
+Tab **QUẢN TRỊ → Ứng dụng** (Admin):
+- Mỗi **ứng dụng** có công tắc "Đang bật · Bấm để tắt" và ô **"Được dùng"** (Người quản trị / Người theo dõi). Tắt một ứng dụng thì mọi người trừ Admin không vào được; ứng dụng khác vẫn chạy.
+- Mỗi **tính năng** trong ứng dụng có công tắc và ô vai trò riêng; ô thấp hơn mức tối thiểu của code bị khoá.
+- **Bộ phận được dùng:** giới hạn một tính năng cho một số bộ phận.
+- **Ngoại lệ theo người:** "Luôn hiện" / "Luôn ẩn", lý do bắt buộc (tối đa 200 ký tự).
+- **Xem thử như…:** liệt kê người đó thấy/dùng được gì (chỉ xem, không đăng nhập thay).
+- Trang đăng nhập, `/apps` và Cài đặt luôn bật. Admin luôn dùng được mọi thứ.
+
+Danh mục ứng dụng và tính năng (tên + vai trò tối thiểu) nằm ở `src/apps.rs`; mô tả chi tiết ở `read.md`.
+
+| Ứng dụng | Tính năng (vai trò tối thiểu) |
+|---|---|
+| Bảo trì thiết bị | Tổng quan, Xem thiết bị, Xem kế hoạch năm, Xem lịch tháng, Xem lịch sử bảo trì, Sửa chữa, Tải file CSV/Excel (Người theo dõi); Thêm/sửa/ẩn thiết bị, Thêm/xóa lịch sử bảo trì (Người quản trị); Nhập dữ liệu CSV, Đồng bộ Google Sheet (Admin) |
+| Sửa chữa | Xem yêu cầu, Báo sửa chữa (Người theo dõi); Xử lý yêu cầu (Người quản trị); Duyệt hủy thiết bị, Cài đặt Sửa chữa (Admin) |
+| Lịch tiệc | Lịch tháng và Lịch tuần, Chi tiết sự kiện, Màn hình sân khấu, Xuất PDF (Người theo dõi); Ghép tiệc với phiếu BEO, Đồng bộ lịch tiệc (Admin) |
+| Hồ sơ kỹ thuật | Xem hồ sơ (Người theo dõi); Thêm / gia hạn file hồ sơ (Người quản trị); Nguồn dữ liệu Hồ sơ (Admin) |
+| Quét mail | Quét mail theo ngày, Làm mới kết quả quét (Admin) |
+
+### D11. Cách thay đổi giao diện
+
+Phần này dành cho việc tự sửa chữ, màu, thứ tự menu… trên máy mình. Trước khi sửa: **kéo code mới về** ([B2](#b2-lấy-code-và-đồng-bộ-code-mới)) và báo nhóm để bot không sửa cùng file lúc đó.
+
+Mẹo: trong VS Code bấm **Ctrl+P** gõ tên file để mở; trong file bấm **Ctrl+F** gõ đoạn cần tìm. **Số dòng chỉ để tham khảo, có thể lệch khi code đổi — hãy tìm bằng Ctrl+F.**
+
+**Giao diện hiện tại:**
+- Thanh trên và hai hàng menu dùng chung cho mọi trang (`src/components/app_header.rs`; chữ và thứ tự menu ở `src/components/nav.rs`).
+- Trang chủ `/` nền tối. **Bảo trì, Sửa chữa** và **Quản trị** nền **trắng ấm** `#faf7f2` (bảng màu `.theme-warm` trong `style/tailwind.css`). **Lịch tiệc** có CSS riêng `public/event-visual.css` (khối "giao diện sáng", các biến `--bg`, `--text`…). **Hồ sơ** có CSS riêng `public/ho-so.css`.
+- Đăng nhập / Đổi mật khẩu giữ nền tối, không có thanh trên.
+
+**Cách đọc tên lớp màu (Tailwind):** màu, nền, cỡ chữ viết bằng các "lớp" trong `class="…"`.
+- `text-…` = màu chữ, `bg-…` = màu nền, `border-…` = màu viền, `stroke-…`/`fill-…` = màu nét/màu tô hình vẽ.
+- Tên màu + độ đậm: `text-cyan-300` = chữ **xanh ngọc** độ đậm 300; số càng nhỏ càng nhạt (50 … 950). Màu hay dùng: `slate` (xám xanh), `cyan` (xanh ngọc), `sky` (xanh trời), `blue`, `emerald` (xanh lá), `orange` (cam), `amber` (vàng cam), `rose` (đỏ hồng), `violet` (tím).
+- `/60` ở cuối = độ đậm 60 %. `bg-[#0a0f1c]` = nền theo **mã màu hex** tự chọn.
+- Cỡ chữ (to dần): `text-[11px]`, `text-xs`, `text-sm`, `text-base`, `text-xl`, `text-3xl`. `uppercase` = IN HOA; `tracking-…` = giãn chữ; `font-semibold` = đậm.
+- Trong phần Bảo trì (nền sáng), tên màu trong code vẫn là tên cũ của giao diện tối; màu thật xem bảng `.theme-warm`. Bảng màu đầy đủ: https://tailwindcss.com/docs/colors
+
+**Bảng tra nhanh.** Muốn đổi gì thì tìm dòng tương ứng: mở file (Ctrl+P), bấm Ctrl+F dán đoạn ở cột "Tìm đoạn này", sửa theo cột "Sửa thành", lưu (Ctrl+S), xem lại ở `http://127.0.0.1:3000`.
+
+*A. Nền*
+
+| Muốn đổi gì | Mở file | Tìm đoạn này | Sửa thành (ví dụ) | Ảnh hưởng |
+|---|---|---|---|---|
+| Nền trang chủ | `src/home/mod.rs` | `bg-[#0a0f1c] text-slate-100` | `bg-[#0b1530] text-slate-100` | Chỉ trang chủ |
+| Nền các trang Bảo trì, Sửa chữa, Quản trị | `src/components/layout.rs` | `min-h-screen bg-[#faf7f2]` | `min-h-screen bg-[#fffaf0]` | Mọi trang trong khung sáng |
+| Bảng màu sáng (thẻ, chữ, viền, màu nhấn) | `style/tailwind.css` | `.theme-warm {` | sửa một dòng như `--color-slate-900: #fffaf3;` bên trong | Mọi trang khung sáng |
+| Nền Đăng nhập / Đổi mật khẩu | `src/components/auth_shell.rs` | `bg-[#0a0f1c] px-4 py-10` | `bg-[#0b1530] px-4 py-10` | `/login`, `/change-password` |
+| Nền lót lúc trang đang tải | `style/tailwind.css` | `background-color: #0a0f1c;` | `background-color: #0b1530;` | Mọi trang |
+| Nền thanh trên + menu | `src/components/app_header.rs` | `shrink-0 bg-[#0a0f1c] text-slate-100` | `shrink-0 bg-[#0b1530] text-slate-100` | Thanh trên và menu ở mọi trang |
+| Nền mục menu chính đang chọn | `src/components/app_header.rs` | `"bg-cyan-400/20 text-white"` | `"bg-orange-400/20 text-white"` | Hàng menu chính |
+| Nền khung thẻ số / khung biểu đồ | `src/components/cards.rs` | `rounded-2xl border border-white/10 bg-slate-900/60 p-5` | `bg-slate-900/60` → `bg-slate-900/90` | Thẻ số và khung biểu đồ (2 chỗ trong file: `StatCard`, `ChartCard`) |
+| Nền trang Lịch tiệc | `public/event-visual.css` | `--bg: #faf7f2;` | `--bg: #fffaf0;` (đổi cả `--bg2: #faf7f2;`) | `/events…` |
+
+*B. Font chữ*
+
+| Muốn đổi gì | Mở file | Tìm đoạn này | Sửa thành (ví dụ) | Ảnh hưởng |
+|---|---|---|---|---|
+| Font chung | `style/tailwind.css` | `@theme {` | **thêm** dòng ngay dưới: `  --font-sans: "Chakra Petch", system-ui, sans-serif;` | Trang chủ, Bảo trì, Đăng nhập |
+| Font Lịch tiệc | `public/event-visual.css` | `--font: "Chakra Petch"` | `--font: system-ui, sans-serif;` | `/events…` |
+| Font số của đồng hồ | `src/components/app_header.rs` | `font-mono text-slate-400` | bỏ `font-mono` | Đồng hồ trên thanh trên |
+| Tên app IN HOA + giãn chữ | `src/components/app_header.rs` | `uppercase tracking-[0.2em] text-cyan-300` | bỏ `uppercase`; `tracking-[0.1em]` | Tên app (mọi trang) |
+| Chữ mục menu chính | `src/components/app_header.rs` | `text-xs font-semibold uppercase tracking-[0.18em]` | `text-sm font-semibold uppercase tracking-[0.1em]` | Hàng menu chính |
+
+Lưu ý font: chỉ dùng được font **máy đã có** hoặc font **app đã nạp sẵn** ("Chakra Petch", "JetBrains Mono", nạp ở `src/app.rs`, tìm `family=Chakra+Petch`). Muốn font khác thì nhờ bot thêm link nạp font.
+
+*C. Tên / chữ hiển thị*
+
+| Muốn đổi gì | Mở file | Tìm đoạn này | Sửa thành (ví dụ) | Ảnh hưởng |
+|---|---|---|---|---|
+| Tên app (thanh trên) | `src/home/config.rs` | `"TECH // VẬN HÀNH"` | `"KỸ THUẬT // KHÁCH SẠN"` | Thanh trên, mọi trang |
+| Phụ đề cạnh tên app | `src/home/config.rs` | `"// BẢO TRÌ & SỰ KIỆN"` | `"// PHÒNG KỸ THUẬT"` | Thanh trên (ẩn trên điện thoại) |
+| Chữ góc phải chân trang chủ | `src/home/config.rs` | `FOOTER_RIGHT` | sửa chữ trong ngoặc kép | Chân trang chủ |
+| Chữ góc trái chân trang chủ | `src/home/mod.rs` | `HỆ THỐNG ỔN ĐỊNH • CẬP NHẬT` | `ĐANG HOẠT ĐỘNG • CẬP NHẬT` (giữ nguyên `{}`) | Chân trang chủ |
+| Nhãn thẻ số trang chủ | `src/home/blocks.rs` | `label="Tổng số thiết bị"` | `label="TỔNG THIẾT BỊ"` | 1 trong 6 thẻ số (cùng file còn "Công việc đã hoàn thành", "Công việc chưa hoàn thành", "Công việc quá hạn"…) |
+| Tiêu đề khối trang chủ | `src/home/blocks.rs` | `title="Sắp đến hạn"` | `title="Việc sắp tới"` | Khối "Sắp đến hạn" |
+| Mục menu chính | `src/components/nav.rs` | `label: "BẢO TRÌ"` | `label: "BẢO DƯỠNG"` (không đổi `href`) | Menu chính |
+| Mục menu con BẢO TRÌ | `src/components/nav.rs` | `label: "Lịch sử"` | `label: "Thực hiện"` (không đổi `href`) | Menu con |
+| Tiêu đề tab trình duyệt | `src/app.rs` | `<Title text="Quản lý bảo trì thiết bị"/>` | `<Title text="Kỹ thuật — Vận hành"/>` | Tab trình duyệt |
+
+*D. Màu chữ*
+
+| Muốn đổi gì | Mở file | Tìm đoạn này | Sửa thành (ví dụ) | Ảnh hưởng |
+|---|---|---|---|---|
+| Màu chữ chung trang chủ | `src/home/mod.rs` | `bg-[#0a0f1c] text-slate-100` | `… text-slate-200` | Trang chủ |
+| Màu chữ chung khung sáng | `src/components/layout.rs` | `theme-warm relative overflow-x-hidden text-slate-100` | `… text-slate-300` (trong khung sáng `text-slate-100` = chữ đậm) | Mọi trang khung sáng |
+| Màu tên app | `src/components/app_header.rs` | `tracking-[0.2em] text-cyan-300` | `tracking-[0.2em] text-orange-300` | Tên app |
+| Màu logo tròn | `src/components/app_header.rs` | `stroke-cyan-400` | `stroke-orange-400` (và `fill-cyan-400` → `fill-orange-400`) | Logo |
+| Màu phụ đề | `src/components/app_header.rs` | `tracking-widest text-slate-400` | `text-slate-300` | Phụ đề |
+| Màu chữ menu chính | `src/components/app_header.rs` | `"text-slate-400 hover:text-white"` | `"text-slate-300 hover:text-white"` | Menu chính (2 chỗ: máy tính và điện thoại) |
+| Màu chữ chân trang chủ | `src/home/mod.rs` | `tracking-widest text-slate-500` | `tracking-widest text-slate-400` | Chân trang chủ |
+| Màu chữ Lịch tiệc | `public/event-visual.css` | `--text: #1c1917;` | `--text: #111827;` | `/events…` (cũng có `--cyan: #0369a1;`, `--pink: #1d4ed8;`) |
+
+Đổi màu nhấn **xanh ngọc → xanh dương** hàng loạt: VS Code **Ctrl+Shift+H** → "Find": `cyan-`, "Replace": `sky-`, "files to include": `src/home` (chỉ trang chủ) hoặc `src/components/app_header.rs` (thanh trên và menu, mọi trang). Xem danh sách trước rồi bấm **Replace All**. Không thay trong cả `src/` vì phần Bảo trì cũng dùng `cyan-` ở nhiều chỗ.
+
+**Đổi chữ trên trang chủ.** File `src/home/config.rs` có 3 hằng: `APP_NAME` (tên app), `SUBTITLE` (phụ đề), `FOOTER_RIGHT` (chữ góc phải chân trang). Ví dụ:
 
 ```rust
 // trước
@@ -220,332 +750,234 @@ pub const APP_NAME: &str = "TECH // VẬN HÀNH";
 pub const APP_NAME: &str = "KỸ THUẬT // KHÁCH SẠN";
 ```
 
-Ví dụ đổi tiêu đề ô (b): trong `PANELS` tìm dòng có `tag: "(b)"`, sửa phần trong ngoặc kép sau `title:`:
+Chỉ sửa chữ **bên trong** ngoặc kép `"…"`; giữ nguyên ngoặc, dấu phẩy và dấu `;` cuối dòng. Các khối của trang chủ (6 thẻ số, biểu đồ tuần, Sắp đến hạn, Quá hạn, Theo nhóm, Lịch tiệc, Hoạt động gần đây) nằm ở `src/home/blocks.rs`; mỗi khối gắn với một tính năng và tự ẩn khi tính năng bị tắt — thêm/bớt khối là việc cho bot.
 
-```rust
-// trước
-Panel { tag: "(b)", title: "KẾ HOẠCH & HOÀN THÀNH THEO THÁNG", ...
-// sau
-Panel { tag: "(b)", title: "BẢO TRÌ TỪNG THÁNG", ...
-```
+**Đổi mục menu.** Chữ và đường dẫn: `src/components/nav.rs` — `SECTIONS` (6 mục chính), `MAINTENANCE_SUB` (7 mục con), `SETTINGS_TABS` (8 tab Cài đặt). Chỉ đổi `label`, **không đổi `href`**. Muốn thêm/xoá mục: nhờ bot, vì mảng có ghi sẵn số mục (`[Section; 6]`, `[SubItem; 7]`, `[SubItem; 8]`) và bộ kiểm tra tự động đếm.
+Giao diện menu (màu, cỡ chữ, khối xiên) ở `src/components/app_header.rs`: `MainMenu`, `SubMenu`, `TopRow`, `BottomNav` (điện thoại).
 
-Lưu ý: chỉ sửa chữ **bên trong** ngoặc kép `"…"`. Giữ nguyên dấu ngoặc, dấu phẩy và dấu `;` ở cuối.
+**Đổi tiêu đề lớn của trang** (chữ `title="…"`):
 
-### 2. Thêm / bớt / đổi thứ tự thẻ số và ô
-
-File: `src/home/config.rs`
-
-- **4 thẻ số** nằm trong `KPIS` (dòng 21–26). Mỗi dòng là một thẻ, thứ tự từ trái sang phải.
-  - Ẩn một thẻ: xoá dòng đó. Ví dụ ẩn thẻ "Công việc quá hạn":
-    ```rust
-    // trước
-    pub const KPIS: &[KpiKind] = &[
-        KpiKind::Equipment,
-        KpiKind::MonthDue,
-        KpiKind::Overdue,
-        KpiKind::CompletionRate,
-    ];
-    // sau
-    pub const KPIS: &[KpiKind] = &[
-        KpiKind::Equipment,
-        KpiKind::MonthDue,
-        KpiKind::CompletionRate,
-    ];
-    ```
-  - Đổi thứ tự: đổi chỗ các dòng. Ví dụ muốn "Tỉ lệ hoàn thành" đứng đầu thì chuyển dòng `KpiKind::CompletionRate,` lên trên cùng.
-  - Tên 4 thẻ: `Equipment` = Thiết bị đang quản lý, `MonthDue` = Cần bảo trì tháng này, `Overdue` = Công việc quá hạn, `CompletionRate` = Tỉ lệ hoàn thành năm.
-- **6 ô** nằm trong `PANELS` (dòng 36–43). Mỗi dòng `Panel { … },` là một ô, thứ tự là trái → phải, trên → dưới.
-  - Ẩn một ô: xoá cả dòng `Panel { … },` của ô đó.
-  - Đổi thứ tự: đổi chỗ các dòng.
-- **Thêm loại thẻ/ô mới** (số liệu mới) thì cần viết code và lấy dữ liệu: hãy nhờ bot.
-
-⚠️ Sau khi bớt thẻ/ô, đổi thứ tự hoặc dòng đáy của 6 ô, hay đổi nhãn thẻ "CẦN BẢO TRÌ THÁNG" / chữ viên so sánh trong `kpi.rs`, chữ khi chưa có dữ liệu (`Chưa có…`), app vẫn chạy bình thường, nhưng **bộ kiểm tra tự động** (`cargo test`) **có thể** báo sai vì nó đang ghi nhớ cách sắp xếp cũ (test ở `src/home/config.rs` dòng 49–62 và `src/home/kpi.rs` dòng 184–210). Đổi thứ tự 4 thẻ số hay đổi các nhãn khác thường không bị báo. Nếu bị báo thì là chuyện bình thường: khi đẩy code, nhắn bot "cập nhật test trang chủ".
-
-### 3. Đổi màu, cỡ chữ, khoảng cách
-
-App dùng **Tailwind**: màu, cỡ và khoảng cách viết thẳng trong chữ `class="…"` của từng khối. Ví dụ `text-cyan-300` = chữ xanh ngọc, `bg-slate-900/60` = nền xám đậm trong suốt 60%, `text-3xl` = chữ rất to, `p-4` = khoảng đệm, `gap-4` = khoảng cách giữa các ô. Bảng màu tham khảo: https://tailwindcss.com/docs/colors
-
-| Muốn đổi | Sửa ở |
+| Trang | File |
 |---|---|
-| Màu nền tối toàn trang chủ | `src/home/mod.rs` dòng 39: `bg-[#0a0f1c]` (mã màu hex) |
-| Khung 4 thẻ số (viền, nền, bo góc) | `src/home/kpi.rs` dòng 152 (`rounded-xl border border-white/10 bg-slate-900/60 p-4`) |
-| Cỡ/màu con số lớn trong thẻ | `src/home/kpi.rs` dòng 123–125 (`text-3xl …`) |
-| Khung 6 ô | `src/home/widgets.rs` dòng 79 |
-| Đường xu hướng, vòng tròn % | `src/home/widgets.rs` dòng 38–39 và 66 (`stroke-cyan-400`, `fill-cyan-400/10`) |
-| Màu nhãn xanh/cam trong thẻ | `src/home/kpi.rs` khoảng dòng 134–135 (`emerald` = xanh lá, `orange` = cam) |
-| Nền sáng phần Bảo trì | `src/components/layout.rs` dòng 23 (nền), `style/tailwind.css` khối `.theme-warm` (bảng màu) |
-| Nền thanh tiêu đề chung | `src/components/app_header.rs` dòng 29 |
-| Màu phần Sự kiện `/events` | `public/event-visual.css`: giao diện sáng (trắng ấm, luôn dùng) từ dòng 328, giao diện tối dòng 2–17 (vd `--cyan`, `--pink`) |
+| Tổng quan `/dashboard` | `src/pages/dashboard.rs` (`title="Tổng quan"`) |
+| Thiết bị | `src/pages/equipment.rs` (`title="Quản lý thiết bị"`) |
+| Kế hoạch năm | `src/pages/annual.rs` (`title="Kế hoạch bảo trì năm"`) |
+| Lịch tháng | `src/pages/monthly.rs` (`title="Lịch bảo trì tháng"`) |
+| Lịch sử | `src/pages/history.rs` (`title="Lịch sử bảo trì"`) |
+| Sửa chữa (BẢO TRÌ) | `src/pages/repairs.rs` (`title="Sửa chữa"`) |
+| Nhập / Xuất | `src/pages/import_export.rs` (`title="Nhập / Xuất dữ liệu"`) |
+| Sửa chữa (thẻ chính) | `src/sua_chua/page.rs` (`title="Sửa chữa"`) |
+| Đăng nhập, Đổi mật khẩu | `src/pages/login.rs`, `src/pages/change_password.rs` |
+| Lịch tiệc | `src/event_visual/party.rs`, `src/event_visual/app.rs` |
+| Hồ sơ | `src/ho_so/page.rs` (`HỒ SƠ KỸ THUẬT`) |
 
-Ví dụ đổi màu nhấn **xanh ngọc → xanh dương** chỉ ở trang chủ:
+Chữ khác trên trang: mở file của trang, **Ctrl+F** gõ đúng chữ đang thấy trên màn hình.
 
-1. VS Code: **Ctrl+Shift+H** (tìm và thay trong nhiều file).
-2. Ô "Find": `cyan-`. Ô "Replace": `sky-`. Ô "files to include": `src/home`.
-3. Xem trước danh sách rồi bấm **Replace All**.
-
-Chỉ thay trong `src/home` để không đổi màu thanh tiêu đề và phần Bảo trì (phần Bảo trì cũng dùng `cyan-` ở nhiều chỗ khác).
-
-Ví dụ đổi màu nền trang chủ: `bg-[#0a0f1c]` → `bg-[#0b1530]`.
-
-### 4. Đổi mục menu
-
-| Menu | Sửa ở |
-|---|---|
-| Chữ và đường dẫn: menu chính (TRANG CHỦ · BẢO TRÌ · LỊCH · BANQUET · QUẢN TRỊ) và menu con (BẢO TRÌ) | `src/components/nav.rs`: `SECTIONS` (dòng 9–15), `MAINTENANCE_SUB` (dòng 23–30) |
-| Giao diện menu (màu, cỡ chữ, khối xiên) và thanh tiêu đề | `src/components/app_header.rs`: `MainMenu` (khoảng dòng 136), `SubMenu` (khoảng dòng 172), `TopRow` (khoảng dòng 38) |
-
-Cả hai hàng menu và thanh tiêu đề dùng chung cho **mọi trang** (trang chủ, Bảo trì, Lịch, Banquet, Quản trị).
-
-Ví dụ đổi chữ một mục menu con:
-
-```rust
-// trước
-SubItem { label: "Lịch sử", href: "/maintenance/history" },
-// sau
-SubItem { label: "Thực hiện", href: "/maintenance/history" },
-```
-
-Chỉ đổi chữ hiển thị (phần trong ngoặc kép sau `label:`). **Không đổi** phần `href: "/…"` (đường dẫn trang). Muốn thêm hoặc xoá mục menu thì nhờ bot, vì mảng có ghi sẵn số mục (vd `[SubItem; 6]`) và bộ kiểm tra tự động đếm số mục.
-
-### 5. Đổi chữ ở các trang khác
-
-Tiêu đề lớn mỗi trang nằm ở chữ `title="…"`:
-
-| Trang | File (dòng) |
-|---|---|
-| Tổng quan `/dashboard` | `src/pages/dashboard.rs` (48) |
-| Thiết bị `/equipment` | `src/pages/equipment.rs` (150) |
-| Kế hoạch năm | `src/pages/annual.rs` (103) |
-| Lịch tháng | `src/pages/monthly.rs` (137) |
-| Thực hiện / Lịch sử | `src/pages/history.rs` (159) |
-| Nhập / Xuất | `src/pages/import_export.rs` (31) |
-| Cài đặt | `src/pages/settings.rs` (26) |
-| Đăng nhập | `src/pages/login.rs` (41) |
-| Các trang `/events` (Lịch, Banquet, chi tiết tiệc) | `src/event_visual/app.rs` |
-
-Chữ khác trên trang: mở file của trang đó, **Ctrl+F** gõ đúng chữ đang thấy trên màn để tìm.
-
-### 6. Sau khi sửa
-
-1. **Xem kết quả**: nếu `cargo leptos watch` đang chạy, lưu file (Ctrl+S) là nó tự build lại. Đợi dòng "listening on" rồi tải lại `http://127.0.0.1:3000`.
-2. **Thấy chữ đỏ "error" trong terminal**: thường do thiếu hoặc thừa dấu `"`, `,`, `;`. Sửa lại, hoặc hoàn tác (bước 3).
-3. **Hoàn tác** (bỏ sửa, quay về như cũ): VS Code → Source Control (Ctrl+Shift+G) → chuột phải tên file → **Discard Changes**. Không chắc thì chụp màn hình nhắn bot.
-4. **Giữ lại và gửi cho nhóm**: trong Source Control, gõ nội dung ngắn vào ô Message (vd "Đổi tên app trên trang chủ") → bấm **Commit** → bấm **Sync Changes** (hoặc GitHub Desktop: **Commit to main** → **Push origin**). Sau đó nhắn nhóm "đã đẩy sửa giao diện" để bot kéo về và thêm dòng vào Nhật ký thay đổi giao diện.
-5. **Tránh sửa cùng lúc với bot**: luôn kéo code mới trước khi sửa (mục [Đồng bộ code về máy](#đồng-bộ-code-về-máy)), và nhắn nhóm trước khi sửa file mà bot đang làm.
-
-### 7. Khi nào nên nhờ bot thay vì tự sửa
-
-Nhắn bot trong nhóm Code Together khi muốn:
-
-- thêm **loại** thẻ số hay ô biểu đồ mới (cần lấy số liệu mới);
-- thêm trang mới, hoặc thêm/xoá mục menu;
-- đổi cách tính số liệu, dữ liệu hiển thị, nhập/xuất file;
-- đổi quyền (ai thấy nút gì: ADMIN / EDITOR / VIEWER), đăng nhập, mật khẩu;
-- bất cứ gì liên quan database, file `.env`, Render/Neon;
-- terminal báo lỗi đỏ mà hoàn tác vẫn không hết.
-
-Khi nhắn, gửi kèm: ảnh chụp màn hình, đường dẫn trang (vd `127.0.0.1:3000/maintenance/monthly`), tên khối (vd "thẻ số thứ 2", "ô (c)"), muốn thành thế nào, và tài khoản đang đăng nhập là ADMIN/EDITOR/VIEWER.
-
-### 8. Giao diện điện thoại, thanh ứng dụng dưới cùng, ô chọn năm
-
-**Mốc điện thoại / máy tính.** Tailwind dùng tiền tố để chia cỡ màn hình: không tiền tố = áp dụng mọi cỡ; `sm:` = từ 640 px trở lên; `md:` = từ 768 px trở lên; `lg:` = từ 1024 px trở lên. Trong code "điện thoại" nghĩa là **dưới 768 px**. Ví dụ `hidden md:flex` = ẩn trên điện thoại, hiện từ 768 px trở lên.
-
-**Cách dùng trên điện thoại:**
-1. Trang chủ `/` là Tổng quan (các thẻ số). Danh sách ứng dụng đầy đủ ở `/apps`.
-2. Dòng cuối màn hình là một thanh nằm ngang. **Nút bên trái** ghi tên ứng dụng đang mở (kèm mũi tên): bấm vào để mở danh sách ứng dụng, chọn một ứng dụng để chuyển; bấm ra ngoài hoặc chọn xong thì danh sách đóng. Cuối danh sách có "Tất cả ứng dụng" (đi tới `/apps`).
-3. **Bên phải nút** là các mục con của ứng dụng đang mở (ví dụ Bảo trì: Tổng quan, Thiết bị, Kế hoạch năm…). Vuốt ngang để xem hết.
-4. Ứng dụng bị tắt hoặc người dùng không đủ quyền thì không hiện trong danh sách. Quy tắc bật/tắt và riêng quản trị viên: xem `read.md` (mục 1 và 3).
-5. Trang Thiết bị trên điện thoại hiện dạng **danh sách thẻ** (mỗi thiết bị một thẻ) thay cho bảng.
-6. Khi trang tải chậm (hơn 2 giây) có **vòng tròn xoay ở góc phải dưới**.
-
-**Mỗi phần nằm ở đâu:**
+**Giao diện điện thoại — mỗi phần nằm ở đâu:**
 
 | Chức năng | File / tên trong code | Ghi chú |
 |---|---|---|
 | Thanh ứng dụng dưới cùng + danh sách chọn ứng dụng | `src/components/app_header.rs`, hàm `BottomNav` | Chỉ hiện dưới 768 px (`md:hidden`) |
-| Tên, chữ, biểu tượng và thứ tự các ứng dụng | `src/components/nav.rs`, mảng `SECTIONS` (`label`, `icon`) | Không đổi `href` |
-| Các mục con (hàng tab bên phải nút) | `src/components/nav.rs`, `MAINTENANCE_SUB` | Chữ `label` sửa tự do. QUẢN TRỊ không có mục con |
-| Tab của Cài đặt = hàng menu con dưới QUẢN TRỊ (Tài khoản của tôi, Người dùng, 3 Nhật ký, Nguồn dữ liệu, Ứng dụng) | `src/components/nav.rs`: `SETTINGS_TABS` (chữ + khóa `?tab=`) và `src/pages/settings.rs`: khối `match` theo khóa | Đổi chữ tab: sửa `label`. Thêm tab: thêm một dòng vào `SETTINGS_TABS` (đổi số phần tử `[SubItem; 7]`) và một nhánh `match` cùng khóa. Tab Nguồn dữ liệu: `src/components/settings_sources.rs` (Google Sheet + Mail), panel Mail: `src/event_visual/settings.rs` |
-| Biểu tượng | `src/components/icons.rs`, `IconKind` | Thêm biểu tượng mới: thêm một dòng vào `IconKind` và đường vẽ tương ứng |
-| Thanh tiêu đề mỏng (logo, giờ, tên, Đăng xuất) | `src/components/app_header.rs`, hàm `TopRow` | |
-| Menu ngang trên máy tính | `MainMenu`, `SubMenu` (cùng file) | Ẩn trên điện thoại (`hidden … md:flex`) |
-| Khung trang (lề, bo góc) | `src/components/layout.rs`, `Frame` | Điện thoại: tràn hết bề ngang, không viền; từ 640 px: khung bo tròn |
+| Tên, biểu tượng, thứ tự các ứng dụng | `src/components/nav.rs`, mảng `SECTIONS` (`label`, `icon`) | Không đổi `href`; thanh trên máy tính dùng chung mảng này |
+| Tab Cài đặt (= menu con QUẢN TRỊ) | `src/components/nav.rs`: `SETTINGS_TABS`; `src/pages/settings.rs`: khối `match` theo khoá | Đổi chữ: sửa `label`. Thêm tab: thêm một dòng vào `SETTINGS_TABS` (đổi số phần tử `[SubItem; 8]`) và một nhánh `match` cùng khoá |
+| Biểu tượng | `src/components/icons.rs`, `IconKind` | Thêm biểu tượng: thêm một dòng vào `IconKind` và đường vẽ |
+| Khung trang (lề, bo góc) | `src/components/layout.rs`, `Frame` | Điện thoại tràn hết bề ngang; từ 640 px khung bo tròn |
 | Tiêu đề trang gọn | `src/components/page.rs`, `PageHeader` | Điện thoại: chữ nhỏ hơn, ẩn dòng mô tả |
-| Ô chọn **Năm** của từng trang | `src/components/year_select.rs`, `YearSelect` | Đặt ở đầu Tổng quan `/`, Tổng quan bảo trì, Kế hoạch năm, Lịch sử |
-| Danh sách năm và năm mặc định | `src/state.rs`: `YEARS`, `current_year()` | Mặc định = năm hiện tại theo giờ Việt Nam |
-| Thanh tab Cài đặt, kéo ngang được | `src/components/segmented.rs`, `Segmented` | Quá bề ngang màn hình thì vuốt ngang |
+| Ô chọn **Năm** | `src/components/year_select.rs`, `YearSelect` | Ở Trang chủ, Tổng quan, Kế hoạch năm, Lịch sử |
+| Danh sách năm, năm mặc định | `src/state.rs`: `YEARS`, `current_year()` | Mặc định = năm hiện tại giờ Việt Nam |
+| Thanh tab Cài đặt kéo ngang được | `src/components/segmented.rs` | Quá bề ngang thì vuốt ngang |
 | Bảng thiết bị ↔ thẻ trên điện thoại | `src/components/equipment_table.rs` | |
-| Vòng tròn tải chậm (chỉ MỘT vòng cho cả ứng dụng) | `src/components/slow_hint.rs`: `SlowSpinner` (đặt một lần trong `app.rs`) hiện khi trang có phần tử `data-slow-hint` (khung xương `TableSkeleton`, `RoutingMarker`) nằm đó liên tục ≥ 2 giây; kiểu dáng `.slow-spinner` trong style/tailwind.css | Muốn chỗ nào hiện vòng khi chờ lâu thì gắn `data-slow-hint=""` vào phần tử đang hiện lúc chờ. Đừng vẽ `.slow-spinner` bên trong khung có `backdrop-blur`: vòng sẽ bị kẹt vào góc khung |
+| Vòng tròn tải chậm | `src/components/slow_hint.rs`: `SlowSpinner` | Hiện khi phần tử `data-slow-hint` nằm đó liên tục ≥ 2 giây; kiểu dáng `.slow-spinner` trong `style/tailwind.css` |
 
-**Cách đổi giao diện (ví dụ):**
-- **Đổi chữ hoặc thứ tự ứng dụng trong thanh dưới:** sửa `label` trong `SECTIONS` ở `nav.rs`. Thanh trên máy tính dùng chung mảng này nên đổi một chỗ là đổi cả hai.
-- **Đổi biểu tượng của một ứng dụng:** trong `SECTIONS`, đổi `icon: IconKind::…` sang biểu tượng khác đã có trong `icons.rs`.
-- **Thêm năm vào ô chọn:** sửa `YEARS` trong `src/state.rs`, ví dụ `[i32; 4] = [2026, 2027, 2028, 2029]` (số trong `[i32; 4]` phải bằng số năm). Rồi chạy test (mục Kiểm thử), vì test năm đọc từ mảng này.
-- **Bỏ ô chọn năm ở một trang:** xoá dòng `<YearSelect />` trong file trang đó (`src/home/mod.rs`, `src/pages/dashboard.rs`, `annual.rs`, `history.rs`). Khi đó trang dùng năm mặc định (năm hiện tại).
-- **Đổi độ cao thanh dưới:** hai chỗ phải đổi **cùng lúc**: `h-14` trong `BottomNav` (`app_header.rs`) và số `3.5rem` trong `style/tailwind.css` (khối `body:has(.bottom-nav)` và `.slow-spinner`). Quên một chỗ thì thanh che mất cuối trang hoặc vòng tròn tải đè lên thanh.
-- **Đổi mốc điện thoại / máy tính (768 px):** phải đổi đồng bộ các `md:` ở `BottomNav` (`md:hidden`), `MainMenu` và `SubMenu` (`md:flex`), và hai khối `@media` 768 px / 767 px trong `style/tailwind.css`. Nếu không chắc thì nhờ bot.
-- **Đổi màu thanh dưới:** `bg-[#0a0f1c]` trong `BottomNav`. Màu nền trang: `bg-[#faf7f2]` trong `layout.rs`.
-- **Đổi khoảng cách / cỡ chữ trên điện thoại:** sửa lớp không có tiền tố (ví dụ `px-2`, `text-xl`); lớp có `sm:` hoặc `md:` là của màn hình rộng hơn.
-- **Nhãn cột mã thiết bị:** giá trị đang hiển thị là **Mã tài sản** (mã do kế toán quyết định), nhãn ở `equipment_table.rs`, `equipment_form.rs`, `equipment_detail.rs`. Tên cột trong database (`model_code`) và tiêu đề "MÃ THIẾT BỊ" trong file xuất/nhập CSV giữ nguyên để việc nhập lại file đã xuất vẫn chạy.
+Mốc điện thoại: Tailwind `sm:` = từ 640 px, `md:` = từ 768 px, `lg:` = từ 1024 px; "điện thoại" trong code là **dưới 768 px**; `hidden md:flex` = ẩn trên điện thoại. Ví dụ chỉnh nhanh:
+- **Thêm năm vào ô chọn:** sửa `YEARS` trong `src/state.rs` (số trong `[i32; N]` phải bằng số năm); chạy test sau đó ([B5](#b5-chạy-kiểm-thử-test)).
+- **Bỏ ô chọn năm ở một trang:** xoá dòng `<YearSelect />` trong file trang đó.
+- **Đổi độ cao thanh dưới:** đổi **cùng lúc** `h-14` trong `BottomNav` (`app_header.rs`) và số `3.5rem` trong `style/tailwind.css`.
+- **Đổi mốc 768 px:** phải đổi đồng bộ các `md:` ở `BottomNav`, `MainMenu`, `SubMenu` và hai khối `@media` trong `style/tailwind.css`; không chắc thì nhờ bot.
+- Xem thử giao diện điện thoại ngay trên máy: Chrome → **F12** → biểu tượng điện thoại/máy tính bảng (Toggle device toolbar).
 
-Mọi chỉnh sửa dùng quy trình ở mục 6 (xem kết quả, hoàn tác, giữ lại). Để xem đúng giao diện điện thoại ngay trên máy: mở trang trong Chrome, bấm **F12**, bấm biểu tượng điện thoại / máy tính bảng (Toggle device toolbar) rồi chọn cỡ máy.
-
-## Kế hoạch bảo trì tự động — hướng dẫn sử dụng
-
-**Chức năng.** Kế hoạch năm (`/maintenance/annual`), Lịch tháng (`/maintenance/monthly`), thẻ "Cần bảo trì" ở Tổng quan, mục "Sắp đến hạn" và khung "Kế hoạch bảo trì" ở trang chi tiết thiết bị đều được **tự tính mỗi lần xem**, không nhập tay và không lưu lại. Hai trang chỉ để xem và xuất Excel/CSV (không còn nút Lưu, "Tạo từ năm trước", "Đối soát").
-
-**Quy tắc tính** (code: `src/server/auto_plan.rs`, mọi quy tắc có test):
-1. Chỉ thiết bị đang quản lý **có tần suất bảo trì** (1 tháng, 3 tháng, 6 tháng, 1 năm...) mới được lên kế hoạch. "Không áp dụng" và "Chưa đặt" thì bỏ qua.
-2. Lấy **ngày bảo trì gần nhất** của thiết bị trong Lịch sử bảo trì (dữ liệu đồng bộ từ Google Sheet, khớp theo ID thiết bị, không phân biệt hoa thường). Kỳ đến hạn = ngày gần nhất + 1 × tần suất, + 2 × tần suất... Ví dụ gần nhất 01/01/2026, tần suất 6 tháng: đến hạn 01/07/2026, rồi 01/01/2027.
-3. Mỗi ô (tháng ở Kế hoạch năm, tuần ISO ở Lịch tháng): nếu Lịch sử bảo trì **đã có ngày bảo trì trong ô** thì hiện **ngày đó** (xanh, dd/mm); chưa có mà có kỳ đến hạn rơi vào ô thì hiện **X** (vàng = chưa quá hạn, đỏ = ngày dự kiến đã qua); còn lại để trống.
-4. Kỳ đã quá hạn mà chưa làm thì các kỳ sau cộng dồn theo chuỗi (ngày gần nhất + 1×, 2×, 3×... tần suất), kỳ nào chưa làm đều hiện X.
-5. Thiết bị có tần suất nhưng **chưa có dòng nào** trong Lịch sử bảo trì: không lên lịch, hiện ghi chú "Chưa bảo trì". Bộ lọc Trạng thái có mục "Chưa bảo trì" để tìm các thiết bị này.
-6. Kỳ đến hạn **trước** ngày bảo trì gần nhất không được dựng lại (không có căn cứ), nên quá khứ chỉ hiện những lần bảo trì có thật.
-7. "Quá hạn" = ngày dự kiến nhỏ hơn hôm nay (giờ Việt Nam). Dòng Lịch sử bảo trì có ngày SAU hôm nay (nhập trước, gõ nhầm năm) **không được tính là đã bảo trì**: không hiện ngày xanh và không làm lệch kỳ kế tiếp.
-8. Lịch tháng chia theo tuần thứ Hai đến Chủ nhật (số tuần theo ISO 8601). Tuần vắt qua hai tháng hiện ở cả hai tháng, mỗi tháng chỉ tính các ngày thuộc tháng đó, nên 02/01/2027 chỉ nằm ở tháng 1/2027 (tuần 53), cùng kết quả với Kế hoạch năm.
-
-**Cách dùng.** Để kế hoạch đúng, cần (a) đặt tần suất cho thiết bị (trang Thiết bị → Sửa, hoặc cột TẦN SUẤT BẢO TRÌ trong sheet danh sách thiết bị), (b) đồng bộ sheet Lịch sử bảo trì ở Cài đặt → Nguồn dữ liệu. Bộ lọc ở hai trang: nhóm và trạng thái, chọn xong bấm "Xem kết quả" mới áp dụng ("Có kỳ chưa làm", "Đã quá hạn", "Chưa có lịch sử bảo trì").
-
-**Cách đổi.**
+**Muốn đổi cách tính / bảng của phần Bảo trì — Sửa ở đâu:**
 
 | Muốn đổi | Sửa ở đâu |
 |---|---|
-| Công thức, cách tính quá hạn, ô trống/X/ngày | `src/server/auto_plan.rs` (hàm `due_dates`, `compute_cells`, `stats`) |
+| Công thức kế hoạch, cách tính quá hạn, ô trống/X/ngày | `src/server/auto_plan.rs` (`due_dates`, `compute_cells`, `stats`) |
 | Màu ô ngày (xanh), X vàng, X đỏ, chú thích | `src/components/plan_cell.rs` (`PlanCellView`, `PlanLegend`) |
 | Dòng tóm tắt "đã làm / chưa làm / quá hạn" | `src/components/plan_cell.rs` (`PlanSummary`) |
-| Tên mục lọc Trạng thái | `src/pages/annual.rs`, `src/pages/monthly.rs` (mảng `STATUS_OPTIONS`) |
+| Tên 4 nút lọc trạng thái | `src/components/plan_filters.rs` (mảng `PILLS`) |
 | Thẻ "Cần bảo trì" ở Tổng quan | `src/components/cards.rs` (`PlanLines`), `src/pages/dashboard.rs` |
 | Mục "Sắp đến hạn" (30 ngày tới) | `src/api/dashboard.rs` (`horizon`) |
-| Thẻ "Quá hạn" ở trang chủ (kỳ trong năm đang chọn đã đến hạn mà chưa thực hiện; hiện 3 dòng, trễ lâu nhất trước) | `src/server/auto_plan.rs` (`overdue_dues`), `src/api/dashboard.rs` (`overdue`), `src/pages/dashboard.rs` (`overdue_list`), `src/home/blocks.rs` |
-| Nội dung file xuất | `src/server/export/data.rs` (`annual`, `monthly`) |
-
-**Việc không còn dùng nữa.** Các bảng cũ `maintenance_plans`, `plan_months`, `maintenance_schedules`, `maintenance_executions` vẫn nằm trong database (dữ liệu nhập tay cũ) nhưng không còn được đọc hay hiển thị ở đâu. Trang Lịch sử, ba thẻ công việc ở Tổng quan, Nhập / Xuất và file xuất Lịch sử đều đã chuyển sang dùng Lịch sử bảo trì (bảng `maintenance_log_entries`).
-
-## Lịch sử bảo trì, nhập file dự phòng, thêm tay — hướng dẫn sử dụng
-
-**Lịch sử bảo trì** (`/maintenance/history`) liệt kê các lần bảo trì đã thực hiện. Mỗi dòng có **Nguồn**: *Google Sheet* (đồng bộ ở Cài đặt → Nguồn dữ liệu), *File nhập* (nhập CSV ở Nhập / Xuất) hoặc *Nhập tay* (nút "Thêm lần bảo trì"). Cả ba nguồn cùng đổ vào một bảng nên Kế hoạch năm, Lịch tháng và Tổng quan tự cập nhật. Cột "Kỳ kế tiếp" = ngày bảo trì gần nhất của thiết bị + tần suất, chỉ hiện ở dòng gần nhất của mỗi thiết bị có tần suất.  Mọi dòng có ngày đều được tính là đã thực hiện (kể cả ngày sau hôm nay). ID chưa có trong danh sách thiết bị hiện màu vàng (vẫn lưu, tự khớp khi thiết bị được thêm).
-
-**Thêm tay** (Người quản trị trở lên): bấm "Thêm lần bảo trì", chọn thiết bị, ngày (không được sau hôm nay), hình thức, nội dung. Trùng một dòng đã có (cùng ngày, ID, hình thức, nội dung, kể cả từ sheet) thì bị từ chối. **Xóa** chỉ áp dụng cho dòng nhập tay và dòng từ file (dòng từ Google Sheet sẽ được đồng bộ lại nên không xóa ở đây, hãy sửa trong sheet). Mỗi lần thêm/xóa ghi vào Nhật ký thay đổi (đối tượng "Lịch sử bảo trì").
-
-**Nhập từ file CSV** (Nhập / Xuất, chỉ quản trị viên; dùng khi chưa đồng bộ được Google Sheet): tải file mẫu, điền, chọn file, xem trước (chưa ghi gì), rồi xác nhận. Cột giống sheet Lịch sử bảo trì: NGÀY BẢO TRÌ, ID THIẾT BỊ (bắt buộc), HÌNH THỨC, NỘI DUNG BẢO TRÌ, NGƯỜI THỰC HIỆN, NGƯỜI HỖ TRỢ, GHI CHÚ... Dòng lỗi (ngày sai, thiếu ID, ngày tương lai) bị bỏ qua, các dòng hợp lệ vẫn nhập. Dòng đã có thì bỏ qua nên nhập lại cùng file không nhân đôi. Loại nhập Kế hoạch năm và Lịch tuần cũ đã bỏ.
-
-| Muốn đổi | Sửa ở đâu |
-|---|---|
-| Cột, bộ lọc, "Kỳ kế tiếp" của bảng Lịch sử | `src/components/history_table.rs`, `src/pages/history.rs`, truy vấn ở `src/server/history.rs` (`list`) |
-| Biểu mẫu thêm tay, xác nhận xóa | `src/components/history_forms.rs`; kiểm tra dữ liệu ở `src/server/history.rs` (`add_entry`, `delete_entry`) |
-| Quy tắc nhập file (cột, dòng lỗi, ID lạ) | `src/server/history.rs` (`import_file`) dùng `parse_maintenance` của `src/server/sheet_sync/parse.rs` |
+| Thẻ "Quá hạn" ở trang chủ | `src/server/auto_plan.rs` (`overdue_dues`), `src/api/dashboard.rs` (`overdue`), `src/home/blocks.rs` |
+| Nội dung file xuất | `src/server/export/data.rs` (`annual`, `monthly`, `history`) |
+| Cột, bộ lọc, "Kỳ kế tiếp" của bảng Lịch sử | `src/components/history_table.rs`, `src/pages/history.rs`, `src/server/history.rs` (`list`) |
+| Biểu mẫu thêm tay, xác nhận xoá | `src/components/history_forms.rs`; kiểm tra dữ liệu ở `src/server/history.rs` (`add_entry`, `delete_entry`) |
+| Quy tắc nhập file CSV | `src/server/history.rs` (`import_file`), `src/server/sheet_sync/parse.rs` (`parse_maintenance`) |
 | File CSV mẫu | `src/api/import.rs` (`TEMPLATE_CSV`) |
 | Khung xem trước nhập file | `src/components/import_panels.rs`, `src/pages/import_export.rs` |
-| Nội dung file xuất Lịch sử | `src/server/export/data.rs` (`history`) |
+| Nhãn "Mã tài sản" | `src/components/equipment_table.rs`, `equipment_form.rs`, `equipment_detail.rs` (cột `model_code` trong database giữ nguyên) |
 
-## Nguồn dữ liệu (Cài đặt) — hướng dẫn sử dụng
+**Sau khi sửa:**
+1. **Xem kết quả:** nếu `cargo leptos watch` đang chạy, lưu file (Ctrl+S) là nó tự build lại; đợi dòng `listening on` rồi tải lại `http://127.0.0.1:3000`.
+2. **Thấy chữ đỏ `error` trong terminal:** thường do thiếu/thừa dấu `"`, `,`, `;`. Sửa lại hoặc hoàn tác.
+3. **Hoàn tác:** VS Code → Source Control (Ctrl+Shift+G) → chuột phải tên file → **Discard Changes**. Không chắc thì chụp màn hình nhắn bot.
+4. **Giữ lại và gửi:** làm theo [B7](#b7-gửi-thay-đổi-lên-github).
+5. **Kiểm tra bắt buộc:** sửa xong hãy **mở thẳng trang đó** (gõ địa chỉ) và bấm **F5**. Nếu trang hiện nhưng không bấm được, F12 → Console báo `hydration` ⇒ hoàn tác và nhờ bot.
+6. Sửa chữ có thể làm **bộ kiểm tra tự động** (`cargo test`) báo sai vì nó ghi nhớ chữ/cách sắp xếp cũ — bình thường; khi đẩy code nhắn bot "cập nhật test".
 
-Tab này là nơi **duy nhất** lấy dữ liệu vào ứng dụng, chia hai nhóm: **Google Sheet** (danh sách thiết bị, lịch sử bảo trì, sửa chữa và **lịch Banquet**) và **Mail** (quét hộp thư lấy phiếu lịch tiệc, nút "Quét ngay" và "Quét mail mới (3 ngày gần đây)"). Các trang Lịch và Banquet không còn nút đồng bộ / làm mới, chỉ để xem. Phần dưới nói về nhóm Google Sheet: khai báo các file, kiểm tra ứng dụng đọc được chưa. Chỉ tài khoản **ADMIN** thấy tab này. Ứng dụng **chỉ đọc**, không bao giờ ghi ngược vào sheet. Việc nhập dữ liệu từ sheet vào ứng dụng (đồng bộ) là bước sau (TASK-105); tab này mới là bước khai báo và kiểm tra kết nối.
+**Khi nào nhờ bot thay vì tự sửa:** thêm loại thẻ/khối/trang mới; thêm/xoá mục menu; đổi cách tính số liệu hay nhập/xuất file; đổi quyền (ai thấy nút gì), đăng nhập, mật khẩu; mọi thứ liên quan database, file `.env`, Render/Neon; terminal báo lỗi đỏ mà hoàn tác vẫn không hết.
+Khi nhắn, gửi kèm: ảnh chụp màn hình, đường dẫn trang, tên khối, muốn thành thế nào, tài khoản đang đăng nhập là Admin/Người quản trị/Người theo dõi.
 
-**Chuẩn bị một lần (người cài đặt hệ thống):**
-- Trên Render đã có biến `GOOGLE_SA_KEY_JSON` (khóa Service Account). Thiếu khóa thì đầu tab hiện khung vàng báo chưa đọc được khóa.
-- Dự án Google Cloud của khóa đã bật **Google Sheets API**.
-- Mỗi file phải là **Google Sheet gốc**. File Excel (.xlsx) tải lên Drive thì mở ra, chọn Tệp → Lưu dưới dạng Google Trang tính, rồi dùng file mới.
+## E. Sửa lỗi
 
-**Cách thêm một nguồn:**
-1. Vào **QUẢN TRỊ → Nguồn dữ liệu**. Đầu tab có khung ghi **email Service Account** (bôi đen để chép).
-2. Mở file Google Sheet → **Chia sẻ** → thêm email đó với quyền **Người xem (Viewer)**.
-3. Bấm **+ Thêm nguồn** và điền:
-   - **Loại dữ liệu:** Danh sách thiết bị / Lịch sử bảo trì / Sửa chữa / Lịch Banquet. Lịch Banquet đọc theo **vị trí cột** (C = ngày, D = giờ, E = sự kiện, F = số khách, G = sảnh), không theo tên tiêu đề; mỗi lần đồng bộ **thay toàn bộ** lịch Banquet bằng nội dung sheet, nên hộp xem trước liệt kê rõ những dòng sẽ bị xóa.
-   - **Nhãn:** tên gọi tự đặt, không trùng nhãn khác (tối đa 60 ký tự).
-   - **ID hoặc đường link:** dán nguyên link `https://docs.google.com/spreadsheets/d/…` hoặc chỉ phần ID.
-   - **Tên tab / vùng đọc:** `A:Z` (tab đầu tiên) hoặc ghi rõ tên tab, ví dụ `Sheet1!A:Z`. Tên tab có dấu cách thì ghi trong dấu nháy đơn, ví dụ `'Danh sách'!A:Z`.
-   - **Hàng tiêu đề:** số dòng chứa tên cột (thường là 1). Ghi 0 nếu sheet không có dòng tiêu đề.
-4. Bấm **Kiểm tra kết nối** (kiểm tra được cả khi chưa lưu). Thành công sẽ hiện các cột đọc được (A: tiêu đề…) và vài dòng mẫu. Xem đúng cột, đúng dữ liệu thì bấm **Lưu**.
-5. Với nguồn đã lưu, bấm **Kiểm tra kết nối** ngay trên thẻ bất cứ lúc nào. Kết quả lần gần nhất được ghi lại kèm giờ.
+Cách dùng: tìm **bước** bạn đang làm (A khởi tạo, B máy mình, C Render, D sử dụng) → tìm dòng giống **điều bạn thấy** → làm theo cột "Làm gì". Công cụ kiểm tra ở [E0](#e0-công-cụ-kiểm-tra-dùng-cho-mọi-lỗi). Không tự sửa được thì xem [E5](#e5-không-tự-sửa-được-gửi-gì-cho-nhóm).
 
-**Nút trên mỗi thẻ:** **Sửa** (đổi nhãn, ID, vùng đọc…), **Tắt/Bật** (tạm dừng, không mất khai báo), **Xóa** (chỉ xóa khai báo trong ứng dụng, file Google Sheet và dữ liệu đã có trong ứng dụng không bị ảnh hưởng).
+### E0. Công cụ kiểm tra (dùng cho mọi lỗi)
 
-**Khi báo lỗi, làm gì:**
+1. **`/healthz`:** mở `https://ten-app-cua-ban.onrender.com/healthz` (địa chỉ minh hoạ — dùng địa chỉ thật của bạn) → thấy chữ `ok` = server đang chạy. Trang này **không** kiểm tra database.
+2. **Render → service → Events:** lịch sử deploy (Live/Failed, "Build blocked…"). **Logs:** log app; gõ từ khoá vào ô tìm: `LỖI`, `thất bại`, `Không`, `WARN`.
+3. **Trình duyệt:** bấm **F12** → thẻ **Console** (chữ đỏ, `hydration`, `panicked`) và thẻ **Network** (yêu cầu `/api/...` trả 403/500).
+4. **Neon → SQL Editor** (chọn đúng branch) — **chỉ chạy câu `SELECT`**:
+   ```sql
+   SELECT version, description, success, installed_on FROM _sqlx_migrations ORDER BY version DESC LIMIT 5;
+   SELECT username, role, is_active, must_change_password FROM users ORDER BY username;
+   SELECT username, ip, success, created_at FROM login_attempts ORDER BY created_at DESC LIMIT 20;
+   SELECT kind, label, is_active, sync_interval_minutes, last_sync_at, last_sync_ok, last_sync_message FROM sheet_sources ORDER BY kind, label;
+   SELECT count(*) FROM equipment;
+   ```
+   > ⚠ Không chạy `UPDATE`/`DELETE`/`DROP` trên Neon nếu chưa sao lưu ([C9](#c9-sao-lưu-và-khôi-phục-database-neon)) và chưa hỏi nhóm.
+5. **Terminal máy mình:** log của `cargo leptos watch`.
+6. **QUẢN TRỊ → Nguồn dữ liệu:** dòng "Kiểm tra kết nối" và "Lần gần nhất" của từng nguồn.
 
-| Thông báo | Nguyên nhân và cách xử lý |
+### E1. Lỗi khi khởi tạo (bước A)
+
+| Bạn thấy gì | Vì sao | Kiểm tra thế nào | Làm gì |
+|---|---|---|---|
+| Log "Không kết nối được database: …" rồi app thoát | Sai `DATABASE_URL`, thiếu `?sslmode=require`, project/branch Neon bị xoá hoặc đang ngủ quá 20 giây | Neon → Connect: chép lại chuỗi của đúng branch; xem Neon project còn hoạt động | Chép lại chuỗi vào `.env` (máy) hoặc Environment (Render); chạy lại |
+| "…Thiếu biến môi trường DATABASE_URL" | `.env` chưa có/không nằm ở gốc repo, hoặc chạy lệnh ở thư mục khác | Mở thư mục có `Cargo.toml`: có file `.env` không? | Tạo `.env` ở gốc repo ([A7](#a7-file-env-và-các-biến-môi-trường)), chạy lệnh trong thư mục đó |
+| "Không thể khởi tạo ADMIN: Database chưa có tài khoản. Cần cấu hình ADMIN_USERNAME." (hoặc "… ADMIN_PASSWORD.") | Database trống mà thiếu biến | Xem `.env` / Environment | Thêm biến theo [A8](#a8-tài-khoản-admin-đầu-tiên-và-người-dùng) |
+| "Không thể khởi tạo ADMIN: Mật khẩu không được chứa tên đăng nhập" (hoặc "…chỉ gồm chữ số", "…toàn ký tự giống nhau", "Mật khẩu chứa mẫu quá dễ đoán…", "…ít nhất 10 ký tự") | Mật khẩu vi phạm quy tắc | Đối chiếu bảng [A7](#a7-file-env-và-các-biến-môi-trường) | Đặt `ADMIN_PASSWORD` mạnh hơn |
+| Đã đổi `ADMIN_PASSWORD` nhưng mật khẩu cũ vẫn dùng / mật khẩu mới không vào được | Biến chỉ dùng khi bảng `users` **trống** | SQL: `SELECT username, role FROM users;` | Đặt lại bằng lệnh `reset` ([B6](#b6-quản-lý-tài-khoản-bằng-dòng-lệnh)) hoặc ở QUẢN TRỊ → Người dùng |
+| QUẢN TRỊ → Nguồn dữ liệu có khung vàng "Chưa đọc được khóa Service Account (biến GOOGLE_SA_KEY_JSON hoặc GOOGLE_SA_KEY_FILE)…" | Sai đường dẫn file; JSON trong `.env` không nằm trên một dòng hoặc dùng nháy kép; `GOOGLE_SA_KEY_JSON` có giá trị hỏng nên file bị bỏ qua | Máy mình: file có đúng tại `secrets\google-sa.json` không; mở file có chữ `"client_email"` không | Sửa theo [A4](#a4-lấy-khóa-google-service-account); dùng **một** cách (JSON hoặc file); khởi động lại app |
+| "Dự án Google Cloud của khóa này chưa bật Google Sheets API…" (hoặc "…Google Drive API") | API chưa bật trong **đúng project** của khoá | Mở file JSON, xem `project_id`; vào Google Cloud project đó → Library | Bật API. Chia sẻ lại sheet **không** hết lỗi này |
+| "Sheet chưa được chia sẻ cho Service Account. Mở sheet, bấm Chia sẻ, thêm email … với quyền Người xem." (Hồ sơ/Sửa chữa: "Chưa có quyền với Google Sheet… Người chỉnh sửa") | Chưa chia sẻ, hoặc quyền thấp hơn cần | Mở Sheet → Chia sẻ: có email Service Account không, quyền gì | Chia sẻ đúng email, đúng quyền ([A5](#a5-chuẩn-bị-google-sheet-và-thư-mục-drive)) |
+| "File này là Excel (.xlsx) lưu trên Drive, không phải Google Sheet gốc…" | File tải lên là Excel | Mở file trên Drive: có đuôi .xlsx | Tệp → Lưu dưới dạng Google Trang tính, dùng ID file mới |
+| Tải file/ảnh lên Drive báo lỗi dung lượng | Service Account không có dung lượng Drive riêng | Xem thư mục đích có nằm trong Drive dùng chung không | Dùng thư mục trong Drive dùng chung và thêm Service Account làm thành viên (chưa kiểm chứng với Google thật) |
+
+### E2. Lỗi khi chạy trên máy mình (bước B)
+
+| Bạn thấy gì | Vì sao | Kiểm tra thế nào | Làm gì |
+|---|---|---|---|
+| `error: toolchain 'nightly…' is not installed`, hoặc lần đầu tải toolchain rất lâu | Chưa có Rust nightly | `rustup toolchain list` | `rustup toolchain install nightly` (đợi) |
+| Báo thiếu target `wasm32-unknown-unknown` | Chưa thêm target | `rustup target list --toolchain nightly --installed` | `rustup target add wasm32-unknown-unknown --toolchain nightly` (chạy trong thư mục repo) |
+| `cargo leptos` không có / sai phiên bản | Chưa cài hoặc cài bản khác 0.3.12 | `cargo leptos --version` | `cargo install cargo-leptos --version 0.3.12 --locked` |
+| (Windows) `linker 'link.exe' not found` hoặc thiếu Windows SDK | Chưa cài "Desktop development with C++" | Mở Visual Studio Installer xem workload | Cài workload đó ([B1](#b1-cài-công-cụ) bước 1) rồi build lại |
+| (Windows) build `aws-lc-sys` báo không tìm thấy NASM (câu lỗi thật có thể khác) | Thiếu NASM | `nasm -v` | Cài NASM vào `PATH`, hoặc `$env:AWS_LC_SYS_PREBUILT_NASM = "1"` rồi build lại ([B1](#b1-cài-công-cụ) bước 4) |
+| (Windows) `cargo`/`rustc` "is not recognized…" sau khi cài | PowerShell đang mở chưa nhận `PATH` mới | Mở PowerShell mới, gõ `cargo --version` | Đóng và mở lại PowerShell (hoặc khởi động lại máy) |
+| (Windows) Biến trong `.env` không ăn, "Thiếu biến môi trường DATABASE_URL" | Notepad lưu file thành `.env.txt` | Explorer → View → bật "File name extensions" | Đổi tên thành đúng `.env` |
+| Build báo thiếu `cmake` hoặc lỗi biên dịch C (macOS) | Thiếu công cụ | — | macOS: `xcode-select --install`, `brew install cmake` |
+| Lỗi tải Tailwind (mạng/DNS) | Máy chặn mạng lúc cargo-leptos tải Tailwind | Đọc terminal có "tailwind" và lỗi tải | Thử mạng khác; cargo-leptos tải lại lần build sau |
+| "Address already in use" / cổng 3000 hoặc 3001 đang bận (câu lỗi chính xác có thể khác) | Đã có một `cargo leptos watch` khác đang chạy | Windows: `netstat -ano \| findstr :3000`; macOS: `lsof -i :3000` | Quay lại cửa sổ đang chạy và **Ctrl+C**; đóng cửa sổ cũ. ⚠ Không dùng lệnh tắt hàng loạt (`killall`, `pkill`, `taskkill /IM`) |
+| Hết dung lượng ổ đĩa khi build | Thư mục `target\` có thể 3–11 GB | Xem dung lượng ổ | `cargo clean` hoặc xoá thư mục `target` |
+| Máy treo hoặc tiến trình bị tắt khi build | Thiếu RAM | — | Windows: `$env:CARGO_BUILD_JOBS = "1"; $env:CARGO_INCREMENTAL = "0"` rồi build lại; macOS: `CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 cargo leptos watch` |
+| `cargo test --features ssr` báo lỗi ở `examples/import.rs` | Lệnh test sai (biên dịch cả công cụ nhập cũ) | — | Dùng đúng lệnh ở [B5](#b5-chạy-kiểm-thử-test) |
+| Test báo lỗi lạ khi chạy song song | Test database dùng chung một database | — | Thêm `-- --test-threads=1` |
+| Đăng nhập xong lại bị đẩy về `/login` trên máy mình | `COOKIE_SECURE=true` khi chạy bằng http (một số trình duyệt bỏ cookie) — có thể | Xem `.env` | Đặt `COOKIE_SECURE=false`, chạy lại |
+| Trang trên máy không đổi sau khi sửa | `cargo leptos watch` chưa build xong hoặc có lỗi đỏ | Xem terminal | Đợi `listening on`, sửa lỗi nếu có, rồi F5 |
+| "Chạy migration thất bại: … was previously applied but has been modified" chỉ ở máy mình | File trong `migrations\` bị đổi (xuống dòng CRLF hoặc sửa) | `git status` thấy `migrations/` bị sửa | `git checkout -- migrations/` lấy lại bản gốc; không sửa `.gitattributes` |
+| `git pull` báo conflict / "would be overwritten" | Có sửa đổi cục bộ trùng file | `git status` | Dừng, **không xoá file/Discard**, chụp màn hình gửi nhóm ([B2](#b2-lấy-code-và-đồng-bộ-code-mới)) |
+
+### E3. Lỗi khi triển khai và chạy trên Render (bước C)
+
+Render chỉ chuyển người dùng sang bản mới khi app đã in `listening on …` và `/healthz` trả `ok`. Nếu deploy đứng lâu ở bước khởi động (vd "Finalizing…"/"Deploying…") rồi Failed, mở **Logs** tìm một trong các dòng dưới.
+
+| Bạn thấy gì | Vì sao | Kiểm tra thế nào | Làm gì |
+|---|---|---|---|
+| Log "Không kết nối được database: …" lặp lại, deploy không Live | `DATABASE_URL` sai, hoặc Neon ngủ quá 20 giây | Render → Environment so với Neon → Connect | Sửa biến; Render tự thử lại; nếu Neon ngủ thì deploy lại |
+| Log "Chạy migration thất bại: … was previously applied but has been modified" | File migration đã chạy bị sửa | Xem `git log -- migrations/` | Khôi phục file đúng như cũ rồi push; ⚠ không xoá dòng `_sqlx_migrations` |
+| Log "Chạy migration thất bại: … dirty" | Migration chạy dở | SQL: `SELECT version, success FROM _sqlx_migrations ORDER BY version DESC LIMIT 5;` | **Nhờ nhóm/bot**, không tự xoá |
+| Log "Không thể khởi tạo ADMIN: …" / "Không thể khởi tạo cài đặt ứng dụng: …" | Thiếu/sai `ADMIN_*` khi `users` trống; hoặc lỗi database | Log dòng đó | Theo [E1](#e1-lỗi-khi-khởi-tạo-bước-a); lỗi database thì kiểm Neon |
+| Log "LỖI: …" về file giao diện / hash | Build thiếu `hash.txt` hoặc file giao diện | Log dòng "LỖI:" | Manual Deploy → **Clear build cache & deploy** |
+| Log WARN "Database có migration mới hơn bản app đang chạy (version: …)…" và băng vàng ở QUẢN TRỊ | Một bản code mới hơn (thường máy cá nhân dùng chung database) đã chạy migration | SQL xem `_sqlx_migrations`; so với thư mục `migrations/` | Deploy bản mới nhất; về lâu dài tách branch Neon ([A3](#a3-tạo-database-neon)). ⚠ Không xoá dòng `_sqlx_migrations`. Câu cũ "migration N was previously applied but is missing" + app tắt nghĩa là Render đang chạy bản **cũ hơn 14/12/2026** ⇒ deploy bản mới |
+| Events: "Build blocked … run out of pipeline minutes" | Hết 500 phút build tháng này | Render → Billing | Chờ tháng sau hoặc nâng gói ([C5](#c5-phút-build-giới-hạn-mỗi-tháng)); bản cũ vẫn chạy; kiểm bản mới ở máy mình |
+| Build Failed (lỗi biên dịch) | Code lỗi ở commit đó | Events → deploy lỗi → xem log build | Chạy `cargo leptos build --release` ở máy mình đúng commit; gửi nhóm |
+| Deploy treo ở "Finalizing startup" rồi Failed | App không in `listening on` hoặc `/healthz` không đạt | Logs: tìm dòng "Không…"/"LỖI" ở trên | Xử lý theo dòng lỗi; thử Manual Deploy → Deploy latest commit |
+| Mở web rất chậm lần đầu (30 giây đến vài phút) | Web ngủ và/hoặc Neon ngủ ([C6](#c6-gói-miễn-phí-tự-ngủ-và-cách-giữ-thức)) | Mở lại lần 2 có nhanh không | Chờ; hoặc dùng UptimeRobot |
+| Web báo 502 / "Service unavailable" kéo dài trên 5 phút | App đang khởi động lại hoặc sập | Events/Logs | Manual Deploy → Deploy latest commit; gửi nhóm nếu vẫn lỗi |
+| Đồng bộ tự động không chạy đúng giờ | Web đang ngủ ([C6](#c6-gói-miễn-phí-tự-ngủ-và-cách-giữ-thức)); hoặc nguồn đang Tắt/chu kỳ "Tắt" | Nguồn dữ liệu → "Lần tới" và "Lần gần nhất" | Chờ web thức (chạy bù) hoặc đặt UptimeRobot |
+| Đổi biến môi trường mà không thấy tác dụng | Chưa lưu/chưa khởi động lại; `ADMIN_*` chỉ dùng khi `users` trống | Events có deploy mới sau khi lưu không | Lưu lại và chờ khởi động |
+| Đăng nhập sai vài lần là cả công ty bị khoá / sai địa chỉ IP | `TRUST_PROXY`/`CLIENT_IP_HEADER` sai | QUẢN TRỊ → Nhật ký đăng nhập: cột IP có giống nhau cho mọi người không | Đặt `TRUST_PROXY=true`, `CLIENT_IP_HEADER=cf-connecting-ip` trên Render |
+
+### E4. Lỗi khi sử dụng (bước D)
+
+| Bạn thấy gì | Vì sao | Kiểm tra thế nào | Làm gì |
+|---|---|---|---|
+| Trang hiện ra nhưng bấm không được; sau deploy trang đơ; băng "Ứng dụng gặp lỗi hoặc vừa được cập nhật. Tải lại trang" | Trình duyệt giữ bản cũ sau khi deploy, hoặc lỗi hydrate | F12 → Console có `hydration`/`panicked` không | Bấm **Tải lại trang** / F5 (Ctrl+Shift+R). Vẫn lỗi ở **một trang cụ thể** sau F5: chụp Console + đường dẫn gửi nhóm |
+| Bị đưa về `/apps` kèm `"…" đang tắt. Liên hệ quản trị viên…` hoặc `Bạn không có quyền dùng "…"` | Ứng dụng/tính năng bị tắt hoặc không đủ vai trò/bộ phận | Admin: QUẢN TRỊ → Ứng dụng → "Xem thử như…" người đó | Admin bật lại hoặc cấp vai trò/bộ phận/ngoại lệ ([D10](#d10-bậttắt-ứng-dụng-và-tính-năng-phân-quyền-theo-bộ-phận)) |
+| Menu/nút biến mất | Tính năng bị tắt hoặc không đủ quyền ([D1](#d1-vai-trò-bộ-phận-và-quyền)) | Như dòng trên | Như dòng trên |
+| "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau … phút." | Khoá tạm (5 lần sai/tên, 30 lần/IP trong 15 phút) | Nhật ký đăng nhập; SQL `login_attempts` | Chờ hết thời gian; Admin khác có thể mở khoá ở Người dùng; Admin duy nhất: lệnh `unlock` ([B6](#b6-quản-lý-tài-khoản-bằng-dòng-lệnh)) |
+| "Sai tên đăng nhập hoặc mật khẩu." | Gõ sai hoặc tài khoản bị khoá | SQL `users`: `is_active` | Gõ lại; Admin đặt lại mật khẩu |
+| Quên mật khẩu | — | — | Admin đặt lại: QUẢN TRỊ → Người dùng → **Đặt lại mật khẩu**. Admin duy nhất quên: lệnh `reset` ([B6](#b6-quản-lý-tài-khoản-bằng-dòng-lệnh)), cần máy có code và chuỗi Neon của web |
+| Đồng bộ: "Sheet chưa được chia sẻ…", "…chưa bật Google Sheets API…", "File này là Excel (.xlsx)…" | Xem [E1](#e1-lỗi-khi-khởi-tạo-bước-a) | Nút **Kiểm tra kết nối** trên thẻ nguồn | Làm theo [E1](#e1-lỗi-khi-khởi-tạo-bước-a) |
+| "Không tìm thấy sheet có ID …. Kiểm tra lại link hoặc ID." | Sai ID/link | So với thanh địa chỉ của Sheet | Dán lại nguyên link |
+| "Tên tab hoặc vùng đọc không đúng: …" | Tên tab sai chính tả/đã đổi (app đã tự tìm tab gần đúng, không phân biệt hoa/thường, dấu) | Mở Sheet xem tên tab thật | Sửa ô "Tên tab / vùng đọc" |
+| "Khóa Service Account (GOOGLE_SA_KEY_JSON) thiếu hoặc sai." | Khoá hỏng/hết hiệu lực | E1 dòng khung vàng | Tạo khoá mới ([A4](#a4-lấy-khóa-google-service-account)) |
+| "Sheet không có dữ liệu trong vùng …" | Vùng đọc trống | Mở tab/vùng đó | Sửa tab/vùng |
+| Đồng bộ thiết bị báo thiếu cột bắt buộc | Tiêu đề thiếu `ID THIẾT BỊ`, `NHÓM THIẾT BỊ` hoặc `TÊN THIẾT BỊ`, hoặc "Hàng tiêu đề" sai | Xem ô "Hàng tiêu đề" và dòng tiêu đề thật | Sửa tiêu đề/ô hàng tiêu đề |
+| "Đang có một lượt đồng bộ khác cho loại dữ liệu này (tự động hoặc người khác vừa bấm). Vui lòng thử lại sau ít phút." | Có lượt khác đang chạy cùng loại dữ liệu | Nhật ký thay đổi / "Lần gần nhất" | Chờ 1–3 phút rồi bấm lại |
+| Cảnh báo "…thiết bị này đang ẩn trong ứng dụng nên bị bỏ qua (không tạo lại)…" | Mã trong sheet trùng một thiết bị đã bị ẩn | Trang Thiết bị (lọc thiết bị ẩn) | Đổi ID trong sheet hoặc nhờ quản trị khôi phục thiết bị |
+| Lỗi từng dòng "…: Mã thiết bị dài 2 đến 32 ký tự, chỉ gồm chữ cái không dấu, số, dấu chấm, gạch dưới, gạch ngang. Dòng này không được đồng bộ." | Mã sai quy tắc | Dòng ghi trong hộp xem trước | Sửa mã trong sheet |
+| "Sheet này có cột "…" … không phải Danh sách thiết bị. Kiểm tra lại Sheet ID và tên tab của nguồn. Chưa ghi gì." | Nguồn trỏ nhầm sheet | So loại nguồn và sheet | Sửa Sheet ID/tab của nguồn |
+| "Chỉ X/Y dòng hợp lệ (dưới 50 %)…" | Sheet sai hoặc lỗi hàng loạt | Đọc danh sách lỗi từng dòng | Sửa sheet rồi xem trước lại |
+| "Thay đổi lớn: …" (và nút Đồng bộ không bấm được) | Sẽ sửa/thêm quá nửa số thiết bị | Đọc danh sách thay đổi | Sao lưu Neon ([C9](#c9-sao-lưu-và-khôi-phục-database-neon)), xem kỹ, tick "Tôi đã xem danh sách thay đổi…" rồi Đồng bộ |
+| "Sheet đã thay đổi sau khi xem trước. Đóng hộp thoại và mở lại để xem trước bản mới. Chưa ghi gì." | Có người sửa sheet giữa lúc xem trước và lúc bấm | — | Đóng hộp, mở lại, xem trước và đồng bộ lại |
+| Nguồn ghi "Lượt tự động dừng: … Hãy đồng bộ tay và xác nhận." | Lượt tự động gặp thay đổi lớn nên dừng | "Lần gần nhất" của nguồn | Bấm Đồng bộ tay, xem và tick xác nhận |
+| Đồng bộ Banquet xoá dòng ngoài ý muốn | Mỗi lần **thay toàn bộ** lịch theo sheet | Hộp xem trước "SẼ BỊ XÓA" | Sửa sheet đủ dòng rồi đồng bộ lại |
+| Lịch tuần "Không có dữ liệu" | Tiệc ngoài ±30 ngày, hoặc chưa quét mail | Admin xem Nguồn dữ liệu → Mail | Bấm **Quét ngay** |
+| Quét mail: "Chưa cấu hình MAIL_HOST trên server." hoặc lỗi đăng nhập POP3/chứng chỉ | Thiếu/sai `MAIL_*` | `.env`/Environment ([A7](#a7-file-env-và-các-biến-môi-trường)) | Điền đủ `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`; chứng chỉ nội bộ: `MAIL_ACCEPT_INVALID_CERTS=true` |
+| "Chưa có PDF cho tiệc này. Admin quét lại từ ngày cần xem (trang Quản trị) để lưu PDF." | Phiếu quét trước khi có tính năng lưu PDF | — | Nguồn dữ liệu → Mail → **Quét lại từ ngày** |
+| Hồ sơ: "Chưa khai báo nguồn dữ liệu cho Hồ sơ kỹ thuật. Admin vào Cài đặt → Nguồn dữ liệu → Hồ sơ kỹ thuật…" | Chưa nhập Sheet/Drive | — | Admin khai báo ([D7](#d7-hồ-sơ-kỹ-thuật)) |
+| Hồ sơ: "Dòng này trong Sheet vừa bị đổi … Tải lại trang rồi thử lại, chưa có gì bị ghi." | Sheet đổi giữa lúc mở và lúc lưu | — | Tải lại trang, làm lại |
+| Hồ sơ: "Cần bật Google Drive API cho dự án chứa tài khoản dịch vụ." | Drive API chưa bật | — | Bật Drive API ([A4](#a4-lấy-khóa-google-service-account)) |
+| Sửa chữa: "Không kết nối được máy chủ. Vui lòng thử lại." | Mạng, web đang ngủ, hoặc tab cũ sau deploy | Mở `/healthz` | F5; chờ web thức |
+| Sửa chữa: "Chỉ Admin hoặc Editor (bộ phận kỹ thuật) được thực hiện thao tác này." | Vai trò không đủ | Vai trò ở Người dùng | Nhờ Admin cấp vai trò Người quản trị |
+| Ảnh sửa chữa có nhãn "chờ tải lên Drive" | Chưa tải lên Drive được (Drive API/quyền/dung lượng) | Nguồn dữ liệu → Sửa chữa → Kiểm tra kết nối | Sửa theo [E1](#e1-lỗi-khi-khởi-tạo-bước-a); mở yêu cầu và bấm "Thêm ảnh" nếu ảnh chưa gửi |
+| Kế hoạch năm/Lịch tháng không có X cho một thiết bị | Chưa có tần suất, hoặc ghi chú "Chưa bảo trì" (chưa có dòng Lịch sử) | Trang chi tiết thiết bị | Đặt tần suất / thêm Lịch sử ([D4](#d4-bảo-trì-kế-hoạch-tự-tính-lịch-sử-nhậpxuất)) |
+| Thêm tay/nhập CSV báo ngày sau hôm nay ("Ngày bảo trì (…) không được sau hôm nay (…).") | Quy tắc chặn ngày tương lai | — | Sửa ngày (Thêm tay/CSV). Dòng từ Google Sheet có ngày tương lai vẫn được tính |
+| Băng vàng "Database mới hơn bản app đang chạy (migration …)…" ở Cài đặt | Xem [E3](#e3-lỗi-khi-triển-khai-và-chạy-trên-render-bước-c) | SQL `_sqlx_migrations` | Như [E3](#e3-lỗi-khi-triển-khai-và-chạy-trên-render-bước-c) |
+| Trang chậm, vòng xoay góc phải dưới | Web/Neon vừa thức | F12 → Network → một yêu cầu → Timing có dòng "app" (Server-Timing) | Nếu **luôn** chậm: gửi nhóm ảnh Timing |
+
+### E5. Không tự sửa được: gửi gì cho nhóm
+
+Nhắn bot trong nhóm Code Together, kèm:
+- ảnh chụp màn hình và **đường dẫn trang**;
+- thời điểm xảy ra, tài khoản đang đăng nhập là Admin/Người quản trị/Người theo dõi;
+- commit đang chạy (Render → Events) hoặc "máy mình";
+- dòng log lỗi (che mật khẩu và chuỗi kết nối), ảnh Console (F12).
+
+> ⚠ **Không gửi** file `.env`, file khoá JSON, chuỗi `DATABASE_URL`, mật khẩu.
+
+## Phụ lục
+
+### Tài liệu khác trong repo
+
+| File | Nội dung |
 |---|---|
-| "Sheet chưa được chia sẻ cho Service Account…" | Chưa chia sẻ file cho email Service Account. Làm bước 2 rồi kiểm tra lại |
-| "Dự án Google Cloud … chưa bật Google Sheets API" | Bật Google Sheets API trong dự án Google Cloud của khóa. Chia sẻ lại sheet **không** hết lỗi này |
-| "File này là Excel (.xlsx)…" | Chuyển sang Google Sheet gốc như phần chuẩn bị |
-| "Không tìm thấy sheet có ID…" | Sai ID hoặc link. Dán lại nguyên link từ thanh địa chỉ |
-| "Tên tab hoặc vùng đọc không đúng" | Tên tab sai chính tả hoặc đã đổi tên. Kiểm tra lại ô vùng đọc |
-| "Khóa Service Account … thiếu hoặc sai" | Kiểm tra biến `GOOGLE_SA_KEY_JSON` trên Render |
-| "Sheet không có dữ liệu trong vùng…" | Vùng đọc trống. Kiểm tra tab và vùng |
+| `read.md` | Tài liệu logic kỹ thuật cho người phát triển: hub ứng dụng, công tắc, phân quyền, đồng bộ Google Sheet, các gói đóng kín |
+| `docs/nhat-ky-giao-dien.md` | Nhật ký thay đổi giao diện (mỗi lần đẩy code thêm một dòng ở trên cùng) |
+| `docs/sql/sheet_sources.sql` | Quản lý nguồn Google Sheet bằng SQL (không ghi nhật ký) |
+| `.env.example` | Mẫu file `.env` ([A7](#a7-file-env-và-các-biến-môi-trường)) |
 
-**Lưu ý an toàn:** repo này công khai, nên **không ghi Sheet ID thật vào code hay vào file SQL**. Chỉ nhập ID trên màn hình này. Mỗi lần thêm, sửa, bật/tắt, xóa nguồn đều ghi vào **Nhật ký thay đổi** (đối tượng "Nguồn Google Sheet"). Có thể quản lý bằng SQL trên Neon qua `docs/sql/sheet_sources.sql`, nhưng cách này không ghi nhật ký nên nên ưu tiên giao diện.
+### Cấu trúc thư mục code
 
-## Neon + Render
-
-**Khuyến nghị tạo database Neon mới, trống, dành riêng cho bản hợp nhất.** Hai dự án gốc có lịch sử SQLx migration và bảng `users/sessions` khác cấu trúc. Không trỏ bản hợp nhất vào database Event Visual cũ hoặc database đang có migration history chưa đối chiếu; làm vậy có thể gây xung đột migration. Dữ liệu cũ cần được sao lưu và chuyển riêng sau khi đối chiếu schema.
-
-1. Tạo PostgreSQL project/database mới trên Neon và lấy connection string từ mục **Connect**.
-2. Tạo một Web Service trên Render từ repository này, runtime Docker.
-3. Render đọc `render.yaml`. Đặt `DATABASE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` trong Environment.
-4. Nếu dùng quét mail, điền `MAIL_HOST`, `MAIL_PORT`, `MAIL_TLS`, `MAIL_USER`, `MAIL_PASSWORD`.
-5. Nếu dùng đồng bộ BANQUET, điền `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_RANGE`, `GOOGLE_SA_KEY_JSON`.
-   Danh sách Google Sheet làm nguồn dữ liệu bảo trì (thiết bị / lịch sử bảo trì / lịch sử sửa chữa) cũng dùng `GOOGLE_SA_KEY_JSON`; muốn xem hoặc thêm nguồn bằng SQL trên Neon thì dùng `docs/sql/sheet_sources.sql` (chạy từng khối).
-6. Đặt `COOKIE_SECURE=true` trên Render HTTPS.
-
-**Sau mỗi lần deploy:** tên file giao diện (JS/WASM/CSS) đổi theo nội dung nên trình duyệt tự lấy bản mới, không cần xoá cache. Ai đang mở sẵn tab từ trước lần deploy TASK-100 thì bấm F5 một lần. Thanh xanh mảnh ở đầu trang nghĩa là đang tải; nếu thấy băng "Ứng dụng gặp lỗi…" ở đáy màn hình, bấm "Tải lại trang".
-
-**Bảo mật:** không commit `.env`, không đưa Google Service Account JSON/private key vào frontend, không gửi `DATABASE_URL` hoặc mật khẩu mail cho người khác. `GOOGLE_SA_KEY_JSON` chỉ được cấu hình trong biến môi trường backend của Render.
-
-## Kiểm thử
-
-```bash
-cargo test --features ssr
-cargo leptos build --release
+```text
+src/            app.rs (đường dẫn)  main.rs (khởi động)  apps.rs (danh mục ứng dụng/tính năng)
+  pages/        các trang        components/  thành phần dùng chung (menu, thẻ, hộp)
+  home/         trang chủ        api/         hàm server (giao diện gọi)
+  server/       logic phía máy chủ (đồng bộ, kế hoạch tự tính, đăng nhập…)
+  event_visual/ Lịch tiệc        ho_so/       Hồ sơ kỹ thuật      sua_chua/  Sửa chữa
+migrations/     file tạo/sửa bảng database (0001…0022)
+public/         CSS riêng (event-visual.css, ho-so.css), favicon
+style/          tailwind.css
+tests/          test tích hợp    examples/    users.rs (quản lý tài khoản)
+crates/beo-parser/   đọc PDF phiếu BEO
+docs/  Dockerfile  render.yaml  Cargo.toml  rust-toolchain.toml
 ```
-
-Kiểm thử tích hợp cần Neon/PostgreSQL và các biến môi trường tương ứng. Các chức năng POP3 và Google Sheets cần máy chủ mail/Google Service Account hợp lệ để kiểm thử đầu-cuối.
-
-## Trạng thái xác minh của gói mã nguồn
-
-Mã nguồn đã được ghép ở cấp cấu trúc, routes, server modules, schema migration và cấu hình triển khai. Môi trường tạo gói hiện tại không có `rustc`/`cargo`, vì vậy **chưa thể xác nhận biên dịch hoặc chạy test Rust** tại đây. Cần chạy hai lệnh trong mục Kiểm thử hoặc build Docker trên Render trước khi đưa vào vận hành.
-
-## Nhật ký thay đổi giao diện
-
-Mỗi lần đẩy code thêm một dòng ở **trên cùng** của bảng.
-
-| Ngày | Task | Màn | Thay đổi nhìn thấy | File chính | Cách kiểm nhanh |
-|---|---|---|---|---|---|
-| 2026-12-14 | TASK-109 | CÀI ĐẶT (Admin) | **Băng cảnh báo vàng** ở đầu trang Cài đặt khi database đã chạy migration mới hơn bản app đang chạy (ví dụ Render chạy bản cũ trên Neon dùng chung): app không còn tự tắt, chỉ nhắc deploy bản mới và liệt kê số migration. Chỉ Admin thấy | `src/server/db.rs`, `src/main.rs`, `src/api/settings.rs`, `src/pages/settings.rs` | Chèn tạm dòng version 9999 vào `_sqlx_migrations` của DB thử, khởi động lại: app lên, Cài đặt (Admin) có băng "migration 9999" |
-| 2026-12-14 | — | SỬA CHỮA → Ghi kết quả | **Sửa lỗi "Không kết nối được máy chủ" khi ghi kết quả "Hoạt động bình thường"** (và Không thực hiện, Đề xuất hủy, Chờ nhà thầu, Tiếp tục sửa — mọi kết quả không có danh sách vật tư): trình duyệt gửi dạng form nên danh sách vật tư rỗng bị bỏ mất, máy chủ báo thiếu trường `parts`. Nay danh sách có giá trị mặc định rỗng. Thông báo lỗi cũng đúng loại: máy chủ có trả lời thì hiện lý do, chỉ khi không tới được máy chủ mới báo "Không kết nối được" | `src/sua_chua/api.rs`, `src/sua_chua/page.rs`, `Cargo.toml` (serde_qs chỉ cho test) | Sửa chữa → mở yêu cầu đang sửa → Ghi kết quả → Hoạt động bình thường (bỏ trống ô cách xử lý) → Lưu kết quả: báo "Đã ghi … hoạt động bình thường" |
-| 2026-12-14 | — | SỬA CHỮA (Cài đặt → Nguồn dữ liệu) và mọi trang | **Sửa lỗi "Tên tab không đúng"**: app tìm tab thật trong file (không phân biệt hoa/thường, dấu, cách thừa, gạch nối) và dùng tên thật khi đọc/ghi; nếu không thấy thì báo kèm danh sách tab hiện có; "Kiểm tra kết nối" cũng báo tên tab thật. Đọc cả tab (không giới hạn cột) và tự nới lưới Sheet khi cần thêm cột. **Bỏ dòng breadcrumb** phía trên tiêu đề ở mọi trang (lặp lại tiêu đề, menu và thanh menu con đã cho biết đang ở đâu) | `src/sua_chua/{sheet_map.rs,server/{google,sync,service,fake,tests}.rs}`, `src/components/{layout,mod,nav}.rs` | Cài đặt → Sửa chữa: gõ tab "maintenance required - vvk" → Kiểm tra kết nối báo tab thật; mở Tổng quan/Sửa chữa: không còn dòng chữ nhỏ lặp tiêu đề |
-| 2026-12-14 | — | SỬA CHỮA (thẻ chính mới, /sua-chua) + Cài đặt → Nguồn dữ liệu | **Sửa chữa thành thẻ riêng**: báo sửa thiết bị hoặc cơ sở vật chất (hạng mục Thiết bị điện/lạnh/khác, Cơ sở vật chất, Nội thất, Khác; Cơ sở vật chất/Nội thất/Khác bắt buộc khu vực + vị trí cụ thể), mức độ Cấp thiết / Kế hoạch tuần / Kế hoạch tháng, tối đa 4 ảnh (nén trên trình duyệt); bộ phận và người yêu cầu lấy từ tài khoản. Kỹ thuật Xác nhận / Cần bổ sung / Từ chối, Nhận sửa (một người), Ghi kết quả: Hoạt động bình thường, Thiếu vật tư (danh sách + ngày dự kiến), Chờ nhà thầu, Không thực hiện (lý do), Hư hỏng đề xuất hủy (Admin duyệt rồi thiết bị mới chuyển Ngưng sử dụng). Dữ liệu luôn lưu trong app và ghi ra Google Sheet RIÊNG của mục này (cột nhận theo tên tiêu đề, cột thiếu tự thêm, cột riêng của bộ phận giữ nguyên, dòng nhập từ Google Form được nhập vào app), ảnh lưu thư mục Drive riêng chọn trong Cài đặt. **Mọi Google Sheet có chu kỳ tự đồng bộ do Admin chọn** (5 phút … 7 ngày) ở Cài đặt → Nguồn dữ liệu, kèm Đồng bộ ngay. Chi tiết thiết bị có khối Sửa chữa (Báo hỏng, lịch sử). Trang cũ Bảo trì → Sửa chữa cơ sở được thay bằng thẻ này; đường dẫn cũ tự chuyển sang /sua-chua | `migrations/0021_sync_schedule.sql`, `migrations/0022_sua_chua_v2.sql`, `src/sua_chua/`, `src/server/{scheduler,sync_schedule}.rs`, `src/components/{nav,settings_sources,settings_sheets}.rs`, `src/apps.rs`, `src/app.rs`, `src/main.rs`, `tests/{sua_chua_isolation,sync_schedule_pg,app_hub_pg}.rs` | Đăng nhập → SỬA CHỮA → + Báo sửa (chọn Cơ sở vật chất, bỏ trống vị trí → báo lỗi) → Gửi; đăng nhập kỹ thuật → Chi tiết → Xác nhận → Nhận sửa → Ghi kết quả; Cài đặt → Nguồn dữ liệu → Sửa chữa (dán link Sheet/thư mục, chọn chu kỳ, Kiểm tra kết nối, Đồng bộ ngay) |
-| 2026-12-14 | — | BẢO TRÌ → Sửa chữa cơ sở (mới, /maintenance/facility-repairs), menu con Bảo trì | **Hàng đợi sửa chữa cơ sở**: Kỹ thuật thấy mọi yêu cầu sửa của mọi bộ phận, sắp Ngưng hoạt động trước rồi cũ nhất trước; lọc Đang hỏng / Đang sửa / Đã xong hôm nay (có số đếm), tìm theo tên/mã, lọc nhóm thiết bị, phân trang. Bấm một dòng mở thông số thiết bị (mã, model, nhóm, loại, vị trí, chu kỳ, bảo trì gần nhất, lần sửa gần đây) và lịch sử yêu cầu. **+ Báo hỏng** (tìm thiết bị, mô tả, mức Còn dùng được / Ngưng hoạt động); **Nhận sửa** được LƯU (hai người bấm cùng lúc chỉ một người nhận, người kia thấy ai đã nhận); khi đang sửa chỉ người nhận hoặc Admin được Ghi chú / Hoàn tất / Trả lại hàng đợi; mỗi thiết bị chỉ một yêu cầu đang mở. Trang Sửa chữa cũ giữ nguyên. Chưa làm: màn riêng cho bộ phận khác, cột bộ phận sở hữu thiết bị (migration 0020) | `migrations/0020_facility_repairs.sql`, `src/api/facility_repairs.rs`, `src/server/facility_repairs.rs`, `src/pages/facility_repairs.rs`, `src/components/nav.rs`, `src/apps.rs`, `src/app.rs`, `tests/{facility_repairs_pg,security_audit,app_isolation}.rs` | Bảo trì → Sửa chữa cơ sở → + Báo hỏng (chọn TD-…, mô tả) → Nhận sửa → mở Đang sửa → bấm dòng xem thông số → Hoàn tất → tab Đã xong hôm nay |
-| 2026-12-14 | — | /events/week | Dòng tổng tấm trong ô ngày Lịch tuần chia theo buổi: "Tổng sân khấu: 1,2×2,4 = 9 tấm (sáng 4 tấm · chiều 5 tấm)", tương tự Tổng catwalk; phần bằng 0 (ví dụ 1,2×1,2 = 0 tấm) không ghi ở mọi nơi, hạng mục không có thì không ghi gì | `src/event_visual/{api,party,stage_text}.rs`, `src/event_visual/server/parties.rs`, `public/event-visual.css` | Lịch tuần: ô ngày có tiệc sáng và chiều → dòng tổng có ngoặc sáng/chiều; không còn "= 0 tấm" |
-| 2026-12-14 | — | /events/week, /events?…, /events/:id, /events/:id/stage, /events/:id/xem-beo, /events/:id/xem-layout | **Sân khấu lệch + file layout + số tấm + BIỂU NGỮ**: quét mail lấy thêm PDF layout (chỉ khi phiếu lệch); dòng đỏ "Sân khấu lệch…" ở phiếu, Lịch tuần, Lịch tháng; mô phỏng sân khấu lệch có đoạn đo tới tường đọc từ layout; số tấm 1,2×2,4 / 1,2×1,2 dưới sân khấu và catwalk, tổng theo ngày ở Lịch tuần và dòng dưới từng thẻ; mục BIỂU NGỮ & PHÔNG MÀN dưới KỸ THUẬT; nút CHI TIẾT BEO / XEM LAYOUT mở trang xem trong app có nút quay lại (hết cảnh kẹt ở PDF trần) | `crates/beo-parser/src/{arrange,drawing,stage,parse}.rs`, `migrations/0016_stage_layout.sql`, `src/event_visual/{app,party,api,stage_text}.rs`, `src/event_visual/server/{mail,events,parties,stage_info}.rs`, `src/server/security.rs`, `src/apps.rs`, `public/event-visual.css` | Quét lại từ ngày của phiếu có dòng Layout lệch → phiếu chi tiết hiện dòng đỏ, số tấm, BIỂU NGỮ; Lịch tuần hiện tổng tấm trong ô ngày; bấm CHI TIẾT BEO → trang xem có « QUAY LẠI |
-| 2026-12-13 | — | Cài đặt → Ứng dụng (mỗi tính năng: ô Bộ phận được dùng, nút Ngoại lệ; khối Xem thử như…) | **Phân quyền theo bộ phận và ngoại lệ theo người**, chặn ở máy chủ (cả trang lẫn hàm server, không chỉ ẩn menu). Luật chung một hàm: Admin luôn được; công tắc Tắt (app hoặc tính năng) chặn mọi người khác; ngoại lệ **Luôn ẩn** chặn, **Luôn hiện** cho dùng bất kể vai trò và bộ phận (phải ghi lý do, không đặt cho Admin, không vượt quyền tối thiểu trong code); không có ngoại lệ thì phải đúng vai trò VÀ (nếu tính năng giới hạn bộ phận) đúng bộ phận; người chưa có bộ phận chỉ xét theo vai trò. Chọn đủ mọi bộ phận = không giới hạn (bộ phận tạo sau tự được dùng). Xem thử như…: chỉ liệt kê chức năng người đó có theo đúng luật thật, không đăng nhập thay. Trưởng bộ phận không thêm/gỡ được Admin. Ghi nhật ký thay đổi (migration 0019) | `migrations/0019_feature_scope.sql`, `src/server/{apps,feature_scope}.rs`, `src/api/apps.rs`, `src/components/{settings_apps,settings_scope}.rs`, `src/server/auth/{users,session,departments}.rs`, `tests/{feature_scope_pg,departments_pg,security_audit}.rs` | Cài đặt → Ứng dụng: bỏ tick một bộ phận ở một tính năng rồi đăng nhập người bộ phận đó (bị chặn); Ngoại lệ → chọn người, Luôn hiện, ghi lý do (người đó vào được); Xem thử như… chọn người xem danh sách chức năng |
-| 2026-12-13 | — | Cài đặt → Bộ phận (mới), Cài đặt → Người dùng, /my-department, Tài khoản của tôi | **Bộ phận**: Admin tạo/sửa/ngừng/bật lại/xóa bộ phận (mã ngắn, màu, mô tả; chỉ xóa được bộ phận không còn người); mỗi tài khoản thuộc tối đa 1 bộ phận, một bộ phận có thể có nhiều trưởng (trưởng phải là Người quản trị hoặc Admin, hạ xuống Người theo dõi thì mất cờ trưởng); người chưa có bộ phận vẫn giữ quyền theo vai trò như cũ. Trang **Bộ phận của tôi**: trưởng thêm người chưa có bộ phận và gỡ thành viên của bộ phận mình; không đổi vai trò, không tạo tài khoản (chỉ Admin); quyền trưởng được kiểm lại trong cơ sở dữ liệu ở mỗi thao tác. Ghi nhật ký thay đổi (migration 0018) | `migrations/0018_departments.sql`, `src/server/auth/departments.rs`, `src/api/departments.rs`, `src/components/{settings_departments,settings_accounts,nav}.rs`, `src/pages/{my_department,settings}.rs`, `tests/{departments_pg,security_audit,app_isolation}.rs` | Cài đặt → Bộ phận: thêm bộ phận; Người dùng → Sửa: chọn bộ phận, tick trưởng; đăng nhập bằng trưởng: Tài khoản của tôi → Bộ phận của tôi ▸ → thêm/gỡ người; tài khoản Người theo dõi không tick được trưởng |
-| 2026-12-13 | — | Menu đầu trang, Đăng nhập, Đổi mật khẩu, Cài đặt → Người dùng, mọi nơi hiện tên vai trò | Nhãn vai trò đổi thành **Admin / Người quản trị / Người theo dõi** (mã trong cơ sở dữ liệu vẫn là ADMIN, EDITOR, VIEWER); bỏ chữ "HOẠT ĐỘNG •" ở thanh đầu trang (còn chấm xanh và tên); ô mật khẩu có nút mắt hiện/ẩn, tự ẩn khi rời ô nhập; Đổi mật khẩu có dòng báo hai ô khớp/chưa khớp; ô tên đăng nhập và mật khẩu có name/id để trình duyệt đề nghị lưu; bảng Người dùng có nút **Xóa** (gõ lại tên đăng nhập để xác nhận): chỉ xóa được tài khoản chưa có lịch sử thao tác (nhật ký thay đổi, nhập CSV, tải dữ liệu, hồ sơ kỹ thuật), không tự xóa mình, không xóa Admin hoạt động cuối cùng; tài khoản đã có lịch sử chỉ Khóa được; ghi nhật ký ai xóa ai | `src/api/{auth,settings}.rs`, `src/components/{form,app_header,settings_accounts,settings_apps}.rs`, `src/pages/{login,change_password}.rs`, `src/server/auth/admin.rs`, `tests/{accounts_pg,security_audit}.rs` | Đăng nhập: bấm mắt thấy chữ, bấm sang ô khác thì tự ẩn; Cài đặt → Người dùng: bấm Xóa trên tài khoản mới tạo, gõ tên, xóa được; Xóa tài khoản đã từng thao tác thì báo dùng Khóa |
-| 2026-12-13 | — | MỚI: menu HỒ SƠ, /ho-so, /ho-so/:key, Cài đặt → Nguồn dữ liệu → Hồ sơ kỹ thuật, hub ứng dụng | **App Hồ sơ kỹ thuật**: danh sách hồ sơ theo hạn (hết hạn / sắp hết hạn / còn hiệu lực, màu theo ngày hôm nay), lọc, tìm, xem file PDF/ảnh trong khung với HIỆN HÀNH / BẢN CŨ, tải file; thêm file gia hạn hoặc hạng mục mới ngay trong app (tải lên Drive và ghi ngược vào Sheet, không ghi cột Tình trạng); điện thoại hiện thẻ, hộp thoại nằm giữa; panel Cài đặt nhập Sheet và thư mục Drive, kiểm tra kết nối (migration 0017) | `src/ho_so/`, `public/ho-so.css`, `migrations/0017_ho_so.sql`, `src/apps.rs`, `src/components/{nav,app_header,icons,settings_sources}.rs`, `src/server/{sheets,security}.rs`, `src/app.rs`, `src/main.rs`, `tests/{ho_so_isolation,app_isolation,app_hub_pg}.rs` | Cài đặt → Nguồn dữ liệu: nhập Sheet + thư mục, bấm KIỂM TRA KẾT NỐI; mở HỒ SƠ: thấy danh sách theo hạn; XEM HỒ SƠ mở file; ＋ FILE tải file lên và kiểm tra Sheet/Drive |
-| 2026-12-13 | — | (không đổi giao diện) | Đóng gói Lịch tiệc: mọi mã của Lịch tiệc nằm trong `src/event_visual`, module khác chỉ dùng qua 5 cửa (`api`, `pages`, `ui`, `http`, `sync`); thẻ trang chủ và panel Mail chuyển vào gói; có test canh ranh giới | `src/event_visual/{mod,home,settings}.rs`, `src/home/blocks.rs`, `src/components/settings_sources.rs`, `tests/lich_tiec_isolation.rs` | Giao diện không đổi; `cargo test --test lich_tiec_isolation` đạt |
-| 2026-12-13 | — | Lịch tiệc (Lịch tháng, Lịch tuần, chi tiết BEO), hộp thoại, các bảng dữ liệu | Giao diện tự thích ứng: điện thoại một cột, máy tính Lịch tháng 2 cột (lịch bên trái, danh sách ngày bên phải) và Lịch tuần nhiều cột; cửa sổ "khớp %" và hộp thoại dùng chung luôn nằm giữa màn hình, nội dung dài cuộn bên trong; Lịch tuần đưa HÔM NAY lên đầu, các ngày đã qua thu gọn thành một dòng (bấm mới mở); trang chi tiết BEO bớt khoảng trắng; cố định dòng tiêu đề: thanh tháng + T2…CN (Lịch tháng), dòng tuần + tên ngày (Lịch tuần), và hàng tiêu đề các bảng Thiết bị, Kế hoạch năm, Lịch tháng bảo trì, Lịch sử, Sửa chữa, Người dùng, Nhật ký (máy tính) | `src/event_visual/{party,api}.rs`, `src/event_visual/server/parties.rs`, `src/components/{modal,annual_grid,monthly_grid,equipment_table,history_table,settings_logs,settings_accounts}.rs`, `src/pages/repairs.rs`, `public/event-visual.css`, `style/tailwind.css` | Máy tính: mở Lịch tháng thấy 2 cột; Lịch tuần: HÔM NAY ở đầu, "NGÀY ĐÃ QUA" thu gọn; mở bảng Thiết bị rồi cuộn: hàng tiêu đề đứng yên; điện thoại: một cột, hộp thoại nằm giữa |
-| 2026-12-13 | — | /events/banquet, hub ứng dụng, Quản trị → Ứng dụng | Xóa trang Banquet tuần cũ và bỏ hẳn app **Banquet** (thẻ ở hub, công tắc và quyền riêng); thẻ lịch tiệc 7 ngày ở trang chủ chạy theo tính năng Lịch tháng và Lịch tuần, đồng bộ Google Sheet lịch tiệc thuộc tính năng mới "Đồng bộ lịch tiệc" của app Lịch tiệc (chỉ quản trị viên) | `src/apps.rs`, `src/event_visual/{app,api}.rs`, `src/app.rs`, `src/home/blocks.rs`, `src/server/apps.rs`, `tests/{app_hub_pg,app_isolation}.rs` | Hub chỉ còn 3 thẻ (Bảo trì thiết bị, Lịch tiệc, Quét mail); mở `/events/banquet` không còn trang; trang chủ vẫn hiện lịch tiệc 7 ngày; Cài đặt → Nguồn dữ liệu → Lịch Banquet vẫn đồng bộ được |
-| 2026-12-13 | — | menu, /events, /events/week, /events/:id, Cài đặt → Nguồn dữ liệu | LỊCH và BANQUET gộp thành mục **LỊCH TIỆC** với hai thẻ **LỊCH THÁNG** (mở mặc định, tiệc từ Google Sheet) và **LỊCH TUẦN** (phiếu BEO từ mail, ±30 ngày, ngoài khoảng đó báo "Không có dữ liệu"); tiệc tự ghép với phiếu BEO cùng ngày khi điểm khớp trên 80% (giờ 20 + sảnh 30 + tên 50), đã ghép thì hiện tên theo BEO và nút XEM PHIẾU BEO, chưa ghép hiện "Tiệc chưa gửi beo"; quản trị viên bấm chip "khớp %" để xem điểm, xác nhận, đổi phiếu hoặc về tự động; trang chi tiết đổi nút thành CHI TIẾT BEO và quay lại đúng thẻ đã bấm; Cài đặt có thẻ Ghép Banquet ↔ phiếu BEO (migration 0015). Trang `/events/banquet` cũ vẫn còn nhưng không còn lối vào từ menu | `src/event_visual/{party,app,api}.rs`, `src/event_visual/server/{matching,parties}.rs`, `src/components/{nav,app_header,settings_mail,settings_sources}.rs`, `src/home/blocks.rs`, `src/apps.rs`, `public/event-visual.css`, `migrations/0015_banquet_links.sql` | Menu có LỊCH TIỆC (không còn BANQUET); `/events` mở Lịch tháng, bấm ngày thấy tiệc Felix trước Nora; tiệc có phiếu hiện chip "khớp N%"; `/events/week` hiện phiếu theo tuần; bấm CHI TIẾT BEO rồi « QUAY LẠI về đúng thẻ |
-| 2026-12-12 | — | /, /events, Kế hoạch năm, Lịch tháng bảo trì, Lịch sử | Trang chủ: bỏ 8 lối tắt, thay 4 thẻ số bằng 6 thẻ chi tiết, lịch tuần thành lịch tháng (dữ liệu Banquet); trang Lịch `/events` thành lịch tháng (lịch tuần cũ ở `/events/week`); Kế hoạch năm và Lịch tháng bảo trì: bộ lọc Tháng / Nhóm / Xóa bộ lọc + 4 nút Tất cả, Đã lên kế hoạch, Quá hạn, Hoàn thành kèm số lượt, áp dụng ngay (bỏ nút "Xem kết quả"); bỏ ô tìm kiếm ở Lịch sử | `src/home/{blocks,config,mod}.rs` (đã xóa `kpi.rs`, `widgets.rs`), `src/event_visual/{app,api}.rs`, `src/event_visual/server/banquet.rs`, `src/components/plan_filters.rs`, `src/api/{annual,monthly,plan,dashboard}.rs`, `src/server/auto_plan.rs`, `src/pages/{annual,monthly,history}.rs`, `public/event-visual.css` | Trang chủ: 6 thẻ + lịch tháng có nút ◀ ▶; `/events`: lịch tháng, bấm ngày mở tuần Banquet; Kế hoạch năm: chọn Tháng 12 → số trong các nút đổi, bấm "Quá hạn" chỉ còn thiết bị có ô quá hạn |
-| 2026-12-12 | — | / (trang chủ); Kế hoạch năm, Lịch tháng, Lịch sử | Thêm thẻ **Quá hạn** dưới "Sắp đến hạn" ở trang chủ (mã, tên, ngày đến hạn đầu tiên chưa thực hiện, số ngày trễ, số kỳ); dòng lịch sử có ngày sau hôm nay giờ được tính là đã thực hiện (bỏ nhãn vàng "chưa tính vào kế hoạch") | `src/server/auto_plan.rs`, `src/api/dashboard.rs`, `src/pages/dashboard.rs`, `src/home/blocks.rs`, `src/components/history_table.rs`, `src/server/history.rs`, `src/api/history.rs` | Trang chủ: thẻ Quá hạn liệt kê thiết bị có kỳ quá hạn trong năm đang chọn; nhập lịch sử ngày mai (qua Google Sheet) thì ô tháng đó hiện ngày, không phải X |
-| 2026-12-12 | — | mọi trang (nhất là `/`, `/dashboard`, `/equipment`, `/settings`, `/apps`) | Sửa lỗi vòng xoay "đang tải" hiện mãi ở góc phải dưới dù dữ liệu đã có (không liên quan Neon, không có yêu cầu mạng nào): vòng xoay giờ chỉ hiện khi khung xương thật sự nằm trên màn hình ≥ 2 giây và tắt ngay khi hết | `src/components/slow_hint.rs`, `src/components/equipment_table.rs`, `src/app.rs` | Mở `/`, `/equipment`, `/dashboard` rồi chờ 10 giây: không có vòng xoay; làm chậm server thì vòng hiện sau 2 giây và tắt khi có dữ liệu |
-| 2026-12-12 | — | /settings | Bỏ tiêu đề "Cài đặt" và dòng mô tả ở đầu trang Cài đặt (tên trang đã có ở menu) | `src/pages/settings.rs`, `src/components/settings_sources.rs` | Mở Cài đặt → Nguồn dữ liệu: không còn tiêu đề "Cài đặt" và "Google Sheet", chỉ còn dòng mô tả; nhóm Mail vẫn có tiêu đề để tách nhóm |
-| 2026-12-12 | — | /dashboard, / (khối Sắp đến hạn); mọi trang | "Sắp đến hạn" chỉ liệt kê thiết bị đến hạn trong 30 ngày tới (bỏ các thiết bị đã quá hạn, vì đã có thẻ "Trễ hạn"); bộ nhớ đệm phiên 10 giây; tiêu đề Server-Timing và log yêu cầu chậm | `src/api/dashboard.rs`, `src/server/auth/session.rs`, `src/server/timing.rs` | Tổng quan: khối Sắp đến hạn chỉ có dòng "Đến hạn ..."; DevTools → Network → một yêu cầu → Timing có dòng "app" |
-| 2026-12-12 | — | / (Trang chủ), menu, nút Thêm/Sửa/Tải file | Tính năng bị tắt (hoặc không đủ quyền) thì ẨN: mục menu, nút, khối trang chủ; trang chủ thay 6 ô "SẮP CÓ" bằng lối tắt và các khối thật (thẻ số, biểu đồ tuần, sắp đến hạn, theo nhóm, lịch tiệc 7 ngày, sự kiện tuần, hoạt động gần đây), mỗi khối gắn một tính năng | `src/home/{blocks,config,mod}.rs`, `src/state.rs`, `src/components/{app_header,export_links}.rs`, `src/api/apps.rs`, `src/server/apps.rs` | Vào Quản trị → Ứng dụng, tắt một tính năng cho Người xem; đăng nhập tài khoản Người xem: mục đó biến mất khỏi menu và trang chủ |
-| 2026-12-12 | — | mọi trang | Tải trang nhanh hơn: mỗi yêu cầu chỉ tra phiên đăng nhập một lần, "hôm nay" tính ngay trên server, các truy vấn độc lập chạy đồng thời, kết nối database không ping lại mỗi lần (chỉ khi rỗi lâu) | `src/server/auth/{session,middleware}.rs`, `src/server/apps.rs`, `src/api/auth.rs`, `src/server/auto_plan.rs`, `src/api/dashboard.rs`, `src/server/history.rs`, `src/server/db.rs` | Mở các trang, chuyển qua lại giữa Tổng quan / Kế hoạch năm / Lịch sử: vòng tròn tải góc phải dưới ít hiện hơn |
-| 2026-12-12 | — | /maintenance/history, /import-export, /dashboard, /maintenance/monthly, /maintenance/annual | Lịch sử bảo trì thành danh sách các lần đã làm (Google Sheet, file, nhập tay) có nút Thêm lần bảo trì, Xóa, cột Kỳ kế tiếp; Nhập / Xuất chỉ còn nhập Lịch sử bảo trì từ CSV (dự phòng); ba thẻ công việc ở Tổng quan (Đã hoàn thành, Đang thực hiện, Trễ hạn) và biểu đồ theo tuần của tháng tính từ kế hoạch tự tính; Lịch tháng cắt tuần theo ranh giới tháng; bộ lọc có nút Xem kết quả | `src/server/history.rs`, `src/api/history.rs`, `src/api/import.rs`, `src/components/{history_table,history_forms,import_panels,plan_filters,charts}.rs`, `src/pages/{history,import_export,dashboard}.rs`, `migrations/0014_history_origin.sql` | Mở Lịch sử: thấy cột Nguồn; Nhập / Xuất: tải file mẫu, chọn file, xem trước; Tổng quan: biểu đồ có các tuần của tháng |
-| 2026-12-12 | — | /maintenance/annual, /maintenance/monthly, /dashboard, /equipment/<mã>, file xuất | Kế hoạch năm và Lịch tháng chuyển sang TỰ TÍNH từ tần suất + ngày bảo trì gần nhất trong Lịch sử bảo trì (ô hiện ngày đã làm, X vàng/đỏ cho kỳ chưa làm), chỉ xem; thẻ Tổng quan, Sắp đến hạn, chi tiết thiết bị và file Excel/CSV dùng cùng kết quả; bỏ nút Lưu / Tạo từ năm trước / Đối soát và hai tính năng Sửa kế hoạch năm, Sửa lịch tháng | `src/server/auto_plan.rs`, `src/api/{plan,annual,monthly,dashboard,equipment}.rs`, `src/components/{plan_cell,plan_filters,annual_grid,monthly_grid,cards}.rs`, `src/pages/{annual,monthly,dashboard,equipment_detail}.rs`, `src/server/export/data.rs`, `src/apps.rs` | Mở Kế hoạch năm: mỗi thiết bị có tần suất một dòng, ô ngày xanh hoặc X; mở Lịch tháng; Tổng quan hiện thẻ Đã thực hiện / Chưa thực hiện |
-| 2026-12-12 | — | mọi hộp thoại (Thêm nguồn, Sửa...), /settings | Sửa lỗi hộp thoại và thanh nổi nằm ngoài màn hình (bị tính theo khung trang cao thay vì màn hình): bỏ `backdrop-blur` của khung trang và đổi hiệu ứng `fade-up` sang `backwards`; trang Cài đặt không còn dòng breadcrumb "Cài đặt" trùng tiêu đề | `src/components/layout.rs`, `src/components/{nav,breadcrumb}.rs`, `style/tailwind.css` | Mở Cài đặt → Nguồn dữ liệu → + Thêm nguồn khi đã cuộn xuống: hộp nằm giữa màn hình |
-| 2026-12-12 | — | QUẢN TRỊ, /settings, /events, /events/banquet | Thanh tab Cài đặt lên hàng menu con dưới QUẢN TRỊ (chọn tab bằng `?tab=`); tab "Nguồn Google Sheet" đổi tên **Nguồn dữ liệu**, chia nhóm Google Sheet và Mail; Lịch Banquet thành một nguồn Google Sheet quản lý như thiết bị, đồng bộ có hộp xem trước (migration 0013); quét mail chuyển vào nhóm Mail; bỏ nút ⟳ LÀM MỚI ở Lịch và ⟳ ĐỒNG BỘ ở Banquet; `/events/admin` chuyển về Cài đặt; chỉ còn một vòng tròn tải | `src/pages/settings.rs`, `src/components/{nav,app_header,settings_sources,settings_mail,settings_sheets,sheet_sync_modal,slow_hint}.rs`, `src/event_visual/{app,api}.rs`, `src/event_visual/server/banquet.rs`, `migrations/0013_banquet_source.sql` | Đăng nhập ADMIN → QUẢN TRỊ: hàng tab dưới menu; Nguồn dữ liệu có nhóm Google Sheet (thẻ Lịch Banquet) và Mail; /events và /events/banquet không còn nút đồng bộ |
-| 2026-12-12 | — | mọi trang, nhất là điện thoại | Trang chủ `/` lại là Tổng quan, hub ứng dụng ở `/apps`; điện thoại có thanh ngang ở dòng cuối với nút dropdown chọn ứng dụng + mục con vuốt ngang; bỏ "Kỳ" và ô chọn năm khỏi thanh trên (mặc định năm hiện tại, ô "Năm" riêng ở từng trang cần năm); tiêu đề trang gọn; trang Thiết bị dạng thẻ; vòng tròn tải góc phải dưới; thanh tab Cài đặt kéo ngang; nhãn "Mã tài sản" | `src/components/{app_header,nav,icons,year_select,segmented,page,layout,equipment_table,equipment_form,slow_hint}.rs`, `src/pages/equipment_detail.rs`, `src/state.rs`, `src/app.rs`, `style/tailwind.css` | Chrome F12 → chế độ điện thoại (390 px): thanh dưới có nút ứng dụng, không tràn ngang; máy tính: không thấy thanh dưới |
-| 2026-12-11 | TASK-104 | /settings, tab "Nguồn Google Sheet" (chỉ ADMIN) | Màn hình quản lý 3 loại nguồn Google Sheet: hiện email Service Account để chia sẻ sheet, thêm/sửa (dán ID hoặc link), bật/tắt, xoá, nút "Kiểm tra kết nối" (cả khi chưa lưu) kèm tiêu đề cột và dòng mẫu. Báo riêng khi Google Sheets API chưa bật và khi file là .xlsx; kiểm tra chỉ đọc thử vài dòng đầu thay vì cả vùng | `src/components/settings_sheets.rs`, `src/pages/settings.rs`, `src/server/sheets.rs`, `src/api/sheet_sources.rs` | Vào Cài đặt → Nguồn Google Sheet, thêm 3 nguồn, chia sẻ sheet cho email hiện ở đầu tab rồi bấm Kiểm tra kết nối |
-| 2026-12-10 | TASK-103 | (nền, chưa có giao diện) | Bảng `sheet_sources` (migration 0009) lưu 3 loại nguồn Google Sheet cho dữ liệu bảo trì; code đọc Google tách ra `server/sheets.rs` (BANQUET dùng lại, hành vi giữ nguyên); 7 hàm ADMIN thêm/sửa/bật-tắt/xoá/kiểm tra kết nối (trả tiêu đề cột + 3 dòng mẫu); lời báo lỗi dễ hiểu; file SQL cho Neon. Chưa ghi dữ liệu bảo trì nào | `migrations/0009_sheet_sources.sql`, `src/server/{sheets,sheet_sources}.rs`, `src/api/sheet_sources.rs`, `src/event_visual/server/banquet.rs`, `docs/sql/sheet_sources.sql` | Chạy từng khối trong `docs/sql/sheet_sources.sql` trên Neon (khối 1 xem danh sách); "⟳ ĐỒNG BỘ" ở /events/banquet vẫn chạy như cũ |
-| 2026-12-06 | TASK-102 | mọi trang; hộp "Cập nhật kết quả" ở /maintenance/history | Thanh xanh mảnh ở mép trên khi đang tải (lúc mở trang và lúc chuyển trang), dòng "Đang kết nối cơ sở dữ liệu…" khi chờ lâu, băng "Ứng dụng gặp lỗi… Tải lại trang" nếu trang bị lỗi; hộp Cập nhật kết quả báo "Không có thay đổi nào để lưu" ngay trong tầm nhìn; pool database đóng kết nối rỗi trước khi Neon ngủ | `src/app.rs`, `src/lib.rs`, `src/browser.rs`, `src/components/{slow_hint,equipment_table,execution_forms}.rs`, `src/server/db.rs`, `style/tailwind.css` | Chuyển trang bằng menu: thanh xanh chạy ở trên cùng; mở hộp Cập nhật trên dòng đã Hoàn thành, bấm Lưu không đổi gì: thấy thông báo ngay |
-| 2026-12-06 | TASK-101 | /equipment, /equipment/<mã>, /maintenance/history, /maintenance/monthly | Dọn cảnh báo Console "đọc dữ liệu ngoài Suspense" ở các hộp thoại (Thêm/Sửa thiết bị, Cập nhật kết quả, Lưu lịch tuần, Đối soát); không đổi giao diện | `src/pages/equipment.rs`, `equipment_detail.rs`, `history.rs`, `monthly.rs` | Mở thẳng /equipment, bấm "Thêm thiết bị": hộp thoại hiện đủ nhóm, Console không cảnh báo |
-| 2026-12-06 | TASK-100 | mọi trang (tải lại sau deploy) | Chống trang đơ do trình duyệt dùng nhầm JS/WASM cũ sau deploy: tên file giao diện có hash, header cache đúng loại, server tự kiểm khi khởi động; không đổi giao diện | `Cargo.toml`, `Dockerfile`, `src/app.rs`, `src/main.rs`, `src/server/{security,assets,mod}.rs` | Sau deploy: xem nguồn trang `/login` thấy `maintenance_dashboard.<chuỗi dài>.wasm`; mở app, bấm F5 một lần, đổi ô lọc ở /equipment |
-| 2026-12-06 | TASK-098 | /events, /events/banquet, /events/admin, /events/<id> | Nền trắng ấm cho phần Sự kiện (thay xanh dương); README thêm "Giao diện hiện tại"; sửa chữ tên app/phụ đề (nay ở mọi trang) | `public/event-visual.css`, `README.md` | Mở `/events` cạnh `/dashboard` → cùng màu nền |
-| 2026-12-06 | TASK-097 | mọi trang Bảo trì (cả `/settings`) | Thân trang đổi từ nền tối sang nền trắng ấm (`#faf7f2`), thẻ trắng, chữ nâu đen, màu nhấn đậm hơn; thanh tiêu đề, trang chủ, đăng nhập giữ nguyên | `style/tailwind.css` (khối `.theme-warm`), `src/components/layout.rs` | Mở `/dashboard`, `/equipment`, `/settings` → nền kem, chữ đọc rõ; mở `/` → vẫn tối |
-| 2026-12-06 | TASK-096 | mọi trang | Một thanh tiêu đề chung (như trang chủ) cho mọi trang; menu con cho BẢO TRÌ và QUẢN TRỊ; bỏ menu icon, tab đáy, thanh EVENT // VISUAL, nút sáng/tối | `src/components/app_header.rs`, `src/components/nav.rs`, `src/components/layout.rs`, `src/event_visual/app.rs` | Mở `/dashboard`, `/events`, `/settings` → cùng một thanh; mục menu sáng đúng khu |
-| 2026-12-06 | TASK-099 | /equipment, /maintenance/*, /settings, /import-export, /dashboard | Sửa lỗi bấm F5 / mở thẳng trang bị "đơ" (không bấm được); không đổi giao diện | `src/components/form.rs`, `src/pages/*.rs`, `src/components/settings_accounts.rs`, `src/components/export_links.rs` | Mở thẳng 127.0.0.1:3000/equipment, bấm F5, đổi ô lọc → bảng lọc lại |
-| 2026-12-06 | TASK-095 | (tài liệu) README.md | Thêm "Bảng tra nhanh" ở đầu mục Cách đổi giao diện: đổi nền / font / tên / màu chữ ở file nào, dòng nào, tìm đoạn nào; sửa câu cảnh báo test — không đổi màn nào | `README.md` | Mở README → Cách đổi giao diện → Bảng tra nhanh |
-| 2026-12-06 | TASK-094 | (tài liệu) README.md | Thêm mục "Cách đổi giao diện": đổi chữ, thẻ/ô, màu, menu, chữ các trang khác, hoàn tác/giữ lại, khi nào nhờ bot — không đổi màn nào | `README.md` | Mở README trên GitHub → mục "Cách đổi giao diện" |
-| 2026-12-06 | TASK-090 | http://127.0.0.1:3000/ | Trang chủ mới kiểu bảng điều khiển tối: thanh trên, menu, 4 thẻ số, 6 ô "Sắp có", thanh đáy; đăng nhập xong vào trang chủ; menu trái phần Bảo trì có "Trang chủ" | `src/home/*`, `src/app.rs`, `src/components/nav.rs` | Đăng nhập → thấy trang chủ; so 4 số với trang `/dashboard`; thu nhỏ cửa sổ → xếp 1 cột |
