@@ -1,4 +1,4 @@
-//! Shared dark header (top bar + main menu + optional sub menu) used by every page after login.
+//! Khung chung sau đăng nhập: menu dọc (máy tính), thanh trên và thanh chọn ứng dụng ở đáy (điện thoại).
 use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::{use_location, use_query_map};
@@ -7,7 +7,7 @@ use super::icons::{Icon, IconKind};
 use super::nav::{active_section, sub_item_active, sub_items, MAINTENANCE_SUB, SECTIONS, SETTINGS_SECTION};
 use crate::api::auth::logout;
 use crate::browser::hard_navigate;
-use crate::home::config::{APP_NAME, SUBTITLE};
+use crate::home::config::APP_NAME;
 use crate::state::{app_has_feature, app_visible, nav_item_visible, AppsContext, FeaturesContext, UserContext};
 
 /// Current local time as "hh:mm" (browser only; "--:--" during SSR).
@@ -23,74 +23,170 @@ pub(crate) fn now_hhmm() -> String {
     }
 }
 
+/// Màu và font chung của khung (theo bản vẽ `Nav`, `Main`, `Mobile` trong docs/giao-dien/ban-mau).
+const NAV_ACTIVE: &str = "bg-[#e3efee] text-[#0b4f52] font-bold";
+const NAV_IDLE: &str = "text-[#3b4550] font-semibold hover:bg-[#f1f6f5]";
+const SUB_ACTIVE: &str = "bg-[#f1f6f5] text-[#0b4f52] font-semibold";
+const SUB_IDLE: &str = "text-[#4a535d] hover:bg-[#f6f5f1]";
+
+/// Khung chung của mọi trang sau đăng nhập.
+/// - Máy tính (từ 768px): menu dọc bên trái, cao bằng màn hình, đứng yên khi cuộn; tên người dùng và Đăng xuất ở đáy cột.
+/// - Điện thoại: thanh trên 2 dòng (tên app; tên người dùng + Đăng xuất) và thanh chọn ứng dụng ở đáy màn hình.
 #[component]
-pub fn AppHeader() -> impl IntoView {
+pub fn AppShell(children: Children) -> impl IntoView {
     view! {
-        <div class="shrink-0 bg-[#0a0f1c] text-slate-100">
-            <TopRow />
-            <MainMenu />
-            <SubMenu />
+        <div class="app-shell min-h-screen bg-[#f4f3ef] text-[#16202a] md:flex">
+            <SideNav />
+            <div class="flex min-h-screen min-w-0 flex-1 flex-col">
+                <MobileTopBar />
+                {children()}
+            </div>
             <BottomNav />
         </div>
     }
 }
 
-#[component]
-fn TopRow() -> impl IntoView {
-    let user = expect_context::<UserContext>();
-
-    let clock = RwSignal::new("--:--".to_string());
-    // Browser only (effects do not run during SSR). The interval is cleared when the page is left.
+/// Hành động Đăng xuất dùng chung cho menu máy tính và thanh trên điện thoại.
+fn logout_action() -> Action<(), Result<(), ServerFnError>> {
+    let action = Action::new(|_: &()| async move { logout().await });
     Effect::new(move |_| {
-        clock.set(now_hhmm());
-        if let Ok(handle) = set_interval_with_handle(
-            move || clock.set(now_hhmm()),
-            std::time::Duration::from_secs(30),
-        ) {
-            on_cleanup(move || handle.clear());
-        }
-    });
-
-    let logout_action = Action::new(|_: &()| async move { logout().await });
-    Effect::new(move |_| {
-        if logout_action.value().get().is_some() {
+        if action.value().get().is_some() {
             hard_navigate("/login");
         }
     });
+    action
+}
 
+/// Logo tròn chấm giữa (sau này là ảnh đại diện của ứng dụng).
+#[component]
+fn Logo(size: u32) -> impl IntoView {
     view! {
-        // Điện thoại: một hàng mỏng (logo + tên, tài khoản + đăng xuất) để nhường chỗ cho nội dung chính.
-        // Kỳ/năm không hiện ở đây nữa: năm mặc định là năm hiện tại, trang nào cần đổi năm có ô chọn riêng.
-        <header class="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-1.5 md:px-4 md:py-3 lg:px-6">
-            <div class="flex min-w-0 items-center gap-2 md:gap-3">
-                <svg viewBox="0 0 32 32" class="size-6 shrink-0 md:size-8" aria-hidden="true">
-                    <circle cx="16" cy="16" r="13" fill="none" stroke-width="2" class="stroke-cyan-400" />
-                    <circle cx="16" cy="16" r="4" class="fill-cyan-400" />
-                </svg>
-                <span class="truncate text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300 md:text-sm">{APP_NAME}</span>
-                <span class="hidden text-xs tracking-widest text-slate-400 md:inline">{SUBTITLE}</span>
+        <svg width=size height=size viewBox="0 0 32 32" class="shrink-0" role="img" aria-label="Ảnh đại diện ứng dụng">
+            <circle cx="16" cy="16" r="13" fill="none" stroke="#0f5f63" stroke-width="2" />
+            <circle cx="16" cy="16" r="4" fill="#0f5f63" />
+        </svg>
+    }
+}
+
+/// Tên người đăng nhập: luôn hiện đủ (tên dài thì xuống dòng), bấm vào mở "Tài khoản của tôi".
+#[component]
+fn UserName() -> impl IntoView {
+    let user = expect_context::<UserContext>();
+    view! {
+        <Suspense fallback=|| ()>
+            {move || {
+                user.0.get().and_then(|r| r.ok()).flatten().map(|u| {
+                    view! {
+                        <A
+                            href="/settings?tab=account"
+                            attr:class="flex min-w-0 items-start gap-1.5 text-xs font-semibold uppercase leading-[1.35] tracking-[0.04em] text-[#16202a] [overflow-wrap:anywhere] hover:underline"
+                        >
+                            <span class="mt-1 size-2 shrink-0 rounded-full bg-[#1d7a46]"></span>
+                            <span>{u.full_name}</span>
+                        </A>
+                    }
+                })
+            }}
+        </Suspense>
+    }
+}
+
+/// Menu dọc bên trái (máy tính).
+#[component]
+fn SideNav() -> impl IntoView {
+    let user = expect_context::<UserContext>();
+    let apps = expect_context::<AppsContext>();
+    let features = expect_context::<FeaturesContext>();
+    let path = use_location().pathname;
+    let query = use_query_map();
+    let logout = logout_action();
+    view! {
+        <aside class="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col border-r border-[#e4e2dc] bg-white px-3.5 py-4 md:flex">
+            <div class="mb-2 flex items-center gap-2.5 border-b border-[#ecebe6] px-1.5 pb-3.5 pt-1">
+                <Logo size=32 />
+                <span class="whitespace-nowrap text-[13px] font-bold tracking-[0.1em] text-[#0b4f52]">{APP_NAME}</span>
             </div>
-            <div class="flex shrink-0 items-center gap-2 text-xs uppercase tracking-widest text-slate-300 md:gap-3">
-                <span class="hidden font-mono text-slate-400 md:inline">{move || clock.get()}</span>
-                <span class="flex items-center gap-2">
-                    <span class="size-2 shrink-0 rounded-full bg-emerald-400"></span>
-                    <span class="max-w-[6rem] truncate uppercase tracking-widest text-slate-200 md:max-w-none">
-                        <Suspense fallback=|| ()>
-                            {move || {
-                                user.0.get().and_then(|r| r.ok()).flatten().map(|u| {
-                                    view! { <A href="/settings" attr:class="hover:underline">{u.full_name}</A> }
-                                })
-                            }}
-                        </Suspense>
-                    </span>
-                </span>
+            // Menu dài hơn màn hình thì phần này cuộn riêng, không che phần tên ở đáy
+            <nav class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto" aria-label="Điều hướng chính">
+                <Suspense fallback=|| ()>
+                    {move || {
+                        let p = path.get();
+                        let tab = query.get().get("tab");
+                        let current = active_section(&p);
+                        let admin = is_admin_user(user);
+                        SECTIONS
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, s)| !s.admin_only || admin)
+                            .filter(|(_, s)| app_visible(apps, s.app))
+                            .filter(|(i, _)| section_has_items(*i, apps, features))
+                            .map(|(i, s)| {
+                                let on = Some(i) == current;
+                                let subs = if on { sub_items(current) } else { &[][..] };
+                                let links = subs
+                                    .iter()
+                                    .filter(|it| nav_item_visible(apps, features, it.href))
+                                    .map(|it| {
+                                        let cls = if sub_item_active(&p, tab.as_deref(), it) { SUB_ACTIVE } else { SUB_IDLE };
+                                        view! {
+                                            <A href=it.href attr:class=format!("flex min-h-9 items-center rounded-md px-2.5 text-sm {cls}")>
+                                                {it.label}
+                                            </A>
+                                        }
+                                    })
+                                    .collect_view();
+                                let cls = if on { NAV_ACTIVE } else { NAV_IDLE };
+                                view! {
+                                    <div class="flex flex-col">
+                                        <A
+                                            href=section_href(i, s.href, apps, features)
+                                            attr:class=format!("flex min-h-10 items-center rounded-lg px-3 text-[13px] tracking-[0.04em] {cls}")
+                                        >
+                                            {s.label}
+                                        </A>
+                                        {(!subs.is_empty()).then(|| view! {
+                                            <div class="mb-2 ml-[18px] mt-1 flex flex-col gap-px border-l-2 border-[#e4e2dc] pl-2.5">{links}</div>
+                                        })}
+                                    </div>
+                                }
+                            })
+                            .collect_view()
+                    }}
+                </Suspense>
+            </nav>
+            <div class="mt-3 flex flex-col items-start gap-2 border-t border-[#ecebe6] px-1.5 pb-1 pt-3">
+                <UserName />
                 <button
                     type="button"
-                    class="rounded-full bg-white/10 px-2.5 py-1 text-slate-100 transition hover:bg-white/20 md:px-3"
-                    on:click=move |_| { logout_action.dispatch(()); }
+                    class="min-h-8 whitespace-nowrap rounded-full bg-[#ecebe6] px-3 text-xs text-[#16202a] hover:bg-[#e4e2dc]"
+                    on:click=move |_| { logout.dispatch(()); }
                 >
                     "Đăng xuất"
                 </button>
+            </div>
+        </aside>
+    }
+}
+
+/// Thanh trên cùng (điện thoại): 1/4 trái là logo; 3/4 phải 2 dòng: tên app; tên người dùng + Đăng xuất.
+#[component]
+fn MobileTopBar() -> impl IntoView {
+    let logout = logout_action();
+    view! {
+        <header class="grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-center gap-x-2 border-b border-[#e4e2dc] bg-white px-3 py-2.5 md:hidden">
+            <div class="flex items-center justify-center"><Logo size=56 /></div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+                <span class="text-xs font-bold tracking-[0.18em] text-[#0b4f52]">{APP_NAME}</span>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1"><UserName /></div>
+                    <button
+                        type="button"
+                        class="min-h-8 shrink-0 whitespace-nowrap rounded-full bg-[#ecebe6] px-2.5 text-xs text-[#16202a]"
+                        on:click=move |_| { logout.dispatch(()); }
+                    >
+                        "Đăng xuất"
+                    </button>
+                </div>
             </div>
         </header>
     }
@@ -117,47 +213,6 @@ fn is_admin_user(user: UserContext) -> bool {
     user.0.get().and_then(|r| r.ok()).flatten().map(|u| u.is_admin()).unwrap_or(false)
 }
 
-#[component]
-fn MainMenu() -> impl IntoView {
-    let user = expect_context::<UserContext>();
-    let apps = expect_context::<AppsContext>();
-    let features = expect_context::<FeaturesContext>();
-    let path = use_location().pathname;
-    view! {
-        // Điện thoại: menu chính nằm ở thanh dưới cùng (BottomNav), nên ẩn hàng này
-        <nav class="hidden flex-wrap gap-1 border-b border-white/10 px-4 py-2 md:flex lg:px-6" aria-label="Menu chính">
-            <Suspense fallback=|| ()>
-                {move || {
-                    let current = active_section(&path.get());
-                    let admin = is_admin_user(user);
-                    SECTIONS
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, s)| !s.admin_only || admin)
-                        .filter(|(_, s)| app_visible(apps, s.app))
-                        .filter(|(i, _)| section_has_items(*i, apps, features))
-                        .map(|(i, s)| {
-                            let cls = if Some(i) == current {
-                                "bg-cyan-400/20 text-white"
-                            } else {
-                                "text-slate-400 hover:text-white"
-                            };
-                            view! {
-                                <A
-                                    href=section_href(i, s.href, apps, features)
-                                    attr:class=format!("px-5 py-2 text-xs font-semibold uppercase tracking-[0.18em] transition [clip-path:polygon(8px_0,100%_0,calc(100%-8px)_100%,0_100%)] {cls}")
-                                >
-                                    {s.label}
-                                </A>
-                            }
-                        })
-                        .collect_view()
-                }}
-            </Suspense>
-        </nav>
-    }
-}
-
 /// Thanh chọn ứng dụng ở dòng cuối màn hình, chỉ hiện trên điện thoại (dưới 768px).
 /// Một hàng ngang: nút dropdown (bấm để mở danh sách ứng dụng) + các tab của ứng dụng đang mở, kéo ngang được.
 /// Nội dung trang cuộn bình thường phía trên (CSS `body:has(.bottom-nav)` chừa chỗ ở cuối trang).
@@ -177,7 +232,7 @@ fn BottomNav() -> impl IntoView {
 
     view! {
         <nav
-            class="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0a0f1c] pb-[env(safe-area-inset-bottom)] md:hidden"
+            class="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-[#e4e2dc] bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
             aria-label="Chọn ứng dụng"
         >
             // Lớp trong suốt phủ màn hình: bấm ra ngoài danh sách thì đóng
@@ -207,14 +262,14 @@ fn BottomNav() -> impl IntoView {
                             .filter(|it| nav_item_visible(apps, features, it.href))
                             .map(|it| {
                                 let cls = if sub_item_active(&p, tab.as_deref(), it) {
-                                    "bg-white/10 text-cyan-300"
+                                    "bg-[#e3efee] font-semibold text-[#0b4f52]"
                                 } else {
-                                    "text-slate-400 active:text-white"
+                                    "text-[#4a535d] active:bg-[#f1f6f5]"
                                 };
                                 view! {
                                     <A
                                         href=it.href
-                                        attr:class=format!("shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-xs font-medium transition {cls}")
+                                        attr:class=format!("flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] transition {cls}")
                                     >
                                         {it.label}
                                     </A>
@@ -225,7 +280,7 @@ fn BottomNav() -> impl IntoView {
                         view! {
                             {move || open.get().then(|| view! {
                                 <div
-                                    class="absolute bottom-full left-2 right-2 mb-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-1.5 shadow-2xl"
+                                    class="absolute bottom-full left-2 right-2 mb-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-[#e4e2dc] bg-white p-1.5 shadow-[0_10px_40px_rgba(22,32,42,0.15)]"
                                     role="menu"
                                 >
                                     {sections
@@ -234,9 +289,9 @@ fn BottomNav() -> impl IntoView {
                                             // Sao chép sang biến cục bộ: view không được giữ tham chiếu tới `sections`
                                             let (href, label, icon) = (section_href(*i, s.href, apps, features), s.label, s.icon);
                                             let cls = if Some(*i) == current {
-                                                "bg-white/10 text-cyan-300"
+                                                "bg-[#e3efee] text-[#0b4f52]"
                                             } else {
-                                                "text-slate-200 active:bg-white/10"
+                                                "text-[#3b4550] active:bg-[#f1f6f5]"
                                             };
                                             view! {
                                                 <A
@@ -251,7 +306,7 @@ fn BottomNav() -> impl IntoView {
                                         .collect_view()}
                                     <A
                                         href="/apps"
-                                        attr:class="mt-1 block rounded-xl border-t border-white/10 px-3 py-2.5 text-center text-xs text-slate-400 active:bg-white/10"
+                                        attr:class="mt-1 block rounded-xl border-t border-[#ecebe6] px-3 py-2.5 text-center text-xs text-[#5d6670] active:bg-[#f1f6f5]"
                                     >
                                         "Tất cả ứng dụng"
                                     </A>
@@ -261,9 +316,9 @@ fn BottomNav() -> impl IntoView {
                                 <button
                                     type="button"
                                     class=if has_tabs {
-                                        "flex h-10 shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-semibold uppercase tracking-wide text-cyan-300"
+                                        "flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#d5d3cc] bg-[#f6f5f1] px-2.5 text-xs font-bold uppercase tracking-[0.04em] text-[#0b4f52]"
                                     } else {
-                                        "flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-semibold uppercase tracking-wide text-cyan-300"
+                                        "flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-[#d5d3cc] bg-[#f6f5f1] px-3 text-[13px] font-bold uppercase tracking-[0.04em] text-[#0b4f52]"
                                     }
                                     aria-haspopup="menu"
                                     aria-expanded=move || open.get().to_string()
@@ -284,55 +339,5 @@ fn BottomNav() -> impl IntoView {
                 </Suspense>
             </div>
         </nav>
-    }
-}
-
-#[component]
-fn SubMenu() -> impl IntoView {
-    let user = expect_context::<UserContext>();
-    let apps = expect_context::<AppsContext>();
-    let features = expect_context::<FeaturesContext>();
-    let path = use_location().pathname;
-    let query = use_query_map();
-    view! {
-        <Suspense fallback=|| ()>
-            {move || {
-                let p = path.get();
-                let tab = query.get().get("tab");
-                let sec = active_section(&p);
-                let items = sub_items(sec);
-                // The QUẢN TRỊ sub menu is for admins only.
-                if items.is_empty() || (sec == Some(SETTINGS_SECTION) && !is_admin_user(user)) {
-                    return ().into_any();
-                }
-                let links = items
-                    .iter()
-                    // Mục chỉ hiện khi app và tính năng của nó dùng được (suy ra từ đường dẫn)
-                    .filter(|it| nav_item_visible(apps, features, it.href))
-                    .map(|it| {
-                        let cls = if sub_item_active(&p, tab.as_deref(), it) {
-                            "bg-white/10 text-white"
-                        } else {
-                            "text-slate-400 hover:text-white"
-                        };
-                        view! {
-                            <A href=it.href attr:class=format!("rounded-full px-3 py-1 text-xs transition {cls}")>
-                                {it.label}
-                            </A>
-                        }
-                    })
-                    .collect_view();
-                view! {
-                    // Điện thoại: các tab nằm ở thanh dưới cùng (BottomNav), nên ẩn hàng này
-                    <nav
-                        class="hidden gap-1 overflow-x-auto whitespace-nowrap border-b border-white/10 px-4 py-1.5 md:flex lg:px-6"
-                        aria-label="Menu con"
-                    >
-                        {links}
-                    </nav>
-                }
-                .into_any()
-            }}
-        </Suspense>
     }
 }

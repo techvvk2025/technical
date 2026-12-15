@@ -16,7 +16,7 @@ pub const SECTIONS: [Section; 6] = [
     Section { label: "TRANG CHỦ", href: "/", admin_only: false, app: None, icon: IconKind::Home },
     Section { label: "BẢO TRÌ", href: "/dashboard", admin_only: false, app: Some("maintenance"), icon: IconKind::Equipment },
     // SỬA CHỮA: thẻ chính riêng (báo sửa thiết bị/cơ sở vật chất, xử lý, kết quả), trang riêng /sua-chua.
-    Section { label: "SỬA CHỮA", href: "/sua-chua", admin_only: false, app: Some("suachua"), icon: IconKind::Wrench },
+    Section { label: "MAINTENANCE REQUIRED", href: "/sua-chua", admin_only: false, app: Some("suachua"), icon: IconKind::Wrench },
     // LỊCH TIỆC thay cho hai mục LỊCH và BANQUET cũ: bên trong có hai thẻ Lịch Tháng (Google Sheet) và Lịch Tuần (mail BEO).
     Section { label: "LỊCH TIỆC", href: "/events", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
     Section { label: "HỒ SƠ", href: "/ho-so", admin_only: false, app: Some("hoso"), icon: IconKind::Folder },
@@ -35,11 +35,11 @@ pub const SETTINGS_SECTION: usize = 5;
 /// Sub menu shown under BẢO TRÌ.
 pub const MAINTENANCE_SUB: [SubItem; 7] = [
     SubItem { label: "Tổng quan", href: "/dashboard" },
-    SubItem { label: "Thiết bị", href: "/equipment" },
+    SubItem { label: "Danh sách thiết bị", href: "/equipment" },
     SubItem { label: "Kế hoạch năm", href: "/maintenance/annual" },
-    SubItem { label: "Lịch tháng", href: "/maintenance/monthly" },
-    SubItem { label: "Lịch sử", href: "/maintenance/history" },
-    SubItem { label: "Sửa chữa", href: "/maintenance/repairs" },
+    SubItem { label: "Lịch bảo trì tháng", href: "/maintenance/monthly" },
+    SubItem { label: "Lịch sử bảo trì", href: "/maintenance/history" },
+    SubItem { label: "Lịch sử sửa chữa", href: "/maintenance/repairs" },
     SubItem { label: "Nhập / Xuất", href: "/import-export" },
 ];
 
@@ -53,7 +53,7 @@ pub const SETTINGS_TABS: [SubItem; 8] = [
     SubItem { label: "Nhật ký tải dữ liệu", href: "/settings?tab=exports" },
     SubItem { label: "Nhật ký đăng nhập", href: "/settings?tab=logins" },
     SubItem { label: "Nguồn dữ liệu", href: "/settings?tab=sources" },
-    SubItem { label: "Ứng dụng", href: "/settings?tab=apps" },
+    SubItem { label: "Cài đặt ứng dụng", href: "/settings?tab=apps" },
 ];
 
 /// Tab mặc định khi URL không có `?tab=` hoặc khóa không hợp lệ.
@@ -168,7 +168,7 @@ mod tests {
         for i in [Some(0), Some(2), Some(3), Some(4), None] {
             assert!(sub_items(i).is_empty());
         }
-        assert_eq!(SECTIONS[2].label, "SỬA CHỮA");
+        assert_eq!(SECTIONS[2].label, "MAINTENANCE REQUIRED");
         assert_eq!(SECTIONS[2].href, "/sua-chua");
         assert_eq!(SECTIONS[3].label, "LỊCH TIỆC");
         assert_eq!(SECTIONS[4].href, "/ho-so");
