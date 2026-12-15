@@ -117,14 +117,15 @@ Ngày lập: 15/12/2026. Nhánh: `claude/modest-hypatia-yfj4sd`. Chưa viết co
 | Giai đoạn | Nội dung | Mục ở Phần A | Cần hỏi trước khi làm | Rủi ro [Suy luận] |
 |---|---|---|---|---|
 | **0. Nền chung** | Màu sáng và font chung; khung menu dọc (máy tính) và thanh trên/thanh đáy (điện thoại); đưa Lịch tiệc, Hồ sơ vào khung chung; ô ngày dd/mm/yyyy; ô chọn Tháng/Quý/Năm; đường dẫn mới, `/dashboard` tự chuyển, bỏ `/overview` | C1–C8 | Có giữ hiệu ứng nào của Lịch tiệc không; thư viện chọn ngày | Chạm vào mọi trang; dễ vỡ giao diện cũ |
-| **1. Trang chủ + Tổng quan Bảo trì** | 4 thẻ theo quyền; cách đếm Đã hoàn thành / Sắp đến hạn / Trễ hạn; 7 ngày; ô Năm; bỏ "Hoạt động gần đây" theo bản vẽ | T1–T3, T6 | Thẻ MAINTENANCE REQUIRED tạm hiện gì khi chưa có "Đang chờ duyệt" (làm trước giai đoạn 3) | Sai số liệu nếu đổi cách đếm |
+| **1a. Trang chủ** | 4 thẻ theo quyền, thẻ ẩn không để khoảng trống; số trên thẻ Bảo trì đếm theo cách mới; ô "Cần xử lý hôm nay"; bấm thẻ mở Tổng quan của ứng dụng | T1, T2, T4, T5 | Thẻ MAINTENANCE REQUIRED tạm hiện gì khi chưa có "Đang chờ duyệt" (làm trước giai đoạn 2) | Sai số liệu nếu đổi cách đếm |
+| **1b. Tổng quan Bảo trì** | Cách đếm Đã hoàn thành / Sắp đến hạn / Trễ hạn; 7 ngày; ô Năm; biểu đồ; Theo nhóm; bảng Trễ hạn và Sắp đến hạn; bỏ "Hoạt động gần đây" theo bản vẽ | T2, T3, T6 | Chi tiết từng khối theo bản vẽ | Sai số liệu nếu đổi cách đếm |
 | **2. MAINTENANCE REQUIRED** | Migration: trạng thái Đang theo dõi, chờ duyệt, giao việc, vật tư "Đã có", phản hồi nhà thầu; bỏ bước xác nhận; quyền theo bộ phận Kỹ thuật; nút trên thẻ; tab Đang chờ duyệt; các cửa sổ; tự chuyển Hoàn thành khi hết hạn theo dõi; Tổng quan `/sua-chua/tong-quan`; ghi Sheet | S1–S12, T4, T7 | Chuyển dữ liệu phiếu cũ (Đã xác nhận, Cần bổ sung, Không thực hiện) sang luồng mới thế nào | Lớn nhất; đụng dữ liệu thật trên Sheet |
 | **3. Bảo trì chức năng** | Cột Loại (migration + đồng bộ từ Sheet); đổi tên menu; bỏ Nhập CSV; form chọn thiết bị; Lịch sử sửa chữa có form; **ghi Sheet** (quyền ghi, cột MÃ APP, chờ ghi lại, xóa dòng); tự ẩn thiết bị | B1–B7 | Cột Loại ở sheet tên gì, vị trí nào; khóa để xóa dòng Sheet | Ghi nhầm lên Sheet thật: cần sheet thử trước |
 | **4. Lịch tiệc** | Giao diện sáng; Lịch tuần; ngày hôm nay; nút Hôm nay; quyền xem khớp %; Chi tiết tiệc; thu phóng PDF; một nguồn Banquet; cấu hình mail trên giao diện (mật khẩu lưu trong database) + tự quét; bỏ ứng dụng Quét mail; Tổng quan `/events/tong-quan`; trang Check thiết bị tạm | L1–L10 | Cách lưu mật khẩu mail an toàn; trình xem PDF | Lưu mật khẩu trong database |
 | **5. Hồ sơ** | STT, ô tìm, gộp nút, nhớ tạm 1 giờ, điện thoại ô chọn, Tổng quan `/ho-so/tong-quan`, Hướng dẫn vận hành tạm | H1–H5 | Nguồn của Hướng dẫn vận hành (chỉ hỏi khi anh/chị yêu cầu) | Thấp |
 | **6. Quản trị** | Quyền xem Quản trị; bỏ tab Nhật ký đăng nhập; lọc Người dùng; Nguồn dữ liệu chi tiết lỗi; Cài đặt ứng dụng 7 quyền Kết quả + Người theo dõi; nhãn "Đang tắt" | Q1–Q5 | Chép quyền cũ sang 7 quyền mới thế nào | Mở rộng quyền nhầm |
 
-**Thứ tự đề xuất:** 0 → 1 → 2 → 3 → 4 → 5 → 6.
+**Thứ tự đã duyệt (15/12/2026):** 0 → 1a → 1b → 2 → 3 → 4 → 5 → 6.
 - [Suy luận] Giai đoạn 0 làm trước vì mọi trang đều dùng.
 - Giai đoạn 2 đặt sớm vì khác code nhiều nhất và Trang chủ cần trạng thái "Đang chờ duyệt".
 - Có thể làm 6 trước 2 nếu anh/chị muốn có quyền mới trước.
