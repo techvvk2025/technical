@@ -18,6 +18,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - Mục "Thêm hồ sơ" đã đổi thành **"Hướng dẫn vận hành"** (việc thêm hồ sơ đã có nút "+ Thêm file / hồ sơ"). Đã đổi ở menu máy tính và tab dưới trên điện thoại.
 
 - **Tên nút:** cả hai nút "＋ THÊM FILE / HỒ SƠ" (Danh sách) và "＋ FILE / GIA HẠN" (Chi tiết) đều đổi thành **"+ Thêm file / hồ sơ"**, vì cùng mở một cửa sổ có đủ hai chức năng gia hạn / thêm file và hạng mục mới.
+- **Ai thấy nút (H4, đã chốt):** chỉ người có quyền "Thêm file / hồ sơ" ở Cài đặt ứng dụng (mặc định Người quản trị trở lên).
 - Nút "+ File" ở từng hàng của Danh sách giữ tên ngắn; mở cùng cửa sổ, chọn sẵn hạng mục của hàng.
 - Màu tình trạng: đã hết hạn đỏ, sắp hết hạn vàng, còn hiệu lực xanh, chưa có hạn xám.
 

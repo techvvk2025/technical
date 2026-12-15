@@ -59,11 +59,12 @@ Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTEN
   - Lỗi từng dòng: bảng Mức (Lỗi / Cảnh báo) · Dòng · Ô · **Nội dung đọc được** · Lỗi · **Cách sửa** · "Mở ô ↗".
   - Thiết bị có trong ứng dụng nhưng không còn trong sheet: hiện danh sách để admin chọn **Giữ** hoặc **Ẩn khỏi ứng dụng** (từng dòng hoặc theo mục đã chọn).
 - **Hướng dẫn cài đặt (số 12), ẩn sẵn:** 6 bước (chuẩn bị sheet kèm cột bắt buộc / không bắt buộc · chia sẻ cho email tài khoản dịch vụ quyền **Người chỉnh sửa** · thêm nguồn · kiểm tra · đồng bộ lần đầu · tự đồng bộ) và Lưu ý riêng từng nhóm.
-- **Lỗi chung (số 3, số 13), chỉ hiện khi có:** khung đỏ "Khóa tài khoản dịch vụ lỗi" (nội dung lỗi thật, ứng dụng bị ảnh hưởng, nguyên nhân thường gặp, các bước tạo/đặt khóa, "Kiểm tra lại khóa"); khung tím "Lỗi hệ thống" (mã tra cứu, nội dung lỗi, đã hoàn tác, "Thử lại", "Chép thông tin lỗi").
+- **Lỗi chung (số 3, số 13), chỉ hiện khi có:** khung đỏ "Khóa tài khoản dịch vụ lỗi" (nội dung lỗi thật, ứng dụng bị ảnh hưởng, nguyên nhân thường gặp, các bước tạo/đặt khóa, "Kiểm tra lại khóa"); khung tím "Lỗi hệ thống" (mã tra cứu, nội dung lỗi, đã hoàn tác, "Thử lại", "Chép thông tin lỗi"). **QT6 (đã chốt):** "Đã hoàn tác" = lượt đồng bộ lỗi không ghi gì vào app; mã tra cứu khớp với dòng lỗi trong log máy chủ (Render) để người sửa code tìm.
 
 Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 
-- **Ghi vào sheet:** phiếu bảo trì tạo trong ứng dụng → thêm dòng vào sheet Lịch sử bảo trì; phiếu sửa chữa tạo trong Bảo trì → thêm dòng vào sheet Lịch sử sửa chữa; thêm / sửa thiết bị → ghi vào sheet Danh sách thiết bị; **ẩn thiết bị thì không ghi**. Code hiện chỉ đọc 3 sheet này.
+- **Ghi vào sheet:** phiếu bảo trì tạo trong ứng dụng → thêm dòng vào sheet Lịch sử bảo trì; phiếu sửa chữa tạo trong Bảo trì → thêm dòng vào sheet Lịch sử sửa chữa; thêm / sửa thiết bị → ghi vào sheet Danh sách thiết bị; **ẩn thiết bị thì không ghi**. Code hiện chỉ đọc 3 sheet này (quyền `spreadsheets.readonly`, `src/server/sheets.rs`).
+- **Luật ghi (QT4, đã chốt):** chỉ ghi từng ô của cột app quản lý, không ghi đè cả dòng. Ghi lỗi: giữ trong app, đánh dấu chờ ghi, lượt đồng bộ sau ghi lại; dòng "Ghi lên sheet" hiện số dòng chờ. Dòng app đã ghi có mã riêng (cột ẩn) để lần đọc sau không thành dòng trùng. Sửa thiết bị: ghi sheet trước rồi mới lưu app. Chưa chốt: vị trí cột ẩn.
 - Sheet Lịch sử sửa chữa (Bảo trì) và sheet của MAINTENANCE REQUIRED là 2 nơi khác nhau, **không gộp**.
 - **Bỏ nhập CSV** ở trang Nhập / Xuất (`/import-export`), chỉ giữ phần xuất.
 - Phần mới so với code: chấm màu trên nút ứng dụng, nhãn khớp cột, lưu danh sách lỗi của lần đồng bộ gần nhất, "Mở ô ↗", gợi ý cách sửa từng loại lỗi, danh sách không còn trong sheet có Giữ / Ẩn, dòng Ghi lên sheet, nội dung lỗi thật từ Google, mã tra cứu lỗi hệ thống, lưu lỗi của lần đồng bộ bấm tay, đếm số lần lỗi liên tiếp.
