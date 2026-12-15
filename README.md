@@ -766,10 +766,10 @@ Giao diện menu (màu, cỡ chữ, khối xiên) ở `src/components/app_header
 | Lịch sử | `src/pages/history.rs` (`title="Lịch sử bảo trì"`) |
 | Sửa chữa (BẢO TRÌ) | `src/pages/repairs.rs` (`title="Sửa chữa"`) |
 | Nhập / Xuất | `src/pages/import_export.rs` (`title="Nhập / Xuất dữ liệu"`) |
-| Sửa chữa (thẻ chính) | `src/sua_chua/page.rs` (`title="Sửa chữa"`) |
+| Sửa chữa (thẻ chính) | `src/sua_chua/giao_dien/danh_sach.rs` (`title="Sửa chữa"`) |
 | Đăng nhập, Đổi mật khẩu | `src/pages/login.rs`, `src/pages/change_password.rs` |
-| Lịch tiệc | `src/event_visual/party.rs`, `src/event_visual/app.rs` |
-| Hồ sơ | `src/ho_so/page.rs` (`HỒ SƠ KỸ THUẬT`) |
+| Lịch tiệc | `src/event_visual/giao_dien/` |
+| Hồ sơ | `src/ho_so/giao_dien/` (`HỒ SƠ KỸ THUẬT`) |
 
 Chữ khác trên trang: mở file của trang, **Ctrl+F** gõ đúng chữ đang thấy trên màn hình.
 
