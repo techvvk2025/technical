@@ -202,7 +202,7 @@
     },
     "KetQuaSua_TheoDoi.dc.html": {
       "expand": "fill",
-      "h": 700,
+      "h": 760,
       "is_interactive": true,
       "title": "MAINTENANCE REQUIRED – Kết quả: Đang theo dõi",
       "w": 1280,
@@ -396,7 +396,7 @@
       "y": 11920
     },
     "MKetQuaSua.dc.html": {
-      "h": 1030,
+      "h": 1080,
       "is_interactive": true,
       "title": "MAINTENANCE REQUIRED – Kết quả: Thiếu vật tư – điện thoại",
       "w": 390,
@@ -404,7 +404,7 @@
       "y": 22400
     },
     "MKetQuaSua_BinhThuong.dc.html": {
-      "h": 790,
+      "h": 840,
       "is_interactive": true,
       "title": "MAINTENANCE REQUIRED – Kết quả: Hoạt động bình thường – điện thoại",
       "w": 390,
@@ -412,7 +412,7 @@
       "y": 22400
     },
     "MKetQuaSua_DeXuatHuy.dc.html": {
-      "h": 790,
+      "h": 840,
       "is_interactive": true,
       "title": "MAINTENANCE REQUIRED – Kết quả: Đề xuất hủy – điện thoại",
       "w": 390,
@@ -420,7 +420,7 @@
       "y": 22400
     },
     "MKetQuaSua_KeHoach.dc.html": {
-      "h": 790,
+      "h": 840,
       "is_interactive": true,
       "title": "MAINTENANCE REQUIRED – Kết quả: Không nhận phiếu này – điện thoại",
       "w": 390,
@@ -428,7 +428,7 @@
       "y": 22400
     },
     "MKetQuaSua_NhaThau.dc.html": {
-      "h": 790,
+      "h": 840,
       "is_interactive": true,
       "title": "MAINTENANCE REQUIRED – Kết quả: Chờ nhà thầu phản hồi – điện thoại",
       "w": 390,
@@ -436,7 +436,7 @@
       "y": 22400
     },
     "MKetQuaSua_TheoDoi.dc.html": {
-      "h": 910,
+      "h": 950,
       "is_interactive": true,
       "title": "MAINTENANCE REQUIRED – Kết quả: Đang theo dõi – điện thoại",
       "w": 390,
@@ -883,7 +883,7 @@
       "expand": "fill",
       "h": 1100,
       "is_interactive": true,
-      "title": "MAINTENANCE REQUIRED – Tab Đang chờ",
+      "title": "MAINTENANCE REQUIRED – Tab Đang chờ duyệt",
       "w": 1280,
       "x": 8260,
       "y": 18000
@@ -1067,6 +1067,23 @@
       "w": 1280,
       "x": 10980,
       "y": 19300
+    },
+    "KetQuaSua_CanBoSung.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Cần bổ sung thông tin",
+      "w": 1280,
+      "x": 6800,
+      "y": 21500
+    },
+    "MKetQuaSua_CanBoSung.dc.html": {
+      "h": 840,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Kết quả: Cần bổ sung thông tin – điện thoại",
+      "w": 390,
+      "x": 3290,
+      "y": 22400
     }
   },
   "createdOnFiles": {
@@ -1233,7 +1250,9 @@
     "ThemVatTu.dc.html",
     "CapNhatNhaThau.dc.html",
     "DuyetHuy.dc.html",
-    "BaoSua_BoSung.dc.html"
+    "BaoSua_BoSung.dc.html",
+    "KetQuaSua_CanBoSung.dc.html",
+    "MKetQuaSua_CanBoSung.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"

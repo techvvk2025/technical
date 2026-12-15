@@ -25,7 +25,7 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 - **Dòng tiêu đề:** "MAINTENANCE REQUIRED" · ô tìm kiếm + Tìm · Hạng mục · **Tháng/Quý (mới)** · **Năm (mới)**.
 - **Đã bỏ** nút "+ Báo sửa" ở dòng tiêu đề. Thay bằng nút "+ Tạo yêu cầu sửa chữa" ở dòng tab.
 - **Tab:**
-  - Chờ xử lý (N) · Đang sửa (N) · Đang chờ (N) · Đã đóng (N).
+  - Chờ xử lý (N) · Đang sửa (N) · **Đang chờ duyệt (N)** (đổi tên từ "Đang chờ"; tab này không có nút Nhận sửa) · Đã đóng (N).
   - "+ Tạo yêu cầu sửa chữa" nằm cuối dòng tab, bên phải.
 - **Mỗi phiếu là một thẻ**, gồm:
   - mức độ, trạng thái, mã, nhãn quá hạn / sắp quá hạn;
@@ -39,19 +39,19 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 
 | Trạng thái | Nút chính | Ai thấy nút | Dòng phản hồi trên thẻ |
 |---|---|---|---|
-| Mới / Đã xác nhận | Nhận sửa | Admin; Người quản trị và Người theo dõi thuộc bộ phận kỹ thuật | — |
+| Mới | Nhận sửa | Admin; Người quản trị thuộc bộ phận kỹ thuật | — |
 | Cần bổ sung | Bổ sung thông tin (mở form Báo sửa chữa, tự điền sẵn nội dung cũ, khung `BaoSua_BoSung`) | Người báo | "Cần bổ sung: …" |
-| Đang sửa | Ghi kết quả (mở cửa sổ Kết quả sửa chữa) | Người nhận sửa, Admin | — |
+| Đang sửa | Ghi kết quả (mở cửa sổ Kết quả sửa chữa) + ⋯ "Trả lại hàng đợi" (phiếu về tab Chờ xử lý) | Người nhận sửa, Admin | — |
 | Thiếu vật tư | **Thêm vật tư** (mở cửa sổ Thêm vật tư) | Người báo và người nhận sửa | "Thiếu vật tư, đề nghị bổ sung vật tư. Sau khi bổ sung vật tư đầy đủ, bộ phận sẽ tiến hành sửa chữa." + danh sách cần mua, ngày dự kiến |
 | Chờ nhà thầu | **Cập nhật nhà thầu** | Người báo và người nhận sửa | "Chờ nhà thầu phản hồi. Sau khi nhà thầu phản hồi, bộ phận sẽ tiến hành sửa chữa." |
 | Đang theo dõi | Ghi kết quả | Kỹ thuật | "Theo dõi đến dd/mm/yyyy, hết hạn tự chuyển Hoàn thành." |
 | Đề xuất hủy | Duyệt hủy | Admin | "Hư hỏng, không sửa được, đề xuất hủy. Chờ Admin duyệt." |
 
 - **Phân quyền (người dùng chốt; bộ phận kỹ thuật nhận sửa cho các bộ phận khác):**
-  - Hàng chờ chỉ Admin và Người quản trị thuộc bộ phận kỹ thuật thấy; hai vai trò này duyệt nội dung do Người theo dõi thuộc bộ phận kỹ thuật gửi.
-  - Nút "Nhận sửa": Admin; Người quản trị thuộc bộ phận kỹ thuật; Người theo dõi thuộc bộ phận kỹ thuật.
-  - Code hiện tại khác: quyền xử lý là `can_handle` (Người quản trị trở lên, `src/sua_chua/logic.rs`), không xét bộ phận; Người theo dõi không nhận sửa được.
-  - [Chưa xác minh] "Hàng chờ" và "duyệt nội dung" cụ thể là gì: xem câu hỏi còn mở.
+  - **Tạo yêu cầu sửa chữa:** mọi tài khoản, trừ Người theo dõi thuộc bộ phận kỹ thuật.
+  - **Nhận sửa:** Admin và Người quản trị thuộc bộ phận kỹ thuật. Hai vai trò này cũng duyệt nội dung do Người theo dõi thuộc bộ phận kỹ thuật gửi lên (tab "Đang chờ duyệt").
+  - Code hiện tại khác: quyền xử lý là `can_handle` (Người quản trị trở lên, `src/sua_chua/logic.rs`), không xét bộ phận; ai đăng nhập cũng tạo được yêu cầu.
+  - [Chưa xác minh] Người theo dõi thuộc bộ phận kỹ thuật nhận phiếu bằng cách nào khi không có nút Nhận sửa: xem câu hỏi còn mở.
 - **Thiếu vật tư / Chờ nhà thầu:** khi người nhận sửa ghi kết quả này, phiếu tự chuyển về cho người tạo phiếu để họ biết. Người tạo phiếu và người nhận sửa đều sửa được nội dung khi vật tư đủ / nhà thầu đã phản hồi.
 - **Cửa sổ Thêm vật tư** (`ThemVatTu`): phản hồi của kỹ thuật · danh sách vật tư (Loại · Tên · Số lượng · Đã có · ×) + Thêm dòng · Dự kiến có vật tư · Ghi chú · Hình ảnh · nút Hủy / **Đủ vật tư, chuyển sửa** (không có nút Lưu) (phiếu về "Đang sửa" cho người nhận sửa).
 - **Cửa sổ Cập nhật nhà thầu** (`CapNhatNhaThau`): phản hồi của kỹ thuật · Phản hồi của nhà thầu \* · Ngày nhà thầu hẹn · Hình ảnh · nút Hủy / **Nhà thầu đã phản hồi, chuyển sửa** (không có nút Lưu).
@@ -101,7 +101,8 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 | **Đang theo dõi** (mới) | chưa có | **Thời hạn theo dõi \*** (nút gợi ý 3 / 7 / 14 / 30 ngày + ô ngày dd/mm/yyyy) · Ghi chú · Hình ảnh · hết hạn tự chuyển "Hoàn thành", không báo lại |
 | Thiếu vật tư | Thiếu vật tư (WAITING_PARTS) | Vật tư / thiết bị cần mua \* (Loại · Tên · Số lượng · ×) · + Thêm dòng; **"Dự kiến có vật tư" là ô riêng, nằm ngoài khung vật tư**; Ghi chú · Hình ảnh |
 | **Chờ nhà thầu phản hồi** | Chờ nhà thầu ngoài (WAITING_VENDOR) | Ghi chú (đã bỏ chữ "Nhà thầu") · Hình ảnh |
-| **Không nhận phiếu này** | Không thực hiện (NOT_DONE) | Lý do \* · Hình ảnh |
+| **Cần bổ sung thông tin** (mới, thay nút "Cần bổ sung") | Cần bổ sung (NEED_INFO, code đặt ở bước xác nhận) | Nội dung cần bổ sung \* · Hình ảnh · người báo thấy nút "Bổ sung thông tin" trên thẻ |
+| **Không nhận phiếu này** (thay nút "Từ chối") | Không thực hiện (NOT_DONE) | Lý do \* · Hình ảnh · phiếu **trả về tab Chờ xử lý** để người khác nhận (code đang đóng phiếu) |
 | Hư hỏng, không sửa được, đề xuất hủy | (PROPOSE_SCRAP) | Lý do đề xuất hủy \* · Hình ảnh |
 
 - Nút: Hủy / Lưu kết quả.
@@ -145,7 +146,8 @@ Cách trình bày:
   - chỉ còn nút Đóng; code đang có các nút theo quyền và ô Ghi chú / lý do (`src/sua_chua/page.rs`).
 - **Thẻ phiếu:** nút chính đổi theo trạng thái; code hiện chỉ có "Nhận sửa" (`src/sua_chua/page.rs:280`).
 - **Thiếu vật tư / Chờ nhà thầu:** code chỉ cho người nhận sửa hoặc Admin ghi tiếp (`allowed()` ở `src/sua_chua/logic.rs`); bản vẽ cho cả người báo cập nhật, cần quyền mới. Code chưa có cột "Đã có" cho từng vật tư, chưa có ô phản hồi / ngày hẹn của nhà thầu.
-- **Chưa có chỗ trên bản vẽ:** Xác nhận thông tin, Cần bổ sung, Từ chối (bước kỹ thuật xem phiếu mới), Trả lại hàng đợi.
+- **Bỏ bước "Xác nhận thông tin"** (code có `confirm`). "Cần bổ sung" và "Từ chối" chuyển thành lựa chọn trong Kết quả sửa chữa.
+- **"Không nhận phiếu này"** và **"Trả lại hàng đợi"** đều đưa phiếu về tab Chờ xử lý; code đang cho "Không thực hiện" đóng phiếu.
 - **Kết quả sửa chữa:**
   - Thêm trạng thái **"Đang theo dõi"** và **thời hạn theo dõi**. Đã chốt: phiếu Đang theo dõi chỉ bộ phận kỹ thuật thấy, nên hết thời hạn thì **tự chuyển "Hoàn thành"** (như "Hoạt động bình thường"), không báo lại.
   - "Hoạt động bình thường": bắt buộc ảnh kết quả và cách xử lý. Code hiện để không bắt buộc.
