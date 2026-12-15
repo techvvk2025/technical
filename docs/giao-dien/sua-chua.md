@@ -35,12 +35,12 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
   - bộ phận · người báo · giờ báo · số lượng · số ảnh;
   - nút chính (đổi theo trạng thái) và Chi tiết;
   - **dòng phản hồi của bộ phận kỹ thuật** (khung màu dưới mô tả) khi phiếu đang chờ, cần bổ sung hoặc đề xuất hủy.
-- **Nút chính trên thẻ theo trạng thái** (bản vẽ chờ chốt: `PhieuSuaChua`, `PhieuSuaChua_DangSua`, `PhieuSuaChua_DangCho`):
+- **Nút chính trên thẻ theo trạng thái** (đã chốt 15/12/2026: `PhieuSuaChua`, `PhieuSuaChua_DangSua`, `PhieuSuaChua_DangCho`, `NhanSua`, `ThemVatTu`, `CapNhatNhaThau`, `DuyetHuy`, `BaoSua_BoSung`, `KetQuaSua_CanBoSung`):
 
 | Trạng thái | Nút chính | Ai thấy nút | Dòng phản hồi trên thẻ |
 |---|---|---|---|
 | Mới | Nhận sửa (mở cửa sổ Nhận sửa) | Admin; Người quản trị thuộc bộ phận kỹ thuật | — |
-| Chờ duyệt · <kết quả> | Duyệt · Trả lại | Admin; Người quản trị thuộc bộ phận kỹ thuật | "<Người theo dõi> ghi kết quả: …" |
+| Chờ duyệt · <kết quả> | Duyệt · Trả lại (bắt buộc ghi "Lý do trả lại \*") | Admin; Người quản trị thuộc bộ phận kỹ thuật | "<Người theo dõi> ghi kết quả: …" |
 | Cần bổ sung | Bổ sung thông tin (mở form Báo sửa chữa, tự điền sẵn nội dung cũ, khung `BaoSua_BoSung`) | Người báo | "Cần bổ sung: …" |
 | Đang sửa | Ghi kết quả (mở cửa sổ Kết quả sửa chữa) + ⋯ "Trả lại hàng đợi" (phiếu về tab Chờ xử lý) | Người nhận sửa, Admin | — |
 | Thiếu vật tư | **Thêm vật tư** (mở cửa sổ Thêm vật tư) | Người báo và người nhận sửa | "Thiếu vật tư, đề nghị bổ sung vật tư. Sau khi bổ sung vật tư đầy đủ, bộ phận sẽ tiến hành sửa chữa." + danh sách cần mua, ngày dự kiến |
@@ -52,7 +52,7 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
   - **Tạo yêu cầu sửa chữa:** mọi tài khoản, trừ Người theo dõi thuộc bộ phận kỹ thuật.
   - **Nhận sửa:** Admin và Người quản trị thuộc bộ phận kỹ thuật. Hai vai trò này cũng duyệt nội dung do Người theo dõi thuộc bộ phận kỹ thuật gửi lên (tab "Đang chờ duyệt").
   - Code hiện tại khác: quyền xử lý là `can_handle` (Người quản trị trở lên, `src/sua_chua/logic.rs`), không xét bộ phận; ai đăng nhập cũng tạo được yêu cầu.
-  - **Cửa sổ Nhận sửa** (`NhanSua`): Người sửa = "Tôi tự sửa" hoặc "Giao cho người theo dõi" (ô chọn Người theo dõi thuộc bộ phận kỹ thuật).
+  - **Cửa sổ Nhận sửa** (`NhanSua`): Người sửa = "Tôi tự sửa" hoặc "Giao cho người theo dõi" (ô chọn Người theo dõi thuộc bộ phận kỹ thuật). Không có dòng mô tả dưới mỗi lựa chọn.
     - Tự sửa: kết quả có hiệu lực ngay, không cần duyệt.
     - Giao cho người theo dõi: người đó thấy phiếu ở tab Đang sửa (dòng "Giao: tên (bởi người giao)") và bấm Ghi kết quả; kết quả vào tab **Đang chờ duyệt** với nhãn "Chờ duyệt · <kết quả>", Admin / Người quản trị bấm **Duyệt** (kết quả có hiệu lực) hoặc **Trả lại** (phiếu về người theo dõi).
   - Code hiện tại chưa có giao phiếu, chưa có bước duyệt kết quả.
@@ -135,6 +135,8 @@ Cách trình bày:
   - dòng vật tư thu nhỏ (Loại 88px · Tên co giãn · Số lượng 52px · ×);
   - 4 nút thời hạn theo dõi một hàng, ô ngày ở dòng dưới;
   - nút Hủy và Lưu kết quả rộng hết chiều ngang (Lưu rộng gấp đôi).
+
+- **Phần thêm ngày 15/12/2026 không vẽ riêng bản điện thoại** (người dùng chốt): khi viết code, các thẻ, nút và cửa sổ mới (Nhận sửa, Thêm vật tư, Cập nhật nhà thầu, Duyệt hủy, Trả lại, Bổ sung thông tin, lựa chọn Cần bổ sung thông tin, tab Đang chờ duyệt, ⋯ Trả lại hàng đợi) theo đúng tiêu chuẩn điện thoại đã chốt ở trên: cửa sổ là thẻ trắng giữa đầu trang và thanh dưới, các lựa chọn xếp 1 cột, nút rộng hết chiều ngang, nút chính rộng gấp đôi nút phụ.
 
 ## 4. Khác biệt với code hiện tại (cần hỏi kỹ trước khi viết code)
 
