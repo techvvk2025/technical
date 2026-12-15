@@ -7,6 +7,7 @@ pub mod equipment;
 pub mod export;
 pub mod history;
 pub mod import;
+pub mod maintenance_overview;
 pub mod maintenance_summary;
 pub mod monthly;
 pub mod period;
