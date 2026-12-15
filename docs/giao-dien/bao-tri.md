@@ -92,7 +92,7 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 ## 5. Khác biệt với code hiện tại (cần làm khi viết code)
 
 - Thêm trường **Loại** cho thiết bị (cột, ô lọc, form) và đổi tên hiển thị Nhóm/Loại theo sheet.
-- Bỏ trang Nhập / Xuất khỏi menu (trang hiện có phần nhập lịch sử bảo trì từ CSV cho Admin).
+- Bỏ trang Nhập / Xuất khỏi menu và **bỏ chức năng nhập CSV**; nút Xuất ở từng trang giữ nguyên. Dòng đã nhập từ CSV trước đây vẫn giữ.
 - Ô chọn thiết bị chỉ chọn trong danh sách (code hiện cho gõ tự do kèm gợi ý); thêm ô Tên thiết bị tự điền.
 - Ô ngày hiển thị dd/mm/yyyy (code dùng ô chọn ngày của trình duyệt, dạng phụ thuộc máy).
 - Lịch sử sửa chữa: thêm bộ lọc, nút Xuất, form thêm mới (code hiện chỉ xem dữ liệu đồng bộ từ Google Sheet).

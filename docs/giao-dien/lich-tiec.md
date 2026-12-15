@@ -13,14 +13,14 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 
 ## 1. Chung
 
-- **Màu sắc:** Lịch tiệc dùng chung giao diện sáng với các ứng dụng khác. Code hiện có giao diện tối riêng (`event-visual.css`) và hiệu ứng chữ "glitch" ở tiêu đề: cả hai đều bỏ.
+- **Màu sắc:** Lịch tiệc dùng chung giao diện sáng với các ứng dụng khác. Giao diện tối trong code đã tắt; còn phải bỏ: file CSS riêng (`public/event-visual.css`), font Chakra Petch, chữ in hoa và hiệu ứng chữ "glitch" ở tiêu đề (vẫn còn trong code).
 - **Chữ:** đổi chữ in hoa ở nút và tiêu đề thành chữ thường (ví dụ "XEM PHIẾU BEO ›" → "Xem phiếu BEO ›").
 - **Màu buổi:** sáng màu vàng, chiều màu tím (viền trái thẻ, vạch trong ô lịch).
 - **Màu sảnh:** FELIX nền xanh, NORA nền tím.
 - **Menu Lịch tiệc:** Tổng quan · Lịch tuần · Lịch tháng · Check thiết bị.
   - Mục "Sân khấu & sàn" đã đổi tên thành "Check thiết bị". Code chưa có trang này.
 - **Bỏ hai thẻ "LỊCH THÁNG / LỊCH TUẦN"** ở đầu trang, vì menu đã có.
-- **Trang Quản trị Lịch tiệc** (quét mail BEO, thẻ ghép Banquet ↔ BEO) nằm ở Cài đặt → Nguồn dữ liệu, thuộc phần Quản trị, chưa vẽ.
+- **Quét mail BEO, nguồn Banquet, ghép Banquet ↔ BEO:** xem `quan-tri.md` → Nguồn dữ liệu → ô Lịch tiệc (đã chốt).
 
 ## 2. Màn hình máy tính
 
@@ -31,6 +31,11 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - số ngày;
   - vòng tròn số tiệc, đổi màu theo mức đông (dưới 3 / 3–4 / từ 5);
   - vạch sáng và vạch chiều.
+- **Ngày được chọn khi mở trang** (chốt 15/12/2026):
+  - Tháng hiện tại: **luôn chọn hôm nay**. Hôm nay không có tiệc thì bên phải ghi "Hôm nay chưa có tiệc" kèm nút tới ngày có tiệc gần nhất sắp tới (ví dụ "Ngày có tiệc tiếp theo: 18/12 ›"); không còn ngày nào thì không có nút.
+  - Tháng khác: chọn ngày đầu tiên có tiệc của tháng đó.
+  - Quay lại từ trang chi tiết (`?d=`): giữ ngày đã chọn trước đó.
+  - Code hiện tại (`src/event_visual/party.rs`, `MonthBody`): hôm nay không có tiệc thì nhảy về ngày có tiệc đầu tiên của tháng, kể cả ngày đã qua — phải sửa.
 - **Bên phải là danh sách tiệc của ngày đang chọn:**
   - Đầu danh sách: "Thứ 2, 14/12/2026 · 4 tiệc · 2.350 khách".
   - Nhóm ☀ Sáng và ☾ Chiều.
@@ -154,6 +159,8 @@ Trang mới, mới vẽ mẫu. Sau này còn phải triển khai thêm.
 - **Menu:** bỏ hai thẻ Lịch tháng / Lịch tuần ở đầu trang, dùng menu.
 - **Nút mới:** "Hôm nay" ở Lịch tháng.
 - **Gộp nút:** nút chuyển tuần ở Lịch tuần.
+- **Lịch tuần không xếp các ngày thành lưới nhiều cột** như code (`public/event-visual.css`, `.lt-days` dùng `repeat(auto-fill, minmax(360px, 1fr))`): ngày nhiều phiếu kéo cao cả hàng, để lại khoảng trống lớn dưới ngày ít phiếu. Theo bản vẽ, mỗi ngày là một khối rộng hết bề ngang, xếp từ trên xuống.
+- **Lịch tháng chọn sai ngày khi mở:** xem mục "Ngày được chọn khi mở trang".
 - **Dời nút:** "Mô phỏng sân khấu" lên hàng nút đầu trang Chi tiết tiệc.
 - **Xem PDF:**
   - bỏ nút mở toàn màn hình và tải PDF;
