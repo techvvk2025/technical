@@ -56,3 +56,9 @@ Khung: `NguonDuLieu_NangLuong.dc.html`.
   2. Điều kiện 2 · Trung bình theo loại ngày (Có sự kiện / Không sự kiện / Setup), loại ngày lấy từ sheet ĐIỆN.
   3. Ngưỡng từng số đo (Điện · Điện W Cafe · Nước thủy cục · Nước thải): cao / thấp bất thường.
 - **Chỉ là khung giao diện.** Số liệu, mức % và kiểu ô nhập là tạm. Cách tính do người dùng viết; code viết riêng sau khi người dùng xác nhận rõ cách tính.
+
+## Trả lời thêm (15/12/2026)
+
+- Đơn vị điện viết là **Kw** (theo sheet), dùng thống nhất ở Tổng quan, Trang chủ, trang Điện, Điều kiện kiểm tra.
+- **SỰ KIỆN / SỐ LINE SẢNH** (sheet ĐIỆN): dùng để tính ngày có tiệc; tiệc càng nhiều line thì số điện càng lớn.
+- **CHỈ SỐ ĐIỆN TÒA NHÀ**: trang chứa các đồng hồ con; số này luôn nhỏ hơn số Kw ở sheet ĐIỆN.
