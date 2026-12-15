@@ -14,7 +14,7 @@
 pub mod api;
 #[cfg_attr(not(feature = "ssr"), allow(dead_code))] // phần tính cho server không dùng trên trình duyệt
 mod logic;
-mod page;
+mod giao_dien;
 mod settings;
 mod upload;
 #[cfg(feature = "ssr")]
@@ -22,7 +22,7 @@ mod server;
 
 /// Các trang (gắn vào bảng đường dẫn ở `src/app.rs`).
 pub mod pages {
-    pub use super::page::{HoSoItemPage, HoSoListPage};
+    pub use super::giao_dien::{HoSoItemPage, HoSoListPage};
 }
 
 /// Thành phần giao diện đặt vào trang của module khác.
