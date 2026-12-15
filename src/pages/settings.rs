@@ -5,7 +5,7 @@ use crate::api::auth::CurrentUser;
 use crate::api::departments::my_department;
 use crate::api::settings::{db_schema_warning, role_badge_class, role_label};
 use crate::components::equipment_table::TableSkeleton;
-use crate::components::settings_accounts::AccountsPanel;
+use crate::components::settings::nguoi_dung::AccountsPanel;
 use crate::components::settings_apps::AppsPanel;
 use crate::components::settings_departments::DepartmentsPanel;
 use crate::components::settings_logs::{AuditPanel, ExportLogPanel, LoginLogPanel};

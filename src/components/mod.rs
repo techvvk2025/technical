@@ -21,7 +21,7 @@ pub mod page;
 pub mod plan_cell;
 pub mod plan_filters;
 pub mod segmented;
-pub mod settings_accounts;
+pub mod settings;
 pub mod settings_apps;
 pub mod settings_departments;
 pub mod settings_scope;
