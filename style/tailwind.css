@@ -50,31 +50,31 @@ body {
   }
 }
 
-/* Bảng màu sáng (trắng ấm) cho phần Bảo trì. Mọi lớp Tailwind bên trong khung .theme-warm dùng các màu dưới đây.
+/* Bảng màu sáng chung (theo bản vẽ giao diện, TASK-116) cho khung Bảo trì/Sửa chữa/Quản trị, trang chủ và /apps.
    Tên màu trong code (text-white, bg-slate-900...) vẫn là tên cũ của giao diện tối; màu thật xem ở đây.
-   Đổi màu nền trang: sửa bg-[#faf7f2] ở src/components/layout.rs. Đổi màu thẻ/khung: --color-slate-900. */
+   Đổi màu nền trang: `--color-ui-bg` (@theme) và `body`. Đổi màu thẻ/khung: --color-slate-900. */
 .theme-warm {
   color-scheme: light;
-  /* chữ "trắng" -> nâu đen; viền/nền white/xx -> nâu đen mờ */
-  --color-white: #1c1917;
-  /* thang xám đảo: 950 = sáng nhất ... 50 = tối nhất (tông ấm) */
-  --color-slate-950: #fffdf9; /* chữ trên nút màu, lớp phủ rất sáng */
+  /* chữ "trắng" -> chữ đậm; viền/nền white/xx -> đậm mờ */
+  --color-white: #16202a;
+  /* thang xám đảo: 950 = sáng nhất ... 50 = tối nhất */
+  --color-slate-950: #ffffff; /* chữ trên nút màu, lớp phủ rất sáng */
   --color-slate-900: #ffffff; /* thẻ, khung, hộp thoại */
-  --color-slate-800: #f3eee6; /* nền thanh tiến độ, ô trống */
-  --color-slate-700: #e7e0d5;
-  --color-slate-600: #a8a29e;
-  --color-slate-500: #6b645d; /* chữ phụ nhạt */
-  --color-slate-400: #57534e; /* chữ phụ */
-  --color-slate-300: #44403c; /* chữ thường */
-  --color-slate-200: #292524;
-  --color-slate-100: #1c1917; /* chữ chính */
-  --color-slate-50: #0c0a09;
+  --color-slate-800: #ecebe6; /* nền thanh tiến độ, ô trống */
+  --color-slate-700: #e4e2dc; /* viền */
+  --color-slate-600: #a3a8ad;
+  --color-slate-500: #5d6670; /* chữ phụ nhạt */
+  --color-slate-400: #4a535d; /* chữ phụ */
+  --color-slate-300: #3b4550; /* chữ thường */
+  --color-slate-200: #26313b;
+  --color-slate-100: #16202a; /* chữ chính */
+  --color-slate-50: #0d151c;
   /* màu nhấn: tông đậm cho nền sáng */
-  --color-cyan-100: #164e63;
-  --color-cyan-200: #155e75;
-  --color-cyan-300: #0e7490;
-  --color-cyan-400: #155e75;
-  --color-cyan-500: #0891b2;
+  --color-cyan-100: #06393b;
+  --color-cyan-200: #06393b; /* hover link */
+  --color-cyan-300: #0b4f52; /* chữ nhấn/link */
+  --color-cyan-400: #0f5f63; /* nền nút chính, ô biểu tượng */
+  --color-cyan-500: #0f5f63;
   --color-rose-100: #881337;
   --color-rose-200: #9f1239;
   --color-rose-300: #be123c;
@@ -200,8 +200,8 @@ html:not([data-hydrated]) body::before {
   position: sticky;
   top: 0;
   z-index: 20;
-  background-color: #17213a;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.14);
+  background-color: var(--color-slate-900);
+  box-shadow: 0 1px 0 var(--color-slate-700);
 }
 .sticky-head thead th.sticky {
   z-index: 30 !important;

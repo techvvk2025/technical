@@ -33,9 +33,9 @@ pub fn HomePage() -> impl IntoView {
 
     view! {
         <AppShell>
-        <div class="flex flex-1 flex-col overflow-x-hidden bg-[#0a0f1c] text-slate-100">
-            // Điện thoại: lề hẹp để thấy được nhiều nội dung chính hơn
-            <main class="flex-1 space-y-3 px-2 py-2 sm:space-y-4 sm:px-4 sm:py-4 lg:px-6">
+        <div class="theme-warm flex flex-1 flex-col overflow-x-hidden text-slate-100">
+            // Lề theo bản vẽ: điện thoại 16px, máy tính 32px
+            <main class="flex-1 space-y-3 p-4 sm:space-y-4 md:px-8 md:pb-10 md:pt-7">
                 // Chỉ dựng các khối khi đã biết danh sách tính năng được dùng: tính năng bị tắt thì khối của nó ẩn hẳn
                 <Suspense fallback=|| view! { <TableSkeleton /> }>
                     {move || features.0.get().map(|r| match r {

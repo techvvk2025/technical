@@ -1,5 +1,5 @@
 /* Hồ sơ kỹ thuật. File này nạp cho TOÀN ứng dụng nên MỌI bộ chọn phải bắt đầu bằng .ho-so (có test canh). */
-.ho-so { flex: 1 1 auto; background: #faf7f2; color: #1c1a2e; font-family: Inter, system-ui, "Segoe UI", Arial, sans-serif; padding-bottom: 96px; }
+.ho-so { flex: 1 1 auto; background: #f4f3ef; color: #1c1a2e; font-family: Inter, system-ui, "Segoe UI", Arial, sans-serif; padding-bottom: 96px; }
 .ho-so, .ho-so * { box-sizing: border-box; }
 .ho-so .hs-page { max-width: 1240px; margin: 0 auto; padding: 16px 16px 24px; }
 .ho-so h1 { font-size: 20px; letter-spacing: .1em; margin: 4px 0 12px; }

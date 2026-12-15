@@ -22,18 +22,12 @@ pub fn Frame(children: Children) -> impl IntoView {
         <AppShell>
             // Khung sáng: bảng màu đảo `.theme-warm` (style/tailwind.css); text-slate-100 ở đây = chữ đậm
             <div class="theme-warm relative overflow-x-hidden text-slate-100">
-                // Hai vệt sáng mờ phía sau để nền không bị phẳng
-                <div class="pointer-events-none fixed -top-40 left-1/3 size-[40rem] rounded-full bg-cyan-500/10 blur-3xl"></div>
-                <div class="pointer-events-none fixed -bottom-40 right-0 size-[36rem] rounded-full bg-blue-600/10 blur-3xl"></div>
-
                 <ToastHost />
 
-                // Điện thoại: không viền, không bo góc, lề 8px để nội dung chiếm hết bề ngang màn hình.
-                // Từ màn hình `sm` (640px) trở lên: khung bo tròn như cũ.
                 // KHÔNG thêm `backdrop-blur`/`transform`/`filter` vào khung này: chúng làm `position: fixed`
                 // bên trong (hộp thoại, thanh nổi, vòng tải) tính theo khung thay vì theo màn hình.
-                <main class="relative px-0 pb-6 pt-2 sm:px-4 sm:pb-10 sm:pt-6 lg:px-6">
-                    <div class="mx-auto max-w-7xl animate-fade-up rounded-none border-0 bg-transparent px-2 py-3 shadow-none sm:rounded-[2rem] sm:border sm:border-white/10 sm:bg-white/[0.03] sm:p-5 sm:shadow-[0_10px_40px_rgba(28,25,23,0.08)] lg:p-8">
+                <main class="relative px-3 pb-3 pt-2 md:px-8 md:pb-10 md:pt-2.5">
+                    <div class="mx-auto max-w-7xl animate-fade-up">
                         {children()}
                     </div>
                 </main>
