@@ -137,8 +137,14 @@ fn short_text(r: &BanquetRow) -> String {
     t
 }
 
-/// Xem trước (`commit = false`: không ghi gì) hoặc đồng bộ thật (`commit = true`: xóa rồi nạp lại bảng
-/// `banquet_events` trong một transaction). `values` là dữ liệu thô của sheet.
+/// Phạm vi các dòng `banquet_events` mà nguồn `$1` được so/xóa: dòng của chính nó, hoặc dòng không rõ nguồn
+/// (NULL, nguồn đã xóa, nguồn không còn là loại banquet). Dòng của nguồn Banquet khác đang tồn tại (kể cả đang tắt)
+/// không bao giờ bị đụng. Muốn "giữ mãi lịch của nguồn đã xóa" thì bỏ dòng `NOT EXISTS`.
+const SCOPE_SQL: &str = "(source_id = $1 OR source_id IS NULL \
+     OR NOT EXISTS (SELECT 1 FROM sheet_sources s WHERE s.id = banquet_events.source_id AND s.kind = 'banquet'))";
+
+/// Xem trước (`commit = false`: không ghi gì) hoặc đồng bộ thật (`commit = true`: xóa rồi nạp lại phần lịch của
+/// nguồn này trong `banquet_events`, trong một transaction). `values` là dữ liệu thô của sheet.
 pub async fn run_rows(
     pool: &sqlx::PgPool,
     actor: sqlx::types::Uuid,
@@ -156,13 +162,20 @@ pub async fn run_rows(
         ));
     }
     let mut tx = pool.begin().await?;
-    let existing_raw: Vec<(NaiveDate, String, i32, String, String, String)> =
-        sqlx::query_as("SELECT event_date, time_text, start_minutes, event_name, hall, guests FROM banquet_events")
-            .fetch_all(&mut *tx)
-            .await?;
+    if !crate::server::sync_lock::try_xact(&mut tx, crate::server::sync_lock::SyncTarget::Banquet).await? {
+        return Err(SyncError::Busy); // dropping tx rolls back
+    }
+    let existing_raw: Vec<(NaiveDate, String, i32, String, String, String, bool)> = sqlx::query_as(&format!(
+        "SELECT event_date, time_text, start_minutes, event_name, hall, guests, \
+         (source_id IS DISTINCT FROM $1) AS unknown FROM banquet_events WHERE {SCOPE_SQL}"
+    ))
+    .bind(src.id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let unknown_total = existing_raw.iter().filter(|r| r.6).count();
     let existing = existing_raw
         .into_iter()
-        .map(|(date, time_text, start_minutes, event_name, hall, guests)| BanquetRow {
+        .map(|(date, time_text, start_minutes, event_name, hall, guests, _)| BanquetRow {
             date,
             time_text,
             start_minutes,
@@ -174,11 +187,16 @@ pub async fn run_rows(
     let plan = plan(existing, &incoming);
 
     if commit {
-        sqlx::query("DELETE FROM banquet_events").execute(&mut *tx).await?;
+        sqlx::query(&format!("DELETE FROM banquet_events WHERE {SCOPE_SQL}"))
+            .bind(src.id)
+            .execute(&mut *tx)
+            .await?;
         sqlx::query(
-            "INSERT INTO banquet_events (event_date, time_text, start_minutes, event_name, hall, guests) \
-             SELECT * FROM UNNEST($1::date[], $2::text[], $3::int4[], $4::text[], $5::text[], $6::text[])",
+            "INSERT INTO banquet_events (source_id, event_date, time_text, start_minutes, event_name, hall, guests) \
+             SELECT $1::uuid, u.* FROM UNNEST($2::date[], $3::text[], $4::int4[], $5::text[], $6::text[], $7::text[]) \
+             AS u(event_date, time_text, start_minutes, event_name, hall, guests)",
         )
+        .bind(src.id)
         .bind(incoming.iter().map(|r| r.date).collect::<Vec<_>>())
         .bind(incoming.iter().map(|r| r.time_text.clone()).collect::<Vec<_>>())
         .bind(incoming.iter().map(|r| r.start_minutes).collect::<Vec<_>>())
@@ -187,7 +205,7 @@ pub async fn run_rows(
         .bind(incoming.iter().map(|r| r.guests.clone()).collect::<Vec<_>>())
         .execute(&mut *tx)
         .await?;
-        let summary = format!(
+        let mut summary = format!(
             "Đồng bộ Banquet từ \"{}\": {} dòng, thêm {}, không đổi {}, xóa {}",
             src.label,
             incoming.len(),
@@ -195,6 +213,9 @@ pub async fn run_rows(
             plan.unchanged,
             plan.removed.len()
         );
+        if unknown_total > 0 {
+            summary.push_str(&format!(", thay {unknown_total} dòng cũ chưa rõ nguồn"));
+        }
         sqlx::query(
             "INSERT INTO maintenance_history (user_id, entity_type, entity_id, action, summary, after_data) \
              VALUES ($1, 'sheet_source', $2, 'IMPORT', $3, $4)",
@@ -205,6 +226,7 @@ pub async fn run_rows(
         .bind(serde_json::json!({
             "kind": "banquet", "rows": incoming.len(), "new": plan.new.len(),
             "unchanged": plan.unchanged, "removed": plan.removed.len(),
+            "unknown_replaced": unknown_total,
         }))
         .execute(&mut *tx)
         .await?;
@@ -214,13 +236,17 @@ pub async fn run_rows(
     }
 
     let message = if commit {
-        format!(
+        let mut m = format!(
             "Đã đồng bộ {} dòng Banquet: thêm {}, không đổi {}, xóa {}",
             incoming.len(),
             plan.new.len(),
             plan.unchanged,
             plan.removed.len()
-        )
+        );
+        if unknown_total > 0 {
+            m.push_str(&format!(" (gồm {unknown_total} dòng lịch cũ chưa rõ nguồn được thay)"));
+        }
+        m
     } else {
         String::new()
     };
@@ -246,6 +272,18 @@ pub async fn run_rows(
             .map(|r| format!("{} {}", r.date.format("%d/%m/%Y"), r.event_name))
             .collect(),
         not_in_sheet_total: plan.removed.len(),
+        issues: if unknown_total > 0 {
+            vec![crate::api::sheet_sync::IssueDto {
+                line: 0,
+                severity: "WARNING".into(),
+                message: format!(
+                    "Có {unknown_total} dòng lịch cũ chưa rõ thuộc nguồn nào (đồng bộ trước bản cập nhật, hoặc của nguồn đã xóa). \
+                     Đồng bộ nguồn này sẽ thay chúng bằng dữ liệu của sheet này. Nếu còn nguồn Banquet khác, hãy đồng bộ cả nguồn đó."
+                ),
+            }]
+        } else {
+            Vec::new()
+        },
         ..Default::default()
     })
 }

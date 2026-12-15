@@ -350,6 +350,8 @@ Toàn bộ Lịch tiệc nằm trong `src/event_visual/` và chỉ lộ ra ngoà
 - CSS: `public/event-visual.css` chỉ có bộ chọn bắt đầu bằng `.event-visual` (file nạp cho cả ứng dụng nên không được có quy tắc trần); `style/tailwind.css` không được nhắc `.event-visual` hay `.lt-`.
 - `tests/lich_tiec_isolation.rs` canh cả bốn điều trên. Test hỏng nghĩa là ranh giới bị phá; muốn bám thêm một module ngoài thì thêm vào danh sách trắng và ghi lý do ở đây.
 - Thêm/sửa Lịch tiệc: sửa trong gói; thêm hàm server mới phải xếp vào app `events` (`src/apps.rs`, `tests/app_isolation.rs`).
+- Phụ thuộc mới `server::sync_lock` (TASK-148): đường Banquet lấy khoá đồng bộ dùng chung số 5 (một khoá cho mọi nguồn Banquet) ở cả xem trước, bấm tay và lượt tự động.
+- Banquet nhiều nguồn (TASK-148, migration 0023 `banquet_events.source_id`): mỗi nguồn chỉ so/xóa/nạp lịch của mình + "dòng không rõ nguồn" (`source_id` NULL, nguồn đã xóa hoặc không còn là loại banquet). Nguồn khác đang tồn tại (kể cả đang tắt) không bị đụng. Tắt nguồn: giữ lịch. Xóa/đổi loại nguồn: lịch còn đó, bị thay ở lần đồng bộ Banquet kế tiếp (xem trước có cảnh báo). Không có khoá ngoại tới `sheet_sources` (cố ý).
 - Đã xóa hai hàm chết `banquet::fetch_rows`, `banquet::week_view` (không còn ai gọi; đọc sheet đi qua nguồn Google Sheet trong Cài đặt).
 
 ## Gói HỒ SƠ KỸ THUẬT (đóng kín, 13/12/2026, migration 0017)

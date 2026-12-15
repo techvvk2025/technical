@@ -212,7 +212,7 @@ pub fn score(a: &Side, b: &Side) -> Score {
     Score { total: time + hall + name, date_ok: true, time, hall, name }
 }
 
-/// Khóa ổn định của một tiệc Banquet (bảng `banquet_events` bị xóa và nạp lại mỗi lần đồng bộ nên không dùng id).
+/// Khóa ổn định của một tiệc Banquet (phần lịch của một nguồn trong `banquet_events` bị xóa và nạp lại mỗi lần đồng bộ nguồn đó nên không dùng id).
 /// Đổi ngày, giờ, sảnh hoặc tên trong sheet thì khóa đổi, cặp ghim thủ công cũ tự hết hiệu lực.
 pub fn banquet_key(date: NaiveDate, start_minutes: i32, hall: &str, name: &str) -> String {
     format!("{date}|{start_minutes}|{}|{}", fold(hall), fold(name))
