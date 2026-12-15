@@ -33,6 +33,8 @@ Trạng thái: đang hỏi, chưa vẽ.
 - Mỗi ngày một dòng (đã xác nhận). Trong app dòng mới nhất nằm trên cùng; trong sheet dòng mới luôn ở dưới cùng.
 - Đã chốt khung: Tổng quan, Nước thủy cục, Nước thải, Điện W Cafe, Điện (khung rộng 2000px để thấy đủ 15 cột; trên màn hình nhỏ bảng cuộn ngang).
 
-## Chưa có
+## Thẻ Năng Lượng ở Trang chủ (đã chốt)
 
-- Thẻ Năng Lượng ở Trang chủ: 3 con số.
+- Máy tính: 4 thẻ cũ giữ một hàng; thẻ Năng Lượng nằm riêng hàng 2, rộng hết bề ngang.
+- Phạm vi: tháng này. 3 số: Điện (TỔNG KW) · W Cafe (TỔNG W-CAFE) · Nước (TỔNG/M3 nước thủy cục).
+- Ghi chú 2 dòng, cỡ chữ 14px: so với tháng trước; so với cùng kỳ năm trước. Tăng màu cam đỏ ▲, giảm màu xanh ▼.
