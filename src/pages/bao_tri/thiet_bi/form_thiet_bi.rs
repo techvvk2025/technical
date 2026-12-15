@@ -230,7 +230,7 @@ pub fn FormThietBi(
                     </button>
                     <button
                         type="submit"
-                        class="h-10 rounded-[10px] bg-ui-accent-2 px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        class="h-10 rounded-[10px] bg-ui-accent-2 px-5 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60"
                         disabled=move || pending.get()
                     >
                         {move || if pending.get() { "Đang lưu..." } else { submit_label }}
