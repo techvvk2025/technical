@@ -1,0 +1,169 @@
+//! Trang `/sua-chua`: bộ lọc, chip tab trạng thái, danh sách phiếu, phân trang và mở các cửa sổ.
+
+use leptos::prelude::*;
+use leptos_router::hooks::use_query_map;
+use crate::sua_chua::api::*;
+use crate::sua_chua::logic;
+use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
+use crate::components::page::PageHeader;
+use crate::components::toast::Toasts;
+use super::chung::{GHOST_BTN, PRIMARY_BTN};
+use super::the_phieu::RepairRow;
+use super::bao_sua::ReportModal;
+use super::chi_tiet::DetailModal;
+
+#[component]
+pub fn SuaChuaPage() -> impl IntoView {
+    let query = use_query_map();
+    let tab = RwSignal::new(TAB_OPEN.to_string());
+    let category = RwSignal::new(String::new());
+    let search = RwSignal::new(String::new());
+    let applied = RwSignal::new(String::new());
+    let page = RwSignal::new(1i64);
+    let refresh = RwSignal::new(0u32);
+    let detail = RwSignal::new(None::<String>);
+    // Some(None) = form trống; Some(Some(id)) = form có sẵn thiết bị (từ danh sách thiết bị)
+    let report = RwSignal::new(None::<Option<String>>);
+    // Lịch sử sửa chữa của một thiết bị (từ danh sách thiết bị): mọi trạng thái
+    let history_of = RwSignal::new(query.with_untracked(|q| q.get("thiet-bi").unwrap_or_default()));
+    if history_of.get_untracked().is_empty() {
+        // mặc định: tab đang chờ
+    } else {
+        tab.set("ALL".to_string());
+    }
+    // Mở sẵn form báo sửa khi đi từ danh sách thiết bị (?bao-hong=<id thiết bị>)
+    let pre = query.with_untracked(|q| q.get("bao-hong").unwrap_or_default());
+    if !pre.is_empty() {
+        report.set(Some(Some(pre)));
+    }
+
+    let options = Resource::new(|| (), |_| suachua_options());
+    let rows = Resource::new(
+        move || (tab.get(), category.get(), history_of.get(), applied.get(), page.get(), refresh.get()),
+        |(tab, category_id, equipment_id, search, page, _)| suachua_list(RepairFilter { tab, category_id, equipment_id, search, page, page_size: logic::DEFAULT_PAGE_SIZE }),
+    );
+    let toasts = expect_context::<Toasts>();
+    let busy = RwSignal::new(false);
+    let changed = Callback::new(move |_: ()| refresh.update(|n| *n += 1));
+
+    let chip = move |key: &'static str, label: &'static str, count: Option<i64>| {
+        let text = match count {
+            Some(n) => format!("{label} ({n})"),
+            None => label.to_string(),
+        };
+        view! {
+            <button
+                type="button"
+                class=move || if tab.get() == key {
+                    "rounded-full bg-cyan-400 px-4 py-1.5 text-xs font-semibold text-slate-950"
+                } else {
+                    "rounded-full bg-white/5 px-4 py-1.5 text-xs text-slate-300 transition hover:bg-white/10"
+                }
+                on:click=move |_| {
+                    tab.set(key.to_string());
+                    page.set(1);
+                }
+            >
+                {text}
+            </button>
+        }
+    };
+
+    view! {
+        <PageHeader title="Sửa chữa" description="Báo sửa thiết bị và cơ sở vật chất, kỹ thuật xác nhận, nhận sửa và ghi kết quả">
+            <button type="button" class=PRIMARY_BTN on:click=move |_| report.set(Some(None))>"+ Báo sửa"</button>
+        </PageHeader>
+
+        {move || (!history_of.get().is_empty()).then(|| view! {
+            <div class="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-2.5 text-sm text-cyan-100">
+                <span>"Lịch sử sửa chữa của một thiết bị (mọi trạng thái)."</span>
+                <button type="button" class="text-cyan-300 underline" on:click=move |_| { history_of.set(String::new()); tab.set(TAB_OPEN.to_string()); page.set(1); }>"Xem tất cả yêu cầu"</button>
+            </div>
+        })}
+
+        <form
+            class="mb-3 flex flex-wrap items-center gap-2"
+            on:submit=move |ev| {
+                ev.prevent_default();
+                applied.set(search.get_untracked());
+                page.set(1);
+            }
+        >
+            <input
+                type="search"
+                placeholder="Tìm mã, đối tượng, vị trí, mô tả, bộ phận..."
+                class="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-900/70 px-3.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 sm:max-w-sm"
+                prop:value=move || search.get()
+                on:input=move |ev| search.set(event_target_value(&ev))
+            />
+            <button type="submit" class="h-10 rounded-xl bg-cyan-400 px-4 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">"Tìm"</button>
+            <Transition fallback=|| ()>
+                {move || options.get().and_then(|r| r.ok()).map(|o| view! {
+                    <select
+                        class="h-10 rounded-xl border border-white/10 bg-slate-900/70 px-3 text-sm text-white focus:border-cyan-400 focus:outline-none"
+                        on:change=move |ev| {
+                            category.set(event_target_value(&ev));
+                            page.set(1);
+                        }
+                    >
+                        <option class="bg-slate-900" value="">"Mọi hạng mục"</option>
+                        {o.categories.into_iter().map(|c| view! { <option class="bg-slate-900" value=c.id.clone()>{c.name.clone()}</option> }).collect_view()}
+                    </select>
+                })}
+            </Transition>
+        </form>
+
+        <Transition fallback=|| view! { <TableSkeleton /> }>
+            {move || rows.get().map(|result| match result {
+                Err(e) => view! { <ErrorNotice title="Không tải được danh sách sửa chữa." message=e.to_string() /> }.into_any(),
+                Ok(data) => {
+                    let c = data.counts.clone();
+                    let chips = view! {
+                        <div class="mb-3 flex flex-wrap gap-2">
+                            {chip(TAB_OPEN, "Chờ xử lý", Some(c.open))}
+                            {chip(TAB_IN_PROGRESS, "Đang sửa", Some(c.in_progress))}
+                            {chip(TAB_WAITING, "Đang chờ", Some(c.waiting))}
+                            {chip(TAB_CLOSED, "Đã đóng", Some(c.closed))}
+                            {move || (tab.get() == "ALL").then(|| chip("ALL", "Tất cả", None))}
+                        </div>
+                    };
+                    let pages = data.total_pages();
+                    let current = data.page;
+                    let total = data.total;
+                    let me = data.me.clone();
+                    let list = if data.items.is_empty() {
+                        view! { <p class="rounded-2xl border border-white/10 bg-slate-900/60 p-8 text-center text-sm text-slate-400">"Không có yêu cầu nào ở mục này."</p> }.into_any()
+                    } else {
+                        view! {
+                            <div class="space-y-2.5">
+                                {data.items.into_iter().map(|it| view! { <RepairRow item=it me=me.clone() detail=detail busy=busy changed=changed toasts=toasts /> }).collect_view()}
+                            </div>
+                        }.into_any()
+                    };
+                    view! {
+                        {chips}
+                        {list}
+                        <div class="mt-3 flex items-center justify-between gap-3 text-xs text-slate-400">
+                            <span>{format!("{total} yêu cầu · trang {current}/{pages}")}</span>
+                            <span class="flex gap-2">
+                                <button type="button" class=GHOST_BTN disabled={current <= 1} on:click=move |_| page.set(current - 1)>"Trước"</button>
+                                <button type="button" class=GHOST_BTN disabled={current >= pages} on:click=move |_| page.set(current + 1)>"Sau"</button>
+                            </span>
+                        </div>
+                    }.into_any()
+                }
+            })}
+        </Transition>
+
+        {move || detail.get().map(|id| view! {
+            <DetailModal id=id on_close=Callback::new(move |_| detail.set(None)) on_changed=changed />
+        })}
+        {move || report.get().map(|pre| view! {
+            <Suspense fallback=|| ()>
+                {move || options.get().and_then(|r| r.ok()).map(|o| view! {
+                    <ReportModal options=o prefill=pre.clone() on_close=Callback::new(move |_| report.set(None)) on_done=Callback::new(move |_| { report.set(None); refresh.update(|n| *n += 1); }) />
+                })}
+            </Suspense>
+        })}
+    }
+}

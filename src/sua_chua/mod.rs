@@ -15,7 +15,7 @@
 pub mod api;
 #[cfg_attr(not(feature = "ssr"), allow(dead_code))] // phần tính cho server không dùng trên trình duyệt
 mod logic;
-mod page;
+mod giao_dien;
 mod photo;
 mod settings;
 #[cfg(feature = "ssr")]
@@ -33,11 +33,11 @@ pub mod http {
 
 /// Các trang (gắn vào bảng đường dẫn ở `src/app.rs`).
 pub mod pages {
-    pub use super::page::SuaChuaPage;
+    pub use super::giao_dien::SuaChuaPage;
 }
 
 /// Thành phần giao diện đặt vào trang của module khác.
 pub mod ui {
-    pub use super::page::DeviceRepairLinks;
+    pub use super::giao_dien::DeviceRepairLinks;
     pub use super::settings::SuaChuaSourcePanel;
 }
