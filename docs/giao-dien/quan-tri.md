@@ -84,11 +84,11 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 
 2 khung: `NguonDuLieu_LichTiec` (bình thường), `NguonDuLieu_LichTiec_MoRong` (đã mở hướng dẫn và chi tiết lỗi).
 
-- **Lịch Banquet (Google Sheet):** như ô Bảo trì (nhiều nguồn, "+ Thêm nguồn"), nhãn "✔ Đọc cột C–G". Đọc theo vị trí cột C ngày · D giờ · E sự kiện · F số khách · G sảnh; quyền **Người xem**; mỗi lần đồng bộ thay toàn bộ lịch. Chi tiết "⚠ N dòng bỏ qua": dòng · ô · nội dung đọc được · lỗi · cách sửa · "Mở ô ↗".
+- **Lịch Banquet (Google Sheet):** **chỉ một nguồn** (QT9, đã chốt: code mỗi lần đồng bộ thay toàn bộ lịch, `src/event_visual/server/banquet.rs`), nhãn "✔ Đọc cột C–G". Đọc theo vị trí cột C ngày · D giờ · E sự kiện · F số khách · G sảnh; quyền **Người xem**; mỗi lần đồng bộ thay toàn bộ lịch. Chi tiết "⚠ N dòng bỏ qua": dòng · ô · nội dung đọc được · lỗi · cách sửa · "Mở ô ↗".
 - **Mail phiếu BEO (MDaemon):** hộp thư (che bớt) · máy chủ · "cấu hình trên máy chủ" · nhãn "✔ [beo.np.vvk] · WP.VVK" · ô Tự quét · Lần gần nhất ("Mail tìm thấy · PDF đã đọc · Thêm mới · Ghi đè · Bỏ qua (phiếu cũ hơn)") · Kiểm tra kết nối · Quét mail mới · "⋯" (Quét lại từ ngày… / Quét 3 ngày gần đây). Hướng dẫn cài đặt có bảng 8 biến theo code (`src/event_visual/server/mail.rs`): MAIL_HOST, MAIL_PORT, MAIL_USER, MAIL_PASSWORD, MAIL_TLS, MAIL_SUBJECT_PREFIX, MAIL_ACCEPT_INVALID_CERTS, MAIL_INITIAL_SINCE_DAYS. Chi tiết lỗi "✖ Đăng nhập thất bại" và "⚠ N ghi chú" của lần quét (có "Xem PDF").
 - **Ghép Banquet ↔ phiếu BEO:** ngưỡng "trên 80%" · Giờ 20 · Sảnh 30 · Tên 50 · nút "⚠ Tháng M/Y: X / Y tiệc chưa có BEO" mở danh sách, mỗi tiệc có "Ghép tay".
 - **Phần mới so với code:** báo dòng Banquet bị bỏ qua, kiểm tra kết nối mail, tự quét mail theo lịch, lưu ghi chú lần quét, ghép tay ngay trong Nguồn dữ liệu.
-- **Chưa trả lời, hỏi lại khi viết code:** có tự quét mail theo lịch không (nếu không thì bỏ ô Tự quét); có cho sửa cấu hình hộp thư trên giao diện không (mật khẩu sẽ phải lưu trong database).
+- **Đã chốt (QT11):** có tự quét mail theo lịch; Admin sửa được cấu hình hộp thư ngay trên giao diện (mật khẩu sẽ phải lưu trong database). Chưa chốt: chu kỳ tự quét. Bản vẽ chưa có form sửa cấu hình hộp thư và vẫn còn nút "+ Thêm nguồn" ở ô Banquet: chờ duyệt mới vẽ lại.
 
 #### Ô Hồ sơ (đã chốt)
 

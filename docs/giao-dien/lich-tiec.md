@@ -132,6 +132,11 @@ Trang mới, mới vẽ mẫu. Sau này còn phải triển khai thêm.
 - **Thông số tiêu chuẩn theo loại sự kiện:**
   - Bảng nhập số lượng loa, xà đèn, đèn cho mỗi loại sự kiện (mẫu: Tiệc cưới, Hội nghị, Gala, Sinh nhật / thôi nôi).
   - Nút: + Thêm loại sự kiện · Lưu.
+- **Nguồn dữ liệu (L5, đã chốt):**
+  - Số trong kho: nhập tay ở trang này.
+  - Loại sự kiện của tiệc: cột "Loại hình sự kiện" của phiếu BEO, khớp với tên trong bảng thông số.
+  - Thông số tiêu chuẩn: người có quyền "Nhập thông số tiêu chuẩn" (Cài đặt ứng dụng) nhập.
+  - Tiệc chưa có BEO: tính theo thông số của loại mặc định.
 - [Suy luận] Cách tính trong bản mẫu, chưa chốt:
   - số tấm sân khấu và catwalk lấy từ phiếu BEO của từng tiệc;
   - thiết bị khác lấy theo thông số tiêu chuẩn của loại sự kiện;
