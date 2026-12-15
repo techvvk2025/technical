@@ -31,7 +31,7 @@ Trạng thái: đang hỏi, chưa vẽ.
 - Hàng tiêu đề: tên trang, ô chọn Tháng/Quý, ô chọn Năm. Không có nút Xuất, không có form nhập.
 - Bỏ cột chỉ số cũ (CHỈ SỐ CỦ / CHỈ SỐ CŨ).
 - Mỗi ngày một dòng (đã xác nhận). Trong app dòng mới nhất nằm trên cùng; trong sheet dòng mới luôn ở dưới cùng.
-- Đã chốt khung: Tổng quan, Nước thủy cục, Nước thải.
+- Đã chốt khung: Tổng quan, Nước thủy cục, Nước thải, Điện W Cafe.
 
 ## Chưa có
 

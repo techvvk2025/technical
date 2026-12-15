@@ -1129,6 +1129,15 @@
       "w": 1280,
       "x": 1360,
       "y": 36000
+    },
+    "NangLuong_DienWCafe.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Năng Lượng – Điện W Cafe – máy tính",
+      "w": 1280,
+      "x": 2720,
+      "y": 36000
     }
   },
   "createdOnFiles": {
@@ -1309,7 +1318,8 @@
     "MKetQuaSua_CanBoSung.dc.html",
     "NhanSua.dc.html",
     "NangLuong_NuocThuyCuc.dc.html",
-    "NangLuong_NuocThai.dc.html"
+    "NangLuong_NuocThai.dc.html",
+    "NangLuong_DienWCafe.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
