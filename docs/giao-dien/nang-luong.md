@@ -1,6 +1,6 @@
 # Năng Lượng — ghi chú giao diện
 
-Trạng thái: đang hỏi, chưa vẽ.
+Trạng thái: **chỉ đang viết giao diện (bản mẫu trên canvas + tài liệu này). Chưa viết code ứng dụng.** Code viết riêng sau, khi người dùng đồng ý và xác nhận rõ cách tính.
 
 ## Đã chốt (15/12/2026)
 
@@ -63,7 +63,7 @@ Khung: `NguonDuLieu_NangLuong.dc.html`.
 - **SỰ KIỆN / SỐ LINE SẢNH** (sheet ĐIỆN): dùng để tính ngày có tiệc; tiệc càng nhiều line thì số điện càng lớn.
 - **CHỈ SỐ ĐIỆN TÒA NHÀ**: trang chứa các đồng hồ con; số này luôn nhỏ hơn số Kw ở sheet ĐIỆN.
 
-## Nội dung TẠM để code chạy (15/12/2026 — sẽ thay khi người dùng viết cách tính)
+## Nội dung TẠM (15/12/2026 — chỉ là ghi chú giao diện, chưa có code; sẽ thay khi người dùng viết cách tính)
 
 Mọi mục dưới đây là **tạm**, chỉ để code có giá trị mặc định và không lỗi. Người dùng bổ sung sau.
 
