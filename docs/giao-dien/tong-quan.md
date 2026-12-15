@@ -94,7 +94,7 @@ Quy tắc:
 ### MAINTENANCE REQUIRED (Sửa chữa)
 
 - Ô số: Chờ xử lý · Đang sửa · Quá hạn · Đang chờ vật tư, nhà thầu · Đã đóng trong tháng.
-- Phiếu quá hạn (Mã · Nội dung · Khu vực · Người nhận · Trễ).
+- Phiếu quá hạn (Mã · Nội dung · Vị trí · Người nhận · Trễ). Cột Khu vực đổi thành Vị trí vì form Báo sửa chữa bỏ ô Khu vực (T19).
 - Mới báo, 5 phiếu gần nhất (Mã · Nội dung · Bộ phận báo · Trạng thái · Lúc).
 - **Đã bỏ**: Theo trạng thái, Theo mức ưu tiên, Theo hạng mục.
 - **Quá hạn** tính theo mức độ, kể từ lúc báo (như code `src/sua_chua/logic.rs`): Cấp thiết quá 24 giờ, Kế hoạch tuần quá 7 ngày, Kế hoạch tháng quá 30 ngày. "Sắp quá hạn" từ nửa thời hạn.

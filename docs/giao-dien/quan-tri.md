@@ -77,7 +77,7 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 - **Dòng thư mục ảnh:** tên · ID · "xếp theo năm-tháng / mã thiết bị" · nhãn "✔ Ghi được" · "Cùng lượt đồng bộ sheet" · Tải ảnh (số ảnh chờ) · Kiểm tra kết nối · "⋯".
 - **Chi tiết lỗi (ẩn sẵn):** "✖ N phiếu chưa ghi" (nội dung lỗi, nguyên nhân, ảnh hưởng, bảng phiếu chờ có "Mở phiếu", các bước sửa); "⚠ N ảnh chờ tải lên" (bảng ảnh chờ có "Xem ảnh", các bước sửa).
 - **Hướng dẫn cài đặt:** 6 bước, danh sách 22 cột (MÃ YÊU CẦU là cột khóa), lưu ý "sheet này khác sheet Lịch sử sửa chữa của Bảo trì".
-- **Danh mục** ngay dưới bảng: thẻ Hạng mục sửa chữa (nhãn "Bắt buộc vị trí", mục ngừng gạch ngang, "⋯", ô thêm + ô tích "Bắt buộc vị trí") và thẻ Khu vực. [Chưa xác minh] Chưa hỏi xong việc giữ danh mục ở đây hay chuyển sang trang riêng của MAINTENANCE REQUIRED.
+- **Danh mục** ngay dưới bảng: thẻ Hạng mục sửa chữa (nhãn "Bắt buộc vị trí", mục ngừng gạch ngang, "⋯", ô thêm + ô tích "Bắt buộc vị trí") và thẻ Khu vực. Thẻ Khu vực sẽ bỏ theo S3 (form Báo sửa chữa không còn ô Khu vực); bỏ hẳn hay giữ làm nguồn gợi ý cho ô Vị trí: đang hỏi. [Chưa xác minh] Chưa hỏi xong việc giữ danh mục ở đây hay chuyển sang trang riêng của MAINTENANCE REQUIRED (QT8).
 - **Phần mới so với code:** danh sách từng phiếu / ảnh đang chờ (code chỉ đếm), "Mở phiếu", "Xem ảnh", "Gỡ kết nối", nhãn khớp cột.
 
 #### Ô Lịch tiệc (đã chốt)
@@ -111,6 +111,7 @@ Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ b�
 - **Tiêu đề "Cài đặt ứng dụng"**, cùng hàng có "Xem thử như…". Tên mục trên menu Quản trị cũng đổi thành "Cài đặt ứng dụng".
 - **4 ô theo 4 ứng dụng chính:** Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ, mỗi ô ghi "Đang bật / Đang tắt" sau tên.
 - **Hàng ứng dụng:** tên · Được dùng ☑ Người quản trị ☑ Người theo dõi · Bộ phận · công tắc bật/tắt cả ứng dụng. **Không có ô "Admin"**: Admin mặc định dùng và xem được hết. Ứng dụng tắt thì các dòng tính năng mờ đi.
+- **Người chưa có bộ phận** không dùng được tính năng có giới hạn bộ phận; Admin vẫn dùng được hết (QT15). Code hiện cho người chưa có bộ phận lọt qua giới hạn này.
 - **Bảng tính năng:** Tính năng · Người quản trị · Người theo dõi · Bộ phận · Ngoại lệ N · Bật. Vai trò không được phép hiện "—". Tính năng chỉ Admin hiện chữ "Chỉ Admin", không có ô chọn.
 - **Đủ trang và form phụ:** trang chính in đậm, form phụ thụt vào có "└" ngay dưới trang chứa nó:
   - Bảo trì: Tổng quan · Danh sách thiết bị (└ Thêm thiết bị, Chi tiết thiết bị, Sửa thiết bị, Ẩn thiết bị, Tải file CSV/Excel) · Kế hoạch năm · Lịch bảo trì tháng · Lịch sử bảo trì (└ Thêm lần bảo trì, Xóa lần bảo trì) · Lịch sử sửa chữa (└ Sửa chữa thiết bị) · Đồng bộ Google Sheet (chỉ Admin).
