@@ -15,9 +15,8 @@
 //! Việc của gói và các phụ thuộc được phép (danh sách trắng) nằm trong `tests/lich_tiec_isolation.rs`.
 
 pub mod api;
-mod app;
+mod giao_dien;
 mod home;
-mod party;
 mod settings;
 mod stage_text;
 #[cfg(feature = "ssr")]
@@ -25,8 +24,8 @@ mod server;
 
 /// Các trang (gắn vào bảng đường dẫn ở `src/app.rs`).
 pub mod pages {
-    pub use super::app::{BeoViewerPage, EventPage, LayoutViewerPage, StageScreen};
-    pub use super::party::{LichThangPage, LichTuanPage};
+    pub use super::giao_dien::{BeoViewerPage, EventPage, LayoutViewerPage, StageScreen};
+    pub use super::giao_dien::{LichThangPage, LichTuanPage};
 }
 
 /// Thành phần giao diện đặt vào trang của module khác.

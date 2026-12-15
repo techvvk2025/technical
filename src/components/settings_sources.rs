@@ -7,7 +7,7 @@ use leptos::prelude::*;
 use crate::event_visual::ui::{MailScanPanel, MatchPanel};
 use crate::ho_so::ui::HoSoSourcePanel;
 use crate::sua_chua::ui::SuaChuaSourcePanel;
-use super::settings_sheets::SheetSourcesPanel;
+use super::settings::nguon_sheet::SheetSourcesPanel;
 
 const GROUP_TITLE: &str = "mb-1 text-sm font-semibold uppercase tracking-wide text-slate-300";
 

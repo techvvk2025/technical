@@ -1,0 +1,12 @@
+//! Trang `/ho-so` (danh sách theo hạn) và `/ho-so/:key` (xem file của một hạng mục), cùng cửa sổ "Thêm file / hồ sơ".
+//! Mỗi thẻ/cửa sổ một file riêng (xem `pipelines/knowledge/tech-gop-new-ui-spec.md`).
+
+mod chi_tiet;
+mod danh_sach;
+mod hang;
+mod khung;
+mod them_file;
+
+pub use chi_tiet::HoSoItemPage;
+pub use danh_sach::HoSoListPage;
+
