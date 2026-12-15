@@ -10,7 +10,7 @@ use crate::api::auth::current_user;
 use crate::components::layout::AppLayout;
 use crate::components::slow_hint::{RoutingMarker, SlowSpinner};
 use crate::pages::{
-    annual::AnnualPage, change_password::ChangePasswordPage, dashboard::DashboardPage,
+    annual::AnnualPage, change_password::ChangePasswordPage,
     equipment::EquipmentPage, equipment_detail::EquipmentDetailPage, history::HistoryPage, repairs::RepairsPage,
     import_export::ImportExportPage, login::LoginPage, monthly::MonthlyPage,
     settings::SettingsPage,
@@ -82,7 +82,7 @@ pub fn App() -> impl IntoView {
 
                 // Mọi trang còn lại nằm trong AppLayout (dock + thanh trên)
                 <ParentRoute path=path!("") view=AppLayout>
-                    <Route path=path!("/bao-tri/tong-quan") view=DashboardPage/>
+                    <Route path=path!("/bao-tri/tong-quan") view=crate::pages::bao_tri::tong_quan::TongQuanPage/>
                     // Đường dẫn cũ của Tổng quan Bảo trì (T16): chuyển sang đường dẫn mới
                     <Route path=path!("/dashboard") view=|| view! { <leptos_router::components::Redirect path="/bao-tri/tong-quan" /> }/>
                     <Route path=path!("/equipment") view=EquipmentPage/>

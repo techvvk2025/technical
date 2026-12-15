@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use crate::components::ui::day::parse_iso;
 use crate::components::ui::{
     provide_period_years, use_period_query, CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats, DateInput,
-    PeriodSelect,
+    PeriodSelect, SectionCard, StatTile,
 };
 use crate::state::UserContext;
 
@@ -149,6 +149,21 @@ fn PreviewBody() -> impl IntoView {
                     </CardFrame>
                 </div>
                 <p class="text-xs text-ui-muted">"Số liệu giả, chỉ để xem kiểu."</p>
+            </section>
+            <section class="flex flex-col gap-2">
+                <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Ô số và khung khối (Tổng quan)"</h2>
+                <div class="grid grid-cols-2 gap-2 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] md:gap-3" data-testid="stat-tiles">
+                    <StatTile label="Kế hoạch" value=240 />
+                    <StatTile label="Đã hoàn thành" value=1500 />
+                    <StatTile label="Sắp đến hạn" value=1234567 />
+                    <StatTile label="Trễ hạn" value=12 warn=true />
+                    <StatTile label="Thiết bị đang quản lý" value=9999999 class="col-span-2 md:col-span-1" />
+                </div>
+                <div class="max-w-md">
+                    <SectionCard title="Khối mẫu" scope="Tháng 12/2026">
+                        <p class="px-4 pb-4 text-sm text-ui-muted md:px-5 md:pb-5">"Chưa có việc bảo trì nào trong kỳ."</p>
+                    </SectionCard>
+                </div>
             </section>
         </div>
     }

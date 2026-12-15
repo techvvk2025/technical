@@ -19,7 +19,6 @@ const USER: &[&str] = &[
     "monthly_status_counts",
     "list_monthly_grid",
     "month_calendar",
-    "dashboard_data",
     "maintenance_overview",
     "maintenance_summary",
     "list_history",
