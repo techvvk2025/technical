@@ -15,7 +15,7 @@ Mọi con số trong bản vẽ là số giả, chỉ để minh hoạ bố cụ
 ```
 TRANG CHỦ (/)                = dashboard tổng của tất cả ứng dụng (cấp 1)
  ├─ Bảo trì   › Tổng quan     (cấp 2)
- ├─ Sửa chữa  › Tổng quan     (cấp 2)
+ ├─ MAINTENANCE REQUIRED (tên tạm của Sửa chữa) › Tổng quan (cấp 2)
  ├─ Lịch tiệc › Tổng quan     (cấp 2)
  └─ Hồ sơ     › Tổng quan     (cấp 2)
 ```
@@ -26,9 +26,9 @@ Quy tắc:
 - Cùng một con số thì phải cùng **tên**, cùng **phạm vi** (tháng, đang mở…), cùng **đơn vị** ở trang chủ và ở trang Tổng quan.
 - Mỗi ứng dụng có mục con đầu tiên là **"Tổng quan"**.
 - Một giao diện sáng duy nhất cho mọi trang (không trộn nền tối và nền sáng).
-- Mục "Sửa chữa" trong menu Bảo trì đổi tên thành **"Nhật ký sửa chữa"** để không trùng với ứng dụng Sửa chữa.
-- "Quét mail" là tính năng nằm trong Quản trị, không còn là một ứng dụng.
-- **Quản trị chỉ Admin thấy**, và các thẻ của Quản trị không bao giờ hiện ở trang chủ hay trang Tổng quan; chỉ xuất hiện trong mục Quản trị. Xem `quan-tri.md`.
+- Mục "Sửa chữa" trong menu Bảo trì đổi tên thành **"Lịch sử sửa chữa"** để không trùng với ứng dụng MAINTENANCE REQUIRED.
+- "Quét mail" nằm ở Quản trị → Nguồn dữ liệu → ô Lịch tiệc, chỉ Admin dùng; không còn là một ứng dụng.
+- **Admin thấy đủ Quản trị; tài khoản thường chỉ thấy mục "Tài khoản của tôi"** trong Quản trị. Các thẻ của Quản trị không bao giờ hiện ở trang chủ hay trang Tổng quan; chỉ xuất hiện trong mục Quản trị. Xem `quan-tri.md`.
 
 ## 2. Trang chủ (cấp 1)
 
@@ -41,16 +41,16 @@ Quy tắc:
   - Khi viết code: cột menu cao bằng màn hình và đứng yên khi cuộn trang, để phần tên + Đăng xuất luôn ở đáy màn hình. Menu dài hơn màn hình thì phần mục menu cuộn riêng, không che phần tên.
   - Không có đồng hồ và dòng "// BẢO TRÌ & SỰ KIỆN" như code hiện tại.
 - **Không có** phần đầu trang (không dòng ngày, không tiêu đề "Trang chủ", không câu giới thiệu).
-- 4 thẻ xếp một hàng: **Bảo trì, Sửa chữa, Lịch tiệc, Hồ sơ**.
+- 4 thẻ xếp một hàng: **Bảo trì, MAINTENANCE REQUIRED (tên tạm của Sửa chữa), Lịch tiệc, Hồ sơ**.
   - Mỗi thẻ: tên ứng dụng, phạm vi ở góc phải, 3 con số, một dòng ghi chú bên dưới.
   - **Không có** dòng "Xem tổng quan ›". Thẻ trỏ vào đâu trong ứng dụng con sẽ quyết định sau.
 
 | Thẻ | Phạm vi | 3 con số | Dòng ghi chú |
 |---|---|---|---|
 | Bảo trì | Tháng hiện tại | Đã hoàn thành · Chưa làm · Quá hạn | Thanh tiến độ "đã hoàn thành / kế hoạch" |
-| Sửa chữa | Đang mở | Chờ xử lý · Đang sửa · Quá hạn | "Đã đóng trong tháng: N phiếu" |
+| MAINTENANCE REQUIRED | Đang mở | Chờ xử lý · Đang sửa · Quá hạn | "Đã đóng trong tháng: N phiếu" |
 | Lịch tiệc | Tính từ hôm nay | Hôm nay · 7 ngày tới · Tháng này | "N tiệc cần kiểm tra sân khấu" |
-| Hồ sơ | Hiện tại | Hết hạn · Sắp hết hạn · Còn hiệu lực | "Sắp hết hạn = trong 30 ngày tới" |
+| Hồ sơ | Hiện tại | Hết hạn · Sắp hết hạn · Còn hiệu lực | "Sắp hết hạn = trong N ngày tới" (N đặt ở Quản trị → Nguồn dữ liệu → ô Hồ sơ, mặc định 60 theo `migrations/0017_ho_so.sql`; dòng ghi chú tự hiện số N) |
 
 - Bên dưới 4 thẻ: ô **"Cần xử lý hôm nay"**.
   - Bảng 5 dòng: Ứng dụng · Việc · Hạn · Trạng thái.
@@ -91,12 +91,13 @@ Quy tắc:
 - Sắp đến hạn, 7 ngày tới (5 dòng + "Xem lịch tháng ›").
 - Mục con: Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì tháng · Lịch sử bảo trì · Lịch sử sửa chữa (đã bỏ Nhập / Xuất, xem `bao-tri.md`).
 
-### Sửa chữa
+### MAINTENANCE REQUIRED (Sửa chữa)
 
 - Ô số: Chờ xử lý · Đang sửa · Quá hạn · Đang chờ vật tư, nhà thầu · Đã đóng trong tháng.
 - Phiếu quá hạn (Mã · Nội dung · Khu vực · Người nhận · Trễ).
 - Mới báo, 5 phiếu gần nhất (Mã · Nội dung · Bộ phận báo · Trạng thái · Lúc).
 - **Đã bỏ**: Theo trạng thái, Theo mức ưu tiên, Theo hạng mục.
+- **Quá hạn** tính theo mức độ, kể từ lúc báo (như code `src/sua_chua/logic.rs`): Cấp thiết quá 24 giờ, Kế hoạch tuần quá 7 ngày, Kế hoạch tháng quá 30 ngày. "Sắp quá hạn" từ nửa thời hạn.
 
 ### Lịch tiệc
 
@@ -126,7 +127,7 @@ Quy tắc:
   - Sửa chữa: ~~Tổng quan · Phiếu sửa chữa · Tạo phiếu~~ → đã chốt: Tổng quan · MAINTENANCE REQUIRED (tên tạm), xem `sua-chua.md`
   - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng · Check thiết bị (đổi tên từ "Sân khấu & sàn") → đã chốt các màn hình, xem `lich-tiec.md` (Check thiết bị mới là bản mẫu, code chưa có)
   - Hồ sơ: Tổng quan · Danh sách hồ sơ · Hướng dẫn vận hành (đổi từ "Thêm hồ sơ") → đã chốt các màn hình, xem `ho-so.md`
-- Trong code, nhóm phiếu mới của Sửa chữa tên là "Mới" (gồm Mới, Đã xác nhận, Cần bổ sung). Bản vẽ dùng "Chờ xử lý": cần quyết khi viết code.
+- Tab nhóm phiếu mới trong code đã là "Chờ xử lý" (`src/sua_chua/page.rs`), khớp bản vẽ. Nhãn trạng thái từng phiếu giữ Mới / Đã xác nhận / Cần bổ sung.
 - Một số ô số chưa kiểm tra được code có đủ dữ liệu để tính hay không: "Đang chờ vật tư, nhà thầu", "Cần kiểm tra sân khấu", "Theo loại" (Hồ sơ).
 - Phần cài đặt ô "Cần xử lý hôm nay" chưa có trong code và chưa có bản vẽ màn hình cài đặt.
 

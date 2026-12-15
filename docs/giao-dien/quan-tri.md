@@ -13,9 +13,9 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 - **Chỉ Admin thấy đủ Quản trị.** Tài khoản thường (không phải Admin) chỉ thấy mục "Tài khoản của tôi" trong Quản trị; không thấy màn hình nào khác. Khung `TaiKhoan_NguoiThuong`, `MTaiKhoan_NguoiThuong` (menu dùng tùy chọn `chiTaiKhoan` của `Nav`).
 - **Không hiện ở trang Tổng quan / trang chủ.** Mọi thẻ của Quản trị chỉ xuất hiện trong mục Quản trị.
 - **Menu Quản trị:** Tài khoản của tôi · Người dùng · Bộ phận · Nhật ký thay đổi · Nguồn dữ liệu · Cài đặt ứng dụng (code đang gọi là "Ứng dụng").
-  - **Đã bỏ "Nhật ký tải dữ liệu"** (code đang có tab `exports`). Khi viết code cần hỏi kỹ: chỉ ẩn tab hay bỏ luôn việc ghi nhật ký tải (`export_logs`).
-  - **Đã bỏ "Nhật ký đăng nhập"** (code đang có tab `logins`). Khi viết code cần hỏi kỹ: chỉ ẩn tab hay bỏ luôn việc ghi nhật ký đăng nhập (code dùng nhật ký này để khóa đăng nhập tạm khi sai mật khẩu nhiều lần — [Chưa xác minh], cần kiểm tra code).
-  - [Chưa xác minh] Trong code, "Tài khoản của tôi" hiện cho mọi vai trò (người không phải Admin cũng xem được thẻ tài khoản của mình). Cần hỏi kỹ khi viết code: mục này còn nằm trong Quản trị hay chuyển ra chỗ khác cho người không phải Admin.
+  - **Đã bỏ "Nhật ký tải dữ liệu"** (code đang có tab `exports`). **Chỉ ẩn tab, vẫn ghi nhật ký tải** (`export_logs`): luật "tài khoản đã có hoạt động thì chỉ Khóa, không Xóa" đếm cả nhật ký này (`src/server/auth/admin.rs`, hàm `activity_count`).
+  - **Đã bỏ "Nhật ký đăng nhập"** (code đang có tab `logins`). **Chỉ ẩn tab, vẫn ghi nhật ký đăng nhập**: việc khóa đăng nhập tạm khi sai mật khẩu đọc nhật ký này (`src/server/auth/throttle.rs`, bảng `login_attempts`).
+  - Trong code, "Tài khoản của tôi" hiện cho mọi vai trò (`src/pages/settings.rs`). Đã chốt: tài khoản thường mở mục này trong Quản trị, menu Quản trị của họ chỉ có mục này.
 - Nút lọc kiểu "chữ + số" (số nằm sau chữ) thay cho các dòng tóm tắt.
 
 ## 2. Màn hình máy tính
@@ -85,7 +85,7 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 2 khung: `NguonDuLieu_LichTiec` (bình thường), `NguonDuLieu_LichTiec_MoRong` (đã mở hướng dẫn và chi tiết lỗi).
 
 - **Lịch Banquet (Google Sheet):** như ô Bảo trì (nhiều nguồn, "+ Thêm nguồn"), nhãn "✔ Đọc cột C–G". Đọc theo vị trí cột C ngày · D giờ · E sự kiện · F số khách · G sảnh; quyền **Người xem**; mỗi lần đồng bộ thay toàn bộ lịch. Chi tiết "⚠ N dòng bỏ qua": dòng · ô · nội dung đọc được · lỗi · cách sửa · "Mở ô ↗".
-- **Mail phiếu BEO (MDaemon):** hộp thư (che bớt) · máy chủ · "cấu hình trên máy chủ" · nhãn "✔ [beo.np.vvk] · WP.VVK" · ô Tự quét · Lần gần nhất ("Mail tìm thấy · PDF đã đọc · Thêm mới · Ghi đè · Bỏ qua (phiếu cũ hơn)") · Kiểm tra kết nối · Quét mail mới · "⋯" (Quét lại từ ngày… / Quét 3 ngày gần đây). Hướng dẫn cài đặt có bảng 7 biến MAIL_*. Chi tiết lỗi "✖ Đăng nhập thất bại" và "⚠ N ghi chú" của lần quét (có "Xem PDF").
+- **Mail phiếu BEO (MDaemon):** hộp thư (che bớt) · máy chủ · "cấu hình trên máy chủ" · nhãn "✔ [beo.np.vvk] · WP.VVK" · ô Tự quét · Lần gần nhất ("Mail tìm thấy · PDF đã đọc · Thêm mới · Ghi đè · Bỏ qua (phiếu cũ hơn)") · Kiểm tra kết nối · Quét mail mới · "⋯" (Quét lại từ ngày… / Quét 3 ngày gần đây). Hướng dẫn cài đặt có bảng 8 biến theo code (`src/event_visual/server/mail.rs`): MAIL_HOST, MAIL_PORT, MAIL_USER, MAIL_PASSWORD, MAIL_TLS, MAIL_SUBJECT_PREFIX, MAIL_ACCEPT_INVALID_CERTS, MAIL_INITIAL_SINCE_DAYS. Chi tiết lỗi "✖ Đăng nhập thất bại" và "⚠ N ghi chú" của lần quét (có "Xem PDF").
 - **Ghép Banquet ↔ phiếu BEO:** ngưỡng "trên 80%" · Giờ 20 · Sảnh 30 · Tên 50 · nút "⚠ Tháng M/Y: X / Y tiệc chưa có BEO" mở danh sách, mỗi tiệc có "Ghép tay".
 - **Phần mới so với code:** báo dòng Banquet bị bỏ qua, kiểm tra kết nối mail, tự quét mail theo lịch, lưu ghi chú lần quét, ghép tay ngay trong Nguồn dữ liệu.
 - **Chưa trả lời, hỏi lại khi viết code:** có tự quét mail theo lịch không (nếu không thì bỏ ô Tự quét); có cho sửa cấu hình hộp thư trên giao diện không (mật khẩu sẽ phải lưu trong database).
@@ -117,7 +117,7 @@ Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ b�
   - MAINTENANCE REQUIRED: Tổng quan · MAINTENANCE REQUIRED (└ Tạo yêu cầu sửa chữa, Chi tiết yêu cầu sửa chữa, Xác nhận thông tin – nhận sửa, Kết quả: Hoạt động bình thường / Đang theo dõi / Chờ nhà thầu phản hồi / Thiếu vật tư / Không nhận phiếu này / Đề xuất hủy, Duyệt hủy thiết bị (chỉ Admin)).
   - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng (└ Chi tiết tiệc, Xem phiếu BEO / layout, Xuất PDF, Màn hình sân khấu, Khớp BEO và Chọn phiếu BEO (chỉ Admin)) · Check thiết bị (└ Nhập thông số tiêu chuẩn).
   - Hồ sơ: Tổng quan · Danh sách hồ sơ (└ Chi tiết hồ sơ, Thêm file / hồ sơ: Gia hạn, Thêm file / hồ sơ: Hạng mục mới) · Hướng dẫn vận hành.
-- **Quét mail không nằm ở đây:** thuộc Nguồn dữ liệu (ô Lịch tiệc), không hiện cho tài khoản nào khác. Code đang có ứng dụng riêng "Quét mail" (`mail.scan`, `mail.refresh`) — khi viết code cần hỏi kỹ cách bỏ.
+- **Quét mail không nằm ở đây:** thuộc Nguồn dữ liệu (ô Lịch tiệc), không hiện cho tài khoản nào khác. Code đang có ứng dụng riêng "Quét mail" (`mail.scan`, `mail.refresh`): bỏ ứng dụng này khỏi danh sách ứng dụng và khỏi trang Tất cả ứng dụng; quét mail chỉ Admin dùng, ở Nguồn dữ liệu.
 - **Ngoại lệ:** cửa sổ Luôn hiện / Luôn ẩn cho từng người, bắt buộc ghi lý do (giống `settings_scope.rs`).
 - **Xem thử như…:** chọn một người, hiện danh sách tính năng người đó dùng được theo từng ứng dụng.
 
