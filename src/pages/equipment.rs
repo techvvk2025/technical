@@ -150,7 +150,7 @@ pub fn EquipmentPage() -> impl IntoView {
 
     view! {
         <PageHeader
-            title="Quản lý thiết bị"
+            title="Danh sách thiết bị"
             description="Tìm kiếm, lọc, thêm và chỉnh sửa thiết bị bảo trì"
         >            
         <ExportLinks dataset="equipment" query=Signal::derive(move || equipment_query(&filter.get())) />

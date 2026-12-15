@@ -1,7 +1,7 @@
 //! Shared page frame after login: left sidebar (desktop), top bar + bottom bar (phone).
 use leptos::prelude::*;
 use leptos_router::components::A;
-use leptos_router::hooks::{use_location, use_query_map};
+use leptos_router::hooks::use_location;
 
 use super::icons::{Icon, IconKind};
 use super::nav::{active_section, sub_item_active, sub_items, MAINTENANCE_SUB, SECTIONS, SETTINGS_SECTION};
@@ -138,6 +138,29 @@ fn visible_sections(user: UserContext, apps: AppsContext, features: FeaturesCont
         .collect()
 }
 
+/// Value of the `tab` query parameter from a raw search string such as `?tab=users&x=1`.
+fn tab_from_search(search: &str) -> Option<String> {
+    search
+        .trim_start_matches('?')
+        .split('&')
+        .filter_map(|kv| kv.split_once('='))
+        .find(|(k, _)| *k == "tab")
+        .map(|(_, v)| v.to_string())
+}
+
+#[cfg(test)]
+mod tab_tests {
+    use super::tab_from_search;
+
+    #[test]
+    fn reads_tab_param() {
+        assert_eq!(tab_from_search("?tab=users"), Some("users".into()));
+        assert_eq!(tab_from_search("?x=1&tab=apps"), Some("apps".into()));
+        assert_eq!(tab_from_search(""), None);
+        assert_eq!(tab_from_search("?tabs=1"), None);
+    }
+}
+
 /// Left sidebar (desktop, 768px and up): logo, menu (scrolls on its own), then user name + logout (always visible).
 #[component]
 fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoView {
@@ -145,7 +168,9 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
     let apps = expect_context::<AppsContext>();
     let features = expect_context::<FeaturesContext>();
     let path = use_location().pathname;
-    let query = use_query_map();
+    // Read the query string from the router's own location signal: `use_query_map()` creates a memo owned by this
+    // component, which is disposed when the 404 fallback frame is replaced and then panics inside the Suspense closure.
+    let search = use_location().search;
     view! {
         <aside
             class="hidden md:sticky md:top-0 md:z-30 md:flex md:h-screen md:w-[220px] md:shrink-0 md:self-start md:flex-col md:gap-1 md:border-r md:border-ui-line md:bg-ui-surface md:px-3.5 md:py-4"
@@ -159,7 +184,7 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                 <Suspense fallback=|| ()>
                     {move || {
                         let p = path.get();
-                        let tab = query.get().get("tab");
+                        let tab = tab_from_search(&search.get());
                         let current = active_section(&p);
                         let admin = is_admin_user(user);
                         visible_sections(user, apps, features)
@@ -253,7 +278,9 @@ fn BottomNav() -> impl IntoView {
     let apps = expect_context::<AppsContext>();
     let features = expect_context::<FeaturesContext>();
     let path = use_location().pathname;
-    let query = use_query_map();
+    // Read the query string from the router's own location signal: `use_query_map()` creates a memo owned by this
+    // component, which is disposed when the 404 fallback frame is replaced and then panics inside the Suspense closure.
+    let search = use_location().search;
     let open = RwSignal::new(false);
     // Chuyển trang xong thì đóng danh sách
     Effect::new(move |_| {
@@ -272,7 +299,7 @@ fn BottomNav() -> impl IntoView {
                 <Suspense fallback=|| ()>
                     {move || {
                         let p = path.get();
-                        let tab = query.get().get("tab");
+                        let tab = tab_from_search(&search.get());
                         let current = active_section(&p);
                         let admin = is_admin_user(user);
                         let sections = visible_sections(user, apps, features);
@@ -330,12 +357,6 @@ fn BottomNav() -> impl IntoView {
                                             }
                                         })
                                         .collect_view()}
-                                    <A
-                                        href="/apps"
-                                        attr:class="mt-1 block rounded-xl border-t border-ui-line-soft px-3 py-2.5 text-center text-xs text-ui-muted active:bg-ui-chip-soft"
-                                    >
-                                        "Tất cả ứng dụng"
-                                    </A>
                                 </div>
                             })}
                             <div class="flex h-14 items-center gap-1 px-2">

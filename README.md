@@ -514,7 +514,7 @@ Cột "Ai thấy" ghi tên tính năng và vai trò tối thiểu mặc định 
 | Đăng nhập / Đổi mật khẩu | `/login`, `/change-password` | Mọi người | Vào hệ thống; đổi mật khẩu | Bảng `users`, `sessions`, `login_attempts` |
 | Danh sách ứng dụng | `/apps` | Mọi người | Chọn ứng dụng | Cài đặt `app_settings`, `feature_settings` |
 | **TRANG CHỦ** | `/` (cũ: `/overview`) | Mọi người (khối nào hiện tuỳ tính năng) | Thẻ số, biểu đồ tuần, Sắp đến hạn, Quá hạn, Theo nhóm thiết bị; Lịch tiệc 7 ngày tới, Lịch tiệc tháng; Hoạt động gần đây | Thiết bị `equipment` + lịch sử `maintenance_log_entries` (tự tính); `banquet_events`; nhật ký thay đổi và nhật ký nhập |
-| BẢO TRÌ → Tổng quan | `/dashboard` | Tổng quan — Người theo dõi | Số liệu bảo trì năm/tháng | Như trên |
+| BẢO TRÌ → Tổng quan | `/bao-tri/tong-quan` | Tổng quan — Người theo dõi | Số liệu bảo trì năm/tháng | Như trên |
 | BẢO TRÌ → Thiết bị | `/equipment`, `/equipment/<mã>` | Xem thiết bị — Người theo dõi; **Thêm thiết bị / Sửa / Ẩn thiết bị** — Người quản trị | Danh sách, bộ lọc, chi tiết, kế hoạch và lịch sử của một thiết bị | `equipment`, `equipment_groups` (từ Google Sheet "Danh sách thiết bị" hoặc thêm tay) |
 | BẢO TRÌ → Kế hoạch năm | `/maintenance/annual` | Người theo dõi | Lưới 12 tháng, **tự tính, chỉ xem/xuất** | Tính từ tần suất và lịch sử bảo trì (không lưu) |
 | BẢO TRÌ → Lịch tháng | `/maintenance/monthly` | Người theo dõi | Lưới theo tuần, tự tính | Như trên |
@@ -759,7 +759,7 @@ Giao diện menu (màu, cỡ chữ, khối xiên) ở `src/components/app_header
 
 | Trang | File |
 |---|---|
-| Tổng quan `/dashboard` | `src/pages/dashboard.rs` (`title="Tổng quan"`) |
+| Tổng quan `/bao-tri/tong-quan` | `src/pages/dashboard.rs` (`title="Tổng quan"`) |
 | Thiết bị | `src/pages/equipment.rs` (`title="Quản lý thiết bị"`) |
 | Kế hoạch năm | `src/pages/annual.rs` (`title="Kế hoạch bảo trì năm"`) |
 | Lịch tháng | `src/pages/monthly.rs` (`title="Lịch bảo trì tháng"`) |

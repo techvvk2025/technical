@@ -74,17 +74,17 @@ Nguồn duy nhất: `src/apps.rs` (`APPS`, `ROUTE_RULES`). Phần dưới là b�
 
 | Khóa | Tên | Trang mở | Vai trò mặc định |
 |---|---|---|---|
-| `maintenance` | Bảo trì thiết bị | `/dashboard` | ADMIN, EDITOR, VIEWER |
-| `suachua` | Sửa chữa | `/sua-chua` | ADMIN, EDITOR, VIEWER |
+| `maintenance` | Bảo trì thiết bị | `/bao-tri/tong-quan` (`/dashboard` chuyển hướng sang đây) | ADMIN, EDITOR, VIEWER |
+| `suachua` | MAINTENANCE REQUIRED (hằng số `SUACHUA_NAME` trong `src/apps.rs`, tên tạm; menu và hub cùng dùng) | `/sua-chua` | ADMIN, EDITOR, VIEWER |
 | `events` | Lịch tiệc | `/events` | ADMIN, EDITOR, VIEWER |
 | `hoso` | Hồ sơ kỹ thuật | `/ho-so` | ADMIN, EDITOR, VIEWER |
 | `mail` | Quét mail | `/events/admin` (chuyển hướng tới Cài đặt → Nguồn dữ liệu) | chỉ ADMIN |
 
 Đường dẫn → app (`ROUTE_RULES`, khớp theo đoạn đường dẫn, `/events` khớp `/events/12` nhưng không khớp `/eventsx`):
-`/events/admin`→mail, `/events`→events, `/ho-so`→hoso, `/sua-chua`→suachua, và `/dashboard`, `/overview`, `/equipment`, `/maintenance`, `/import-export`, `/export` → maintenance.
+`/events/admin`→mail, `/events`→events, `/ho-so`→hoso, `/sua-chua`→suachua, và `/bao-tri`, `/dashboard`, `/equipment`, `/maintenance`, `/import-export`, `/export` → maintenance.
 `/api/<khóa app>/...` → app có khóa đó. Mọi đường dẫn khác (kể cả `/`, `/login`, `/settings`, `/api/<hàm lõi>`) là lõi.
 
-Trang chủ `/` là **Tổng quan KPI** (`src/home`), như trước khi có hub. Danh sách ứng dụng (hub) ở `/apps` (`src/pages/hub.rs`); `/overview` là đường dẫn cũ của Tổng quan, vẫn mở được.
+Trang chủ `/` là **Tổng quan KPI** (`src/home`), như trước khi có hub. Danh sách ứng dụng (hub) ở `/apps` (`src/pages/hub.rs`); `/overview` đã bỏ (ra trang không tìm thấy).
 
 ---
 
@@ -99,14 +99,14 @@ App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ l
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `maintenance.overview` | Tổng quan | Người theo dõi trở lên | `/dashboard`, `/overview` | `dashboard_data` |
+| `maintenance.overview` | Tổng quan | Người theo dõi trở lên | `/bao-tri/tong-quan`, `/dashboard` (chuyển hướng) | `dashboard_data` |
 | `maintenance.equipment_view` | Xem thiết bị | Người theo dõi trở lên | `/equipment/*` | `list_equipment`, `equipment_filter_options`, `get_equipment_detail`, `equipment_maintenance_log` |
 | `maintenance.equipment_edit` | Thêm, sửa, ẩn thiết bị | Người quản trị trở lên | — | `create_equipment`, `update_equipment`, `hide_equipment` |
 | `maintenance.annual_view` | Xem kế hoạch năm | Người theo dõi trở lên | `/maintenance/annual` | `list_annual_plan`, `annual_status_counts` |
 | `maintenance.monthly_view` | Xem lịch tháng | Người theo dõi trở lên | `/maintenance/monthly` | `monthly_status_counts`, `list_monthly_grid`, `month_calendar` |
 | `maintenance.history_view` | Xem lịch sử bảo trì | Người theo dõi trở lên | `/maintenance/history` | `list_history` |
 | `maintenance.history_edit` | Thêm, xóa lịch sử bảo trì | Người quản trị trở lên | — | `history_device_options`, `add_history_entry`, `delete_history_entry` |
-| `maintenance.repairs` | Sửa chữa | Người theo dõi trở lên | `/maintenance/repairs` | `list_repairs` |
+| `maintenance.repairs` | Xem lịch sử sửa chữa | Người theo dõi trở lên | `/maintenance/repairs` | `list_repairs` |
 | `maintenance.export` | Tải file CSV/Excel | Người theo dõi trở lên | `/export/*` | — |
 | `maintenance.import` | Nhập dữ liệu CSV | Chỉ quản trị viên | — | `preview_import`, `commit_import`, `list_imports` |
 | `maintenance.sheet_sync` | Đồng bộ Google Sheet | Chỉ quản trị viên | — | `preview_sheet_sync`, `commit_sheet_sync` |
@@ -224,7 +224,7 @@ Hướng dẫn tự sửa chữ/màu/kích thước cho người không chuyên 
 
 | Phần | Việc làm | Ghi chú kỹ thuật |
 |---|---|---|
-| `src/app.rs` | Bảng route. `/` và `/overview` → `home::HomePage` (Tổng quan); `/apps` → `pages::hub::HubPage`. Meta viewport có `viewport-fit=cover` | `viewport-fit=cover` để `env(safe-area-inset-bottom)` chừa chỗ cho thanh cử chỉ của điện thoại |
+| `src/app.rs` | Bảng route. `/` → `home::HomePage` (Tổng quan); `/apps` → `pages::hub::HubPage`. Meta viewport có `viewport-fit=cover` | `viewport-fit=cover` để `env(safe-area-inset-bottom)` chừa chỗ cho thanh cử chỉ của điện thoại |
 | `src/components/app_header.rs` | `TopRow` (thanh trên mỏng), `MainMenu` + `SubMenu` (máy tính, `hidden … md:flex`), `BottomNav` (điện thoại, `md:hidden`) | `BottomNav` cố định ở đáy (`fixed inset-x-0 bottom-0`); nút trái bật/tắt `open`, danh sách `absolute bottom-full`; lớp phủ trong suốt `fixed inset-0` đóng danh sách khi bấm ra ngoài; một `Effect` theo `path` đóng danh sách sau khi chuyển trang. Dải tab bên phải là `sub_items(current)` trong `overflow-x-auto` |
 | `src/components/nav.rs` | `SECTIONS`, `MAINTENANCE_SUB`, `active_section(path)` | Dùng chung cho thanh máy tính và thanh điện thoại. Mục QUẢN TRỊ chỉ hiện cho ADMIN, trỏ tới `/settings`; hàng menu con của nó là `SETTINGS_TABS` (các tab Cài đặt, chọn bằng `?tab=<khóa>`, khóa hợp lệ lấy qua `settings_tab_key`, mặc định `users`). Quét mail là nhóm Mail trong tab `sources` (`settings_sources.rs` + `event_visual/settings.rs`); `/events/admin` chỉ còn chuyển hướng về `/settings?tab=sources` và vẫn thuộc app `mail` ở luật chặn theo app; mục có `app: Some(khóa)` ẩn theo `app_visible` |
 | `src/state.rs` | `YEARS`, `year_at_vn`, `clamp_year`, `current_year()`, `AppState.year` | Năm mặc định = năm hiện tại giờ Việt Nam (UTC+7). `year_at_vn` là hàm thuần, server và trình duyệt cùng dùng để năm lúc hydrate khớp bản render ở server. `clamp_year` ép về khoảng `YEARS` |

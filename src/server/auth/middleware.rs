@@ -66,6 +66,7 @@ mod tests {
         }
         for path in [
             "/",
+            "/bao-tri/tong-quan",
             "/dashboard",
             "/equipment/A0001",
             "/export/equipment",

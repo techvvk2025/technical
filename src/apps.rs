@@ -10,6 +10,9 @@
 /// Ba vai trò hợp lệ (khớp ràng buộc `users_role_check`).
 pub const ROLES: [&str; 3] = ["ADMIN", "EDITOR", "VIEWER"];
 
+/// Temporary display name of the repair app (spec sua-chua.md §1); change it here only.
+pub const SUACHUA_NAME: &str = "MAINTENANCE REQUIRED";
+
 pub struct AppDef {
     /// Khóa ổn định, dùng trong database và trong tiền tố `/api/<khóa>/`.
     pub key: &'static str,
@@ -27,9 +30,9 @@ pub const APPS: &[AppDef] = &[
     AppDef {
         key: "maintenance",
         name: "Bảo trì thiết bị",
-        description: "Thiết bị, kế hoạch năm, lịch tháng, lịch sử, sửa chữa, nhập/xuất dữ liệu.",
+        description: "Thiết bị, kế hoạch năm, lịch bảo trì tháng, lịch sử bảo trì, lịch sử sửa chữa.",
         icon: "🛠",
-        href: "/dashboard",
+        href: "/bao-tri/tong-quan",
         default_roles: &["ADMIN", "EDITOR", "VIEWER"],
     },
     AppDef {
@@ -50,7 +53,7 @@ pub const APPS: &[AppDef] = &[
     },
     AppDef {
         key: "suachua",
-        name: "Sửa chữa",
+        name: SUACHUA_NAME,
         description: "Báo sửa thiết bị và cơ sở vật chất (cửa, bàn...) kèm ảnh, kỹ thuật xác nhận, nhận sửa, ghi kết quả; ghi ra Google Sheet và lưu ảnh trên Google Drive.",
         icon: "🔧",
         href: "/sua-chua",
@@ -78,8 +81,8 @@ pub const ROUTE_RULES: &[(&str, &str)] = &[
     ("/events", "events"),
     ("/ho-so", "hoso"),
     ("/sua-chua", "suachua"),
+    ("/bao-tri", "maintenance"),
     ("/dashboard", "maintenance"),
-    ("/overview", "maintenance"),
     ("/equipment", "maintenance"),
     ("/maintenance", "maintenance"),
     ("/import-export", "maintenance"),
@@ -140,7 +143,7 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "maintenance.monthly_view", name: "Xem lịch tháng", description: "Lưới lịch tháng và lịch theo tháng, tự tính từ tần suất và lịch sử bảo trì (tắt là chặn cả trang).", min_role: "VIEWER" },
     FeatureDef { key: "maintenance.history_view", name: "Xem lịch sử bảo trì", description: "Trang lịch sử các lần bảo trì đã thực hiện, từ Google Sheet, file nhập và nhập tay (tắt là chặn cả trang).", min_role: "VIEWER" },
     FeatureDef { key: "maintenance.history_edit", name: "Thêm, xóa lịch sử bảo trì", description: "Thêm tay một lần bảo trì, xóa dòng nhập tay hoặc từ file (dòng từ Google Sheet không xóa được).", min_role: "EDITOR" },
-    FeatureDef { key: "maintenance.repairs", name: "Sửa chữa", description: "Trang danh sách sửa chữa đồng bộ từ Google Sheet.", min_role: "VIEWER" },
+    FeatureDef { key: "maintenance.repairs", name: "Xem lịch sử sửa chữa", description: "Trang Lịch sử sửa chữa đồng bộ từ Google Sheet.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.view", name: "Xem yêu cầu sửa chữa", description: "Danh sách và chi tiết yêu cầu sửa chữa, ảnh đính kèm (người xem thường chỉ thấy yêu cầu của mình và của bộ phận mình; kỹ thuật thấy tất cả). Tắt là chặn cả trang.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.report", name: "Báo sửa chữa", description: "Gửi yêu cầu sửa kèm ảnh, tìm thiết bị, ghi chú và thêm ảnh cho yêu cầu của mình.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.handle", name: "Xử lý yêu cầu sửa chữa", description: "Xác nhận thông tin, nhận sửa, ghi kết quả (thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy), trả lại hàng đợi.", min_role: "EDITOR" },
@@ -256,8 +259,8 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/events/:id/xem-layout", false, Some("events.pdf")),
     ("/events/:id", false, Some("events.detail")),
     ("/events", false, Some("events.week")),
+    ("/bao-tri/tong-quan", false, Some("maintenance.overview")),
     ("/dashboard", false, Some("maintenance.overview")),
-    ("/overview", false, Some("maintenance.overview")),
     ("/equipment", true, Some("maintenance.equipment_view")),
     ("/maintenance/annual", false, Some("maintenance.annual_view")),
     ("/maintenance/monthly", false, Some("maintenance.monthly_view")),
@@ -306,7 +309,7 @@ mod tests {
         assert_eq!(app_for_path("/events/12"), Some("events"));
         assert_eq!(app_for_path("/events/12/stage"), Some("events"));
         assert_eq!(app_for_path("/events/12/pdf"), Some("events"));
-        for p in ["/dashboard", "/overview", "/equipment", "/equipment/A01", "/maintenance/annual", "/import-export", "/export/equipment"] {
+        for p in ["/bao-tri/tong-quan", "/dashboard", "/equipment", "/equipment/A01", "/maintenance/annual", "/import-export", "/export/equipment"] {
             assert_eq!(app_for_path(p), Some("maintenance"), "{p}");
         }
     }
@@ -350,7 +353,7 @@ mod tests {
 
     #[test]
     fn core_and_lookalikes_are_never_blocked() {
-        for p in ["/", "/login", "/change-password", "/settings", "/healthz", "/pkg/app.wasm", "/eventsx", "/dashboardx", "/api/login123", "/api/maintenance", "/api/maintenancex/foo", "/api/unknown/foo"] {
+        for p in ["/", "/login", "/change-password", "/settings", "/healthz", "/pkg/app.wasm", "/eventsx", "/dashboardx", "/overview", "/bao-trix", "/api/login123", "/api/maintenance", "/api/maintenancex/foo", "/api/unknown/foo"] {
             assert_eq!(app_for_path(p), None, "{p}");
         }
     }
@@ -361,6 +364,12 @@ mod tests {
         assert_eq!(app_for_path("/api/events/upcoming_banquet9"), Some("events"));
         assert_eq!(app_for_path("/api/mail/scan_mail9"), Some("mail"));
         assert_eq!(app_for_path("/api/events/get_event9"), Some("events"));
+    }
+
+    #[test]
+    fn suachua_display_name() {
+        assert_eq!(find("suachua").unwrap().name, SUACHUA_NAME);
+        assert_eq!(SUACHUA_NAME, "MAINTENANCE REQUIRED");
     }
 
     #[test]
@@ -393,6 +402,9 @@ mod tests {
         assert_eq!(feature_for_path("/equipment/A0001"), Some("maintenance.equipment_view"));
         assert_eq!(feature_for_path("/export/annual"), Some("maintenance.export"));
         assert_eq!(feature_for_path("/maintenance/annual"), Some("maintenance.annual_view"));
+        assert_eq!(feature_for_path("/bao-tri/tong-quan"), Some("maintenance.overview"));
+        assert_eq!(feature_for_path("/dashboard"), Some("maintenance.overview"));
+        assert_eq!(feature_for_path("/overview"), None);
         assert_eq!(feature_for_path("/import-export"), None);
         assert_eq!(feature_for_path("/settings"), None);
         assert_eq!(feature_for_path("/api/maintenance/add_history_entry18446744073709551615"), Some("maintenance.history_edit"));
