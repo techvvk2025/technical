@@ -34,6 +34,11 @@ Quy tắc:
 
 ### Máy tính
 
+- **Đầu menu trái (dùng chung mọi màn hình máy tính, khung `Nav`)** — chốt 15/12/2026, giống thanh trên của điện thoại:
+  1. Logo tròn chấm giữa + "TECH // VẬN HÀNH" (thay cho "KT · Kỹ thuật · Quản lý vận hành").
+  2. Chấm xanh + tên người đăng nhập (**luôn hiện đủ**, tên dài thì xuống dòng, không cắt); bấm vào tên mở "Tài khoản của tôi".
+  3. Nút "Đăng xuất" ngay dưới tên.
+  - Không có thanh ngang trên cùng, không có đồng hồ và dòng "// BẢO TRÌ & SỰ KIỆN" như code hiện tại.
 - **Không có** phần đầu trang (không dòng ngày, không tiêu đề "Trang chủ", không câu giới thiệu).
 - 4 thẻ xếp một hàng: **Bảo trì, Sửa chữa, Lịch tiệc, Hồ sơ**.
   - Mỗi thẻ: tên ứng dụng, phạm vi ở góc phải, 3 con số, một dòng ghi chú bên dưới.
@@ -112,6 +117,7 @@ Quy tắc:
 
 - Trang chủ hiện dùng nền tối, trang `/dashboard` dùng nền sáng: phải về một giao diện.
 - Trang chủ hiện chưa có thẻ Sửa chữa và Hồ sơ.
+- Máy tính: code đang có thanh ngang trên cùng (`src/components/app_header.rs`: tên app, "// BẢO TRÌ & SỰ KIỆN", đồng hồ, tên người dùng, Đăng xuất). Bản vẽ chuyển tên app, tên người dùng và Đăng xuất lên đầu menu trái, bỏ thanh ngang và đồng hồ.
 - Đường dẫn `/overview` trùng với trang chủ: cần bỏ.
 - Thanh trên cùng trên điện thoại hiện xếp một hàng và cắt tên người dùng ở khoảng 96px (`max-w-[6rem] truncate`).
 - Ô chọn Tháng/Quý chưa có. Hiện chỉ có chọn năm ở một số trang.
