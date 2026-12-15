@@ -88,7 +88,7 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 - **Mail phiếu BEO (MDaemon):** hộp thư (che bớt) · máy chủ · "cấu hình trên máy chủ" · nhãn "✔ [beo.np.vvk] · WP.VVK" · ô Tự quét · Lần gần nhất ("Mail tìm thấy · PDF đã đọc · Thêm mới · Ghi đè · Bỏ qua (phiếu cũ hơn)") · Kiểm tra kết nối · Quét mail mới · "⋯" (Quét lại từ ngày… / Quét 3 ngày gần đây). Hướng dẫn cài đặt có bảng 8 biến theo code (`src/event_visual/server/mail.rs`): MAIL_HOST, MAIL_PORT, MAIL_USER, MAIL_PASSWORD, MAIL_TLS, MAIL_SUBJECT_PREFIX, MAIL_ACCEPT_INVALID_CERTS, MAIL_INITIAL_SINCE_DAYS. Chi tiết lỗi "✖ Đăng nhập thất bại" và "⚠ N ghi chú" của lần quét (có "Xem PDF").
 - **Ghép Banquet ↔ phiếu BEO:** ngưỡng "trên 80%" · Giờ 20 · Sảnh 30 · Tên 50 · nút "⚠ Tháng M/Y: X / Y tiệc chưa có BEO" mở danh sách, mỗi tiệc có "Ghép tay".
 - **Phần mới so với code:** báo dòng Banquet bị bỏ qua, kiểm tra kết nối mail, tự quét mail theo lịch, lưu ghi chú lần quét, ghép tay ngay trong Nguồn dữ liệu.
-- **Đã chốt (QT11):** có tự quét mail theo lịch; Admin sửa được cấu hình hộp thư ngay trên giao diện (mật khẩu sẽ phải lưu trong database). Chưa chốt: chu kỳ tự quét. Bản vẽ chưa có form sửa cấu hình hộp thư và vẫn còn nút "+ Thêm nguồn" ở ô Banquet: chờ duyệt mới vẽ lại.
+- **Đã chốt (QT11):** có tự quét mail theo lịch; Admin sửa được cấu hình hộp thư ngay trên giao diện (mật khẩu sẽ phải lưu trong database). Chu kỳ chọn ở ô Tự đồng bộ trong bản vẽ đã chốt: "Chỉ khi bấm" / "Mỗi 15 phút". Còn mâu thuẫn chờ quyết định: bản vẽ ghi cấu hình hộp thư đặt trên máy chủ (biến MAIL_*), và ô Banquet có nút "+ Thêm nguồn".
 
 #### Ô Hồ sơ (đã chốt)
 
