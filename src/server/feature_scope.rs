@@ -119,7 +119,7 @@ pub async fn set_override(
     let def = find_feature(key)?;
     let reason = reason.trim();
     let mut tx = pool.begin().await?;
-    let user: Option<(String, String)> = sqlx::query_as("SELECT username, role FROM users WHERE id = $1 FOR UPDATE").bind(user_id).fetch_optional(&mut *tx).await?;
+    let user: Option<(String, String)> = sqlx::query_as("SELECT username, role FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE").bind(user_id).fetch_optional(&mut *tx).await?;
     let Some((username, role)) = user else { return Err(AppError::Invalid("Không tìm thấy tài khoản.".into())) };
     let old: Option<(String, String)> =
         sqlx::query_as("SELECT mode, reason FROM feature_user_overrides WHERE feature_key = $1 AND user_id = $2 FOR UPDATE")
@@ -205,7 +205,7 @@ pub async fn list_overrides(pool: &PgPool) -> Result<Vec<OverrideRow>, sqlx::Err
 /// Các tính năng một người được dùng theo đúng luật thật (cùng hàm `evaluate` với lớp chặn). Dùng cho "Xem thử như…":
 /// chỉ liệt kê, không đăng nhập thay ai.
 pub async fn features_of_user(pool: &PgPool, user_id: Uuid) -> Result<Option<Vec<String>>, sqlx::Error> {
-    let row: Option<(String, Option<Uuid>)> = sqlx::query_as("SELECT role, department_id FROM users WHERE id = $1").bind(user_id).fetch_optional(pool).await?;
+    let row: Option<(String, Option<Uuid>)> = sqlx::query_as("SELECT role, department_id FROM users WHERE id = $1 AND deleted_at IS NULL").bind(user_id).fetch_optional(pool).await?;
     let Some((role, department)) = row else { return Ok(None) };
     let snap = snapshot(pool).await?;
     let who = Who { id: user_id, role: &role, department };

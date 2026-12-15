@@ -78,7 +78,7 @@ pub async fn lookup(pool: &PgPool, token: &str) -> Result<Option<AuthUser>, sqlx
         "SELECT u.id, u.username, u.full_name, u.role, u.must_change_password, u.department_id \
          FROM sessions s JOIN users u ON u.id = s.user_id \
          WHERE s.token_hash = encode(sha256(convert_to($1, 'UTF8')), 'hex') \
-           AND s.expires_at > now() AND u.is_active",
+           AND s.expires_at > now() AND u.is_active AND u.deleted_at IS NULL",
     )
     .bind(token)
     .fetch_optional(pool)

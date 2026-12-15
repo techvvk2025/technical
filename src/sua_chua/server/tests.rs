@@ -575,3 +575,26 @@ async fn serve_fake_google() {
         tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
     }
 }
+
+/// TASK-152: a soft-deleted claimer keeps the request (shown as "(đã xóa) …") and Admin can release it.
+#[tokio::test]
+async fn deleted_claimer_keeps_request_and_admin_can_release() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let (_, id) = repo::report(p, &w.bep, &input(w.cat_equipment, Some(w.tu_dong), "", "", "", "URGENT")).await.unwrap();
+    repo::claim(p, &w.tech_a, &id).await.unwrap();
+    let tech_name = w.tech_a.full_name.clone();
+
+    crate::server::auth::admin::delete(p, w.boss.id, w.tech_a.id, "ky_thuat_a").await.unwrap();
+
+    assert_eq!(status_of(p, &id).await, "IN_PROGRESS");
+    let d = repo::detail(p, &w.boss, &id).await.unwrap().unwrap();
+    let shown = format!("(đã xóa) {tech_name}");
+    assert_eq!(d.item.claimer.as_deref(), Some(shown.as_str()));
+    assert!(d.events.iter().any(|e| e.kind == "CLAIM" && e.user == shown), "{:?}", d.events);
+    let listed = repo::list(p, &w.boss, &tab_filter("all")).await.unwrap();
+    assert!(!format!("{listed:?}").contains("Hệ thống"));
+
+    repo::release(p, &w.boss, &id, "").await.unwrap();
+    assert_eq!(status_of(p, &id).await, "OPEN");
+}

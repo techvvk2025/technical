@@ -17,8 +17,9 @@ async fn user(pool: &PgPool, name: &str, role: &str) -> Uuid {
         .unwrap()
 }
 
+/// True while the account is live (not soft-deleted).
 async fn exists(pool: &PgPool, id: Uuid) -> bool {
-    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users WHERE id = $1)").bind(id).fetch_one(pool).await.unwrap()
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND deleted_at IS NULL)").bind(id).fetch_one(pool).await.unwrap()
 }
 
 fn msg(r: Result<String, impl std::fmt::Display>) -> String {
@@ -61,12 +62,6 @@ async fn delete_account_rules() {
     // Gõ sai tên xác nhận: không xóa gì
     assert!(msg(admin::delete(&pool, admin1, fresh, "moi0").await).contains("không khớp"));
     assert!(exists(&pool, fresh).await);
-    // Đã có lịch sử thao tác (nhật ký thay đổi, nhật ký tải): từ chối, hướng dẫn Khóa
-    for (id, name) in [(busy, "da_lam_viec"), (exporter, "da_tai_file")] {
-        let m = msg(admin::delete(&pool, admin1, id, name).await);
-        assert!(m.contains("Khóa"), "{m}");
-        assert!(exists(&pool, id).await);
-    }
     // Admin cuối cùng: khóa admin2, rồi admin1 xóa admin2 không phải "cuối cùng" nhưng xóa admin1 bởi admin2 (đã khóa) là
     // đường vòng không có thật; kiểm tra bằng cách để admin1 là Admin hoạt động duy nhất rồi xóa admin2 (bị khóa) được,
     // còn xóa Admin hoạt động duy nhất thì bị chặn.
@@ -74,6 +69,22 @@ async fn delete_account_rules() {
     let editor_actor = user(&pool, "editor_actor", "EDITOR").await;
     assert!(msg(admin::delete(&pool, editor_actor, admin1, "admin1").await).contains("ít nhất một"));
     assert!(exists(&pool, admin1).await);
+
+    // Tài khoản đã có lịch sử (TASK-152): vẫn xóa được (xóa mềm); dòng users và khóa ngoại của lịch sử được giữ
+    for (id, name) in [(busy, "da_lam_viec"), (exporter, "da_tai_file")] {
+        assert_eq!(admin::delete(&pool, admin1, id, name).await.unwrap(), name);
+        assert!(!exists(&pool, id).await);
+        let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE id = $1 AND NOT is_active AND deleted_username = $2")
+            .bind(id)
+            .bind(name)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(kept, 1);
+    }
+    let hist: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE user_id = $1").bind(busy).fetch_one(&pool).await.unwrap();
+    let exp: i64 = sqlx::query_scalar("SELECT count(*) FROM export_logs WHERE user_id = $1").bind(exporter).fetch_one(&pool).await.unwrap();
+    assert_eq!((hist, exp), (1, 1));
 
     // Tài khoản chưa dùng: xóa được, phiên đi theo, nhật ký ghi ai xóa ai
     let before: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE action = 'DELETE'").fetch_one(&pool).await.unwrap();
@@ -91,6 +102,7 @@ async fn delete_account_rules() {
     assert!(summary.unwrap().contains("moi01"));
     let after: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE action = 'DELETE'").fetch_one(&pool).await.unwrap();
     assert_eq!(after, before + 1);
-    // Xóa lần nữa: không còn tài khoản
+    // Xóa lần nữa (kể cả tài khoản đã xóa mềm): không còn tài khoản
     assert!(msg(admin::delete(&pool, admin1, fresh, "moi01").await).contains("Không tìm thấy"));
+    assert!(msg(admin::delete(&pool, admin1, busy, "da_lam_viec").await).contains("Không tìm thấy"));
 }

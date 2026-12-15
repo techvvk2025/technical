@@ -91,7 +91,7 @@ async fn lock_and_load(conn: &mut PgConnection, target_id: Uuid) -> Result<Locke
             .await?;
 
     let row: Option<(Uuid, String, String, String, bool)> = sqlx::query_as(
-        "SELECT id, username, full_name, role, is_active FROM users WHERE id = $1 FOR UPDATE",
+        "SELECT id, username, full_name, role, is_active FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
     )
     .bind(target_id)
     .fetch_optional(&mut *conn)
@@ -294,22 +294,15 @@ pub async fn reset_password(pool: &PgPool, actor: Uuid, target_id: Uuid) -> Resu
     crate::server::auth::session::clear_cache();
     Ok((locked.username, temp))
 }
-/// Số dòng nhật ký do tài khoản này tạo (thay đổi dữ liệu, nhập CSV, tải dữ liệu, hồ sơ kỹ thuật).
-/// Có bất kỳ dòng nào thì tài khoản được coi là đã có lịch sử thao tác: chỉ được Khóa, không được Xóa.
-async fn activity_count(conn: &mut PgConnection, user_id: Uuid) -> Result<i64, sqlx::Error> {
-    sqlx::query_scalar(
-        "SELECT (SELECT count(*) FROM maintenance_history WHERE user_id = $1) \
-              + (SELECT count(*) FROM import_logs WHERE user_id = $1) \
-              + (SELECT count(*) FROM export_logs WHERE user_id = $1) \
-              + (SELECT count(*) FROM ho_so_log WHERE user_id = $1)",
-    )
-    .bind(user_id)
-    .fetch_one(conn)
-    .await
+/// Internal username for a deleted account; frees the original name for reuse.
+/// Matches users_username_format: "del." + first 28 hex chars of the id = 32 chars.
+pub(crate) fn tombstone_username(id: Uuid) -> String {
+    format!("del.{}", &id.simple().to_string()[..28])
 }
 
-/// Xóa hẳn một tài khoản CHƯA có hoạt động nào. Chỉ Admin; phải gõ lại đúng tên đăng nhập.
-/// Chặn: xóa chính mình, xóa Admin hoạt động cuối cùng, xóa tài khoản đã có lịch sử thao tác (dùng Khóa).
+/// Xóa tài khoản (xóa mềm): giữ dòng `users` để lịch sử (khóa ngoại, nhật ký chỉ-thêm) vẫn trỏ đúng người,
+/// nhưng tài khoản biến mất khỏi giao diện, không đăng nhập được, tên đăng nhập được giải phóng.
+/// Chỉ Admin; phải gõ lại đúng tên đăng nhập. Chặn: xóa chính mình, xóa Admin hoạt động cuối cùng.
 /// Ghi nhật ký "ai xóa ai, lúc nào" (thời điểm do nhật ký tự ghi). Trả về tên đăng nhập đã xóa.
 pub async fn delete(pool: &PgPool, actor: Uuid, target_id: Uuid, confirm_username: &str) -> Result<String, UserError> {
     let mut tx = pool.begin().await?;
@@ -319,12 +312,37 @@ pub async fn delete(pool: &PgPool, actor: Uuid, target_id: Uuid, confirm_usernam
     if confirm_username.trim() != locked.username {
         return Err(UserError::Invalid("Tên đăng nhập gõ lại không khớp, chưa xóa gì.".to_string()));
     }
-    if activity_count(&mut tx, target_id).await? > 0 {
-        return Err(UserError::Invalid(format!(
-            "Tài khoản {} đã có lịch sử thao tác nên không xóa được. Hãy dùng Khóa để người này không đăng nhập được nữa.",
-            locked.username
-        )));
-    }
+
+    let (department_id, is_head): (Option<Uuid>, bool) =
+        sqlx::query_as("SELECT department_id, is_department_head FROM users WHERE id = $1")
+            .bind(target_id)
+            .fetch_one(&mut *tx)
+            .await?;
+    let open_repairs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM facility_repairs WHERE claimed_by = $1 \
+         AND status IN ('IN_PROGRESS','WAITING_PARTS','WAITING_VENDOR','PROPOSE_SCRAP')",
+    )
+    .bind(target_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    sqlx::query("DELETE FROM sessions WHERE user_id = $1").bind(target_id).execute(&mut *tx).await?;
+    let overrides = sqlx::query("DELETE FROM feature_user_overrides WHERE user_id = $1")
+        .bind(target_id)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+    let tombstone = tombstone_username(target_id);
+    // '!deleted' is not a valid PHC string, so verify_password is always false for this row
+    sqlx::query(
+        "UPDATE users SET deleted_at = now(), deleted_username = username, username = $2, \
+                full_name = '(đã xóa) ' || full_name, is_active = FALSE, is_department_head = FALSE, \
+                department_id = NULL, must_change_password = FALSE, password_hash = '!deleted' \
+         WHERE id = $1",
+    )
+    .bind(target_id)
+    .bind(&tombstone)
+    .execute(&mut *tx)
+    .await?;
 
     log_user_event(
         &mut tx,
@@ -332,12 +350,14 @@ pub async fn delete(pool: &PgPool, actor: Uuid, target_id: Uuid, confirm_usernam
         target_id,
         "DELETE",
         &format!("Xóa tài khoản {} ({})", locked.username, role_label(locked.target.role.as_str())),
-        json!({ "username": locked.username, "full_name": locked.full_name, "role": locked.target.role.as_str(), "is_active": locked.target.active }),
-        json!({}),
+        json!({
+            "username": locked.username, "full_name": locked.full_name, "role": locked.target.role.as_str(),
+            "is_active": locked.target.active, "department_id": department_id.map(|d| d.to_string()), "is_department_head": is_head,
+            "overrides_removed": overrides, "open_repairs": open_repairs
+        }),
+        json!({ "deleted": true, "username": tombstone }),
     )
     .await?;
-    // Phiên đăng nhập của tài khoản tự xóa theo (ON DELETE CASCADE); các cột "người tạo/người phụ trách" tự về rỗng
-    sqlx::query("DELETE FROM users WHERE id = $1").bind(target_id).execute(&mut *tx).await?;
 
     tx.commit().await?;
     crate::server::auth::session::clear_cache();
@@ -347,7 +367,7 @@ pub async fn delete(pool: &PgPool, actor: Uuid, target_id: Uuid, confirm_usernam
 /// Mở khóa đăng nhập tạm thời (xóa các lần sai gần đây của tài khoản). Trả về tên đăng nhập.
 pub async fn unlock_login(pool: &PgPool, actor: Uuid, target_id: Uuid) -> Result<String, UserError> {
     let mut tx = pool.begin().await?;
-    let username: Option<String> = sqlx::query_scalar("SELECT username FROM users WHERE id = $1")
+    let username: Option<String> = sqlx::query_scalar("SELECT username FROM users WHERE id = $1 AND deleted_at IS NULL")
         .bind(target_id)
         .fetch_optional(&mut *tx)
         .await?;
@@ -445,6 +465,17 @@ mod tests {
     #[test]
     fn names_are_collapsed() {
         assert_eq!(collapse("  Nguyễn   Văn  An "), "Nguyễn Văn An");
+    }
+
+    #[test]
+    fn tombstone_username_is_valid_and_unique() {
+        let a = Uuid::from_u128(1 << 100);
+        let b = Uuid::from_u128(2 << 100);
+        let ta = tombstone_username(a);
+        assert_eq!(ta.len(), 32);
+        assert!(ta.starts_with("del."));
+        assert!(crate::server::auth::users::validate_username(&ta).is_ok());
+        assert_ne!(ta, tombstone_username(b));
     }
 
     #[test]

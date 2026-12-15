@@ -420,6 +420,7 @@ fn DeleteAccountModal(item: AccountItem, on_close: Callback<()>, on_done: Callba
     let user_id = item.id.clone();
     let username = item.username.clone();
     let expected = item.username.clone();
+    let open_repairs = item.open_repairs;
 
     let action = Action::new(move |confirm: &String| {
         let user_id = user_id.clone();
@@ -442,12 +443,13 @@ fn DeleteAccountModal(item: AccountItem, on_close: Callback<()>, on_done: Callba
         <Modal title="Xóa tài khoản?" on_close=on_close>
             <p class="text-sm font-semibold text-rose-300">{format!("Xóa tài khoản {username}?")}</p>
             <p class="mt-2 text-sm leading-relaxed text-slate-300">
-                "Tài khoản chưa có hoạt động nào nên xóa được hẳn, không hoàn tác."
-                <br />
-                "Nếu đã có lịch sử thao tác, tài khoản không xóa được và chỉ cho phép "
-                <span class="font-semibold">"Khóa"</span>
-                "."
+                "Người này sẽ không đăng nhập được nữa và biến mất khỏi danh sách. Lịch sử đã làm (bảo trì, sửa chữa, nhật ký) vẫn giữ và hiện tên kèm \"(đã xóa)\". Không hoàn tác. Tên đăng nhập có thể dùng lại cho tài khoản mới."
             </p>
+            {(open_repairs > 0).then(|| view! {
+                <p class="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-200">
+                    {format!("Người này đang nhận {open_repairs} yêu cầu sửa chữa chưa xong. Sau khi xóa, hãy vào Sửa chữa và bấm \"Trả lại\" để người khác nhận.")}
+                </p>
+            })}
             <label class="mt-4 block">
                 <span class=LABEL_CLASS>"Gõ lại tên đăng nhập để xác nhận"</span>
                 <input
@@ -469,7 +471,7 @@ fn DeleteAccountModal(item: AccountItem, on_close: Callback<()>, on_done: Callba
                     disabled=move || pending.get() || typed.get().trim() != expected
                     on:click=move |_| { action.dispatch(typed.get()); }
                 >
-                    {move || if pending.get() { "Đang xóa..." } else { "Xóa vĩnh viễn" }}
+                    {move || if pending.get() { "Đang xóa..." } else { "Xóa tài khoản" }}
                 </button>
             </div>
         </Modal>
