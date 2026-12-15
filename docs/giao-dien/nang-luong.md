@@ -62,3 +62,26 @@ Khung: `NguonDuLieu_NangLuong.dc.html`.
 - Đơn vị điện viết là **Kw** (theo sheet), dùng thống nhất ở Tổng quan, Trang chủ, trang Điện, Điều kiện kiểm tra.
 - **SỰ KIỆN / SỐ LINE SẢNH** (sheet ĐIỆN): dùng để tính ngày có tiệc; tiệc càng nhiều line thì số điện càng lớn.
 - **CHỈ SỐ ĐIỆN TÒA NHÀ**: trang chứa các đồng hồ con; số này luôn nhỏ hơn số Kw ở sheet ĐIỆN.
+
+## Nội dung TẠM để code chạy (15/12/2026 — sẽ thay khi người dùng viết cách tính)
+
+Mọi mục dưới đây là **tạm**, chỉ để code có giá trị mặc định và không lỗi. Người dùng bổ sung sau.
+
+### Điều kiện kiểm tra (tạm)
+
+- Điều kiện 1 · Lịch tháng: mặc định bật. Kỳ chọn nằm ngoài khoảng dữ liệu lịch tháng → bỏ qua, không báo lỗi.
+- Điều kiện 2 · Loại ngày (từ cột SỰ KIỆN, sheet ĐIỆN):
+  - ô trống → Không sự kiện;
+  - có chữ "setup" (không phân biệt hoa thường) → Setup;
+  - còn lại → Có sự kiện.
+- Trung bình theo loại ngày: tính trên toàn bộ dữ liệu đã đồng bộ.
+- Ngưỡng mặc định cho cả 4 số đo: cao bất thường khi > 150%, thấp bất thường khi < 50% trung bình cùng loại ngày.
+- Chống lỗi:
+  - loại ngày có dưới 5 ngày mẫu, hoặc trung bình = 0 → không kiểm tra dòng đó (không chia cho 0);
+  - ô số trống hoặc không phải số → bỏ qua dòng, không tính vào trung bình.
+
+### Chỉ số điện tòa nhà (tạm)
+
+- Khung `NangLuong_ChiSoDienToaNha.dc.html`, có nhãn "Dữ liệu tạm".
+- Cột tạm: NGÀY · ĐỒNG HỒ CON 1 (Kw) · ĐỒNG HỒ CON 2 (Kw) · ĐỒNG HỒ CON 3 (Kw) · TỔNG ĐỒNG HỒ CON (Kw) · USER NHẬP. Tên và số cột thật chờ người dùng gửi.
+- Nguồn dữ liệu: vẫn "Chưa có nguồn".
