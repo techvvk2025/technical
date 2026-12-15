@@ -1105,9 +1105,9 @@
     },
     "NangLuong.dc.html": {
       "expand": "fill",
-      "h": 920,
+      "h": 1000,
       "is_interactive": true,
-      "title": "Năng Lượng – Tổng quan",
+      "title": "Năng Lượng – Tổng quan – không có số liệu bất thường",
       "w": 1280,
       "x": 0,
       "y": 7260
@@ -1147,6 +1147,15 @@
       "w": 2000,
       "x": 4080,
       "y": 36000
+    },
+    "NangLuong_BatThuong.dc.html": {
+      "expand": "fill",
+      "h": 1180,
+      "is_interactive": true,
+      "title": "Năng Lượng – Tổng quan – có số liệu bất thường",
+      "w": 1280,
+      "x": 1830,
+      "y": 7260
     }
   },
   "createdOnFiles": {
@@ -1205,6 +1214,7 @@
     "LichTiec.dc.html",
     "HoSo.dc.html",
     "NangLuong.dc.html",
+    "NangLuong_BatThuong.dc.html",
     "MobileBaoTri.dc.html",
     "MobileSuaChua.dc.html",
     "MobileLichTiec.dc.html",

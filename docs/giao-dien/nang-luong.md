@@ -25,6 +25,9 @@ Trạng thái: đang hỏi, chưa vẽ.
 - Cột "CHỈ SỐ CỦ" / "CHỈ SỐ CŨ": người dùng trả lời "SAU NÀY BỎ CỘT NÀY".
 - Mục "Chỉ số điện tòa nhà" hiện trên menu; trang chưa vẽ.
 - Tổng quan gồm: ô số theo kỳ lọc · so với kỳ trước · biểu đồ theo tháng.
+- 6 ô số có 2 dòng so sánh (14px): so với kỳ trước; so với cùng kỳ năm trước.
+- Thông báo số liệu bất thường: nằm giữa 6 ô số và biểu đồ; chỉ hiện khi có dòng tiêu thụ bất thường trong kỳ đang lọc. Bảng: Ngày · File · Lỗi · User nhập; bấm tên file mở trang file đó. Khung `NangLuong` (không có lỗi) và `NangLuong_BatThuong` (có lỗi).
+- Ngưỡng cao/thấp bất thường: đặt trong một thẻ cài đặt chỉ Admin thấy (đang thiết kế).
 
 ## Trang dữ liệu (Nước thủy cục, Nước thải, Điện W Cafe, Điện (khung rộng 2000px để thấy đủ 15 cột; trên màn hình nhỏ bảng cuộn ngang). Điện)
 
