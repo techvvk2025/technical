@@ -95,7 +95,7 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 
 2 khung: `NguonDuLieu_HoSo` (bình thường), `NguonDuLieu_HoSo_MoRong` (đã mở hướng dẫn và chi tiết lỗi).
 
-- **Không đồng bộ:** ứng dụng đọc trực tiếp sheet khi mở trang (cột thứ 3 đổi tên "Cập nhật": "Đọc trực tiếp khi mở trang"). **QT12 / H6 (đã chốt):** nhớ tạm kết quả đọc tối đa 1 giờ; Trang chủ và Tổng quan Hồ sơ dùng bản nhớ tạm này.
+- **Không đồng bộ:** ứng dụng đọc trực tiếp sheet khi mở trang (cột thứ 3 đổi tên "Cập nhật": "Đọc trực tiếp khi mở trang"). **QT12 / H6 (đã chốt):** nhớ tạm kết quả đọc tối đa 1 giờ; Trang chủ và Tổng quan Hồ sơ dùng bản nhớ tạm này. Đọc lại khi hết 1 giờ hoặc khi thêm/gia hạn file trong app; không thêm nút đọc lại. Sửa trực tiếp trên Sheet thì tối đa 1 giờ sau mới thấy.
 - **Google Sheet danh mục hồ sơ:** tên tab · ID · nhãn "✔ Đủ 4/4 cột bắt buộc" (Danh mục, Loại hồ sơ, Ngày kết thúc, File) · Đã kết nối · lần kiểm tra (Đọc N hạng mục, Ghi: có quyền chỉnh sửa) · Kiểm tra kết nối · "⋯" (Sửa / Gỡ kết nối). Chi tiết lỗi "✖ Ghi Sheet: mới có quyền xem" và "⚠ STT trống / trùng" (bảng dòng · ô · nội dung đọc được · lỗi · cách sửa · "Mở ô ↗").
 - **Thư mục Drive gốc:** tên · ID · "Loại hồ sơ / Danh mục / file" · nhãn "✔ Đọc và ghi được" · thư mục cấp 1 · khớp tên hạng mục. Hướng dẫn có sơ đồ cây thư mục. Chi tiết "⚠ N hạng mục chưa khớp thư mục" (tên gần giống / 2 thư mục cùng tên / chưa có) có "Mở thư mục ↗".
 - **Cảnh báo hạn:** Sắp hết hạn khi còn ≤ [N] ngày · Lưu.
