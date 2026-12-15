@@ -5,8 +5,12 @@ pub mod date_input;
 pub mod day;
 pub mod period;
 pub mod period_select;
+pub mod section_card;
+pub mod stat_tile;
 
 pub use card_frame::{CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats};
 pub use date_input::DateInput;
 pub use period::{Ky, Period, PeriodQuery};
 pub use period_select::{provide_period_years, use_period_query, PeriodQueryHandle, PeriodSelect};
+pub use section_card::SectionCard;
+pub use stat_tile::StatTile;

@@ -36,6 +36,10 @@ body {
   /* Warning note (home card "Lịch tiệc": N tiệc cần kiểm tra sân khấu) */
   --color-ui-warn-bg: #fff4e5;
   --color-ui-warn-ink: #8a4b00;
+  --color-ui-plan: #cfdedd;
+  --color-ui-late-bg: #fdeae2;
+  --color-ui-late-ink: #9a3412;
+  --color-ui-due-bg: #efeeea;
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
 
   /* `backwards` (không phải `both`): hết hiệu ứng phần tử trở về kiểu thường, không giữ `transform`.

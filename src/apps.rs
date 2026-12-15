@@ -176,7 +176,7 @@ pub fn features_of(app: &str) -> impl Iterator<Item = &'static FeatureDef> + '_ 
 /// Tên hàm server -> tính năng. Mọi hàm server của một app đều phải có mặt ở đây
 /// (tests/app_isolation.rs kiểm tra), để không có hàm nào lọt khỏi công tắc.
 pub const FEATURE_FNS: &[(&str, &str)] = &[
-    ("dashboard_data", "maintenance.overview"),
+    ("maintenance_overview", "maintenance.overview"),
     ("maintenance_summary", "maintenance.overview"),
     ("list_equipment", "maintenance.equipment_view"),
     ("equipment_filter_options", "maintenance.equipment_view"),

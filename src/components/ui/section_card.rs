@@ -1,0 +1,31 @@
+//! Overview block frame: white box, title (h2) on the left and a short scope text on the right. Pure display.
+
+use leptos::prelude::*;
+
+/// `scope_phone` (optional) replaces `scope` on phones, for example "5 việc" instead of "5 việc · xếp theo số ngày trễ".
+/// `scope` is a plain String (blocks are built after the data arrived, no Signal).
+#[component]
+pub fn SectionCard(
+    #[prop(into)] title: String,
+    #[prop(into)] scope: String,
+    #[prop(optional, into)] scope_phone: Option<String>,
+    children: Children,
+) -> impl IntoView {
+    let scope_view = match scope_phone {
+        Some(phone) => view! {
+            <span class="hidden md:inline">{scope}</span>
+            <span class="md:hidden">{phone}</span>
+        }
+        .into_any(),
+        None => view! { <span>{scope}</span> }.into_any(),
+    };
+    view! {
+        <section class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-ui-line bg-ui-surface">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 px-4 pb-2 pt-3.5 md:px-5 md:pb-2.5 md:pt-[18px]">
+                <h2 class="m-0 text-base font-bold leading-[normal]">{title}</h2>
+                <span class="text-right text-xs text-ui-muted">{scope_view}</span>
+            </div>
+            {children()}
+        </section>
+    }
+}
