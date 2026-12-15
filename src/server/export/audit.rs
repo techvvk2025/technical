@@ -17,6 +17,7 @@ pub fn params_json(p: &ExportParams) -> Value {
     for (key, value) in [
         ("search", &p.search),
         ("group", &p.group),
+        ("type_label", &p.type_label),
         ("location", &p.location),
         ("frequency", &p.frequency),
         ("status", &p.status),
@@ -95,6 +96,9 @@ pub fn params_label(raw: &str) -> String {
     if let Some(v) = text("group") {
         parts.push(format!("Nhóm: {v}"));
     }
+    if let Some(v) = text("type_label") {
+        parts.push(format!("Loại: {v}"));
+    }
     if let Some(v) = text("location") {
         parts.push(format!("Vị trí: {v}"));
     }
@@ -123,12 +127,14 @@ mod tests {
         let p = ExportParams {
             year: 2027,
             group: "NƯỚC".into(),
+            type_label: "LOA FULL".into(),
             search: "  ".into(),
             ..Default::default()
         };
         let json = params_json(&p);
         assert_eq!(json["year"], 2027);
         assert_eq!(json["group"], "NƯỚC");
+        assert_eq!(json["type_label"], "LOA FULL");
         assert!(json.get("search").is_none());
         assert!(json.get("month").is_none());
         assert_eq!(params_json(&ExportParams::default()), json!({}));

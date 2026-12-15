@@ -79,6 +79,8 @@ pub fn EquipmentFormModal(
             code: code.get(),
             name: name.get(),
             group: group.get(),
+            // Interim (TASK-123 C1-C2): this old form has no type box; the new form replaces it in C3
+            type_label: initial.type_label.clone(),
             location: location.get(),
             model_code: model_code.get(),
             frequency_label: frequency.get(),

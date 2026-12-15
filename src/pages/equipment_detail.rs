@@ -124,6 +124,7 @@ fn DetailBody(
         code: code.clone(),
         name: name.clone(),
         group: group_name.clone(),
+        type_label: type_label.clone().unwrap_or_default(),
         location: location.clone().unwrap_or_default(),
         model_code: model_code.clone().unwrap_or_default(),
         frequency_label: frequency_label.clone(),

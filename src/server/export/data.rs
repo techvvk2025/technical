@@ -52,6 +52,7 @@ pub async fn equipment(pool: &PgPool, p: &ExportParams) -> Result<Table, ExportE
     let filter = EquipmentFilter {
         search: p.search.clone(),
         group: p.group.clone(),
+        type_label: p.type_label.clone(),
         location: p.location.clone(),
         frequency: p.frequency.clone(),
         sort: p.sort.clone(),

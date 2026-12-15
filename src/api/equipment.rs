@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
-pub const DEFAULT_PAGE_SIZE: i64 = 25;
+pub const DEFAULT_PAGE_SIZE: i64 = 30;
 
 /// Bộ lọc, sắp xếp và phân trang của danh sách thiết bị.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -9,9 +9,11 @@ pub struct EquipmentFilter {
     pub search: String,
     /// Tên nhóm; rỗng = tất cả
     pub group: String,
+    /// Loại thiết bị (`equipment.type_label`); rỗng = tất cả
+    pub type_label: String,
     pub location: String,
     pub frequency: String,
-    /// "code" | "name" | "group" | "location" | "frequency"
+    /// "code" | "name" | "group" | "type" | "location" | "frequency"
     pub sort: String,
     pub desc: bool,
     /// Bắt đầu từ 1
@@ -24,6 +26,7 @@ impl Default for EquipmentFilter {
         Self {
             search: String::new(),
             group: String::new(),
+            type_label: String::new(),
             location: String::new(),
             frequency: String::new(),
             sort: "code".to_string(),
@@ -34,12 +37,93 @@ impl Default for EquipmentFilter {
     }
 }
 
+/// URL keys of the equipment list (Vietnamese, no accents - like `ky`/`nam` of the period boxes).
+pub const Q_GROUP: &str = "nhom";
+pub const Q_TYPE: &str = "loai";
+pub const Q_LOCATION: &str = "vi_tri";
+pub const Q_FREQUENCY: &str = "tan_suat";
+pub const Q_SORT: &str = "sap_xep";
+pub const Q_DESC: &str = "giam";
+pub const Q_PAGE: &str = "trang";
+
+/// (URL value, internal sort key) of the sortable columns.
+const SORT_KEYS: [(&str, &str); 6] = [
+    ("ma", "code"),
+    ("ten", "name"),
+    ("nhom", "group"),
+    ("loai", "type"),
+    ("vi_tri", "location"),
+    ("tan_suat", "frequency"),
+];
+
+const MAX_FILTER_LEN: usize = 200;
+const MAX_PAGE: i64 = 100_000;
+
+impl EquipmentFilter {
+    /// Builds the filter from decoded URL values (`get(key)`); bad values fall back to defaults.
+    pub fn from_params(get: impl Fn(&str) -> Option<String>) -> Self {
+        let text = |key: &str| {
+            let v = get(key).unwrap_or_default();
+            let v = v.trim();
+            if v.chars().count() > MAX_FILTER_LEN {
+                String::new()
+            } else {
+                v.to_string()
+            }
+        };
+        let sort = get(Q_SORT)
+            .and_then(|v| SORT_KEYS.iter().find(|(url, _)| *url == v.trim()).map(|(_, key)| (*key).to_string()))
+            .unwrap_or_else(|| "code".to_string());
+        let page = get(Q_PAGE)
+            .and_then(|v| v.trim().parse::<i64>().ok())
+            .filter(|p| (1..=MAX_PAGE).contains(p))
+            .unwrap_or(1);
+        Self {
+            search: String::new(),
+            group: text(Q_GROUP),
+            type_label: text(Q_TYPE),
+            location: text(Q_LOCATION),
+            frequency: text(Q_FREQUENCY),
+            sort,
+            desc: get(Q_DESC).as_deref() == Some("1"),
+            page,
+            page_size: DEFAULT_PAGE_SIZE,
+        }
+    }
+
+    /// Query string for this filter: "" when everything is default, otherwise "?a=b&..." (values percent-encoded).
+    pub fn to_search(&self) -> String {
+        let sort = SORT_KEYS.iter().find(|(_, key)| *key == self.sort).map_or("ma", |(url, _)| *url);
+        let pairs = [
+            (Q_GROUP, self.group.clone()),
+            (Q_TYPE, self.type_label.clone()),
+            (Q_LOCATION, self.location.clone()),
+            (Q_FREQUENCY, self.frequency.clone()),
+            (Q_SORT, if sort == "ma" { String::new() } else { sort.to_string() }),
+            (Q_DESC, if self.desc { "1".to_string() } else { String::new() }),
+            (Q_PAGE, if self.page > 1 { self.page.to_string() } else { String::new() }),
+        ];
+        let query = pairs
+            .iter()
+            .filter(|(_, v)| !v.is_empty())
+            .map(|(k, v)| format!("{k}={}", crate::api::export::urlencode(v)))
+            .collect::<Vec<_>>()
+            .join("&");
+        if query.is_empty() {
+            String::new()
+        } else {
+            format!("?{query}")
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct EquipmentItem {
     pub id: String,
     pub code: String,
     pub name: String,
     pub group_name: String,
+    pub type_label: Option<String>,
     pub location: Option<String>,
     pub model_code: Option<String>,
     pub frequency_label: String,
@@ -51,6 +135,8 @@ pub struct EquipmentRows {
     pub total: i64,
     pub page: i64,
     pub page_size: i64,
+    /// Bộ lọc máy chủ đã dùng (trang và cỡ trang đã được kẹp): bảng dựng URL sắp xếp/trang từ giá trị thuần này.
+    pub filter: EquipmentFilter,
 }
 
 impl EquipmentRows {
@@ -72,6 +158,8 @@ impl EquipmentRows {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FilterOptions {
     pub groups: Vec<String>,
+    /// Các Loại đang có ở thiết bị chưa ẩn, xếp chữ cái
+    pub types: Vec<String>,
     pub locations: Vec<String>,
     pub frequencies: Vec<String>,
 }
@@ -82,6 +170,7 @@ pub struct EquipmentInput {
     pub code: String,
     pub name: String,
     pub group: String,
+    pub type_label: String,
     pub location: String,
     pub model_code: String,
     pub frequency_label: String,
@@ -191,6 +280,7 @@ pub fn sort_column(key: &str) -> &'static str {
     match key {
         "name" => "lower(e.name)",
         "group" => "g.name",
+        "type" => "lower(coalesce(e.type_label, ''))",
         "location" => "lower(coalesce(e.location, ''))",
         "frequency" => "e.frequency_months",
         _ => "e.code",
@@ -213,6 +303,9 @@ pub(crate) fn push_filters(qb: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>, f: &
     if !f.group.is_empty() {
         qb.push(" AND g.name = ").push_bind(f.group.clone());
     }
+    if !f.type_label.is_empty() {
+        qb.push(" AND e.type_label = ").push_bind(f.type_label.clone());
+    }
     if !f.location.is_empty() {
         qb.push(" AND e.location = ").push_bind(f.location.clone());
     }
@@ -227,89 +320,21 @@ pub const FROM_CLAUSE: &str = " FROM equipment e JOIN equipment_groups g ON g.id
 /// Danh sách thiết bị đã lọc, sắp xếp, phân trang. Mọi vai trò đã đăng nhập đều được xem.
 #[server(prefix = "/api/maintenance")]
 pub async fn list_equipment(filter: EquipmentFilter) -> Result<EquipmentRows, ServerFnError> {
-    use sqlx::types::Uuid;
-    use sqlx::{Postgres, QueryBuilder};
-
     use crate::api::auth::require_user;
     use crate::server::db;
 
     require_user().await?;
-    let pool = db::pool();
-
-    let page_size = filter.page_size.clamp(10, 100);
-
-    let mut count_qb = QueryBuilder::<Postgres>::new("SELECT count(*)");
-    count_qb.push(FROM_CLAUSE);
-    push_filters(&mut count_qb, &filter);
-    let total: i64 = count_qb
-        .build_query_scalar()
-        .fetch_one(pool)
-        .await
-        .map_err(db_error)?;
-
-    // Trang vượt quá số trang hiện có (ví dụ sau khi lọc) thì lùi về trang cuối
-    let total_pages = ((total + page_size - 1) / page_size).max(1);
-    let page = filter.page.clamp(1, total_pages);
-
-    let mut qb = QueryBuilder::<Postgres>::new(
-        "SELECT e.id, e.code, e.name, g.name, e.location, e.model_code, e.frequency_label",
-    );
-    qb.push(FROM_CLAUSE);
-    push_filters(&mut qb, &filter);
-    qb.push(" ORDER BY ").push(sort_column(&filter.sort));
-    qb.push(if filter.desc { " DESC" } else { " ASC" });
-    qb.push(", e.code ASC LIMIT ").push_bind(page_size);
-    qb.push(" OFFSET ").push_bind((page - 1) * page_size);
-
-    type Row = (Uuid, String, String, String, Option<String>, Option<String>, String);
-    let rows: Vec<Row> = qb
-        .build_query_as::<Row>()
-        .fetch_all(pool)
-        .await
-        .map_err(db_error)?;
-
-    let items = rows
-        .into_iter()
-        .map(|(id, code, name, group_name, location, model_code, frequency_label)| EquipmentItem {
-            id: id.to_string(),
-            code,
-            name,
-            group_name,
-            location,
-            model_code,
-            frequency_label,
-        })
-        .collect();
-
-    Ok(EquipmentRows { items, total, page, page_size })
+    crate::server::equipment::list(db::pool(), &filter).await.map_err(db_error)
 }
 
-/// Các giá trị có thể chọn trong ô lọc (và danh sách nhóm cho form thêm/sửa).
+/// Các giá trị có thể chọn trong ô lọc (và danh sách nhóm, Loại cho form thêm/sửa).
 #[server(prefix = "/api/maintenance")]
 pub async fn equipment_filter_options() -> Result<FilterOptions, ServerFnError> {
     use crate::api::auth::require_user;
     use crate::server::db;
 
     require_user().await?;
-    let pool = db::pool();
-
-    // Ba truy vấn độc lập: chạy đồng thời để chỉ chờ một vòng đi-về tới database
-    let (groups, locations, frequencies) = tokio::try_join!(
-        sqlx::query_scalar::<_, String>("SELECT name FROM equipment_groups ORDER BY name").fetch_all(pool),
-        sqlx::query_scalar::<_, String>(
-            "SELECT DISTINCT location FROM equipment \
-             WHERE deleted_at IS NULL AND location IS NOT NULL ORDER BY location",
-        )
-        .fetch_all(pool),
-        sqlx::query_scalar::<_, String>(
-            "SELECT frequency_label FROM equipment WHERE deleted_at IS NULL \
-             GROUP BY frequency_label ORDER BY min(frequency_months), frequency_label",
-        )
-        .fetch_all(pool),
-    )
-    .map_err(db_error)?;
-
-    Ok(FilterOptions { groups, locations, frequencies })
+    crate::server::equipment::filter_options(db::pool()).await.map_err(db_error)
 }
 
 /// Chi tiết một thiết bị theo mã: thông tin, kế hoạch năm, lịch tuần, lịch sử thay đổi.
@@ -496,11 +521,12 @@ mod tests {
             code: String::new(),
             name: String::new(),
             group_name: String::new(),
+            type_label: None,
             location: None,
             model_code: None,
             frequency_label: String::new(),
         };
-        EquipmentRows { items: vec![item; items], total, page, page_size: 25 }
+        EquipmentRows { items: vec![item; items], total, page, page_size: 25, filter: EquipmentFilter::default() }
     }
 
     #[test]
@@ -530,7 +556,92 @@ mod tests {
     #[test]
     fn sort_columns_come_from_whitelist() {
         assert_eq!(sort_column("name"), "lower(e.name)");
+        assert_eq!(sort_column("type"), "lower(coalesce(e.type_label, ''))");
         // Giá trị lạ (kể cả mã độc) luôn rơi về cột mặc định
         assert_eq!(sort_column("code; DROP TABLE users"), "e.code");
+    }
+
+    fn params(pairs: &'static [(&'static str, &'static str)]) -> EquipmentFilter {
+        EquipmentFilter::from_params(|k| pairs.iter().find(|(key, _)| *key == k).map(|(_, v)| (*v).to_string()))
+    }
+
+    #[test]
+    fn url_round_trip() {
+        for group in ["", "ÂM THANH", "a&b=c", "100%", "x#y", "  "] {
+            let f = EquipmentFilter {
+                group: group.trim().to_string(),
+                type_label: "LOA FULL".to_string(),
+                location: "Tầng 3".to_string(),
+                frequency: "6 tháng".to_string(),
+                sort: "type".to_string(),
+                desc: true,
+                page: 2,
+                ..EquipmentFilter::default()
+            };
+            let search = f.to_search();
+            // Decode the way the router does, then rebuild the filter.
+            let decoded: Vec<(String, String)> = search
+                .trim_start_matches('?')
+                .split('&')
+                .filter_map(|kv| kv.split_once('='))
+                .map(|(k, v)| (k.to_string(), percent_decode(v)))
+                .collect();
+            let back = EquipmentFilter::from_params(|k| decoded.iter().find(|(key, _)| key == k).map(|(_, v)| v.clone()));
+            assert_eq!(back, f, "round trip of {search}");
+        }
+    }
+
+    fn percent_decode(v: &str) -> String {
+        let bytes = v.as_bytes();
+        let mut out = Vec::new();
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i] == b'%' {
+                out.push(u8::from_str_radix(&v[i + 1..i + 3], 16).unwrap());
+                i += 3;
+            } else {
+                out.push(bytes[i]);
+                i += 1;
+            }
+        }
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn url_bad_values_fall_back() {
+        let d = EquipmentFilter::default();
+        for bad in ["0", "-1", "abc", "100001", ""] {
+            let f = EquipmentFilter::from_params(|k| (k == Q_PAGE).then(|| bad.to_string()));
+            assert_eq!(f.page, 1, "trang={bad}");
+        }
+        assert_eq!(params(&[("sap_xep", "xyz")]).sort, d.sort);
+        assert_eq!(params(&[("sap_xep", "loai")]).sort, "type");
+        for bad in ["true", "2", "0", ""] {
+            let f = EquipmentFilter::from_params(|k| (k == Q_DESC).then(|| bad.to_string()));
+            assert!(!f.desc, "giam={bad}");
+        }
+        assert!(EquipmentFilter::from_params(|k| (k == Q_DESC).then(|| "1".to_string())).desc);
+        let long = "x".repeat(201);
+        assert_eq!(EquipmentFilter::from_params(|k| (k == Q_TYPE).then(|| long.clone())).type_label, "");
+        let ok = "x".repeat(200);
+        assert_eq!(EquipmentFilter::from_params(|k| (k == Q_TYPE).then(|| ok.clone())).type_label, ok);
+        assert_eq!(params(&[("loai", "  AMPLY  ")]).type_label, "AMPLY");
+        assert_eq!(params(&[]), d);
+    }
+
+    #[test]
+    fn url_defaults_are_omitted() {
+        assert_eq!(EquipmentFilter::default().to_search(), "");
+        let p2 = EquipmentFilter { page: 2, ..EquipmentFilter::default() };
+        assert_eq!(p2.to_search(), "?trang=2");
+        let f = EquipmentFilter {
+            type_label: "AMPLY".into(),
+            location: "Tầng 3".into(),
+            sort: "type".into(),
+            desc: true,
+            page: 2,
+            ..EquipmentFilter::default()
+        };
+        assert_eq!(f.to_search(), "?loai=AMPLY&vi_tri=T%E1%BA%A7ng%203&sap_xep=loai&giam=1&trang=2");
     }
 }
