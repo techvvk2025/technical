@@ -82,6 +82,7 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 ### Lịch sử sửa chữa (`src/pages/repairs.rs`)
 
 - Đổi tên từ "Sửa chữa" (code). Bộ lọc giống Lịch sử bảo trì: Loại, Nhóm thiết bị, Tháng · Xóa bộ lọc · Năm · Xuất · "+ Thêm lần sửa chữa".
+- **B9 (đã chốt):** ai được thêm theo dòng "Sửa chữa thiết bị" ở Cài đặt ứng dụng. Danh sách gồm sheet Lịch sử sửa chữa, dòng thêm tay, và phiếu MAINTENANCE REQUIRED đã Hoàn thành có gắn thiết bị.
 - Cột: Ngày ghi nhận · ID · Thiết bị / sự cố (+ vị trí) · Loại · Nhóm · Tình trạng / mã lỗi · Xử lý (Nguyên nhân / Phương án) · Sau sửa chữa (Bắt đầu / Xong) · Người nhập.
 - Form "Sửa chữa thiết bị" (mới, code hiện chỉ xem): Thiết bị (ID) · Tên thiết bị · Vị trí · Ngày ghi nhận · Tình trạng / mã lỗi · Nguyên nhân · Phương án · Tình trạng sau sửa chữa · Ngày bắt đầu · Ngày xong · Người nhập · Hủy / Thêm. Tên ô chưa đối chiếu với cột thật trong sheet sửa chữa.
 

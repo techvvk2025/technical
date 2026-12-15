@@ -18,11 +18,13 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 - Menu: Tổng quan · MAINTENANCE REQUIRED.
 - **Đã bỏ mục "Tạo phiếu"** khỏi menu. Thay bằng nút "+ Tạo yêu cầu sửa chữa" trong trang danh sách.
 
+- **Ai thấy phiếu nào (S1, đã chốt):** Người theo dõi / Người quản trị thấy phiếu của mình và của bộ phận mình; bộ phận Kỹ thuật và Admin thấy tất cả.
+
 ## 2. Màn hình máy tính
 
 ### Danh sách MAINTENANCE REQUIRED (`src/sua_chua/page.rs`)
 
-- **Dòng tiêu đề:** "MAINTENANCE REQUIRED" · ô tìm kiếm + Tìm · Hạng mục · **Tháng/Quý (mới)** · **Năm (mới)**.
+- **Dòng tiêu đề:** "MAINTENANCE REQUIRED" · ô tìm kiếm + Tìm · Hạng mục · **Tháng/Quý (mới)** · **Năm (mới)**. Lọc theo ngày báo sửa (S2).
 - **Đã bỏ** nút "+ Báo sửa" ở dòng tiêu đề. Thay bằng nút "+ Tạo yêu cầu sửa chữa" ở dòng tab.
 - **Tab:**
   - Chờ xử lý (N) · Đang sửa (N) · **Đang chờ duyệt (N)** (đổi tên từ "Đang chờ"; tab này không có nút Nhận sửa) · Đã đóng (N).
@@ -104,7 +106,7 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 
 | Lựa chọn | Tên trong code hiện tại | Các ô hiện thêm |
 |---|---|---|
-| Hoạt động bình thường | Hoạt động bình thường (DONE) | Cách xử lý \* · Hình ảnh kết quả \* (cả hai bắt buộc) |
+| Hoạt động bình thường | Hoạt động bình thường (DONE) | Cách xử lý \* · Hình ảnh kết quả (không bắt buộc, S7) |
 | **Đang theo dõi** (mới) | chưa có | **Thời hạn theo dõi \*** (nút gợi ý 3 / 7 / 14 / 30 ngày + ô ngày dd/mm/yyyy) · Ghi chú · Hình ảnh · hết hạn tự chuyển "Hoàn thành", không báo lại |
 | Thiếu vật tư | Thiếu vật tư (WAITING_PARTS) | Vật tư / thiết bị cần mua \* (Loại · Tên · Số lượng · ×) · + Thêm dòng; **"Dự kiến có vật tư" là ô riêng, nằm ngoài khung vật tư**; Ghi chú · Hình ảnh |
 | **Chờ nhà thầu phản hồi** | Chờ nhà thầu ngoài (WAITING_VENDOR) | Ghi chú (đã bỏ chữ "Nhà thầu") · Hình ảnh |
