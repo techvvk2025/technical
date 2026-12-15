@@ -163,6 +163,45 @@ pub struct AddOutcome {
     pub key: Option<String>,
 }
 
+/// Numbers of the home card "Hồ sơ": the same 3 counts as the list page (`counts_of`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RecordsSummary {
+    /// false: no Google Sheet declared yet (Cài đặt -> Nguồn dữ liệu)
+    pub configured: bool,
+    /// true: Google could not be read in time (or at all); the card says "Không tải được"
+    pub failed: bool,
+    pub expired: usize,
+    pub soon: usize,
+    pub valid: usize,
+    /// "Sắp hết hạn" = within this many days (setting)
+    pub soon_days: i64,
+}
+
+impl RecordsSummary {
+    pub fn unconfigured(soon_days: i64) -> Self {
+        Self { soon_days, ..Default::default() }
+    }
+
+    pub fn failed(soon_days: i64) -> Self {
+        Self { configured: true, failed: true, soon_days, ..Default::default() }
+    }
+
+    pub fn counts(c: &Counts, soon_days: i64) -> Self {
+        Self { configured: true, failed: false, expired: c.expired, soon: c.soon, valid: c.valid, soon_days }
+    }
+}
+
+/// Home card "Hồ sơ". `None` = the user may not use `hoso.view` (card hidden). Never fails because of Google.
+#[server(prefix = "/api/hoso")]
+pub async fn hoso_summary() -> Result<Option<RecordsSummary>, ServerFnError> {
+    let user = crate::ho_so::server::auth::viewer().await?;
+    // Called during SSR the HTTP guard does not run: check the feature here too.
+    if !crate::api::auth::feature_allowed(&user, "hoso.view").await? {
+        return Ok(None);
+    }
+    crate::ho_so::server::service::summary().await.map(Some)
+}
+
 /// Danh sách hạng mục kèm trạng thái hạn (tính theo hôm nay và ngưỡng trong Cài đặt).
 #[server(prefix = "/api/hoso")]
 pub async fn hoso_list() -> Result<ListView, ServerFnError> {

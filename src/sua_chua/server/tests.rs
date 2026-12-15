@@ -598,3 +598,66 @@ async fn deleted_claimer_keeps_request_and_admin_can_release() {
     repo::release(p, &w.boss, &id, "").await.unwrap();
     assert_eq!(status_of(p, &id).await, "OPEN");
 }
+
+/// Inserts one ticket directly (any status); `closed_days_ago` = how long ago a closed ticket was closed.
+async fn raw_repair(w: &World, reporter: &Actor, dept: Option<Uuid>, status: &str, closed_days_ago: Option<i32>) {
+    let handler = w.tech_a.id;
+    let (claimed, closed) = match status {
+        "OPEN" => (false, false),
+        "DONE" | "NOT_DONE" | "REJECTED" | "SCRAPPED" => (false, true),
+        _ => (true, false),
+    };
+    sqlx::query(
+        "INSERT INTO facility_repairs (description, status, reported_by, department_id, category_id, claimed_by, claimed_at, done_by, done_at) \
+         VALUES ('mô tả', $1, $2, $3, $4, \
+                 CASE WHEN $5 THEN $6 END, CASE WHEN $5 THEN now() END, \
+                 CASE WHEN $7 THEN $6 END, CASE WHEN $7 THEN now() - make_interval(days => $8) END)",
+    )
+    .bind(status)
+    .bind(reporter.id)
+    .bind(dept)
+    .bind(w.cat_building)
+    .bind(claimed)
+    .bind(handler)
+    .bind(closed)
+    .bind(closed_days_ago.unwrap_or(0))
+    .execute(&w.pool)
+    .await
+    .unwrap();
+}
+
+/// TASK-119 home card: same visibility and status groups as the list tabs; "closed this month" counts only this month (Vietnam time).
+#[tokio::test]
+async fn home_summary_follows_visibility_and_the_list_counts() {
+    let Some(w) = world().await else { return };
+    let bar_dept: Uuid = sqlx::query_scalar("SELECT id FROM departments WHERE code = 'BAR'").fetch_one(&w.pool).await.unwrap();
+    let (x, y) = (Some(w.dept_bep), Some(bar_dept));
+    raw_repair(&w, &w.bep, x, "OPEN", None).await; // reported by V1
+    raw_repair(&w, &w.tech_b, x, "OPEN", None).await; // department X, reported by someone else
+    raw_repair(&w, &w.bar, y, "OPEN", None).await; // department Y
+    raw_repair(&w, &w.tech_a, x, "IN_PROGRESS", None).await;
+    raw_repair(&w, &w.bar, y, "IN_PROGRESS", None).await;
+    raw_repair(&w, &w.tech_a, x, "WAITING_PARTS", None).await;
+    raw_repair(&w, &w.bar, y, "PROPOSE_SCRAP", None).await;
+    raw_repair(&w, &w.tech_a, x, "DONE", Some(0)).await; // closed now
+    raw_repair(&w, &w.bar, y, "NOT_DONE", Some(0)).await; // closed now
+    raw_repair(&w, &w.tech_a, x, "DONE", Some(40)).await; // closed in an earlier month
+
+    let month: i32 = sqlx::query_scalar("SELECT EXTRACT(MONTH FROM now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::int").fetch_one(&w.pool).await.unwrap();
+    for staff in [&w.boss, &w.tech_a] {
+        let s = repo::summary(&w.pool, staff).await.unwrap();
+        assert_eq!((s.waiting, s.in_progress, s.pending_approval, s.closed_this_month), (3, 2, 2, 2), "kỹ thuật/Admin thấy mọi phiếu");
+        assert_eq!(s.month, month as u32);
+    }
+    let v1 = repo::summary(&w.pool, &w.bep).await.unwrap();
+    assert_eq!((v1.waiting, v1.in_progress, v1.pending_approval, v1.closed_this_month), (2, 1, 1, 1), "V1: phiếu của mình + bộ phận mình");
+    let y_only = repo::summary(&w.pool, &w.bar).await.unwrap();
+    assert_eq!((y_only.waiting, y_only.in_progress, y_only.pending_approval, y_only.closed_this_month), (1, 1, 1, 1));
+
+    // TC-05: the 3 numbers equal the tab counts of the list for the same person
+    for who in [&w.boss, &w.tech_a, &w.bep, &w.bar] {
+        let s = repo::summary(&w.pool, who).await.unwrap();
+        let c = repo::list(&w.pool, who, &tab_filter("OPEN")).await.unwrap().counts;
+        assert_eq!((s.waiting, s.in_progress, s.pending_approval), (c.open, c.in_progress, c.waiting));
+    }
+}

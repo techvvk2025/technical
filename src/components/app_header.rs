@@ -10,19 +10,6 @@ use crate::browser::hard_navigate;
 use crate::home::config::APP_NAME;
 use crate::state::{app_has_feature, app_visible, nav_item_visible, AppsContext, FeaturesContext, UserContext};
 
-/// Current local time as "hh:mm" (browser only; "--:--" during SSR).
-pub(crate) fn now_hhmm() -> String {
-    #[cfg(feature = "hydrate")]
-    {
-        let d = web_sys::js_sys::Date::new_0();
-        format!("{:02}:{:02}", d.get_hours(), d.get_minutes())
-    }
-    #[cfg(not(feature = "hydrate"))]
-    {
-        "--:--".to_string()
-    }
-}
-
 /// Shared page frame after login: sidebar (desktop) or top bar + bottom bar (phone), then the page content.
 #[component]
 pub fn AppShell(children: Children) -> impl IntoView {

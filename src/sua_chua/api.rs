@@ -81,6 +81,21 @@ pub struct RepairCounts {
     pub closed: i64,
 }
 
+/// Numbers of the home card MAINTENANCE REQUIRED (only tickets the user may see).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RepairSummary {
+    /// status OPEN (tab "Mới")
+    pub waiting: i64,
+    /// status IN_PROGRESS
+    pub in_progress: i64,
+    /// the current tab "Đang chờ" group (WAITING_PARTS, WAITING_VENDOR, PROPOSE_SCRAP); shown as "Đang chờ duyệt"
+    pub pending_approval: i64,
+    /// closed (any status of the tab "Đã đóng") since the 1st of this month, Vietnam time
+    pub closed_this_month: i64,
+    /// current month number (1..=12), Vietnam time
+    pub month: u32,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Me {
     pub id: String,
@@ -275,6 +290,17 @@ pub struct CheckLine {
 pub async fn suachua_list(filter: RepairFilter) -> Result<RepairRows, ServerFnError> {
     let user = crate::sua_chua::server::auth::viewer().await?;
     crate::sua_chua::server::service::list(&user, &filter).await
+}
+
+/// Home card MAINTENANCE REQUIRED. `None` = the user may not use `suachua.view` (card hidden).
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_summary() -> Result<Option<RepairSummary>, ServerFnError> {
+    let user = crate::sua_chua::server::auth::viewer().await?;
+    // Called during SSR the HTTP guard does not run: check the feature here too.
+    if !crate::api::auth::feature_allowed(&user, "suachua.view").await? {
+        return Ok(None);
+    }
+    crate::sua_chua::server::service::summary(&user).await.map(Some)
 }
 
 #[server(prefix = "/api/suachua")]

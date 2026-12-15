@@ -2,7 +2,8 @@
 //! kiểm tra kết nối. Các hàm nhận `&Google` và `&Settings` để test được bằng máy giả; bên dưới là các hàm "cửa" cho hàm server.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Mutex;
+use std::future::Future;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use leptos::prelude::ServerFnError;
@@ -135,6 +136,131 @@ pub fn clear_cache() {
     if let Ok(mut g) = FOLDERS.lock() {
         *g = None;
     }
+    TABLES.clear();
+}
+
+// ---------------------------------------------------------------- Nhớ tạm bảng Hồ sơ (H6: 1 giờ)
+
+/// How long the Sheet table is kept in memory (H6): the home card and the list page read it from here.
+const TABLE_TTL: Duration = Duration::from_secs(3600);
+/// The home card waits at most this long for Google (the list page keeps the long Google timeout).
+const HOME_TIMEOUT: Duration = Duration::from_secs(8);
+
+/// (sheet id, tab name): a changed Sheet or tab never returns the old table.
+pub type TableKey = (String, String);
+
+/// Result shared by everybody waiting for one Google read.
+type Shared = Option<Result<Arc<Table>, String>>;
+
+struct State {
+    /// Bumped by `clear()`: a read that started under an older generation may not store its table.
+    generation: u64,
+    entry: Option<(TableKey, Arc<Table>, Instant)>,
+    /// The read in progress, shared by every caller of the same key and generation.
+    inflight: Option<(TableKey, u64, tokio::sync::watch::Receiver<Shared>)>,
+}
+
+/// One parsed table in memory. State sits behind one short `std` lock (never held across `.await`).
+/// The Google read runs in its own task, shared by all callers of the same (key, generation): a caller that stops waiting
+/// (home card after 8 s) does not cancel it, and its result is stored for the next caller. `clear()` bumps the generation,
+/// so a read that was already running can no longer store an older table. Errors are never kept.
+pub struct TableCache {
+    state: Arc<Mutex<State>>,
+}
+
+impl TableCache {
+    pub fn new() -> Self {
+        Self { state: Arc::new(Mutex::new(State { generation: 0, entry: None, inflight: None })) }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn clear(&self) {
+        let mut g = self.lock();
+        g.generation += 1;
+        g.entry = None;
+        g.inflight = None;
+    }
+
+    #[cfg(test)]
+    fn generation(&self) -> u64 {
+        self.lock().generation
+    }
+
+    /// The cached table, or the result of one shared Google read (started here if none is running for this key and
+    /// generation). `wait` limits only how long THIS caller waits; the read itself keeps running and is stored when done.
+    pub async fn get_or_load_within<F, Fut>(&self, k: TableKey, ttl: Duration, wait: Option<Duration>, load: F) -> Result<Arc<Table>, String>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<Table, String>> + Send + 'static,
+    {
+        let mut rx = {
+            let mut g = self.lock();
+            if let Some((key, table, at)) = g.entry.as_ref() {
+                if *key == k && at.elapsed() < ttl {
+                    return Ok(table.clone());
+                }
+            }
+            let generation = g.generation;
+            match g.inflight.as_ref() {
+                Some((key, gen, rx)) if *key == k && *gen == generation => rx.clone(),
+                _ => {
+                    let (tx, rx) = tokio::sync::watch::channel::<Shared>(None);
+                    g.inflight = Some((k.clone(), generation, rx.clone()));
+                    let fut = load();
+                    let key = k.clone();
+                    let state = self.state.clone();
+                    tokio::spawn(async move {
+                        let result = fut.await.map(Arc::new);
+                        let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
+                        if let Ok(t) = &result {
+                            if g.generation == generation {
+                                g.entry = Some((key.clone(), t.clone(), Instant::now()));
+                            }
+                        }
+                        if matches!(&g.inflight, Some((ik, ig, _)) if *ik == key && *ig == generation) {
+                            g.inflight = None;
+                        }
+                        drop(g);
+                        let _ = tx.send(Some(result));
+                    });
+                    rx
+                }
+            }
+        };
+        let waiting = async {
+            match rx.wait_for(|v| v.is_some()).await {
+                Ok(v) => v.clone().unwrap_or_else(|| Err("Không đọc được bảng Hồ sơ.".to_string())),
+                Err(_) => Err("Lượt đọc Google bị dừng đột ngột.".to_string()),
+            }
+        };
+        match wait {
+            Some(d) => tokio::time::timeout(d, waiting).await.unwrap_or_else(|_| Err("Google chưa trả lời kịp.".to_string())),
+            None => waiting.await,
+        }
+    }
+
+    pub async fn get_or_load<F, Fut>(&self, k: TableKey, ttl: Duration, load: F) -> Result<Arc<Table>, String>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<Table, String>> + Send + 'static,
+    {
+        self.get_or_load_within(k, ttl, None, load).await
+    }
+}
+
+static TABLES: std::sync::LazyLock<TableCache> = std::sync::LazyLock::new(TableCache::new);
+
+/// Production loader: connect to Google and read the sheet (same messages the list page always showed).
+async fn load_from_google(s: Settings) -> Result<Table, String> {
+    let g = Google::connect().await.map_err(|e| e.message(sa_email().as_deref()))?;
+    load_table(&g, &s).await.map(|l| l.table)
+}
+
+fn table_key(s: &Settings) -> TableKey {
+    (s.sheet_id.clone(), s.tab_name.clone())
 }
 
 fn cache_get(k: &CacheKey) -> Option<Resolved> {
@@ -615,14 +741,41 @@ pub async fn list_view(user: &AuthUser) -> Result<ListView, ServerFnError> {
     if !s.has_sheet() {
         return Ok(empty_list(false, None, s.soon_days, can_add));
     }
-    let g = match Google::connect().await {
-        Ok(g) => g,
-        Err(e) => return Ok(empty_list(true, Some(e.message(sa_email().as_deref())), s.soon_days, can_add)),
-    };
-    match load_table(&g, &s).await {
-        Ok(l) => Ok(build_list(&l.table, today_vn(), s.soon_days, can_add)),
+    // Read through the in-memory table (1 hour): the home card and this page show the same numbers.
+    match TABLES.get_or_load(table_key(&s), TABLE_TTL, || load_from_google(s.clone())).await {
+        Ok(t) => Ok(build_list(&t, today_vn(), s.soon_days, can_add)),
         Err(m) => Ok(empty_list(true, Some(m), s.soon_days, can_add)),
     }
+}
+
+/// The 3 numbers of the home card from `table` and the threshold; "today" is taken now (never frozen in the cache).
+pub fn records_counts(table: &Table, today: Ymd, soon: i64) -> RecordsSummary {
+    RecordsSummary::counts(&counts_of(&sorted_rows(table, today, soon)), soon)
+}
+
+/// Home card: counts from the in-memory table, Google limited to `timeout`. Google trouble is a `failed` summary, never `Err`.
+pub async fn summary_with<F, Fut>(s: &Settings, cache: &TableCache, today: Ymd, timeout: Duration, load: F) -> RecordsSummary
+where
+    F: FnOnce() -> Fut,
+    Fut: Future<Output = Result<Table, String>> + Send + 'static,
+{
+    if !s.has_sheet() {
+        return RecordsSummary::unconfigured(s.soon_days);
+    }
+    // The limit applies to waiting only: the Google read keeps running and is stored when it ends.
+    match cache.get_or_load_within(table_key(s), TABLE_TTL, Some(timeout), load).await {
+        Ok(t) => records_counts(&t, today, s.soon_days),
+        Err(m) => {
+            tracing::warn!("ho_so: home card: {m}");
+            RecordsSummary::failed(s.soon_days)
+        }
+    }
+}
+
+pub async fn summary() -> Result<RecordsSummary, ServerFnError> {
+    // Settings come from the database (connection released right after); only then Google is called.
+    let s = settings().await?;
+    Ok(summary_with(&s, &TABLES, today_vn(), HOME_TIMEOUT, || load_from_google(s.clone())).await)
 }
 
 pub async fn item_detail(user: &AuthUser, key: &str) -> Result<ItemDetail, ServerFnError> {
@@ -813,6 +966,197 @@ mod tests {
             f.add_file("GAZOLD202400", "Kiem Dinh Gas 2024.pdf", "GAZFOLDER01", "2024-12-01T03:00:00Z", &pdf);
         }
         tokio::time::sleep(std::time::Duration::from_secs(1500)).await;
+    }
+
+    // ------------------------------------------------------------ TASK-119: in-memory table + home card
+
+    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+
+    /// A loader that counts its calls, sleeps `delay_ms`, then returns `t` (or the error text).
+    fn loader(calls: &Arc<AtomicUsize>, t: &Table, delay_ms: u64, error: Option<&str>) -> impl Future<Output = Result<Table, String>> + Send + 'static {
+        let (calls, t, error) = (calls.clone(), t.clone(), error.map(String::from));
+        async move {
+            calls.fetch_add(1, SeqCst);
+            if delay_ms > 0 {
+                tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+            }
+            match error {
+                Some(e) => Err(e),
+                None => Ok(t),
+            }
+        }
+    }
+
+    fn key(sheet: &str, tab: &str) -> TableKey {
+        (sheet.to_string(), tab.to_string())
+    }
+
+    const TTL: Duration = Duration::from_secs(3600);
+
+    async fn sample(root: &str) -> Table {
+        let (g, _f) = setup(root).await;
+        load_table(&g, &settings(root)).await.unwrap().table
+    }
+
+    /// Same table with a different first row name, to tell "old" from "new" in tests.
+    fn renamed(t: &Table, name: &str) -> Table {
+        let mut t = t.clone();
+        t.rows[0].name = name.to_string();
+        t
+    }
+
+    #[tokio::test]
+    async fn table_cache_reads_once_and_follows_clear_key_and_age() {
+        let table = sample("ROOT_CACHE_01").await;
+        let cache = TableCache::new();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let k = key("S1", "T1");
+
+        let a = cache.get_or_load(k.clone(), TTL, || loader(&calls, &table, 0, None)).await.unwrap();
+        let b = cache.get_or_load(k.clone(), TTL, || loader(&calls, &table, 0, None)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), 1, "two reads with the same key = one Google read");
+        assert!(Arc::ptr_eq(&a, &b));
+
+        cache.clear();
+        cache.get_or_load(k.clone(), TTL, || loader(&calls, &table, 0, None)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), 2, "after clear the next read goes to Google");
+
+        cache.get_or_load(key("S1", "T2"), TTL, || loader(&calls, &table, 0, None)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), 3, "another tab is another key");
+        cache.get_or_load(key("S2", "T2"), TTL, || loader(&calls, &table, 0, None)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), 4, "another sheet is another key");
+
+        let short = Duration::from_millis(30);
+        cache.get_or_load(k.clone(), short, || loader(&calls, &table, 0, None)).await.unwrap();
+        let before = calls.load(SeqCst);
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        cache.get_or_load(k.clone(), short, || loader(&calls, &table, 0, None)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), before + 1, "older than the TTL: read again");
+    }
+
+    #[tokio::test]
+    async fn table_cache_does_not_keep_errors_and_reads_once_for_parallel_callers() {
+        let table = sample("ROOT_CACHE_02").await;
+        let k = key("S", "T");
+
+        let cache = TableCache::new();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let failed = cache.get_or_load(k.clone(), TTL, || loader(&calls, &table, 0, Some("Google lỗi"))).await;
+        assert_eq!(failed.err().as_deref(), Some("Google lỗi"));
+        cache.get_or_load(k.clone(), TTL, || loader(&calls, &table, 0, None)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), 2, "after an error the next caller tries again");
+
+        let cache = TableCache::new();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let one = || cache.get_or_load(k.clone(), TTL, || loader(&calls, &table, 50, None));
+        let (r1, r2, r3, r4, r5, r6, r7, r8) = tokio::join!(one(), one(), one(), one(), one(), one(), one(), one());
+        let all = [r1, r2, r3, r4, r5, r6, r7, r8].map(|r| r.unwrap());
+        assert_eq!(calls.load(SeqCst), 1, "single flight");
+        assert!(all.iter().all(|t| Arc::ptr_eq(t, &all[0])));
+    }
+
+    /// RV-1-04: no timing dependence on other tests that call `clear_cache()`: the generation only ever grows.
+    #[test]
+    fn global_clear_cache_bumps_the_table_cache_generation() {
+        let before = TABLES.generation();
+        clear_cache(); // what add_file / save_settings / ensure_folder call
+        assert!(TABLES.generation() > before);
+    }
+
+    /// RV-1-01: a read that was already running when `clear()` happened must not store its (old) table.
+    #[tokio::test]
+    async fn a_read_that_started_before_clear_does_not_overwrite_newer_data() {
+        let old = renamed(&sample("ROOT_CACHE_04").await, "BẢNG CŨ");
+        let new = renamed(&old, "BẢNG MỚI");
+        let cache = TableCache::new();
+        let k = key("S", "T");
+        let calls1 = Arc::new(AtomicUsize::new(0));
+        let calls2 = Arc::new(AtomicUsize::new(0));
+
+        // loader 1 (old table) returns after 200 ms; meanwhile the data changes and clear() is called
+        let first = cache.get_or_load(k.clone(), TTL, || loader(&calls1, &old, 200, None));
+        let clearing = async {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            cache.clear();
+        };
+        let (first, _) = tokio::join!(first, clearing);
+        assert_eq!(first.unwrap().rows[0].name, "BẢNG CŨ", "the waiting caller of the old read still gets its own result");
+
+        let t = cache.get_or_load(k.clone(), TTL, || loader(&calls2, &new, 0, None)).await.unwrap();
+        assert_eq!(calls2.load(SeqCst), 1, "the old read was not stored: the next caller reads again");
+        assert_eq!(t.rows[0].name, "BẢNG MỚI");
+        cache.get_or_load(k.clone(), TTL, || loader(&calls2, &new, 0, None)).await.unwrap();
+        assert_eq!(calls2.load(SeqCst), 1, "the new table is remembered");
+    }
+
+    /// RV-1-02: callers that stop waiting do not cancel the read, do not start another one, and the late result is stored.
+    #[tokio::test]
+    async fn a_caller_that_gives_up_waiting_does_not_cancel_or_repeat_the_read() {
+        let table = sample("ROOT_CACHE_05").await;
+        let cache = TableCache::new();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let s = settings("ROOT_CACHE_05");
+        let limit = Duration::from_millis(50);
+        let one = || summary_with(&s, &cache, d(2026, 12, 13), limit, || loader(&calls, &table, 300, None));
+        // 32 callers in 4 waves while the one read is still running (the QA scenario, time scaled down)
+        let wave = |after_ms: u64| async move {
+            tokio::time::sleep(Duration::from_millis(after_ms)).await;
+            let (r1, r2, r3, r4, r5, r6, r7, r8) = tokio::join!(one(), one(), one(), one(), one(), one(), one(), one());
+            [r1, r2, r3, r4, r5, r6, r7, r8]
+        };
+        let (w1, w2, w3, w4) = tokio::join!(wave(0), wave(20), wave(40), wave(60));
+        for r in w1.into_iter().chain(w2).chain(w3).chain(w4) {
+            assert!(r.configured && r.failed, "waited only 50 ms: card says failed");
+        }
+        assert_eq!(calls.load(SeqCst), 1, "exactly one read for 32 callers");
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        let later = one().await;
+        assert!(!later.failed, "the late result was stored");
+        assert_eq!((later.expired, later.soon, later.valid), (2, 1, 0));
+        assert_eq!(calls.load(SeqCst), 1, "no extra read after the first one finished");
+    }
+
+    #[tokio::test]
+    async fn home_summary_equals_the_list_counts_and_follows_the_threshold() {
+        let table = sample("ROOT_HOME_001").await;
+        let today = d(2026, 12, 13);
+        let calls = Arc::new(AtomicUsize::new(0));
+        let big = Duration::from_secs(5);
+
+        let mut s = settings("ROOT_HOME_001");
+        let cache = TableCache::new();
+        let sum = summary_with(&s, &cache, today, big, || loader(&calls, &table, 0, None)).await;
+        let list = build_list(&table, today, 60, false);
+        assert_eq!((sum.expired, sum.soon, sum.valid), (list.counts.expired, list.counts.soon, list.counts.valid));
+        assert_eq!((sum.expired, sum.soon, sum.valid, sum.soon_days), (2, 1, 0, 60));
+        assert!(sum.configured && !sum.failed);
+
+        s.soon_days = 30;
+        let sum30 = summary_with(&s, &cache, today, big, || loader(&calls, &table, 0, None)).await;
+        assert_eq!((sum30.expired, sum30.soon, sum30.valid, sum30.soon_days), (2, 0, 1, 30));
+        assert_eq!(calls.load(SeqCst), 1, "second call read the memory");
+        let later = summary_with(&s, &cache, d(2027, 1, 10), big, || loader(&calls, &table, 0, None)).await;
+        assert_eq!((later.expired, later.soon, later.valid), (2, 1, 0));
+        assert_eq!(calls.load(SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn home_summary_unconfigured_and_error_never_fail_the_page() {
+        let table = sample("ROOT_HOME_002").await;
+        let calls = Arc::new(AtomicUsize::new(0));
+        let cache = TableCache::new();
+        let today = d(2026, 12, 13);
+
+        let mut s = settings("ROOT_HOME_002");
+        s.sheet_id.clear();
+        let none = summary_with(&s, &cache, today, Duration::from_secs(1), || loader(&calls, &table, 0, Some("không được gọi"))).await;
+        assert!(!none.configured && !none.failed);
+        assert_eq!(calls.load(SeqCst), 0, "no Sheet declared: Google is not called");
+
+        let s = settings("ROOT_HOME_002");
+        let broken = summary_with(&s, &cache, today, Duration::from_secs(1), || loader(&calls, &table, 0, Some("không có khoá"))).await;
+        assert!(broken.configured && broken.failed, "Google error = failed summary, not Err");
+        assert_eq!(broken.soon_days, 60);
     }
 
     #[tokio::test]

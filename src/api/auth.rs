@@ -148,6 +148,19 @@ pub async fn require_admin() -> Result<crate::server::auth::users::AuthUser, Ser
     }
     Ok(user)
 }
+/// Same rule as the route guard (`server::apps::evaluate`): may this user use `feature` ("app.name")?
+/// Server functions called during SSR do not pass through the HTTP guard, so home cards check here as well.
+#[cfg(feature = "ssr")]
+pub async fn feature_allowed(
+    user: &crate::server::auth::users::AuthUser,
+    feature: &str,
+) -> Result<bool, ServerFnError> {
+    use crate::server::apps::{evaluate, snapshot, Verdict, Who};
+
+    let def = crate::apps::find_feature(feature).ok_or_else(|| ServerFnError::new("Tính năng không hợp lệ"))?;
+    let snap = snapshot(crate::server::db::pool()).await.map_err(db_error)?;
+    Ok(evaluate(&snap, def.app(), Some(def), Some(&Who::of(user))) == Verdict::Allowed)
+}
 // ---------------------------------------------------------------------------
 // Các server function: giao diện gọi như hàm bình thường, thân hàm chỉ chạy trên server
 // ---------------------------------------------------------------------------

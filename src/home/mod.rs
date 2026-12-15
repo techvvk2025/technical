@@ -1,16 +1,21 @@
-//! Trang chủ ("/"): các khối theo tính năng người dùng được dùng
-//! (thẻ số, biểu đồ tuần, sắp đến hạn, theo nhóm, lịch tiệc, sự kiện tuần, hoạt động gần đây), chân trang.
-pub mod blocks;
+//! Home page ("/"): one card per app the user may use (Bảo trì, MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ).
+//! Each card lives in its own file (`card_*.rs`) and loads its own numbers; this file only assembles them.
 pub mod config;
+
+mod card_bao_tri;
+mod card_ho_so;
+mod card_lich_tiec;
+mod card_sua_chua;
 
 use leptos::prelude::*;
 
 use crate::browser::hard_navigate;
-use crate::components::app_header::{now_hhmm, AppShell};
-use crate::components::equipment_table::TableSkeleton;
-use crate::state::{AppState, FeaturesContext, UserContext};
-use blocks::HomeBlocks;
-use config::FOOTER_RIGHT;
+use crate::components::app_header::AppShell;
+use crate::state::{FeaturesContext, UserContext};
+use card_bao_tri::MaintenanceCard;
+use card_ho_so::RecordsCard;
+use card_lich_tiec::EventsCard;
+use card_sua_chua::RepairsCard;
 
 #[component]
 pub fn HomePage() -> impl IntoView {
@@ -24,42 +29,35 @@ pub fn HomePage() -> impl IntoView {
         }
     });
 
-    let loaded_at = RwSignal::new("--:--".to_string());
-    Effect::new(move |_| {
-        if features.0.get().is_some() {
-            loaded_at.set(now_hhmm());
-        }
-    });
-
     view! {
         <AppShell>
-        <div class="theme-warm flex flex-1 flex-col overflow-x-hidden text-slate-100">
-            // Lề theo bản vẽ: điện thoại 16px, máy tính 32px
-            <main class="flex-1 space-y-3 p-4 sm:space-y-4 md:px-8 md:pb-10 md:pt-7">
-                // Chỉ dựng các khối khi đã biết danh sách tính năng được dùng: tính năng bị tắt thì khối của nó ẩn hẳn
-                <Suspense fallback=|| view! { <TableSkeleton /> }>
-                    {move || features.0.get().map(|r| match r {
-                        Ok(list) => view! { <HomeBlocks features=list /> }.into_any(),
-                        Err(_) => ().into_any(),
+            // Spacing per Main.dc.html (desktop 28/32/40) and Mobile.dc.html (16)
+            <main class="flex flex-1 flex-col gap-6 p-4 md:px-8 md:pb-10 md:pt-7">
+                // The list of cards depends on a Resource (`features`), so it is built inside Suspense (hydrate rule).
+                <Suspense fallback=|| view! { <div class="min-h-[164px]" aria-busy="true"></div> }>
+                    // Direct `Suspend` (not `move || Suspend`): the closure form re-ran the children 3 times in SSR,
+                    // so every card's Resource fetched 3 times per page view.
+                    {Suspend::new(async move {
+                        match features.0.await {
+                            Ok(list) => {
+                                let has = |key: &str| list.iter().any(|f| f == key);
+                                view! {
+                                    // auto-fit: a hidden card leaves no gap (T9); a phone (< 440px) gets one column
+                                    <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3 md:gap-4">
+                                        {has("maintenance.overview").then(|| view! { <MaintenanceCard /> })}
+                                        {has("suachua.view").then(|| view! { <RepairsCard /> })}
+                                        {has("events.week").then(|| view! { <EventsCard /> })}
+                                        {has("hoso.view").then(|| view! { <RecordsCard /> })}
+                                    </div>
+                                }
+                                .into_any()
+                            }
+                            Err(_) => view! { <p class="text-sm text-ui-muted">"Không tải được"</p> }.into_any(),
+                        }
                     })}
                 </Suspense>
+                // TASK-120: "Cần xử lý hôm nay" goes below the cards
             </main>
-            <HomeFooter loaded_at=loaded_at.into() />
-        </div>
         </AppShell>
-    }
-}
-
-#[component]
-fn HomeFooter(loaded_at: Signal<String>) -> impl IntoView {
-    let state = expect_context::<AppState>();
-    view! {
-        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2 text-[11px] uppercase tracking-widest text-slate-500 lg:px-6">
-            <span class="flex items-center gap-2">
-                <span class="size-2 rounded-full bg-emerald-400"></span>
-                {move || format!("HỆ THỐNG ỔN ĐỊNH • CẬP NHẬT {} • NĂM {}", loaded_at.get(), state.year.get())}
-            </span>
-            <span>{FOOTER_RIGHT}</span>
-        </footer>
     }
 }

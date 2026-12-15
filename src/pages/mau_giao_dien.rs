@@ -117,6 +117,30 @@ fn PreviewBody() -> impl IntoView {
                         ] />
                         <CardNote>"Ghi chú một dòng"</CardNote>
                     </CardFrame>
+                    <CardFrame title="Số lớn 1" scope="Bốn chữ số">
+                        <CardStats stats=vec![
+                            CardStat { label: "Đã hoàn thành".into(), value: 1500, warn: false },
+                            CardStat { label: "Sắp đến hạn".into(), value: 12345, warn: false },
+                            CardStat { label: "Trễ hạn".into(), value: 999, warn: true },
+                        ] />
+                        <CardNote>"Ghi chú một dòng"</CardNote>
+                    </CardFrame>
+                    <CardFrame title="Số lớn 2" scope="Triệu">
+                        <CardStats stats=vec![
+                            CardStat { label: "Đã hoàn thành".into(), value: 123456, warn: false },
+                            CardStat { label: "Sắp đến hạn".into(), value: 1234567, warn: false },
+                            CardStat { label: "Trễ hạn".into(), value: 7, warn: true },
+                        ] />
+                        <CardNote>"Ghi chú một dòng"</CardNote>
+                    </CardFrame>
+                    <CardFrame title="Lịch tiệc" scope="Tính từ hôm nay">
+                        <CardStats stats=vec![
+                            CardStat { label: "Hôm nay".into(), value: 2, warn: false },
+                            CardStat { label: "7 ngày tới".into(), value: 14, warn: false },
+                            CardStat { label: "Tháng 12".into(), value: 31, warn: false },
+                        ] />
+                        <CardNote warn=true>"1 tiệc cần kiểm tra sân khấu"</CardNote>
+                    </CardFrame>
                     <CardFrame title="Đang tải" scope="Tháng 12/2026">
                         <CardLoading />
                     </CardFrame>

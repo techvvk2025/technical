@@ -8,6 +8,7 @@ pub mod export;
 pub mod feature_scope;
 pub mod history;
 pub mod import;
+pub mod maintenance_summary;
 pub mod scheduler;
 pub mod security;
 pub mod sheet_sources;

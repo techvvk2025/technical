@@ -1,8 +1,6 @@
-// Cấu hình trang chủ (/). Sửa file này để đổi tên ứng dụng và chữ chân trang.
+// Home page (/) configuration. Edit this file to rename the application.
 //
-// - Đổi chữ: sửa các hằng số APP_NAME, FOOTER_RIGHT bên dưới.
-// - Các khối của trang chủ (sáu thẻ chi tiết, biểu đồ tuần, sắp đến hạn, quá hạn, theo nhóm, lịch tiệc, lịch tháng,
-//   hoạt động) nằm ở src/home/blocks.rs; mỗi khối gắn với một tính năng và tự ẩn khi tính năng đó bị tắt.
+// - Change the text: edit the constant APP_NAME below.
+// - The cards of the home page are one file each (src/home/card_*.rs); mod.rs only assembles them.
 
 pub const APP_NAME: &str = "TECH // VẬN HÀNH";
-pub const FOOTER_RIGHT: &str = "Bộ phận Kỹ Thuật";

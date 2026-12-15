@@ -166,6 +166,10 @@ fn select_item() -> String {
     )
 }
 
+/// Status groups shared by the list tabs, the tab counts and the home card: one place to change when the flow changes (154-156).
+const WAITING_SQL: &str = "r.status IN ('WAITING_PARTS', 'WAITING_VENDOR', 'PROPOSE_SCRAP')";
+const CLOSED_SQL: &str = "r.status IN ('DONE', 'NOT_DONE', 'REJECTED', 'SCRAPPED')";
+
 /// Người thuộc kỹ thuật thấy mọi yêu cầu; người khác chỉ thấy yêu cầu do mình báo hoặc của bộ phận mình.
 fn visibility(qb: &mut QueryBuilder<Postgres>, a: &Actor) {
     if !a.can_handle {
@@ -185,10 +189,10 @@ pub async fn list(pool: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
                 qb.push(" AND r.status = 'IN_PROGRESS'");
             }
             TAB_WAITING => {
-                qb.push(" AND r.status IN ('WAITING_PARTS', 'WAITING_VENDOR', 'PROPOSE_SCRAP')");
+                qb.push(format!(" AND {WAITING_SQL}"));
             }
             TAB_CLOSED => {
-                qb.push(" AND r.status IN ('DONE', 'NOT_DONE', 'REJECTED', 'SCRAPPED')");
+                qb.push(format!(" AND {CLOSED_SQL}"));
             }
             _ => {
                 qb.push(" AND r.status = 'OPEN'");
@@ -232,12 +236,11 @@ pub async fn list(pool: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
     qb.push(" LIMIT ").push_bind(page_size).push(" OFFSET ").push_bind((page - 1) * page_size);
     let rows: Vec<ItemRow> = qb.build_query_as().fetch_all(pool).await?;
 
-    let mut cq = QueryBuilder::<Postgres>::new(
+    let mut cq = QueryBuilder::<Postgres>::new(format!(
         "SELECT count(*) FILTER (WHERE r.status = 'OPEN'), count(*) FILTER (WHERE r.status = 'IN_PROGRESS'), \
-                count(*) FILTER (WHERE r.status IN ('WAITING_PARTS', 'WAITING_VENDOR', 'PROPOSE_SCRAP')), \
-                count(*) FILTER (WHERE r.status IN ('DONE', 'NOT_DONE', 'REJECTED', 'SCRAPPED')) \
-         FROM facility_repairs r WHERE true",
-    );
+                count(*) FILTER (WHERE {WAITING_SQL}), count(*) FILTER (WHERE {CLOSED_SQL}) \
+         FROM facility_repairs r WHERE true"
+    ));
     visibility(&mut cq, a);
     let c: (i64, i64, i64, i64) = cq.build_query_as().fetch_one(pool).await?;
 
@@ -249,6 +252,21 @@ pub async fn list(pool: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
         counts: RepairCounts { open: c.0, in_progress: c.1, waiting: c.2, closed: c.3 },
         me: Me { id: a.id.to_string(), is_admin: a.is_admin, can_handle: a.can_handle },
     })
+}
+
+/// Home card numbers: the same visibility and status groups as the list tabs, plus tickets closed this month (Vietnam time).
+pub async fn summary(pool: &PgPool, a: &Actor) -> Result<RepairSummary, sqlx::Error> {
+    let mut qb = QueryBuilder::<Postgres>::new(format!(
+        "SELECT count(*) FILTER (WHERE r.status = 'OPEN'), count(*) FILTER (WHERE r.status = 'IN_PROGRESS'), \
+                count(*) FILTER (WHERE {WAITING_SQL}), \
+                count(*) FILTER (WHERE {CLOSED_SQL} AND r.done_at >= (date_trunc('month', now() AT TIME ZONE {TZ}) AT TIME ZONE {TZ})), \
+                EXTRACT(MONTH FROM now() AT TIME ZONE {TZ})::int \
+         FROM facility_repairs r WHERE true"
+    ));
+    visibility(&mut qb, a);
+    let (waiting, in_progress, pending_approval, closed_this_month, month): (i64, i64, i64, i64, i32) =
+        qb.build_query_as().fetch_one(pool).await?;
+    Ok(RepairSummary { waiting, in_progress, pending_approval, closed_this_month, month: month as u32 })
 }
 
 pub async fn detail(pool: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairDetail>, sqlx::Error> {

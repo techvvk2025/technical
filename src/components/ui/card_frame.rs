@@ -19,10 +19,11 @@ pub fn CardFrame(
 ) -> impl IntoView {
     let head = view! {
         <div class="flex items-baseline justify-between gap-2">
-            <h2 class="m-0 text-base font-bold">{title}</h2>
+            <h2 class="m-0 min-w-0 text-base font-bold leading-[normal] [overflow-wrap:anywhere]">{title}</h2>
             // `scope` may come from a Resource: read it inside Suspense (hydrate rule), same size while loading
-            <Suspense fallback=|| view! { <span class="text-xs text-ui-muted">"\u{a0}"</span> }>
-                <span class="text-xs text-ui-muted">{move || scope.get()}</span>
+            // The scope never wraps (a long title wraps instead, like "MAINTENANCE REQUIRED" in a 237px card)
+            <Suspense fallback=|| view! { <span class="shrink-0 whitespace-nowrap text-xs text-ui-muted">"\u{a0}"</span> }>
+                <span class="shrink-0 whitespace-nowrap text-xs text-ui-muted">{move || scope.get()}</span>
             </Suspense>
         </div>
     };
@@ -52,24 +53,56 @@ pub struct CardStat {
     pub warn: bool,
 }
 
-/// Three numbers side by side.
+/// Advance width (em) of each digit in Be Vietnam Pro 700, measured in Chrome (`canvas.measureText`, 100px, 2026-12-15).
+const DIGIT_EM: [f32; 10] = [0.700, 0.431, 0.664, 0.680, 0.720, 0.682, 0.700, 0.598, 0.668, 0.700];
+/// Width of the thousands separator "." and of any other character (worst case: a wide digit).
+const DOT_EM: f32 = 0.335;
+const OTHER_EM: f32 = 0.72;
+/// Safety margin on top of the measured width (rendering differences between platforms).
+const WIDTH_MARGIN: f32 = 1.01;
+
+/// Width of a formatted number in em (font-size 1em). Pure, so the server and the browser print the same string.
+pub fn number_width_em(s: &str) -> f32 {
+    let sum: f32 = s
+        .chars()
+        .map(|c| match c {
+            '0'..='9' => DIGIT_EM[c as usize - '0' as usize],
+            '.' => DOT_EM,
+            _ => OTHER_EM,
+        })
+        .sum();
+    sum * WIDTH_MARGIN
+}
+
+/// Inline `font-size` that keeps the widest of the numbers inside its column: never above `--card-num`
+/// (28px desktop / 24px phone), shrinking with the column width (container query units).
+/// A browser without `cqi` drops the whole declaration and keeps the Tailwind size class.
+pub fn number_font_size(numbers: &[String]) -> String {
+    let em = numbers.iter().map(|n| number_width_em(n)).fold(0.0_f32, f32::max).max(1.0);
+    format!("font-size: min(var(--card-num), calc(100cqi / {em:.2}))")
+}
+
+/// Three numbers side by side. Numbers shrink with the column instead of overflowing the card (RV-2-02).
 #[component]
 pub fn CardStats(stats: Vec<CardStat>) -> impl IntoView {
+    let texts: Vec<String> = stats.iter().map(|s| fmt_int(s.value)).collect();
+    let size_style = number_font_size(&texts);
     view! {
-        // Columns grow only when a number is wider than its third (for example 1.500 in a 220px card).
-        <div class="grid grid-cols-[repeat(3,minmax(min-content,1fr))] gap-2 md:gap-2.5">
+        // `minmax(0,1fr)` like the sample: equal thirds; each cell is a size container for `cqi`.
+        <div class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2 [--card-num:24px] md:gap-2.5 md:[--card-num:28px]">
             {stats
                 .into_iter()
-                .map(|s| {
+                .zip(texts)
+                .map(|(s, text)| {
                     let number = if s.warn {
-                        "text-2xl font-bold leading-[1.1] text-ui-danger md:text-[28px]"
+                        "whitespace-nowrap text-2xl font-bold leading-[1.1] text-ui-danger md:text-[28px]"
                     } else {
-                        "text-2xl font-bold leading-[1.1] md:text-[28px]"
+                        "whitespace-nowrap text-2xl font-bold leading-[1.1] md:text-[28px]"
                     };
                     view! {
-                        <div>
-                            <div class=number>{fmt_int(s.value)}</div>
-                            <div class="text-xs text-ui-muted">{s.label}</div>
+                        <div class="min-w-0 [container-type:inline-size]">
+                            <div class=number style=size_style.clone()>{text}</div>
+                            <div class="text-xs leading-[normal] text-ui-muted">{s.label}</div>
                         </div>
                     }
                 })
@@ -78,10 +111,15 @@ pub fn CardStats(stats: Vec<CardStat>) -> impl IntoView {
     }
 }
 
-/// Grey note line under the numbers.
+/// Note line under the numbers; `warn` = orange warning style (for example "2 tiệc cần kiểm tra sân khấu").
 #[component]
-pub fn CardNote(children: Children) -> impl IntoView {
-    view! { <div class="rounded-lg bg-ui-chip-soft px-2.5 py-[7px] text-xs text-ui-ink-3 md:py-2">{children()}</div> }
+pub fn CardNote(#[prop(optional)] warn: bool, children: Children) -> impl IntoView {
+    let class = if warn {
+        "rounded-lg bg-ui-warn-bg px-2.5 py-[7px] text-xs text-ui-warn-ink md:py-2"
+    } else {
+        "rounded-lg bg-ui-chip-soft px-2.5 py-[7px] text-xs text-ui-ink-3 md:py-2"
+    };
+    view! { <div class=class>{children()}</div> }
 }
 
 /// Progress: a bar with "done / total" on desktop; a note line "label done / total unit" on phones.
@@ -122,6 +160,43 @@ pub fn CardLoading() -> impl IntoView {
 
 /// The card could not load its numbers (name and scope stay visible).
 #[component]
-pub fn CardError() -> impl IntoView {
-    view! { <p class="text-sm text-ui-muted">"Không tải được"</p> }
+pub fn CardError(#[prop(optional, into)] message: Option<String>) -> impl IntoView {
+    let text = message.unwrap_or_else(|| "Không tải được".to_string());
+    view! { <p class="text-sm text-ui-muted">{text}</p> }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn width_grows_with_digits_and_is_stable() {
+        let w: Vec<f32> = ["7", "148", "1.500", "12.345", "1.234.567"].iter().map(|s| number_width_em(s)).collect();
+        assert!(w.windows(2).all(|p| p[0] < p[1]), "widths must increase: {w:?}");
+        let list = vec!["7".to_string(), "148".to_string(), "1.500".to_string()];
+        assert_eq!(number_font_size(&list), number_font_size(&list));
+    }
+
+    #[test]
+    fn font_size_uses_the_widest_number_with_two_decimals() {
+        let s = number_font_size(&["1".to_string(), "999".to_string(), "20".to_string()]);
+        // 999 = 3 x 0.700 x 1.01 = 2.121
+        assert_eq!(s, "font-size: min(var(--card-num), calc(100cqi / 2.12))");
+    }
+
+    #[test]
+    fn three_digit_numbers_fit_a_237px_card_at_28px() {
+        // 1280px layout: card 237px, inner 195px, column (195 - 2 x 10) / 3 = 58.3px
+        let column = 58.3_f32;
+        let size = (column / number_width_em("148")).min(28.0);
+        assert!((size - 28.0).abs() < 0.5, "148 shrank to {size}px");
+    }
+
+    #[test]
+    fn million_fits_a_220px_card_without_overflow() {
+        // 220px card: inner 178px, column 52.7px
+        let column = 52.7_f32;
+        let size = (column / number_width_em("9.999.999")).min(28.0);
+        assert!(size * number_width_em("9.999.999") <= column + 0.01);
+    }
 }
