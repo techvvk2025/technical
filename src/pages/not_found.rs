@@ -7,10 +7,10 @@ pub fn NotFoundPage() -> impl IntoView {
     view! {
         <PageHeader title="Không tìm thấy trang" description="Đường dẫn này không tồn tại." />
         <a
-            href="/dashboard"
+            href="/"
             class="inline-flex h-9 items-center rounded-lg bg-cyan-400 px-4 text-sm font-medium text-slate-950 hover:bg-cyan-300"
         >
-            "Về trang tổng quan"
+            "Về trang chủ"
         </a>
     }
 }

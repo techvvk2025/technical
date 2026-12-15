@@ -330,12 +330,6 @@ fn BottomNav() -> impl IntoView {
                                             }
                                         })
                                         .collect_view()}
-                                    <A
-                                        href="/apps"
-                                        attr:class="mt-1 block rounded-xl border-t border-ui-line-soft px-3 py-2.5 text-center text-xs text-ui-muted active:bg-ui-chip-soft"
-                                    >
-                                        "Tất cả ứng dụng"
-                                    </A>
                                 </div>
                             })}
                             <div class="flex h-14 items-center gap-1 px-2">

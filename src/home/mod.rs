@@ -1,4 +1,4 @@
-//! Trang chủ ("/", cũng mở được ở "/overview"): các khối theo tính năng người dùng được dùng
+//! Trang chủ ("/"): các khối theo tính năng người dùng được dùng
 //! (thẻ số, biểu đồ tuần, sắp đến hạn, theo nhóm, lịch tiệc, sự kiện tuần, hoạt động gần đây), chân trang.
 pub mod blocks;
 pub mod config;

@@ -18,7 +18,7 @@ pub fn RepairsPage() -> impl IntoView {
     let list = Resource::new(move || applied.get(), |q| list_repairs(q));
 
     view! {
-        <PageHeader title="Sửa chữa" description="Lịch sử sửa chữa đồng bộ từ Google Sheet (chỉ xem)">
+        <PageHeader title="Lịch sử sửa chữa" description="Lịch sử sửa chữa đồng bộ từ Google Sheet (chỉ xem)">
             <form
                 class="flex items-center gap-2"
                 on:submit=move |ev| {

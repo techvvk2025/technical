@@ -74,16 +74,17 @@ pub fn App() -> impl IntoView {
             <Routes fallback=|| view! { <Frame><NotFoundPage /></Frame> }>
                 // Hai trang này không có sidebar/header
                 // "/" là trang Tổng quan (KPI) như cũ. Danh sách ứng dụng (hub) ở /apps; trên điện thoại chọn ứng dụng
-                // bằng nút dropdown ở thanh dưới cùng. /overview là đường dẫn cũ của Tổng quan, giữ lại để không gãy liên kết.
+                // bằng nút dropdown ở thanh dưới cùng. /overview đã bỏ (T22): ra trang 404.
                 <Route path=path!("/") view=crate::home::HomePage/>
-                <Route path=path!("/overview") view=crate::home::HomePage/>
                 <Route path=path!("/apps") view=crate::pages::hub::HubPage/>
                 <Route path=path!("/login") view=LoginPage/>
                 <Route path=path!("/change-password") view=ChangePasswordPage/>
 
                 // Mọi trang còn lại nằm trong AppLayout (dock + thanh trên)
                 <ParentRoute path=path!("") view=AppLayout>
-                    <Route path=path!("/dashboard") view=DashboardPage/>
+                    <Route path=path!("/bao-tri/tong-quan") view=DashboardPage/>
+                    // Đường dẫn cũ của Tổng quan Bảo trì (T16): chuyển sang đường dẫn mới
+                    <Route path=path!("/dashboard") view=|| view! { <leptos_router::components::Redirect path="/bao-tri/tong-quan" /> }/>
                     <Route path=path!("/equipment") view=EquipmentPage/>
                     <Route path=path!("/equipment/:id") view=EquipmentDetailPage/>
                     <Route path=path!("/maintenance/annual") view=AnnualPage/>
