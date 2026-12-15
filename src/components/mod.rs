@@ -30,3 +30,4 @@ pub mod slow_hint;
 pub mod settings_sources;
 pub mod sheet_sync_modal;
 pub mod toast;
+pub mod ui;

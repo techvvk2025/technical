@@ -7,6 +7,7 @@ pub mod history;
 pub mod hub;
 pub mod import_export;
 pub mod login;
+pub mod mau_giao_dien;
 pub mod my_department;
 pub mod monthly;
 pub mod not_found;

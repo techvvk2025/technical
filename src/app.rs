@@ -97,6 +97,8 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/import-export") view=ImportExportPage/>
                     <Route path=path!("/settings") view=SettingsPage/>
                     <Route path=path!("/my-department") view=crate::pages::my_department::MyDepartmentPage/>
+                    // Admin-only preview of the shared UI building blocks (not on the menu)
+                    <Route path=path!("/mau-giao-dien") view=crate::pages::mau_giao_dien::MauGiaoDienPage/>
                 </ParentRoute>
                 // Hồ sơ kỹ thuật: bố cục riêng (như Lịch tiệc), dùng chung Router và đăng nhập
                 <Route path=path!("/ho-so") view=crate::ho_so::pages::HoSoListPage/>

@@ -72,6 +72,7 @@ mod tests {
             "/export/equipment",
             "/import-export",
             "/settings",
+            "/mau-giao-dien",
             "/events",
             "/events/admin",
             "/events/123",

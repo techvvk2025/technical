@@ -8,6 +8,7 @@ pub mod export;
 pub mod history;
 pub mod import;
 pub mod monthly;
+pub mod period;
 pub mod plan;
 pub mod settings;
 pub mod sheet_sources;

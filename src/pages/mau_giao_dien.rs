@@ -1,0 +1,131 @@
+//! Admin-only preview of the shared UI building blocks (`components::ui`) with made-up numbers.
+//! Not on the menu; it writes nothing. Used to check hydrate / F5 / parallel loading before real pages use the blocks.
+
+use leptos::prelude::*;
+
+use crate::components::ui::day::parse_iso;
+use crate::components::ui::{
+    provide_period_years, use_period_query, CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats, DateInput,
+    PeriodSelect,
+};
+use crate::state::UserContext;
+
+#[component]
+pub fn MauGiaoDienPage() -> impl IntoView {
+    let user = expect_context::<UserContext>();
+    // The admin check reads a Resource, so the whole body sits inside Suspense (hydrate rule).
+    view! {
+        <div class="bg-ui-bg px-4 py-6 text-ui-ink md:px-8 md:py-7">
+            <Suspense fallback=|| view! { <p class="text-sm text-ui-muted">"Đang tải…"</p> }>
+                {move || Suspend::new(async move {
+                    match user.0.await {
+                        Ok(Some(u)) if u.role == "ADMIN" => view! { <PreviewBody /> }.into_any(),
+                        _ => view! { <p class="text-sm">"Trang này chỉ dành cho Admin."</p> }.into_any(),
+                    }
+                })}
+            </Suspense>
+        </div>
+    }
+}
+
+#[component]
+fn PreviewBody() -> impl IntoView {
+    let query = use_period_query();
+    // One year list for this page, reused by the first PeriodSelect (same app).
+    let years = provide_period_years("maintenance");
+    let period = move || {
+        years.get().and_then(|r| r.ok()).map(|py| query.get().resolve(py.today))
+    };
+    let scope = Signal::derive(move || period().map(|p| p.label()).unwrap_or_default());
+
+    let date_value = RwSignal::new(String::new());
+    let date_invalid = RwSignal::new(false);
+
+    view! {
+        <div class="flex flex-col gap-6">
+            <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <h1 class="m-0 text-2xl font-bold md:text-[28px]">"Mẫu giao diện"</h1>
+                <PeriodSelect app="maintenance" />
+            </div>
+            <Suspense fallback=|| view! { <p class="text-sm text-ui-muted">"Đang tải…"</p> }>
+                <p class="text-sm text-ui-ink-2" data-testid="period-info">
+                    {move || {
+                        period().map(|p| {
+                            let (from, to) = p.range();
+                            let months = p.months();
+                            format!(
+                                "Kỳ đang chọn: {} · Khoảng ngày: {} – {} · Các tháng: {}",
+                                p.label(),
+                                from.dmy(),
+                                to.dmy(),
+                                months.map(|m| m.to_string()).collect::<Vec<_>>().join(", "),
+                            )
+                        })
+                    }}
+                </p>
+            </Suspense>
+
+            <section class="flex flex-col gap-2">
+                <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Ô chọn kỳ, bản gọn 38px (trang chức năng)"</h2>
+                <div><PeriodSelect app="events" compact=true /></div>
+            </section>
+
+            <section class="flex max-w-sm flex-col gap-2">
+                <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Ô ngày"</h2>
+                <label class="flex flex-col gap-1 text-[13px] text-ui-ink-3">
+                    <span>"Ngày thử"</span>
+                    <DateInput value=date_value invalid=date_invalid id="mau-ngay" />
+                </label>
+                <p class="text-xs text-ui-ink-3" data-testid="date-info">
+                    {move || {
+                        let v = date_value.get();
+                        format!(
+                            "Giá trị gửi lên: {} · Hợp lệ: {}",
+                            if v.is_empty() { "(trống)".to_string() } else { v.clone() },
+                            if !date_invalid.get() && (v.is_empty() || parse_iso(&v).is_some()) { "có" } else { "không" },
+                        )
+                    }}
+                </p>
+            </section>
+
+            <section class="flex flex-col gap-2">
+                <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Khung thẻ"</h2>
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+                    <CardFrame title="Bảo trì" scope=scope href="/bao-tri/tong-quan">
+                        <Suspense fallback=|| view! { <CardLoading /> }>
+                            <CardStats stats=vec![
+                                CardStat { label: "Đã hoàn thành".into(), value: 148, warn: false },
+                                CardStat { label: "Sắp đến hạn".into(), value: 80, warn: false },
+                                CardStat { label: "Trễ hạn".into(), value: 12, warn: true },
+                            ] />
+                            <CardProgress label="Tiến độ" unit="việc" done=148 total=240 />
+                        </Suspense>
+                    </CardFrame>
+                    <CardFrame title="MAINTENANCE REQUIRED" scope="Đang mở">
+                        <CardStats stats=vec![
+                            CardStat { label: "Chờ xử lý".into(), value: 7, warn: false },
+                            CardStat { label: "Đang sửa".into(), value: 5, warn: false },
+                            CardStat { label: "Đang chờ duyệt".into(), value: 5, warn: false },
+                        ] />
+                        <CardNote>"Đã đóng trong tháng 12: 21 phiếu"</CardNote>
+                    </CardFrame>
+                    <CardFrame title="Số lớn" scope="Thử dấu chấm">
+                        <CardStats stats=vec![
+                            CardStat { label: "Thiết bị".into(), value: 1500, warn: false },
+                            CardStat { label: "Lượt".into(), value: 20, warn: false },
+                            CardStat { label: "Trễ hạn".into(), value: 3, warn: true },
+                        ] />
+                        <CardNote>"Ghi chú một dòng"</CardNote>
+                    </CardFrame>
+                    <CardFrame title="Đang tải" scope="Tháng 12/2026">
+                        <CardLoading />
+                    </CardFrame>
+                    <CardFrame title="Lỗi" scope="Tháng 12/2026">
+                        <CardError />
+                    </CardFrame>
+                </div>
+                <p class="text-xs text-ui-muted">"Số liệu giả, chỉ để xem kiểu."</p>
+            </section>
+        </div>
+    }
+}
