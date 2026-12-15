@@ -65,12 +65,15 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
   7. Kết quả / phản hồi của kỹ thuật, kèm vật tư (Dự kiến có: dd/mm/yyyy).
   8. Hình ảnh kết quả + Thêm ảnh kết quả.
   9. Dòng thời gian.
-  10. Ô Ghi chú / lý do.
-- **Nút cuối cửa sổ chỉ còn "Đóng".**
-- **Đã bỏ các nút** Lưu ghi chú, Trả lại hàng đợi, Ghi kết quả.
-- **Đã bỏ** chữ giải thích "(bắt buộc khi …)" ở ô Ghi chú / lý do.
+- **Hàng nút cuối cửa sổ, theo quyền và trạng thái** (S5 trong bản đánh giá; quyền lấy theo `allowed()` ở `src/sua_chua/logic.rs`):
+  - Chờ xử lý, người có quyền xử lý: Xác nhận thông tin · Cần bổ sung · Từ chối (trái) — Nhận sửa · Đóng (phải). Khung `ChiTietPhieu_ChoXuLy`.
+  - Đang sửa / Thiếu vật tư / Chờ nhà thầu, người đã nhận hoặc Admin: ⋯ (trong có "Trả lại hàng đợi") — Ghi kết quả · Đóng. "Ghi kết quả" mở cửa sổ Kết quả sửa chữa. Khung `ChiTietPhieu`, `MChiTietPhieu`.
+  - Đề xuất hủy, Admin: Từ chối hủy · Duyệt hủy thiết bị · Đóng. Khung `ChiTietPhieu_DeXuatHuy`.
+  - Người không có thao tác nào: chỉ "Đóng".
+- **Ô lý do chỉ hiện khi bấm** Từ chối, Cần bổ sung hoặc Từ chối hủy (code bắt buộc ghi chú ở 3 việc này). Ô có nút Hủy và nút gửi (ví dụ "Gửi từ chối").
+- **Đã bỏ** nút "Lưu ghi chú" và ô Ghi chú / lý do luôn hiện.
 - **Đã bỏ** mục "Liên kết ảnh trong Sheet cũ".
-- Các nút theo quyền của code (Xác nhận thông tin, Cần bổ sung, Từ chối, Duyệt hủy thiết bị, Từ chối hủy, Nhận sửa) chưa vẽ trên cửa sổ này.
+- Điện thoại: mới vẽ trạng thái Đang sửa (`MChiTietPhieu`); 2 trạng thái còn lại dùng cùng cách, vẽ sau khi chốt bản máy tính.
 
 ### Kết quả sửa chữa (6 bản vẽ, mỗi bản chọn một kết quả)
 
@@ -123,8 +126,8 @@ Cách trình bày:
   - code hiện có ô Khu vực bắt buộc theo điều kiện.
 - **Chi tiết:**
   - tên cửa sổ lấy theo hạng mục;
-  - bỏ các nút Lưu ghi chú, Trả lại hàng đợi, Ghi kết quả.
-  - Cần quyết: mở cửa sổ Kết quả sửa chữa từ đâu, và các nút theo quyền đặt ở đâu.
+  - bỏ nút "Lưu ghi chú"; "Trả lại hàng đợi" vào menu ⋯;
+  - ô Ghi chú / lý do chỉ hiện sau khi bấm Từ chối, Cần bổ sung, Từ chối hủy (code đang hiện luôn, `src/sua_chua/page.rs`).
 - **Kết quả sửa chữa:**
   - Thêm trạng thái **"Đang theo dõi"** và **thời hạn theo dõi**. Cần quyết: hết hạn thì tự đóng phiếu hay báo lại kỹ thuật.
   - "Hoạt động bình thường": bắt buộc ảnh kết quả và cách xử lý. Code hiện để không bắt buộc.

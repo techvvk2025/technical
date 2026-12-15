@@ -15,7 +15,7 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 - **Menu Quản trị:** Tài khoản của tôi · Người dùng · Bộ phận · Nhật ký thay đổi · Nguồn dữ liệu · Cài đặt ứng dụng (code đang gọi là "Ứng dụng").
   - **Đã bỏ "Nhật ký tải dữ liệu"** (code đang có tab `exports`). **Chỉ ẩn tab, vẫn ghi nhật ký tải** (`export_logs`): luật "tài khoản đã có hoạt động thì chỉ Khóa, không Xóa" đếm cả nhật ký này (`src/server/auth/admin.rs`, hàm `activity_count`).
   - **Đã bỏ "Nhật ký đăng nhập"** (code đang có tab `logins`). **Chỉ ẩn tab, vẫn ghi nhật ký đăng nhập**: việc khóa đăng nhập tạm khi sai mật khẩu đọc nhật ký này (`src/server/auth/throttle.rs`, bảng `login_attempts`).
-  - Trong code, "Tài khoản của tôi" hiện cho mọi vai trò (`src/pages/settings.rs`). Đã chốt: tài khoản thường mở mục này trong Quản trị, menu Quản trị của họ chỉ có mục này.
+  - Trong code, "Tài khoản của tôi" hiện cho mọi vai trò (`src/pages/settings.rs`). Đã chốt: tài khoản thường mở mục này trong Quản trị, menu Quản trị của họ chỉ có mục này. Bấm tên mình ở cuối menu trái cũng mở trang này (QT3 trong bản đánh giá: giữ cả hai đường).
 - Nút lọc kiểu "chữ + số" (số nằm sau chữ) thay cho các dòng tóm tắt.
 
 ## 2. Màn hình máy tính

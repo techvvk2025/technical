@@ -76,9 +76,9 @@
     },
     "ChiTietPhieu.dc.html": {
       "expand": "fill",
-      "h": 1350,
+      "h": 1100,
       "is_interactive": true,
-      "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu sửa chữa",
+      "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu – Đang sửa (người đã nhận)",
       "w": 1280,
       "x": 0,
       "y": 19300
@@ -330,7 +330,7 @@
       "y": 29700
     },
     "MChiTietPhieu.dc.html": {
-      "h": 1320,
+      "h": 1380,
       "is_interactive": true,
       "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu sửa chữa – điện thoại",
       "w": 390,
@@ -1013,6 +1013,24 @@
       "w": 1280,
       "x": 4080,
       "y": 24000
+    },
+    "ChiTietPhieu_ChoXuLy.dc.html": {
+      "expand": "fill",
+      "h": 950,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu – Chờ xử lý (đã bấm Từ chối)",
+      "w": 1280,
+      "x": 2720,
+      "y": 19300
+    },
+    "ChiTietPhieu_DeXuatHuy.dc.html": {
+      "expand": "fill",
+      "h": 1050,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu – Đề xuất hủy (Admin)",
+      "w": 1280,
+      "x": 4080,
+      "y": 19300
     }
   },
   "createdOnFiles": {
