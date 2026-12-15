@@ -82,7 +82,7 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 | Lựa chọn | Tên trong code hiện tại | Các ô hiện thêm |
 |---|---|---|
 | Hoạt động bình thường | Hoạt động bình thường (DONE) | Cách xử lý \* · Hình ảnh kết quả \* (cả hai bắt buộc) |
-| **Đang theo dõi** (mới) | chưa có | **Thời hạn theo dõi \*** (nút gợi ý 3 / 7 / 14 / 30 ngày + ô ngày dd/mm/yyyy) · Ghi chú · Hình ảnh |
+| **Đang theo dõi** (mới) | chưa có | **Thời hạn theo dõi \*** (nút gợi ý 3 / 7 / 14 / 30 ngày + ô ngày dd/mm/yyyy) · Ghi chú · Hình ảnh · hết hạn thì tự đóng phiếu, không báo lại |
 | Thiếu vật tư | Thiếu vật tư (WAITING_PARTS) | Vật tư / thiết bị cần mua \* (Loại · Tên · Số lượng · ×) · + Thêm dòng; **"Dự kiến có vật tư" là ô riêng, nằm ngoài khung vật tư**; Ghi chú · Hình ảnh |
 | **Chờ nhà thầu phản hồi** | Chờ nhà thầu ngoài (WAITING_VENDOR) | Ghi chú (đã bỏ chữ "Nhà thầu") · Hình ảnh |
 | **Không nhận phiếu này** | Không thực hiện (NOT_DONE) | Lý do \* · Hình ảnh |
@@ -129,7 +129,7 @@ Cách trình bày:
   - bỏ nút "Lưu ghi chú"; "Trả lại hàng đợi" vào menu ⋯;
   - ô Ghi chú / lý do chỉ hiện sau khi bấm Từ chối, Cần bổ sung, Từ chối hủy (code đang hiện luôn, `src/sua_chua/page.rs`).
 - **Kết quả sửa chữa:**
-  - Thêm trạng thái **"Đang theo dõi"** và **thời hạn theo dõi**. Cần quyết: hết hạn thì tự đóng phiếu hay báo lại kỹ thuật.
+  - Thêm trạng thái **"Đang theo dõi"** và **thời hạn theo dõi**. Đã chốt: phiếu Đang theo dõi chỉ bộ phận kỹ thuật thấy, nên hết thời hạn thì **tự đóng phiếu, không báo lại**. Trạng thái khi tự đóng: chưa chốt (đề xuất "Hoàn thành").
   - "Hoạt động bình thường": bắt buộc ảnh kết quả và cách xử lý. Code hiện để không bắt buộc.
   - Đổi tên "Chờ nhà thầu ngoài" thành "Chờ nhà thầu phản hồi", "Không thực hiện" thành "Không nhận phiếu này". Nhãn trạng thái ở `src/sua_chua/logic.rs` cũng phải đổi theo.
   - Lựa chọn "Tiếp tục sửa" (code chỉ hiện khi phiếu đang chờ) chưa có trên bản vẽ.
