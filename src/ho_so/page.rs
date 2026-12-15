@@ -8,7 +8,7 @@ use leptos_router::hooks::use_params_map;
 use super::api::*;
 use super::logic::{fold, kind_class, suggested_end, Ymd};
 use super::upload;
-use crate::components::app_header::AppHeader;
+use crate::components::app_header::AppShell;
 use crate::state::{feature_visible, FeaturesContext, UserContext};
 
 fn err_text(e: &ServerFnError) -> String {
@@ -23,8 +23,7 @@ fn err_text(e: &ServerFnError) -> String {
 fn Protected(children: ChildrenFn) -> impl IntoView {
     let user = expect_context::<UserContext>();
     view! {
-        <div class="flex min-h-screen flex-col">
-            <AppHeader />
+        <AppShell>
             <div class="ho-so">
                 <div class="hs-page">
                     <Suspense fallback=|| view! { <p class="hs-loading">"ĐANG TẢI…"</p> }>
@@ -37,7 +36,7 @@ fn Protected(children: ChildrenFn) -> impl IntoView {
                     </Suspense>
                 </div>
             </div>
-        </div>
+        </AppShell>
     }
 }
 

@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use leptos_router::components::Outlet;
 
-use super::app_header::AppHeader;
+use super::app_header::AppShell;
 use crate::browser::hard_navigate;
 use crate::state::UserContext;
 use super::toast::ToastHost;
@@ -19,8 +19,7 @@ pub fn Frame(children: Children) -> impl IntoView {
     });
 
     view! {
-        <div class="min-h-screen bg-[#faf7f2]">
-            <AppHeader />
+        <AppShell>
             // Khung sáng: bảng màu đảo `.theme-warm` (style/tailwind.css); text-slate-100 ở đây = chữ đậm
             <div class="theme-warm relative overflow-x-hidden text-slate-100">
                 // Hai vệt sáng mờ phía sau để nền không bị phẳng
@@ -39,7 +38,7 @@ pub fn Frame(children: Children) -> impl IntoView {
                     </div>
                 </main>
             </div>
-        </div>
+        </AppShell>
     }
 }
 

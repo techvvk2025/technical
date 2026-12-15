@@ -1,4 +1,4 @@
-//! Trang chủ ("/", cũng mở được ở "/overview"): thanh trên, menu, rồi các khối theo tính năng người dùng được dùng
+//! Trang chủ ("/", cũng mở được ở "/overview"): các khối theo tính năng người dùng được dùng
 //! (thẻ số, biểu đồ tuần, sắp đến hạn, theo nhóm, lịch tiệc, sự kiện tuần, hoạt động gần đây), chân trang.
 pub mod blocks;
 pub mod config;
@@ -6,7 +6,7 @@ pub mod config;
 use leptos::prelude::*;
 
 use crate::browser::hard_navigate;
-use crate::components::app_header::{now_hhmm, AppHeader};
+use crate::components::app_header::{now_hhmm, AppShell};
 use crate::components::equipment_table::TableSkeleton;
 use crate::state::{AppState, FeaturesContext, UserContext};
 use blocks::HomeBlocks;
@@ -32,8 +32,8 @@ pub fn HomePage() -> impl IntoView {
     });
 
     view! {
-        <div class="flex min-h-screen flex-col overflow-x-hidden bg-[#0a0f1c] text-slate-100">
-            <AppHeader />
+        <AppShell>
+        <div class="flex flex-1 flex-col overflow-x-hidden bg-[#0a0f1c] text-slate-100">
             // Điện thoại: lề hẹp để thấy được nhiều nội dung chính hơn
             <main class="flex-1 space-y-3 px-2 py-2 sm:space-y-4 sm:px-4 sm:py-4 lg:px-6">
                 // Chỉ dựng các khối khi đã biết danh sách tính năng được dùng: tính năng bị tắt thì khối của nó ẩn hẳn
@@ -46,6 +46,7 @@ pub fn HomePage() -> impl IntoView {
             </main>
             <HomeFooter loaded_at=loaded_at.into() />
         </div>
+        </AppShell>
     }
 }
 
