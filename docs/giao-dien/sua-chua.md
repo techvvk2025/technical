@@ -108,7 +108,7 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 |---|---|---|
 | Hoạt động bình thường | Hoạt động bình thường (DONE) | Cách xử lý \* · Hình ảnh kết quả (không bắt buộc, S7) |
 | **Đang theo dõi** (mới) | chưa có | **Thời hạn theo dõi \*** (nút gợi ý 3 / 7 / 14 / 30 ngày + ô ngày dd/mm/yyyy) · Ghi chú · Hình ảnh · hết hạn tự chuyển "Hoàn thành", không báo lại |
-| Thiếu vật tư | Thiếu vật tư (WAITING_PARTS) | Vật tư / thiết bị cần mua \* (Loại · Tên · Số lượng · ×) · + Thêm dòng; **"Dự kiến có vật tư" là ô riêng, nằm ngoài khung vật tư**; Ghi chú · Hình ảnh |
+| Thiếu vật tư | Thiếu vật tư (WAITING_PARTS) | Vật tư / thiết bị cần mua \* (Loại · Tên · Số lượng · ×) · + Thêm dòng; **"Dự kiến có vật tư" là ô riêng, nằm ngoài khung vật tư, không bắt buộc (S9)**; Ghi chú · Hình ảnh |
 | **Chờ nhà thầu phản hồi** | Chờ nhà thầu ngoài (WAITING_VENDOR) | Ghi chú (đã bỏ chữ "Nhà thầu") · Hình ảnh |
 | **Cần bổ sung thông tin** (mới, thay nút "Cần bổ sung") | Cần bổ sung (NEED_INFO, code đặt ở bước xác nhận) | Nội dung cần bổ sung \* · Hình ảnh · người báo thấy nút "Bổ sung thông tin" trên thẻ |
 | **Không nhận phiếu này** (thay nút "Từ chối") | Không thực hiện (NOT_DONE) | Lý do \* · Hình ảnh · phiếu **trả về tab Chờ xử lý** để người khác nhận (code đang đóng phiếu) |

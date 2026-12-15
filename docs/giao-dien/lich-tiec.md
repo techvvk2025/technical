@@ -44,7 +44,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - tên, kèm nhãn "✓ BEO" hoặc "tên dự kiến";
   - sảnh · tầng · số khách;
   - dòng đỏ "Sân khấu lệch…" khi có;
-  - nút "Xem phiếu BEO ›" + nhãn "khớp %" hoặc "thủ công · %". Chưa có phiếu thì ghi "Tiệc chưa gửi beo".
+  - nút "Xem phiếu BEO ›" + nhãn "khớp %" hoặc "thủ công · %". Nhãn khớp % và cửa sổ Khớp BEO chỉ Admin thấy; người khác chỉ thấy "✓ BEO" (L4). Chưa có phiếu thì ghi "Tiệc chưa gửi beo".
 - **Đã bỏ:** "Sắp xếp: FELIX trước, NORA sau" và dòng chú thích "Sáng / Chiều / Số trong vòng tròn = số tiệc".
 
 ### Lịch tiệc tuần (`/events/week`)
@@ -65,7 +65,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 ### Chi tiết tiệc (`/events/:id`)
 
 - **Đầu trang:** "‹ Lịch tiệc tuần" (đi từ Lịch tháng thì về Lịch tháng) · tên tiệc.
-- **Ba nút cùng một hàng:** Chi tiết BEO ▸ · Xem layout ▸ · **Mô phỏng sân khấu ▸**. Code đặt nút Mô phỏng sân khấu trong mục Kỹ thuật.
+- **Ba nút cùng một hàng:** Chi tiết BEO ▸ · Xem layout ▸ · **Mô phỏng sân khấu ▸**. Tiệc chưa có file PDF BEO thì ẩn nút Chi tiết BEO (L6). Code đặt nút Mô phỏng sân khấu trong mục Kỹ thuật.
 - **6 ô thông tin (3 cột):** Ngày, Loại hình sự kiện, Tên, Vị trí, Giờ set up, Giờ sự kiện.
 - **Thông tin hướng dẫn.**
 - **Kỹ thuật:**
