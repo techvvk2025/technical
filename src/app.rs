@@ -7,13 +7,13 @@ use leptos_router::{
 
 use crate::api::apps::{my_apps, my_features};
 use crate::api::auth::current_user;
-use crate::components::layout::{AppLayout, Frame};
+use crate::components::layout::AppLayout;
 use crate::components::slow_hint::{RoutingMarker, SlowSpinner};
 use crate::pages::{
     annual::AnnualPage, change_password::ChangePasswordPage, dashboard::DashboardPage,
     equipment::EquipmentPage, equipment_detail::EquipmentDetailPage, history::HistoryPage, repairs::RepairsPage,
     import_export::ImportExportPage, login::LoginPage, monthly::MonthlyPage,
-    not_found::NotFoundPage, settings::SettingsPage,
+    settings::SettingsPage,
 };
 use crate::state::{AppState, AppsContext, FeaturesContext, UserContext};
 use crate::components::toast::Toasts;
@@ -71,7 +71,7 @@ pub fn App() -> impl IntoView {
             // Vòng xoay duy nhất của cả ứng dụng: hiện khi có khung xương/dấu chuyển trang (data-slow-hint) nằm trên trang >= 2 giây
             <SlowSpinner />
             // Đường dẫn không khớp route nào (và không phải file tĩnh) -> trang 404 trong khung giao diện
-            <Routes fallback=|| view! { <Frame><NotFoundPage /></Frame> }>
+            <Routes fallback=|| view! { <crate::pages::not_found::NotFoundFrame /> }>
                 // Hai trang này không có sidebar/header
                 // "/" là trang Tổng quan (KPI) như cũ. Danh sách ứng dụng (hub) ở /apps; trên điện thoại chọn ứng dụng
                 // bằng nút dropdown ở thanh dưới cùng. /overview đã bỏ (T22): ra trang 404.
