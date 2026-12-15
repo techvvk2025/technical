@@ -10,15 +10,17 @@ pub fn DeviceRepairLinks(equipment_id: String) -> impl IntoView {
     let report = format!("/sua-chua?bao-hong={equipment_id}");
     let history = format!("/sua-chua?thiet-bi={equipment_id}");
     view! {
-        <div class="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-slate-900/60 px-4 py-3 text-sm">
-            <span class="font-medium text-slate-200">"Sửa chữa"</span>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-ui-line bg-ui-surface px-3 py-2.5 text-sm md:px-4">
+            <span class="font-semibold">"Sửa chữa"</span>
             <Suspense fallback=|| ()>
                 {move || badge.get().and_then(|r| r.ok()).and_then(|v| v.into_iter().next()).map(|b| view! {
-                    <span class=if b.out_of_service { "inline-flex rounded-full bg-slate-400/15 px-2.5 py-0.5 text-xs text-slate-300" } else { "inline-flex rounded-full bg-rose-400/15 px-2.5 py-0.5 text-xs text-rose-300" }>{b.label.clone()}</span>
+                    <span class=if b.out_of_service { "inline-flex rounded-full bg-ui-chip px-2.5 py-0.5 text-xs text-ui-ink-3" } else { "inline-flex rounded-full bg-ui-warn-bg px-2.5 py-0.5 text-xs text-ui-warn-ink" }>{b.label.clone()}</span>
                 })}
             </Suspense>
-            <a href=report class="ml-auto inline-flex h-9 items-center rounded-xl bg-cyan-400 px-4 text-xs font-semibold text-slate-950 hover:bg-cyan-300">"Báo hỏng"</a>
-            <a href=history class="inline-flex h-9 items-center rounded-xl border border-white/10 px-4 text-xs text-slate-200 hover:bg-white/10">"Lịch sử sửa chữa"</a>
+            <div class="flex w-full gap-2 md:ml-auto md:w-auto">
+                <a href=report class="inline-flex h-[38px] flex-1 items-center justify-center rounded-[10px] bg-ui-accent-2 px-4 text-sm font-semibold text-ui-surface no-underline md:h-9 md:flex-none md:text-[13px]">"Báo hỏng"</a>
+                <a href=history class="inline-flex h-[38px] flex-1 items-center justify-center rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink no-underline md:h-9 md:flex-none md:text-[13px]">"Lịch sử sửa chữa"</a>
+            </div>
         </div>
     }
 }

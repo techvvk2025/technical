@@ -1,6 +1,7 @@
 //! Maintenance › equipment list (`/equipment`): filters, sort and page live on the URL (F5 and shared links keep
 //! them). This file only assembles; each block has its own file and receives plain values.
 
+pub mod an_thiet_bi;
 mod bang;
 mod bo_loc;
 pub mod form_thiet_bi;
