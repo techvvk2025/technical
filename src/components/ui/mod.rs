@@ -1,8 +1,12 @@
 //! Shared UI building blocks (one file each). Pages assemble them; they do not belong to any single page.
 
+pub mod card_frame;
+pub mod date_input;
 pub mod day;
 pub mod period;
 pub mod period_select;
 
+pub use card_frame::{CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats};
+pub use date_input::DateInput;
 pub use period::{Ky, Period, PeriodQuery};
 pub use period_select::{use_period_query, PeriodSelect};

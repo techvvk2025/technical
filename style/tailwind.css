@@ -32,6 +32,7 @@ body {
   --color-ui-chip: #ecebe6;
   --color-ui-chip-soft: #f6f5f1;
   --color-ui-ok: #1d7a46;
+  --color-ui-danger: #b4410c;
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
 
   /* `backwards` (không phải `both`): hết hiệu ứng phần tử trở về kiểu thường, không giữ `transform`.
