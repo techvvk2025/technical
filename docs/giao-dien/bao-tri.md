@@ -25,7 +25,7 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 
 - **Đã bỏ "Nhập / Xuất"** khỏi menu (máy tính và thanh dưới điện thoại). Nút Xuất Excel/CSV ở từng trang vẫn giữ.
 - Đổi tên so với code (`src/components/nav.rs`): Thiết bị → Danh sách thiết bị; Lịch tháng → Lịch bảo trì tháng; Lịch sử → Lịch sử bảo trì; Sửa chữa → Lịch sử sửa chữa.
-- Chưa quyết: mục "Kế hoạch năm" có đổi thành "Kế hoạch bảo trì năm" (khớp tiêu đề trang) hay không.
+- Đã chốt (B2): menu ghi "Kế hoạch năm", tiêu đề trang ghi "Kế hoạch bảo trì năm".
 
 ## 3. Từng màn hình (máy tính)
 
@@ -97,3 +97,8 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 - Ô ngày hiển thị dd/mm/yyyy (code dùng ô chọn ngày của trình duyệt, dạng phụ thuộc máy).
 - Lịch sử sửa chữa: thêm bộ lọc, nút Xuất, form thêm mới (code hiện chỉ xem dữ liệu đồng bộ từ Google Sheet).
 - Đổi tên menu và tiêu đề như mục 2.
+
+## Chốt thêm từ bản đánh giá (nhóm 3)
+
+- **B3:** Danh sách thiết bị giữ quyết định **không có ô tìm kiếm**; tìm bằng bộ lọc.
+- **B7:** Xóa một lần bảo trì tạo trong app thì **xóa luôn dòng đã ghi lên Google Sheet**. [Chưa xác minh] Code hiện có ghi lần bảo trì lên Sheet hay chưa, và xóa dòng Sheet theo khóa nào: cần kiểm khi viết code.
