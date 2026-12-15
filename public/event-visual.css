@@ -329,8 +329,8 @@
    Các quy tắc phía trên là giao diện tối cyberpunk (data-theme="dark"), không còn được kích hoạt. */
 .event-visual:not([data-theme="dark"]){
   color-scheme: light;
-  --bg: #faf7f2;
-  --bg2: #faf7f2;
+  --bg: #f4f3ef;
+  --bg2: #f4f3ef;
   --panel: #ffffff;
   --line: #e7e0d5;
   --text: #1c1917;
@@ -514,9 +514,9 @@
 .event-visual .lt-cd input[type="radio"]{ width: 16px; min-width: 0; height: 16px; padding: 0; margin: 2px 0 0; flex: none; }
 
 /* ------------------------------------------------ bố cục tự thích ứng: điện thoại một cột, máy tính nhiều cột */
-.event-visual .lt-stk{ position: sticky; top: 0; z-index: 30; background: #faf7f2; padding: 6px 0; box-shadow: 0 6px 8px -7px rgba(0, 0, 0, .35); margin-bottom: 8px; }
+.event-visual .lt-stk{ position: sticky; top: 0; z-index: 30; background: #f4f3ef; padding: 6px 0; box-shadow: 0 6px 8px -7px rgba(0, 0, 0, .35); margin-bottom: 8px; }
 .event-visual .lt-dh{ position: sticky; top: 78px; z-index: 25; }
-.event-visual .lt-calhead{ position: sticky; top: 0; z-index: 30; background: #faf7f2; padding: 4px 0 6px; box-shadow: 0 6px 8px -7px rgba(0, 0, 0, .35); margin-bottom: 4px; }
+.event-visual .lt-calhead{ position: sticky; top: 0; z-index: 30; background: #f4f3ef; padding: 4px 0 6px; box-shadow: 0 6px 8px -7px rgba(0, 0, 0, .35); margin-bottom: 4px; }
 /* Điện thoại: bỏ khung .lt-cal để thanh tháng + T2…CN dính trong toàn bộ trang Lịch tháng (không chỉ trong khung lịch) */
 @media (max-width: 899px) { .event-visual .lt-cal{ display: contents; } }
 .event-visual .lt-days{ display: block; }

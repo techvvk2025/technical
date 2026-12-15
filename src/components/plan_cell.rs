@@ -5,7 +5,7 @@ use leptos::prelude::*;
 use crate::api::plan::{PlanCell, PlanStats};
 use crate::components::format::fmt_int;
 
-const BASE: &str = "inline-flex h-7 min-w-[2.9rem] items-center justify-center rounded-md px-1";
+const BASE: &str = "inline-flex h-7 min-w-[2.4rem] items-center justify-center rounded-md px-1";
 
 #[component]
 pub fn PlanCellView(cell: PlanCell) -> impl IntoView {

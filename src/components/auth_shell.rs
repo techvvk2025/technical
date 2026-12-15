@@ -9,7 +9,7 @@ pub fn AuthShell(
     children: Children,
 ) -> impl IntoView {
     view! {
-        <div class="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0a0f1c] px-4 py-10 text-slate-100">
+        <div class="relative flex min-h-screen [color-scheme:dark] items-center justify-center overflow-hidden bg-[#0a0f1c] px-4 py-10 text-slate-100">
             <div class="pointer-events-none fixed -top-40 left-1/3 size-[40rem] rounded-full bg-cyan-500/10 blur-3xl"></div>
             <div class="pointer-events-none fixed -bottom-40 right-0 size-[36rem] rounded-full bg-blue-600/10 blur-3xl"></div>
 

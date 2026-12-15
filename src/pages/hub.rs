@@ -6,7 +6,7 @@ use leptos_router::hooks::use_query_map;
 
 use crate::api::apps::AppCard;
 use crate::browser::hard_navigate;
-use crate::components::app_header::AppHeader;
+use crate::components::app_header::AppShell;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::state::{AppsContext, UserContext};
 
@@ -40,8 +40,8 @@ pub fn HubPage() -> impl IntoView {
     };
 
     view! {
-        <div class="flex min-h-screen flex-col overflow-x-hidden bg-[#0a0f1c] text-slate-100">
-            <AppHeader />
+        <AppShell>
+        <div class="theme-warm flex flex-1 flex-col overflow-x-hidden text-slate-100">
             <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 lg:px-6">
                 <h1 class="text-xl font-semibold text-white">"Ứng dụng"</h1>
                 <p class="mt-1 text-sm text-slate-400">"Chọn một ứng dụng để bắt đầu."</p>
@@ -63,18 +63,21 @@ pub fn HubPage() -> impl IntoView {
                         })
                     }}
                 </Suspense>
-                {move || {
-                    let admin = user.0.get().and_then(|r| r.ok()).flatten().is_some_and(|u| u.is_admin());
-                    admin.then(|| view! {
-                        <p class="mt-8 text-xs text-slate-500">
-                            "Admin: bật/tắt ứng dụng và đặt quyền tại "
-                            <A href="/settings" attr:class="text-cyan-300 hover:text-cyan-200">"Cài đặt → Ứng dụng"</A>
-                            "."
-                        </p>
-                    })
-                }}
+                <Suspense fallback=|| ()>
+                    {move || {
+                        let admin = user.0.get().and_then(|r| r.ok()).flatten().is_some_and(|u| u.is_admin());
+                        admin.then(|| view! {
+                            <p class="mt-8 text-xs text-slate-500">
+                                "Admin: bật/tắt ứng dụng và đặt quyền tại "
+                                <A href="/settings" attr:class="text-cyan-300 hover:text-cyan-200">"Cài đặt → Ứng dụng"</A>
+                                "."
+                            </p>
+                        })
+                    }}
+                </Suspense>
             </main>
         </div>
+        </AppShell>
     }
 }
 

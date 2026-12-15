@@ -1,4 +1,4 @@
-//! Shared dark header (top bar + main menu + optional sub menu) used by every page after login.
+//! Shared page frame after login: left sidebar (desktop), top bar + bottom bar (phone).
 use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::{use_location, use_query_map};
@@ -7,7 +7,7 @@ use super::icons::{Icon, IconKind};
 use super::nav::{active_section, sub_item_active, sub_items, MAINTENANCE_SUB, SECTIONS, SETTINGS_SECTION};
 use crate::api::auth::logout;
 use crate::browser::hard_navigate;
-use crate::home::config::{APP_NAME, SUBTITLE};
+use crate::home::config::APP_NAME;
 use crate::state::{app_has_feature, app_visible, nav_item_visible, AppsContext, FeaturesContext, UserContext};
 
 /// Current local time as "hh:mm" (browser only; "--:--" during SSR).
@@ -23,74 +23,82 @@ pub(crate) fn now_hhmm() -> String {
     }
 }
 
+/// Shared page frame after login: sidebar (desktop) or top bar + bottom bar (phone), then the page content.
 #[component]
-pub fn AppHeader() -> impl IntoView {
+pub fn AppShell(children: Children) -> impl IntoView {
     view! {
-        <div class="shrink-0 bg-[#0a0f1c] text-slate-100">
-            <TopRow />
-            <MainMenu />
-            <SubMenu />
-            <BottomNav />
+        // NO overflow-hidden / transform / filter here: they break `position: sticky` of the sidebar
+        // and `position: fixed` of dialogs.
+        <div class="flex min-h-screen flex-col bg-ui-bg text-ui-ink md:flex-row">
+            <AppHeader />
+            <div class="flex min-w-0 flex-1 flex-col">{children()}</div>
         </div>
     }
 }
 
 #[component]
-fn TopRow() -> impl IntoView {
-    let user = expect_context::<UserContext>();
-
-    let clock = RwSignal::new("--:--".to_string());
-    // Browser only (effects do not run during SSR). The interval is cleared when the page is left.
-    Effect::new(move |_| {
-        clock.set(now_hhmm());
-        if let Ok(handle) = set_interval_with_handle(
-            move || clock.set(now_hhmm()),
-            std::time::Duration::from_secs(30),
-        ) {
-            on_cleanup(move || handle.clear());
-        }
-    });
-
+pub fn AppHeader() -> impl IntoView {
     let logout_action = Action::new(|_: &()| async move { logout().await });
     Effect::new(move |_| {
         if logout_action.value().get().is_some() {
             hard_navigate("/login");
         }
     });
-
     view! {
-        // Điện thoại: một hàng mỏng (logo + tên, tài khoản + đăng xuất) để nhường chỗ cho nội dung chính.
-        // Kỳ/năm không hiện ở đây nữa: năm mặc định là năm hiện tại, trang nào cần đổi năm có ô chọn riêng.
-        <header class="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-1.5 md:px-4 md:py-3 lg:px-6">
-            <div class="flex min-w-0 items-center gap-2 md:gap-3">
-                <svg viewBox="0 0 32 32" class="size-6 shrink-0 md:size-8" aria-hidden="true">
-                    <circle cx="16" cy="16" r="13" fill="none" stroke-width="2" class="stroke-cyan-400" />
-                    <circle cx="16" cy="16" r="4" class="fill-cyan-400" />
+        <MobileTopBar logout_action=logout_action />
+        <SideNav logout_action=logout_action />
+        <BottomNav />
+    }
+}
+
+/// App logo (ring with a dot); `class` sets the size.
+#[component]
+fn Logo(class: &'static str) -> impl IntoView {
+    view! {
+        <svg viewBox="0 0 32 32" class=class aria-hidden="true">
+            <circle cx="16" cy="16" r="13" fill="none" stroke-width="2" class="stroke-ui-accent-2" />
+            <circle cx="16" cy="16" r="4" class="fill-ui-accent-2" />
+        </svg>
+    }
+}
+
+/// Phone top bar (below 768px): logo on the left quarter, app name + user name + logout on the right three quarters.
+#[component]
+fn MobileTopBar(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoView {
+    let user = expect_context::<UserContext>();
+    view! {
+        <header class="grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-center gap-x-2 border-b border-ui-line bg-ui-surface px-3 py-2.5 md:hidden">
+            <div class="flex items-center justify-center">
+                <svg viewBox="0 0 32 32" class="size-14" role="img" aria-label="Ảnh đại diện ứng dụng">
+                    <circle cx="16" cy="16" r="13" fill="none" stroke-width="2" class="stroke-ui-accent-2" />
+                    <circle cx="16" cy="16" r="4" class="fill-ui-accent-2" />
                 </svg>
-                <span class="truncate text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300 md:text-sm">{APP_NAME}</span>
-                <span class="hidden text-xs tracking-widest text-slate-400 md:inline">{SUBTITLE}</span>
             </div>
-            <div class="flex shrink-0 items-center gap-2 text-xs uppercase tracking-widest text-slate-300 md:gap-3">
-                <span class="hidden font-mono text-slate-400 md:inline">{move || clock.get()}</span>
-                <span class="flex items-center gap-2">
-                    <span class="size-2 shrink-0 rounded-full bg-emerald-400"></span>
-                    <span class="max-w-[6rem] truncate uppercase tracking-widest text-slate-200 md:max-w-none">
+            <div class="flex min-w-0 flex-col gap-1.5">
+                <span class="text-xs font-bold tracking-[0.18em] text-ui-accent">{APP_NAME}</span>
+                <div class="flex items-center justify-between gap-2 text-xs tracking-[0.04em]">
+                    <span class="flex min-w-0 flex-1 items-center gap-1.5">
+                        <span class="size-2 shrink-0 rounded-full bg-ui-ok"></span>
                         <Suspense fallback=|| ()>
                             {move || {
                                 user.0.get().and_then(|r| r.ok()).flatten().map(|u| {
-                                    view! { <A href="/settings" attr:class="hover:underline">{u.full_name}</A> }
+                                    view! {
+                                        <A href="/settings?tab=account" attr:class="font-semibold uppercase leading-[1.3] text-ui-ink [overflow-wrap:anywhere]">
+                                            {u.full_name}
+                                        </A>
+                                    }
                                 })
                             }}
                         </Suspense>
                     </span>
-                </span>
-                <button
-                    type="button"
-                    class="rounded-full bg-white/10 px-2.5 py-1 text-slate-100 transition hover:bg-white/20 md:px-3"
-                    on:click=move |_| { logout_action.dispatch(()); }
-                >
-                    "Đăng xuất"
-                </button>
+                    <button
+                        type="button"
+                        class="min-h-8 shrink-0 whitespace-nowrap rounded-full bg-ui-chip px-2.5 text-xs text-ui-ink"
+                        on:click=move |_| { logout_action.dispatch(()); }
+                    >
+                        "Đăng xuất"
+                    </button>
+                </div>
             </div>
         </header>
     }
@@ -117,44 +125,122 @@ fn is_admin_user(user: UserContext) -> bool {
     user.0.get().and_then(|r| r.ok()).flatten().map(|u| u.is_admin()).unwrap_or(false)
 }
 
+/// Indexes into `SECTIONS` of the main items the user may see (same rules as the old top menu).
+fn visible_sections(user: UserContext, apps: AppsContext, features: FeaturesContext) -> Vec<usize> {
+    let admin = is_admin_user(user);
+    SECTIONS
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| !s.admin_only || admin)
+        .filter(|(_, s)| app_visible(apps, s.app))
+        .filter(|(i, _)| section_has_items(*i, apps, features))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// Left sidebar (desktop, 768px and up): logo, menu (scrolls on its own), then user name + logout (always visible).
 #[component]
-fn MainMenu() -> impl IntoView {
+fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoView {
     let user = expect_context::<UserContext>();
     let apps = expect_context::<AppsContext>();
     let features = expect_context::<FeaturesContext>();
     let path = use_location().pathname;
+    let query = use_query_map();
     view! {
-        // Điện thoại: menu chính nằm ở thanh dưới cùng (BottomNav), nên ẩn hàng này
-        <nav class="hidden flex-wrap gap-1 border-b border-white/10 px-4 py-2 md:flex lg:px-6" aria-label="Menu chính">
-            <Suspense fallback=|| ()>
-                {move || {
-                    let current = active_section(&path.get());
-                    let admin = is_admin_user(user);
-                    SECTIONS
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, s)| !s.admin_only || admin)
-                        .filter(|(_, s)| app_visible(apps, s.app))
-                        .filter(|(i, _)| section_has_items(*i, apps, features))
-                        .map(|(i, s)| {
-                            let cls = if Some(i) == current {
-                                "bg-cyan-400/20 text-white"
-                            } else {
-                                "text-slate-400 hover:text-white"
-                            };
-                            view! {
-                                <A
-                                    href=section_href(i, s.href, apps, features)
-                                    attr:class=format!("px-5 py-2 text-xs font-semibold uppercase tracking-[0.18em] transition [clip-path:polygon(8px_0,100%_0,calc(100%-8px)_100%,0_100%)] {cls}")
-                                >
-                                    {s.label}
-                                </A>
-                            }
-                        })
-                        .collect_view()
-                }}
-            </Suspense>
-        </nav>
+        <aside
+            class="hidden md:sticky md:top-0 md:z-30 md:flex md:h-screen md:w-[220px] md:shrink-0 md:self-start md:flex-col md:gap-1 md:border-r md:border-ui-line md:bg-ui-surface md:px-3.5 md:py-4"
+            aria-label="Menu"
+        >
+            <div class="mb-2 flex items-center gap-2.5 border-b border-ui-line-soft px-1.5 pb-3.5 pt-1">
+                <Logo class="size-8 shrink-0" />
+                <span class="whitespace-nowrap text-[13px] font-bold tracking-[0.1em] text-ui-accent">{APP_NAME}</span>
+            </div>
+            <nav aria-label="Menu chính" class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
+                <Suspense fallback=|| ()>
+                    {move || {
+                        let p = path.get();
+                        let tab = query.get().get("tab");
+                        let current = active_section(&p);
+                        let admin = is_admin_user(user);
+                        visible_sections(user, apps, features)
+                            .into_iter()
+                            .map(|i| {
+                                let s = &SECTIONS[i];
+                                let open = Some(i) == current;
+                                let cls = if open {
+                                    "bg-ui-accent-bg font-bold text-ui-accent"
+                                } else {
+                                    "font-semibold text-ui-ink-2 hover:bg-ui-chip-soft hover:text-ui-ink"
+                                };
+                                // Sub items of the open section (QUẢN TRỊ sub items are for admins only)
+                                let subs = if open {
+                                    let items = if current == Some(SETTINGS_SECTION) && !admin { &[][..] } else { sub_items(current) };
+                                    let links = items
+                                        .iter()
+                                        .filter(|it| nav_item_visible(apps, features, it.href))
+                                        .map(|it| {
+                                            let scls = if sub_item_active(&p, tab.as_deref(), it) {
+                                                "bg-ui-accent-bg-soft font-semibold text-ui-accent"
+                                            } else {
+                                                "text-ui-ink-3 hover:bg-ui-chip-soft hover:text-ui-ink"
+                                            };
+                                            view! {
+                                                <A
+                                                    href=it.href
+                                                    attr:class=format!("flex min-h-9 items-center rounded-md px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2 {scls}")
+                                                >
+                                                    {it.label}
+                                                </A>
+                                            }
+                                        })
+                                        .collect::<Vec<_>>();
+                                    (!links.is_empty()).then(|| view! {
+                                        <div class="mb-2 ml-[18px] mt-1 flex flex-col gap-px border-l-2 border-ui-line pl-2.5">{links}</div>
+                                    })
+                                } else {
+                                    None
+                                };
+                                view! {
+                                    <A
+                                        href=section_href(i, s.href, apps, features)
+                                        attr:class=format!("flex min-h-10 items-center rounded-lg px-3 text-[13px] tracking-[0.04em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2 {cls}")
+                                    >
+                                        {s.label}
+                                    </A>
+                                    {subs}
+                                }
+                            })
+                            .collect_view()
+                    }}
+                </Suspense>
+            </nav>
+            <div class="mt-3 shrink-0 border-t border-ui-line-soft px-1.5 pb-1 pt-3">
+                <div class="flex min-w-0 flex-col items-start gap-2">
+                    <Suspense fallback=|| view! { <span class="block h-4 w-28 rounded bg-ui-chip"></span> }>
+                        {move || {
+                            user.0.get().and_then(|r| r.ok()).flatten().map(|u| {
+                                view! {
+                                    <A
+                                        href="/settings?tab=account"
+                                        attr:class="flex min-w-0 items-start gap-1.5 text-xs font-semibold uppercase leading-[1.35] tracking-[0.04em] text-ui-ink [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2"
+                                    >
+                                        <span class="mt-1 size-2 shrink-0 rounded-full bg-ui-ok"></span>
+                                        <span>{u.full_name}</span>
+                                    </A>
+                                }
+                            })
+                        }}
+                    </Suspense>
+                    <button
+                        type="button"
+                        class="min-h-8 whitespace-nowrap rounded-full bg-ui-chip px-3 text-xs text-ui-ink hover:bg-ui-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2"
+                        on:click=move |_| { logout_action.dispatch(()); }
+                    >
+                        "Đăng xuất"
+                    </button>
+                </div>
+            </div>
+        </aside>
     }
 }
 
@@ -177,7 +263,7 @@ fn BottomNav() -> impl IntoView {
 
     view! {
         <nav
-            class="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0a0f1c] pb-[env(safe-area-inset-bottom)] md:hidden"
+            class="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ui-line bg-ui-surface pb-[env(safe-area-inset-bottom)] md:hidden"
             aria-label="Chọn ứng dụng"
         >
             // Lớp trong suốt phủ màn hình: bấm ra ngoài danh sách thì đóng
@@ -189,13 +275,7 @@ fn BottomNav() -> impl IntoView {
                         let tab = query.get().get("tab");
                         let current = active_section(&p);
                         let admin = is_admin_user(user);
-                        let sections = SECTIONS
-                            .iter()
-                            .enumerate()
-                            .filter(|(_, s)| !s.admin_only || admin)
-                            .filter(|(_, s)| app_visible(apps, s.app))
-                            .filter(|(i, _)| section_has_items(*i, apps, features))
-                            .collect::<Vec<_>>();
+                        let sections = visible_sections(user, apps, features);
                         let (label, icon) = match current {
                             Some(i) => (SECTIONS[i].label, SECTIONS[i].icon),
                             None => ("ỨNG DỤNG", IconKind::Apps),
@@ -207,14 +287,14 @@ fn BottomNav() -> impl IntoView {
                             .filter(|it| nav_item_visible(apps, features, it.href))
                             .map(|it| {
                                 let cls = if sub_item_active(&p, tab.as_deref(), it) {
-                                    "bg-white/10 text-cyan-300"
+                                    "bg-ui-accent-bg font-semibold text-ui-accent"
                                 } else {
-                                    "text-slate-400 active:text-white"
+                                    "text-ui-ink-3"
                                 };
                                 view! {
                                     <A
                                         href=it.href
-                                        attr:class=format!("shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-xs font-medium transition {cls}")
+                                        attr:class=format!("min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] flex {cls}")
                                     >
                                         {it.label}
                                     </A>
@@ -225,18 +305,19 @@ fn BottomNav() -> impl IntoView {
                         view! {
                             {move || open.get().then(|| view! {
                                 <div
-                                    class="absolute bottom-full left-2 right-2 mb-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-1.5 shadow-2xl"
+                                    class="absolute bottom-full left-2 right-2 mb-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-ui-line bg-ui-surface p-1.5 shadow-[0_10px_30px_rgba(22,32,42,0.15)]"
                                     role="menu"
                                 >
                                     {sections
                                         .iter()
-                                        .map(|(i, s)| {
+                                        .map(|i| {
                                             // Sao chép sang biến cục bộ: view không được giữ tham chiếu tới `sections`
+                                            let s = &SECTIONS[*i];
                                             let (href, label, icon) = (section_href(*i, s.href, apps, features), s.label, s.icon);
                                             let cls = if Some(*i) == current {
-                                                "bg-white/10 text-cyan-300"
+                                                "bg-ui-accent-bg text-ui-accent"
                                             } else {
-                                                "text-slate-200 active:bg-white/10"
+                                                "text-ui-ink active:bg-ui-chip-soft"
                                             };
                                             view! {
                                                 <A
@@ -251,7 +332,7 @@ fn BottomNav() -> impl IntoView {
                                         .collect_view()}
                                     <A
                                         href="/apps"
-                                        attr:class="mt-1 block rounded-xl border-t border-white/10 px-3 py-2.5 text-center text-xs text-slate-400 active:bg-white/10"
+                                        attr:class="mt-1 block rounded-xl border-t border-ui-line-soft px-3 py-2.5 text-center text-xs text-ui-muted active:bg-ui-chip-soft"
                                     >
                                         "Tất cả ứng dụng"
                                     </A>
@@ -261,9 +342,9 @@ fn BottomNav() -> impl IntoView {
                                 <button
                                     type="button"
                                     class=if has_tabs {
-                                        "flex h-10 shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-semibold uppercase tracking-wide text-cyan-300"
+                                        "flex h-11 shrink-0 items-center gap-2 rounded-[10px] border border-ui-line-strong bg-ui-chip-soft px-2.5 text-xs font-bold uppercase tracking-[0.04em] text-ui-accent"
                                     } else {
-                                        "flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-semibold uppercase tracking-wide text-cyan-300"
+                                        "flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-ui-line-strong bg-ui-chip-soft px-2.5 text-[13px] font-bold uppercase tracking-[0.04em] text-ui-accent"
                                     }
                                     aria-haspopup="menu"
                                     aria-expanded=move || open.get().to_string()
@@ -284,55 +365,5 @@ fn BottomNav() -> impl IntoView {
                 </Suspense>
             </div>
         </nav>
-    }
-}
-
-#[component]
-fn SubMenu() -> impl IntoView {
-    let user = expect_context::<UserContext>();
-    let apps = expect_context::<AppsContext>();
-    let features = expect_context::<FeaturesContext>();
-    let path = use_location().pathname;
-    let query = use_query_map();
-    view! {
-        <Suspense fallback=|| ()>
-            {move || {
-                let p = path.get();
-                let tab = query.get().get("tab");
-                let sec = active_section(&p);
-                let items = sub_items(sec);
-                // The QUẢN TRỊ sub menu is for admins only.
-                if items.is_empty() || (sec == Some(SETTINGS_SECTION) && !is_admin_user(user)) {
-                    return ().into_any();
-                }
-                let links = items
-                    .iter()
-                    // Mục chỉ hiện khi app và tính năng của nó dùng được (suy ra từ đường dẫn)
-                    .filter(|it| nav_item_visible(apps, features, it.href))
-                    .map(|it| {
-                        let cls = if sub_item_active(&p, tab.as_deref(), it) {
-                            "bg-white/10 text-white"
-                        } else {
-                            "text-slate-400 hover:text-white"
-                        };
-                        view! {
-                            <A href=it.href attr:class=format!("rounded-full px-3 py-1 text-xs transition {cls}")>
-                                {it.label}
-                            </A>
-                        }
-                    })
-                    .collect_view();
-                view! {
-                    // Điện thoại: các tab nằm ở thanh dưới cùng (BottomNav), nên ẩn hàng này
-                    <nav
-                        class="hidden gap-1 overflow-x-auto whitespace-nowrap border-b border-white/10 px-4 py-1.5 md:flex lg:px-6"
-                        aria-label="Menu con"
-                    >
-                        {links}
-                    </nav>
-                }
-                .into_any()
-            }}
-        </Suspense>
     }
 }
