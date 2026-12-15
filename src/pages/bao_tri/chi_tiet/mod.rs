@@ -51,6 +51,7 @@ fn ChiTiet(code: String) -> impl IntoView {
     let edit_open = RwSignal::new(false);
     let hide_open = RwSignal::new(false);
     let navigate = use_navigate();
+    let log_code = code.clone();
 
     view! {
         <div class="flex flex-col gap-2 text-ui-ink md:gap-3">
@@ -126,7 +127,16 @@ fn ChiTiet(code: String) -> impl IntoView {
                     }
                 })}
             </Transition>
-            <LichSuBaoTri code=code.clone() />
+            // Only built when the device loaded (a missing device or a load error shows just the header notice).
+            // Direct form: the code is fixed per page instance and the child owns a Resource (no `move ||`).
+            <Transition fallback=|| ()>
+                {Suspend::new(async move {
+                    match detail.await {
+                        Ok(Some(_)) => view! { <LichSuBaoTri code=log_code /> }.into_any(),
+                        _ => ().into_any(),
+                    }
+                })}
+            </Transition>
             <Transition fallback=|| ()>
                 {move || Suspend::new(async move {
                     match detail.await {
