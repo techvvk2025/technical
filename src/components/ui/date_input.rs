@@ -91,7 +91,6 @@ pub fn DateInput(
                     type="text"
                     node_ref=text_ref
                     id=id
-                    name=name
                     inputmode="numeric"
                     autocomplete="off"
                     placeholder="ngày/tháng/năm"
@@ -126,6 +125,8 @@ pub fn DateInput(
                     on:change=on_pick
                 />
             </div>
+            // Plain form posts read this hidden ISO value; the visible text box has no `name` so it never sends raw typing.
+            {(!name.is_empty()).then(|| view! { <input type="hidden" name=name prop:value=move || value.get() /> })}
             <Show when=move || bad.get()>
                 <p id=err_id.clone() class="mt-1 text-xs text-ui-danger">{ERROR_TEXT}</p>
             </Show>

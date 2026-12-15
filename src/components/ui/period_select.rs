@@ -10,9 +10,49 @@ use crate::api::period::{period_years, PeriodYears};
 
 /// Raw period from the URL (no defaults). Pages send `ky`/`nam` as they are to their server functions,
 /// which fill the gaps with `PeriodQuery::resolve`.
-pub fn use_period_query() -> Memo<PeriodQuery> {
-    let search = use_location().search;
-    Memo::new(move |_| PeriodQuery::from_search(&search.get()))
+///
+/// Deliberately not a `Memo`: a Memo created inside a component is owned by that component and is disposed with it, and
+/// a later read from async/Suspense code panics ("you tried to access a reactive value which was defined at ...")
+/// and wedges SSR under load. This handle only holds the router's long-lived `search` signal and parses on every read.
+pub fn use_period_query() -> PeriodQueryHandle {
+    PeriodQueryHandle { search: use_location().search }
+}
+
+/// Copy handle that reads the period from the URL query (see `use_period_query`).
+#[derive(Clone, Copy)]
+pub struct PeriodQueryHandle {
+    search: Memo<String>,
+}
+
+impl PeriodQueryHandle {
+    /// Tracked read (use inside views / closures).
+    pub fn get(&self) -> PeriodQuery {
+        PeriodQuery::from_search(&self.search.get())
+    }
+}
+
+/// Year list of one app, shared by everything on a page that needs it (period boxes, labels, cards).
+#[derive(Clone, Copy)]
+pub struct PeriodYearsSource {
+    app: &'static str,
+    resource: Resource<Result<PeriodYears, ServerFnError>>,
+}
+
+/// Creates the year-list Resource for `app` and shares it with the components below (call it at component level,
+/// outside any `Suspense`/`Suspend`). `PeriodSelect` for the same app then reuses it instead of fetching again.
+/// Read the returned Resource only inside `<Suspense>`/`<Transition>`.
+pub fn provide_period_years(app: &'static str) -> Resource<Result<PeriodYears, ServerFnError>> {
+    let resource = Resource::new(move || app, |a| period_years(a.to_string()));
+    provide_context(PeriodYearsSource { app, resource });
+    resource
+}
+
+/// The shared year list when a parent provided one for `app`, otherwise a new Resource.
+fn use_period_years(app: &'static str) -> Resource<Result<PeriodYears, ServerFnError>> {
+    match use_context::<PeriodYearsSource>() {
+        Some(shared) if shared.app == app => shared.resource,
+        _ => Resource::new(move || app, |a| period_years(a.to_string())),
+    }
 }
 
 const BOX_BASE: &str = "w-full rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink md:w-auto";
@@ -41,7 +81,7 @@ fn PeriodPlaceholder(compact: bool) -> impl IntoView {
 #[component]
 pub fn PeriodSelect(app: &'static str, #[prop(optional)] compact: bool) -> impl IntoView {
     let query = use_period_query();
-    let data = Resource::new(move || app, |a| period_years(a.to_string()));
+    let data = use_period_years(app);
     view! {
         <div class="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2 md:flex md:items-center">
             <Suspense fallback=move || view! { <PeriodPlaceholder compact=compact /> }>
@@ -58,7 +98,7 @@ pub fn PeriodSelect(app: &'static str, #[prop(optional)] compact: bool) -> impl 
 
 /// The two boxes once the year list is known. The chosen values follow the URL after client-side navigation.
 #[component]
-fn PeriodBoxes(py: PeriodYears, query: Memo<PeriodQuery>, compact: bool) -> impl IntoView {
+fn PeriodBoxes(py: PeriodYears, query: PeriodQueryHandle, compact: bool) -> impl IntoView {
     let location = use_location();
     let navigate = use_navigate();
     let go = move |p: Period| {
@@ -121,7 +161,7 @@ fn PeriodBoxes(py: PeriodYears, query: Memo<PeriodQuery>, compact: bool) -> impl
 
 /// The year list could not be loaded: keep the month/quarter box usable, disable the year box.
 #[component]
-fn PeriodBoxesFailed(query: Memo<PeriodQuery>, compact: bool) -> impl IntoView {
+fn PeriodBoxesFailed(query: PeriodQueryHandle, compact: bool) -> impl IntoView {
     view! {
         <select class=box_class(compact, "md:min-w-[120px]") aria-label="Tháng hoặc quý" disabled=true>
             <option>{move || query.get().ky.map_or("…".to_string(), |k| k.label())}</option>

@@ -20,7 +20,10 @@ pub fn CardFrame(
     let head = view! {
         <div class="flex items-baseline justify-between gap-2">
             <h2 class="m-0 text-base font-bold">{title}</h2>
-            <span class="text-xs text-ui-muted">{move || scope.get()}</span>
+            // `scope` may come from a Resource: read it inside Suspense (hydrate rule), same size while loading
+            <Suspense fallback=|| view! { <span class="text-xs text-ui-muted">"\u{a0}"</span> }>
+                <span class="text-xs text-ui-muted">{move || scope.get()}</span>
+            </Suspense>
         </div>
     };
     match href {

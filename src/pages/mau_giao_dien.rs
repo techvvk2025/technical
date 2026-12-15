@@ -3,10 +3,9 @@
 
 use leptos::prelude::*;
 
-use crate::api::period::period_years;
 use crate::components::ui::day::parse_iso;
 use crate::components::ui::{
-    use_period_query, CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats, DateInput,
+    provide_period_years, use_period_query, CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats, DateInput,
     PeriodSelect,
 };
 use crate::state::UserContext;
@@ -32,8 +31,8 @@ pub fn MauGiaoDienPage() -> impl IntoView {
 #[component]
 fn PreviewBody() -> impl IntoView {
     let query = use_period_query();
-    // Page's own Resource (separate from the one inside PeriodSelect) to show the resolved period.
-    let years = Resource::new(|| (), |_| period_years("maintenance".to_string()));
+    // One year list for this page, reused by the first PeriodSelect (same app).
+    let years = provide_period_years("maintenance");
     let period = move || {
         years.get().and_then(|r| r.ok()).map(|py| query.get().resolve(py.today))
     };
