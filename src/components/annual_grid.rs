@@ -19,10 +19,10 @@ fn PlanRow(item: AnnualItem) -> impl IntoView {
 
     view! {
         <tr class="border-t border-white/5 transition hover:bg-white/[0.03]">
-            <td class="sticky left-0 z-10 whitespace-nowrap bg-slate-900 px-3 py-2 font-mono text-xs">
+            <td class="sticky left-0 z-10 whitespace-nowrap bg-slate-900 px-2 py-2 font-mono text-xs">
                 <a href=href class="text-cyan-300 hover:text-cyan-200">{code}</a>
             </td>
-            <td class="max-w-[12rem] px-3 py-2">
+            <td class="max-w-[9rem] px-2 py-2">
                 <span class="block truncate text-slate-100" title=name_title>{name}</span>
                 {no_history.then(|| view! {
                     <p class="mt-0.5 text-[11px] italic text-slate-500">
@@ -30,11 +30,11 @@ fn PlanRow(item: AnnualItem) -> impl IntoView {
                     </p>
                 })}
             </td>
-            <td class="whitespace-nowrap px-3 py-2">
+            <td class="whitespace-nowrap px-2 py-2">
                 <span class="rounded-full bg-white/5 px-2.5 py-1 text-xs text-slate-300">{group_name}</span>
             </td>
-            <td class="whitespace-nowrap px-3 py-2 text-xs text-slate-300">{frequency_label}</td>
-            <td class="whitespace-nowrap px-3 py-2 text-xs text-slate-400">{last_text}</td>
+            <td class="whitespace-nowrap px-2 py-2 text-xs text-slate-300">{frequency_label}</td>
+            <td class="whitespace-nowrap px-2 py-2 text-xs text-slate-400">{last_text}</td>
             {cells}
         </tr>
     }
@@ -79,11 +79,11 @@ pub fn AnnualGrid(data: AnnualRows, filter: RwSignal<AnnualFilter>) -> impl Into
                 <table class="w-full min-w-[60rem] text-sm">
                     <thead class="bg-white/[0.03] text-xs uppercase tracking-wide text-slate-400">
                         <tr>
-                            <th class="sticky left-0 z-10 bg-slate-900 px-3 py-3 text-left font-medium">"ID"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Tên thiết bị"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Nhóm"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Tần suất"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Gần nhất"</th>
+                            <th class="sticky left-0 z-10 bg-slate-900 px-2 py-3 text-left font-medium">"ID"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Tên thiết bị"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Nhóm"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Tần suất"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Gần nhất"</th>
                             {month_headers}
                         </tr>
                     </thead>

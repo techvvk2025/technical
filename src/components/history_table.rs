@@ -26,24 +26,24 @@ fn HistoryRowView(item: HistoryItem, can_edit: bool, on_delete: Callback<History
 
     view! {
         <tr class="border-t border-white/5 transition hover:bg-white/[0.03]">
-            <td class="whitespace-nowrap px-3 py-2 text-xs">{date_cell}</td>
-            <td class="whitespace-nowrap px-3 py-2 font-mono text-xs">
+            <td class="whitespace-nowrap px-2 py-2 text-xs">{date_cell}</td>
+            <td class="whitespace-nowrap px-2 py-2 font-mono text-xs">
                 <a href=href class="text-cyan-300 hover:text-cyan-200">{item.code.clone()}</a>
             </td>
-            <td class="max-w-[12rem] px-3 py-2"><span class=name_class title=name_title>{name}</span></td>
-            <td class="px-3 py-2"><span class="rounded-full bg-white/5 px-2.5 py-1 text-xs text-slate-300">{group}</span></td>
-            <td class="whitespace-nowrap px-3 py-2 text-xs text-slate-300">{form}</td>
-            <td class="max-w-[16rem] px-3 py-2 text-xs text-slate-300">
+            <td class="max-w-[10rem] px-2 py-2"><span class=name_class title=name_title>{name}</span></td>
+            <td class="px-2 py-2"><span class="rounded-full bg-white/5 px-2.5 py-1 text-xs text-slate-300">{group}</span></td>
+            <td class="whitespace-nowrap px-2 py-2 text-xs text-slate-300">{form}</td>
+            <td class="max-w-[13rem] px-2 py-2 text-xs text-slate-300">
                 <span class="block truncate" title=content_title>{content}</span>
                 {(!item.note.is_empty()).then(|| view! {
                     <span class="block truncate text-[11px] italic text-slate-500" title=note_title.clone()>{note_title.clone()}</span>
                 })}
             </td>
-            <td class="whitespace-nowrap px-3 py-2 text-xs text-slate-300">{who}</td>
-            <td class="px-3 py-2"><span class=origin_badge_class(&item.origin)>{origin_label(&item.origin)}</span></td>
-            <td class="whitespace-nowrap px-3 py-2 text-xs">{next}</td>
+            <td class="px-2 py-2 text-xs text-slate-300">{who}</td>
+            <td class="px-2 py-2"><span class=origin_badge_class(&item.origin)>{origin_label(&item.origin)}</span></td>
+            <td class="px-2 py-2 text-xs">{next}</td>
             {can_edit.then(|| view! {
-                <td class="px-3 py-2 text-right">
+                <td class="px-2 py-2 text-right">
                     {item.deletable.then(|| view! {
                         <button
                             type="button"
@@ -83,19 +83,19 @@ pub fn HistoryTable(
     view! {
         <div class="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60">
             <div class="sticky-head overflow-auto md:max-h-[calc(100dvh-11rem)]">
-                <table class="w-full min-w-[70rem] text-sm">
+                <table class="w-full min-w-[52rem] text-sm">
                     <thead class="bg-white/[0.03] text-xs uppercase tracking-wide text-slate-400">
                         <tr>
-                            <th class="px-3 py-3 text-left font-medium">"Ngày"</th>
-                            <th class="px-3 py-3 text-left font-medium">"ID"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Tên thiết bị"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Nhóm"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Hình thức"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Nội dung"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Người thực hiện"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Nguồn"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Kỳ kế tiếp"</th>
-                            {can_edit.then(|| view! { <th class="px-3 py-3"></th> })}
+                            <th class="px-2 py-3 text-left font-medium">"Ngày"</th>
+                            <th class="px-2 py-3 text-left font-medium">"ID"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Tên thiết bị"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Nhóm"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Hình thức"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Nội dung"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Người thực hiện"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Nguồn"</th>
+                            <th class="px-2 py-3 text-left font-medium">"Kỳ kế tiếp"</th>
+                            {can_edit.then(|| view! { <th class="px-2 py-3"></th> })}
                         </tr>
                     </thead>
                     <tbody>{rows}</tbody>
