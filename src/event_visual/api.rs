@@ -445,7 +445,6 @@ pub async fn match_overview(year: Option<i32>, month: Option<u32>) -> Result<Par
     crate::event_visual::server::parties::overview(year, month).await
 }
 
-/// Tiệc Banquet trong `days` ngày tới (kể từ hôm nay, giờ Việt Nam), cho trang chủ.
 /// Numbers of the home card "Lịch tiệc" (dates in Vietnam time).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct EventsSummary {
@@ -471,6 +470,7 @@ pub async fn events_summary() -> Result<Option<EventsSummary>, ServerFnError> {
     crate::event_visual::server::summary::summary().await.map(Some)
 }
 
+/// Tiệc Banquet trong `days` ngày tới (kể từ hôm nay, giờ Việt Nam), cho trang chủ.
 #[server(prefix = "/api/events")]
 pub async fn upcoming_banquet(days: i32) -> Result<Vec<EventSummary>, ServerFnError> {
     crate::event_visual::server::auth::require_user().await?;
