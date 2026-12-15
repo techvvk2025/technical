@@ -44,13 +44,16 @@ Quy tắc:
 - **Không có** phần đầu trang (không dòng ngày, không tiêu đề "Trang chủ", không câu giới thiệu).
 - 4 thẻ xếp một hàng: **Bảo trì, MAINTENANCE REQUIRED (tên tạm của Sửa chữa), Lịch tiệc, Hồ sơ**.
   - Mỗi thẻ: tên ứng dụng, phạm vi ở góc phải, 3 con số, một dòng ghi chú bên dưới.
-  - **Không có** dòng "Xem tổng quan ›". Thẻ trỏ vào đâu trong ứng dụng con sẽ quyết định sau.
+  - **Không có** dòng "Xem tổng quan ›". Bấm vào thẻ mở trang Tổng quan của ứng dụng đó (T10).
+  - **Ai thấy thẻ (T9):** thẻ chỉ hiện khi người dùng được dùng ứng dụng đó. Thẻ không được xem thì ẩn hẳn, các thẻ còn lại xếp lại cho kín hàng, không để khoảng trống.
+  - **Số theo quyền (T9):** số của MAINTENANCE REQUIRED tính trong phạm vi người đó được xem (người thường: phiếu của mình và bộ phận mình).
+  - **Khi lỗi (T9):** thẻ nào không tải được thì chỉ thẻ đó ghi "Không tải được", các thẻ khác vẫn hiện.
 
 | Thẻ | Phạm vi | 3 con số | Dòng ghi chú |
 |---|---|---|---|
 | Bảo trì | Tháng hiện tại | Đã hoàn thành · Chưa làm · Quá hạn | Thanh tiến độ "đã hoàn thành / kế hoạch" |
 | MAINTENANCE REQUIRED | Đang mở | Chờ xử lý · Đang sửa · Quá hạn | "Đã đóng trong tháng: N phiếu" |
-| Lịch tiệc | Tính từ hôm nay | Hôm nay · 7 ngày tới · Tháng này | "N tiệc cần kiểm tra sân khấu" |
+| Lịch tiệc | Tính từ hôm nay | Hôm nay · 7 ngày tới · Tháng này | "N tiệc cần kiểm tra sân khấu": tiệc từ hôm nay tới hết 7 ngày tới có phiếu BEO ghi sân khấu lệch hoặc kích thước trong BEO khác layout; tiệc chưa có BEO không tính (T7) |
 | Hồ sơ | Hiện tại | Hết hạn · Sắp hết hạn · Còn hiệu lực | "Sắp hết hạn = trong N ngày tới" (N đặt ở Quản trị → Nguồn dữ liệu → ô Hồ sơ, mặc định 60 theo `migrations/0017_ho_so.sql`; dòng ghi chú tự hiện số N) |
 
 - Bên dưới 4 thẻ: ô **"Cần xử lý hôm nay"**.
