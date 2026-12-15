@@ -80,6 +80,7 @@ Quy tắc:
   - Trái: tiêu đề **"Tổng quan"** (không ghi tên ứng dụng, không đường dẫn, không câu ghi phạm vi).
   - Phải: ô chọn **Tháng 1 → 12 / Quý 1 → 4** (không có chữ "Kỳ") và ô chọn **Năm**. Giữ ô này trên mọi trang Tổng quan, kể cả Lịch tiệc và Hồ sơ (T13 trong bản đánh giá: giữ như đã chốt).
   - **Ô Năm (T14):** từ năm sớm nhất có dữ liệu tới năm nay + 1; mặc định năm nay.
+  - **Đường dẫn (T16):** Bảo trì `/bao-tri/tong-quan` (mở link cũ `/dashboard` tự chuyển sang đây), MAINTENANCE REQUIRED `/sua-chua/tong-quan`, Lịch tiệc `/events/tong-quan`, Hồ sơ `/ho-so/tong-quan`. Bấm tên ứng dụng trên menu mở Tổng quan.
   - **Chiều cao (T15):** ô chọn kỳ và nút ⚙ ở trang Tổng quan cao 44px; ô lọc ở các trang chức năng cao 38px.
   - Điện thoại: tiêu đề ở trên, 2 ô chọn nằm cùng một hàng bên dưới (cao 44px).
 - **Biểu đồ theo thời gian**: chọn tháng thì chia theo tuần; chọn **quý thì chia theo 3 tháng của quý**. Áp dụng cho mọi ứng dụng có biểu đồ theo thời gian.
@@ -130,7 +131,7 @@ Quy tắc:
 - Trang chủ hiện dùng nền tối, trang `/dashboard` dùng nền sáng: phải về một giao diện.
 - Trang chủ hiện chưa có thẻ Sửa chữa và Hồ sơ.
 - Máy tính: code đang có thanh ngang trên cùng (`src/components/app_header.rs`: tên app, "// BẢO TRÌ & SỰ KIỆN", đồng hồ, tên người dùng, Đăng xuất). Bản vẽ dùng menu dọc bên trái: tên app ở đầu cột, tên người dùng và Đăng xuất ở cuối cột; bỏ thanh ngang và đồng hồ.
-- Đường dẫn `/overview` trùng với trang chủ: cần bỏ.
+- Đường dẫn `/overview` trùng với trang chủ: bỏ hẳn (T22, đã chốt); mở link cũ ra trang "không tìm thấy".
 - Thanh trên cùng trên điện thoại hiện xếp một hàng và cắt tên người dùng ở khoảng 96px (`max-w-[6rem] truncate`).
 - Ô chọn Tháng/Quý chưa có. Hiện chỉ có chọn năm ở một số trang.
 - Trong `src/components/nav.rs`, Sửa chữa, Lịch tiệc, Hồ sơ **chưa có mục con nào**. Các mục con sau trong bản vẽ là **đề xuất**, chưa chốt chức năng:
