@@ -1,8 +1,6 @@
 pub mod annual;
 pub mod bao_tri;
 pub mod change_password;
-pub mod equipment;
-pub mod equipment_detail;
 pub mod history;
 pub mod hub;
 pub mod import_export;

@@ -6,7 +6,9 @@ use sqlx::{PgConnection, PgPool};
 
 use super::import::text::{clean, clean_opt};
 use super::sheet_sync::parse::frequency_from_label;
-use crate::api::equipment::EquipmentInput;
+use crate::api::equipment::{
+    push_filters, sort_column, EquipmentFilter, EquipmentInput, EquipmentItem, EquipmentRows, FilterOptions, FROM_CLAUSE,
+};
 use crate::api::validate::{check_code, check_name, check_optional};
 
 #[derive(Debug)]
@@ -44,6 +46,7 @@ pub struct Normalized {
     pub code: String,
     pub name: String,
     pub group: String,
+    pub type_label: String,
     pub location: Option<String>,
     pub model_code: Option<String>,
     pub frequency_label: String,
@@ -66,6 +69,12 @@ pub fn normalize(input: &EquipmentInput, creating: bool) -> Result<Normalized, S
         return Err("Hãy chọn nhóm thiết bị.".to_string());
     }
 
+    let type_label = clean(&input.type_label);
+    if type_label.is_empty() {
+        return Err("Hãy chọn loại thiết bị.".to_string());
+    }
+    check_optional("Loại", Some(&type_label), 100)?;
+
     let location = clean_opt(&input.location);
     check_optional("Vị trí", location.as_deref(), 200)?;
     let model_code = clean_opt(&input.model_code);
@@ -79,6 +88,7 @@ pub fn normalize(input: &EquipmentInput, creating: bool) -> Result<Normalized, S
         code,
         name,
         group,
+        type_label,
         location,
         model_code,
         frequency_label,
@@ -91,6 +101,7 @@ pub fn normalize(input: &EquipmentInput, creating: bool) -> Result<Normalized, S
 pub struct Snapshot {
     pub name: String,
     pub group: String,
+    pub type_label: Option<String>,
     pub location: Option<String>,
     pub model_code: Option<String>,
     pub frequency_label: String,
@@ -102,6 +113,7 @@ impl Snapshot {
             "code": code,
             "name": self.name,
             "group": self.group,
+            "type_label": self.type_label,
             "location": self.location,
             "model_code": self.model_code,
             "frequency": self.frequency_label,
@@ -117,6 +129,9 @@ pub fn changed_fields(a: &Snapshot, b: &Snapshot) -> Vec<&'static str> {
     }
     if a.group != b.group {
         changed.push("nhóm");
+    }
+    if a.type_label != b.type_label {
+        changed.push("loại");
     }
     if a.location != b.location {
         changed.push("vị trí");
@@ -163,15 +178,32 @@ async fn group_id(conn: &mut PgConnection, name: &str) -> Result<Uuid, ServiceEr
     id.ok_or_else(|| ServiceError::Invalid("Nhóm thiết bị không tồn tại.".to_string()))
 }
 
+/// The type must be one of the types already used by a visible device (new types come from the Google Sheet).
+async fn ensure_known_type(conn: &mut PgConnection, type_label: &str) -> Result<(), ServiceError> {
+    let known: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM equipment WHERE deleted_at IS NULL AND type_label = $1)",
+    )
+    .bind(type_label)
+    .fetch_one(conn)
+    .await?;
+    if known {
+        Ok(())
+    } else {
+        Err(ServiceError::Invalid(format!(
+            "Loại \"{type_label}\" không có trong danh sách. Loại mới phải thêm trên Google Sheet rồi đồng bộ."
+        )))
+    }
+}
+
 /// Đọc thiết bị và KHÓA dòng đó đến hết transaction, rồi kiểm tra phiên bản.
 async fn load_for_update(
     conn: &mut PgConnection,
     id: Uuid,
     version: i64,
 ) -> Result<(Snapshot, String), ServiceError> {
-    type Row = (String, String, Option<String>, Option<String>, String, String, i64);
+    type Row = (String, String, Option<String>, Option<String>, Option<String>, String, String, i64);
     let row: Option<Row> = sqlx::query_as(
-        "SELECT e.name, g.name, e.location, e.model_code, e.frequency_label, e.code, \
+        "SELECT e.name, g.name, e.type_label, e.location, e.model_code, e.frequency_label, e.code, \
                 (extract(epoch from e.updated_at) * 1000000)::bigint \
          FROM equipment e JOIN equipment_groups g ON g.id = e.group_id \
          WHERE e.id = $1 AND e.deleted_at IS NULL \
@@ -181,14 +213,14 @@ async fn load_for_update(
     .fetch_optional(conn)
     .await?;
 
-    let Some((name, group, location, model_code, frequency_label, code, current)) = row else {
+    let Some((name, group, type_label, location, model_code, frequency_label, code, current)) = row else {
         return Err(ServiceError::NotFound);
     };
     if current != version {
         return Err(ServiceError::Conflict(CONFLICT_MSG.to_string()));
     }
     Ok((
-        Snapshot { name, group, location, model_code, frequency_label },
+        Snapshot { name, group, type_label, location, model_code, frequency_label },
         code,
     ))
 }
@@ -199,6 +231,7 @@ pub async fn create(pool: &PgPool, actor: Uuid, input: &EquipmentInput) -> Resul
     let mut tx = pool.begin().await?;
 
     let gid = group_id(&mut tx, &n.group).await?;
+    ensure_known_type(&mut tx, &n.type_label).await?;
 
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM equipment WHERE upper(code) = upper($1) AND deleted_at IS NULL)",
@@ -212,12 +245,13 @@ pub async fn create(pool: &PgPool, actor: Uuid, input: &EquipmentInput) -> Resul
     }
 
     let inserted = sqlx::query_scalar::<_, Uuid>(
-        "INSERT INTO equipment (code, name, group_id, location, model_code, frequency_label, frequency_months) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+        "INSERT INTO equipment (code, name, group_id, type_label, location, model_code, frequency_label, frequency_months) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
     )
     .bind(&n.code)
     .bind(&n.name)
     .bind(gid)
+    .bind(&n.type_label)
     .bind(&n.location)
     .bind(&n.model_code)
     .bind(&n.frequency_label)
@@ -234,6 +268,7 @@ pub async fn create(pool: &PgPool, actor: Uuid, input: &EquipmentInput) -> Resul
     let after = Snapshot {
         name: n.name.clone(),
         group: n.group.clone(),
+        type_label: Some(n.type_label.clone()),
         location: n.location.clone(),
         model_code: n.model_code.clone(),
         frequency_label: n.frequency_label.clone(),
@@ -265,9 +300,11 @@ pub async fn update(
     let mut tx = pool.begin().await?;
 
     let (before, code) = load_for_update(&mut tx, id, version).await?;
+    ensure_known_type(&mut tx, &n.type_label).await?;
     let after = Snapshot {
         name: n.name.clone(),
         group: n.group.clone(),
+        type_label: Some(n.type_label.clone()),
         location: n.location.clone(),
         model_code: n.model_code.clone(),
         frequency_label: n.frequency_label.clone(),
@@ -280,7 +317,7 @@ pub async fn update(
     let gid = group_id(&mut tx, &n.group).await?;
     sqlx::query(
         "UPDATE equipment \
-         SET name = $2, group_id = $3, location = $4, model_code = $5, \
+         SET name = $2, group_id = $3, type_label = $8, location = $4, model_code = $5, \
              frequency_label = $6, frequency_months = $7 \
          WHERE id = $1",
     )
@@ -291,6 +328,7 @@ pub async fn update(
     .bind(&n.model_code)
     .bind(&n.frequency_label)
     .bind(n.frequency_months)
+    .bind(&n.type_label)
     .execute(&mut *tx)
     .await?;
 
@@ -334,6 +372,82 @@ pub async fn hide(pool: &PgPool, actor: Uuid, id: Uuid, version: i64) -> Result<
     Ok(code)
 }
 
+/// Danh sách thiết bị đã lọc, sắp xếp, phân trang (bộ lọc `page`/`page_size` được kẹp vào khoảng hợp lệ).
+pub async fn list(pool: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRows, sqlx::Error> {
+    use sqlx::{Postgres, QueryBuilder};
+
+    let page_size = filter.page_size.clamp(10, 100);
+
+    let mut count_qb = QueryBuilder::<Postgres>::new("SELECT count(*)");
+    count_qb.push(FROM_CLAUSE);
+    push_filters(&mut count_qb, filter);
+    let total: i64 = count_qb.build_query_scalar().fetch_one(pool).await?;
+
+    // Trang vượt quá số trang hiện có (ví dụ sau khi lọc) thì lùi về trang cuối
+    let total_pages = ((total + page_size - 1) / page_size).max(1);
+    let page = filter.page.clamp(1, total_pages);
+
+    let mut qb = QueryBuilder::<Postgres>::new(
+        "SELECT e.id, e.code, e.name, g.name, e.type_label, e.location, e.model_code, e.frequency_label",
+    );
+    qb.push(FROM_CLAUSE);
+    push_filters(&mut qb, filter);
+    qb.push(" ORDER BY ").push(sort_column(&filter.sort));
+    qb.push(if filter.desc { " DESC" } else { " ASC" });
+    qb.push(", e.code ASC LIMIT ").push_bind(page_size);
+    qb.push(" OFFSET ").push_bind((page - 1) * page_size);
+
+    type Row = (Uuid, String, String, String, Option<String>, Option<String>, Option<String>, String);
+    let rows: Vec<Row> = qb.build_query_as::<Row>().fetch_all(pool).await?;
+
+    let items = rows
+        .into_iter()
+        .map(|(id, code, name, group_name, type_label, location, model_code, frequency_label)| EquipmentItem {
+            id: id.to_string(),
+            code,
+            name,
+            group_name,
+            type_label,
+            location,
+            model_code,
+            frequency_label,
+        })
+        .collect();
+
+    Ok(EquipmentRows {
+        items,
+        total,
+        page,
+        page_size,
+        filter: EquipmentFilter { page, page_size, ..filter.clone() },
+    })
+}
+
+/// Các giá trị có thể chọn trong ô lọc (và danh sách nhóm, Loại cho form thêm/sửa).
+pub async fn filter_options(pool: &PgPool) -> Result<FilterOptions, sqlx::Error> {
+    // Bốn truy vấn độc lập: chạy đồng thời để chỉ chờ một vòng đi-về tới database
+    let (groups, types, locations, frequencies) = tokio::try_join!(
+        sqlx::query_scalar::<_, String>("SELECT name FROM equipment_groups ORDER BY name").fetch_all(pool),
+        sqlx::query_scalar::<_, String>(
+            "SELECT DISTINCT type_label FROM equipment \
+             WHERE deleted_at IS NULL AND type_label IS NOT NULL AND btrim(type_label) <> '' ORDER BY type_label",
+        )
+        .fetch_all(pool),
+        sqlx::query_scalar::<_, String>(
+            "SELECT DISTINCT location FROM equipment \
+             WHERE deleted_at IS NULL AND location IS NOT NULL ORDER BY location",
+        )
+        .fetch_all(pool),
+        sqlx::query_scalar::<_, String>(
+            "SELECT frequency_label FROM equipment WHERE deleted_at IS NULL \
+             GROUP BY frequency_label ORDER BY min(frequency_months), frequency_label",
+        )
+        .fetch_all(pool),
+    )?;
+
+    Ok(FilterOptions { groups, types, locations, frequencies })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -343,6 +457,7 @@ mod tests {
             code: code.to_string(),
             name: name.to_string(),
             group: group.to_string(),
+            type_label: "AMPLY".to_string(),
             location: "  ".to_string(),
             model_code: String::new(),
             frequency_label: freq.to_string(),
@@ -386,6 +501,7 @@ mod tests {
         let a = Snapshot {
             name: "A".into(),
             group: "G".into(),
+            type_label: Some("AMPLY".into()),
             location: None,
             model_code: None,
             frequency_label: "6 tháng".into(),
@@ -396,5 +512,26 @@ mod tests {
         b.name = "B".into();
         b.location = Some("Tầng 2".into());
         assert_eq!(changed_fields(&a, &b), vec!["tên", "vị trí"]);
+
+        let mut c = a.clone();
+        c.type_label = Some("LOA FULL".into());
+        assert_eq!(changed_fields(&a, &c), vec!["loại"]);
+        c.type_label = None;
+        assert_eq!(changed_fields(&a, &c), vec!["loại"]);
+    }
+
+    #[test]
+    fn rejects_missing_or_long_type() {
+        let with_type = |t: &str| {
+            let mut i = input("A1", "x", "g", "6 tháng");
+            i.type_label = t.to_string();
+            i
+        };
+        assert!(normalize(&with_type(""), true).is_err());
+        assert!(normalize(&with_type("  "), true).is_err());
+        assert!(normalize(&with_type(&"x".repeat(101)), true).is_err());
+        assert!(normalize(&with_type(&"x".repeat(100)), true).is_ok());
+        assert_eq!(normalize(&with_type("  amply  x "), true).unwrap().type_label, "amply x");
+        assert_eq!(normalize(&with_type(""), true).unwrap_err(), "Hãy chọn loại thiết bị.");
     }
 }

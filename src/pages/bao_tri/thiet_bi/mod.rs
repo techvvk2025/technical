@@ -1,0 +1,178 @@
+//! Maintenance › equipment list (`/equipment`): filters, sort and page live on the URL (F5 and shared links keep
+//! them). This file only assembles; each block has its own file and receives plain values.
+
+pub mod an_thiet_bi;
+mod bang;
+mod bo_loc;
+pub mod form_thiet_bi;
+
+use leptos::prelude::*;
+use leptos_router::hooks::{use_location, use_navigate};
+use leptos_router::params::ParamsMap;
+use leptos_router::NavigateOptions;
+
+use crate::api::equipment::{
+    equipment_filter_options, list_equipment, EquipmentFilter, EquipmentInput,
+};
+use crate::api::export::equipment_query;
+use crate::api::auth::CurrentUser;
+use crate::components::equipment_table::ErrorNotice;
+use crate::components::ui::ExportButtons;
+use crate::state::{FeaturesContext, UserContext};
+use bang::{BangSkeleton, BangThietBi};
+use bo_loc::{BoLoc, BoLocPlaceholder, XoaBoLoc};
+use form_thiet_bi::{FormMode, FormThietBi};
+
+/// Copy handle on the router's decoded query. Deliberately not a `Memo` created here: a Memo owned by this component
+/// and read later from async/Suspense code panics once the component is disposed (knowledge: hydrate, TASK-121).
+/// This holds the router's long-lived signal and builds the filter on every read.
+#[derive(Clone, Copy)]
+pub(crate) struct EquipmentQueryHandle {
+    query: Memo<ParamsMap>,
+}
+
+impl EquipmentQueryHandle {
+    /// Tracked read (views, Resource sources).
+    pub fn get(&self) -> EquipmentFilter {
+        self.query.with(|q| EquipmentFilter::from_params(|k| q.get(k)))
+    }
+
+    /// Untracked read (event handlers).
+    pub fn get_untracked(&self) -> EquipmentFilter {
+        self.query.with_untracked(|q| EquipmentFilter::from_params(|k| q.get(k)))
+    }
+}
+
+pub(crate) fn use_equipment_query() -> EquipmentQueryHandle {
+    EquipmentQueryHandle { query: use_location().query }
+}
+
+/// Replaces the URL (no new history entry, no scroll): the list Resource refetches, the page does not reload.
+pub(crate) fn go_to(navigate: &impl Fn(&str, NavigateOptions), f: &EquipmentFilter) {
+    let url = format!("/equipment{}", f.to_search());
+    navigate(&url, NavigateOptions { replace: true, scroll: false, ..Default::default() });
+}
+
+/// "Xóa bộ lọc": the four filters and the page go away, the sort stays.
+pub(crate) fn cleared(f: &EquipmentFilter) -> EquipmentFilter {
+    EquipmentFilter { sort: f.sort.clone(), desc: f.desc, ..EquipmentFilter::default() }
+}
+
+/// Only decides whether the Add/Edit/Hide buttons show; the server checks the permission on every write.
+pub(crate) fn can_edit_equipment(
+    user: &Result<Option<CurrentUser>, ServerFnError>,
+    features: &Result<Vec<String>, ServerFnError>,
+) -> bool {
+    let is_editor = matches!(user, Ok(Some(u)) if u.can_edit());
+    is_editor && matches!(features, Ok(list) if list.iter().any(|k| k == "maintenance.equipment_edit"))
+}
+
+#[component]
+pub fn ThietBiPage() -> impl IntoView {
+    let q = use_equipment_query();
+    // Constant source: groups, types, locations, frequencies for the boxes and the Add dialog.
+    let options = Resource::new(|| (), |_| equipment_filter_options());
+    // Source = URL: refetch (HTTP) when a filter, the sort or the page changes.
+    let rows = Resource::new(move || q.get(), list_equipment);
+    let user = expect_context::<UserContext>();
+    let features = expect_context::<FeaturesContext>();
+
+    let create_open = RwSignal::new(false);
+    let created = RwSignal::new(None::<String>);
+    let navigate = use_navigate();
+    let go_detail = navigate.clone();
+    // Added: open the new device's page
+    Effect::new(move |_| {
+        if let Some(code) = created.get() {
+            go_detail(&format!("/equipment/{code}"), Default::default());
+        }
+    });
+    let navigate_clear = navigate.clone();
+    let clear_phone = move |_| go_to(&navigate_clear, &cleared(&q.get_untracked()));
+    let export_query = Signal::derive(move || equipment_query(&q.get()));
+
+    view! {
+        <div class="flex flex-col gap-2 text-ui-ink md:gap-2.5">
+            // Phone: [title | Add] / filter grid / [Clear | Export]. Desktop: one wrapping row, `order-*` puts Export and Add last.
+            <header class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:flex md:flex-wrap md:justify-between md:gap-x-3">
+                <h1 class="m-0 whitespace-nowrap text-xl font-bold md:order-1 md:text-[28px]">"Danh sách thiết bị"</h1>
+                // Desktop: Export + Add stay together (like the sample's right group); phone: only Add shows here (row 1).
+                <div class="contents md:order-3 md:flex md:flex-wrap md:items-center md:gap-2">
+                    <div class="hidden md:block">
+                        <ExportButtons dataset="equipment" query=export_query />
+                    </div>
+                    <Suspense fallback=|| ()>
+                        {Suspend::new(async move {
+                            let u = user.0.await;
+                            let f = features.0.await;
+                            can_edit_equipment(&u, &f)
+                                .then(|| {
+                                    view! {
+                                        <button
+                                            type="button"
+                                            class="flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ui-accent-2 px-3 text-[13px] font-semibold text-ui-surface md:h-10 md:rounded-[10px] md:px-4 md:text-sm"
+                                            on:click=move |_| create_open.set(true)
+                                        >
+                                            <span class="text-base leading-none" aria-hidden="true">"+"</span>
+                                            "Thêm thiết bị"
+                                        </button>
+                                    }
+                                })
+                        })}
+                    </Suspense>
+                </div>
+                <Suspense fallback=|| view! { <BoLocPlaceholder /> }>
+                    {Suspend::new(async move {
+                        match options.await {
+                            Ok(o) => view! { <BoLoc options=o q=q /> }.into_any(),
+                            Err(_) => view! { <BoLocPlaceholder /> }.into_any(),
+                        }
+                    })}
+                </Suspense>
+                <div class="col-span-2 flex items-center justify-between gap-2 md:hidden">
+                    <XoaBoLoc on_click=Callback::new(clear_phone) phone=true />
+                    <ExportButtons dataset="equipment" query=export_query />
+                </div>
+            </header>
+            // Transition keeps the previous table on screen while the next one loads. Source follows the URL, so the
+            // closure form is required; the table below is a plain component (no Resource of its own).
+            <Transition fallback=|| view! { <BangSkeleton /> }>
+                {move || Suspend::new(async move {
+                    match rows.await {
+                        Ok(d) => view! { <BangThietBi data=d /> }.into_any(),
+                        Err(e) => view! {
+                            <ErrorNotice title="Không tải được danh sách thiết bị." message=e.to_string() />
+                        }
+                        .into_any(),
+                    }
+                })}
+            </Transition>
+            // Read when the dialog opens: keep it under Suspense (hydrate rule)
+            <Suspense fallback=|| ()>
+                {move || {
+                    create_open.get().then(|| {
+                        let (groups, types) = options
+                            .get_untracked()
+                            .and_then(|r| r.ok())
+                            .map(|o| (o.groups, o.types))
+                            .unwrap_or_default();
+                        let initial = EquipmentInput { frequency_label: "6 tháng".to_string(), ..Default::default() };
+                        view! {
+                            <FormThietBi
+                                mode=FormMode::Create
+                                initial=initial
+                                groups=groups
+                                types=types
+                                on_close=Callback::new(move |_| create_open.set(false))
+                                on_saved=Callback::new(move |code: String| {
+                                    create_open.set(false);
+                                    created.set(Some(code));
+                                })
+                            />
+                        }
+                    })
+                }}
+            </Suspense>
+        </div>
+    }
+}

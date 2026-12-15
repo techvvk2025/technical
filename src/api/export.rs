@@ -10,7 +10,7 @@ pub const DATASETS: [(&str, &str, &str); 4] = [
     (
         "equipment",
         "Danh sách thiết bị",
-        "Toàn bộ thiết bị đang quản lý: ID, tên, nhóm, vị trí, mã thiết bị, tần suất.",
+        "Toàn bộ thiết bị đang quản lý: ID, tên, nhóm, loại, vị trí, mã thiết bị, tần suất.",
     ),
     (
         "annual",
@@ -39,6 +39,7 @@ pub struct ExportParams {
     pub month: i32,
     pub search: String,
     pub group: String,
+    pub type_label: String,
     pub location: String,
     pub frequency: String,
     pub status: String,
@@ -73,6 +74,7 @@ pub fn equipment_query(f: &EquipmentFilter) -> String {
     build(&[
         ("search", f.search.clone()),
         ("group", f.group.clone()),
+        ("type_label", f.type_label.clone()),
         ("location", f.location.clone()),
         ("frequency", f.frequency.clone()),
         ("sort", f.sort.clone()),
@@ -135,10 +137,11 @@ mod tests {
         let f = EquipmentFilter {
             search: "Vino".into(),
             group: "NUOC".into(),
+            type_label: "LOA FULL".into(),
             desc: true,
             ..Default::default()
         };
-        assert_eq!(equipment_query(&f), "search=Vino&group=NUOC&sort=code&desc=true");
+        assert_eq!(equipment_query(&f), "search=Vino&group=NUOC&type_label=LOA%20FULL&sort=code&desc=true");
 
         assert_eq!(annual_query(2027, &AnnualFilter::default()), "year=2027");
         assert_eq!(
