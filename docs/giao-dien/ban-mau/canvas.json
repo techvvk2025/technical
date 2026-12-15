@@ -1120,6 +1120,15 @@
       "w": 1280,
       "x": 0,
       "y": 36000
+    },
+    "NangLuong_NuocThai.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Năng Lượng – Nước thải – máy tính",
+      "w": 1280,
+      "x": 1360,
+      "y": 36000
     }
   },
   "createdOnFiles": {
@@ -1299,7 +1308,8 @@
     "KetQuaSua_CanBoSung.dc.html",
     "MKetQuaSua_CanBoSung.dc.html",
     "NhanSua.dc.html",
-    "NangLuong_NuocThuyCuc.dc.html"
+    "NangLuong_NuocThuyCuc.dc.html",
+    "NangLuong_NuocThai.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
