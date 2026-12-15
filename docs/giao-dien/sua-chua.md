@@ -77,8 +77,8 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 - **Nút:** Hủy / Gửi yêu cầu.
 - **Tên form giữ "Báo sửa chữa".**
 - **Đã bỏ ô "Khu vực".** Ô "Vị trí cụ thể" đổi tên thành "Vị trí" (S3, chốt phương án a):
-  - ô Vị trí gõ tự do, có gợi ý; ghi vào cột VỊ TRÍ CHI TIẾT của Sheet, cột KHU VỰC để trống;
-  - [Chưa xác minh] nguồn gợi ý: đang hỏi lại (danh mục Khu vực bị bỏ ở Nguồn dữ liệu).
+  - ô Vị trí gõ tự do, **không có gợi ý**; ghi vào cột VỊ TRÍ CHI TIẾT của Sheet, cột KHU VỰC để trống;
+  - bỏ thẻ danh mục Khu vực ở Nguồn dữ liệu.
 - **Vị trí bắt buộc khi** hạng mục có cờ "Bắt buộc vị trí" hoặc không chọn thiết bị trong danh sách (S4, theo code). Dấu \* chỉ hiện trong các trường hợp này.
 
 ### Chi tiết yêu cầu sửa chữa
@@ -150,7 +150,7 @@ Cách trình bày:
   - bỏ ô Khu vực;
   - ô "Vị trí cụ thể" đổi tên thành "Vị trí";
   - code hiện có ô Khu vực bắt buộc theo điều kiện; bỏ ô này, cờ "Bắt buộc vị trí" áp cho ô Vị trí.
-- **Chữ ghi lên cột KẾT QUẢ của Sheet giữ chữ cũ** (S8): "Chờ nhà thầu ngoài", "Không thực hiện"… (`result_label` ở `src/sua_chua/logic.rs`); app hiện tên mới. Chữ cho "Đang theo dõi" và "Cần bổ sung thông tin": đang hỏi.
+- **Chữ ghi lên cột KẾT QUẢ của Sheet giữ chữ cũ** (S8): "Chờ nhà thầu ngoài", "Không thực hiện"… (`result_label` ở `src/sua_chua/logic.rs`); app hiện tên mới. Hai kết quả mới ghi đúng tên mới: "Đang theo dõi", "Cần bổ sung thông tin".
 - **Chi tiết:**
   - tên cửa sổ lấy theo hạng mục;
   - chỉ còn nút Đóng; code đang có các nút theo quyền và ô Ghi chú / lý do (`src/sua_chua/page.rs`).
