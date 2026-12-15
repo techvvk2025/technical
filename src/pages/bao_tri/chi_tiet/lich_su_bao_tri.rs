@@ -1,9 +1,9 @@
 //! "Lịch sử bảo trì" block: the maintenance entries of one device (synced from the Google Sheet), newest first.
-//! Owns a Resource whose source is constant (the code of this page instance), so it is built once per page.
+//! A plain component: the page body owns the Resource.
 
 use leptos::prelude::*;
 
-use crate::api::sheet_sync::{equipment_maintenance_log, MaintenanceLogItem};
+use crate::api::sheet_sync::MaintenanceLogItem;
 use crate::components::equipment_table::ErrorNotice;
 
 const TH: &str = "px-3 py-1.5 text-left text-xs font-semibold text-ui-muted";
@@ -35,36 +35,24 @@ fn Frame(children: Children) -> impl IntoView {
     }
 }
 
+/// Plain component: it gets the loaded log (the Resource lives in the page body, see `chi_tiet/mod.rs`; creating
+/// it here, inside the page's `Suspend`, made hydration fail now and then).
 #[component]
-pub fn LichSuBaoTri(code: String) -> impl IntoView {
-    // Body-level Resource, constant source: the Suspend below is the direct form (runs once).
-    let log = Resource::new(|| (), move |_| equipment_maintenance_log(code.clone()));
-    view! {
-        <Suspense fallback=|| {
-            view! {
-                <Frame>
-                    <div class="h-24 animate-pulse rounded-lg bg-ui-line-soft md:mx-[18px] md:mb-4" aria-busy="true"></div>
-                </Frame>
-            }
-        }>
-            {Suspend::new(async move {
-                match log.await {
-                    Ok(items) if items.is_empty() => view! {
-                        <Frame>
-                            <p class="m-0 py-6 text-center text-sm text-ui-muted">"Chưa có lần bảo trì nào."</p>
-                        </Frame>
-                    }
-                    .into_any(),
-                    Ok(items) => view! { <Frame><Entries items=items /></Frame> }.into_any(),
-                    Err(e) => view! {
-                        <Frame>
-                            <ErrorNotice title="Không tải được lịch sử bảo trì." message=e.to_string() />
-                        </Frame>
-                    }
-                    .into_any(),
-                }
-            })}
-        </Suspense>
+pub fn LichSuBaoTri(log: Result<Vec<MaintenanceLogItem>, ServerFnError>) -> impl IntoView {
+    match log {
+        Ok(items) if items.is_empty() => view! {
+            <Frame>
+                <p class="m-0 py-6 text-center text-sm text-ui-muted">"Chưa có lần bảo trì nào."</p>
+            </Frame>
+        }
+        .into_any(),
+        Ok(items) => view! { <Frame><Entries items=items /></Frame> }.into_any(),
+        Err(e) => view! {
+            <Frame>
+                <ErrorNotice title="Không tải được lịch sử bảo trì." message=e.to_string() />
+            </Frame>
+        }
+        .into_any(),
     }
 }
 

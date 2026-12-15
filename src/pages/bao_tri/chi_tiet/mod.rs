@@ -14,6 +14,7 @@ use leptos_router::hooks::{use_navigate, use_params_map};
 use super::thiet_bi::an_thiet_bi::AnThietBi;
 use super::thiet_bi::can_edit_equipment;
 use super::thiet_bi::form_thiet_bi::{FormMode, FormThietBi};
+use crate::api::sheet_sync::equipment_maintenance_log;
 use crate::api::equipment::{equipment_filter_options, get_equipment_detail, EquipmentInput};
 use crate::components::equipment_table::ErrorNotice;
 use crate::state::{FeaturesContext, UserContext};
@@ -46,12 +47,16 @@ fn ChiTiet(code: String) -> impl IntoView {
         let code = code.clone();
         move |_| get_equipment_detail(code.clone())
     });
+    // Maintenance log of this device: body-level Resource, constant source (code fixed per page instance).
+    let log = Resource::new(|| (), {
+        let code = code.clone();
+        move |_| equipment_maintenance_log(code.clone())
+    });
     // Groups + types for the Edit dialog
     let options = Resource::new(|| (), |_| equipment_filter_options());
     let edit_open = RwSignal::new(false);
     let hide_open = RwSignal::new(false);
     let navigate = use_navigate();
-    let log_code = code.clone();
 
     view! {
         <div class="flex flex-col gap-2 text-ui-ink md:gap-3">
@@ -128,11 +133,11 @@ fn ChiTiet(code: String) -> impl IntoView {
                 })}
             </Transition>
             // Only built when the device loaded (a missing device or a load error shows just the header notice).
-            // Direct form: the code is fixed per page instance and the child owns a Resource (no `move ||`).
+            // The log Resource is created in the body (above); here it is only awaited, never created.
             <Transition fallback=|| ()>
                 {Suspend::new(async move {
                     match detail.await {
-                        Ok(Some(_)) => view! { <LichSuBaoTri code=log_code /> }.into_any(),
+                        Ok(Some(_)) => view! { <LichSuBaoTri log=log.await /> }.into_any(),
                         _ => ().into_any(),
                     }
                 })}
