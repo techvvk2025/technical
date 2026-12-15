@@ -33,7 +33,24 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
   - vị trí · hạng mục;
   - mô tả;
   - bộ phận · người báo · giờ báo · số lượng · số ảnh;
-  - nút Nhận sửa và Chi tiết.
+  - nút chính (đổi theo trạng thái) và Chi tiết;
+  - **dòng phản hồi của bộ phận kỹ thuật** (khung màu dưới mô tả) khi phiếu đang chờ, cần bổ sung hoặc đề xuất hủy.
+- **Nút chính trên thẻ theo trạng thái** (bản vẽ chờ chốt: `PhieuSuaChua`, `PhieuSuaChua_DangSua`, `PhieuSuaChua_DangCho`):
+
+| Trạng thái | Nút chính | Ai thấy nút | Dòng phản hồi trên thẻ |
+|---|---|---|---|
+| Mới / Đã xác nhận | Nhận sửa | Kỹ thuật | — |
+| Cần bổ sung | Bổ sung thông tin | Người báo | "Cần bổ sung: …" |
+| Đang sửa | Ghi kết quả (mở cửa sổ Kết quả sửa chữa) | Người nhận sửa, Admin | — |
+| Thiếu vật tư | **Thêm vật tư** (mở cửa sổ Thêm vật tư) | Người báo và người nhận sửa | "Thiếu vật tư, đề nghị bổ sung vật tư. Sau khi bổ sung vật tư đầy đủ, bộ phận sẽ tiến hành sửa chữa." + danh sách cần mua, ngày dự kiến |
+| Chờ nhà thầu | **Cập nhật nhà thầu** | Người báo và người nhận sửa | "Chờ nhà thầu phản hồi. Sau khi nhà thầu phản hồi, bộ phận sẽ tiến hành sửa chữa." |
+| Đang theo dõi | Ghi kết quả | Kỹ thuật | "Theo dõi đến dd/mm/yyyy, hết hạn tự chuyển Hoàn thành." |
+| Đề xuất hủy | Duyệt hủy | Admin | "Hư hỏng, không sửa được, đề xuất hủy. Chờ Admin duyệt." |
+
+- **Thiếu vật tư / Chờ nhà thầu:** khi người nhận sửa ghi kết quả này, phiếu tự chuyển về cho người tạo phiếu để họ biết. Người tạo phiếu và người nhận sửa đều sửa được nội dung khi vật tư đủ / nhà thầu đã phản hồi.
+- **Cửa sổ Thêm vật tư** (`ThemVatTu`): phản hồi của kỹ thuật · danh sách vật tư (Loại · Tên · Số lượng · Đã có · ×) + Thêm dòng · Dự kiến có vật tư · Ghi chú · Hình ảnh · nút Hủy / Lưu / **Đủ vật tư, chuyển sửa** (phiếu về "Đang sửa" cho người nhận sửa).
+- **Cửa sổ Cập nhật nhà thầu** (`CapNhatNhaThau`): phản hồi của kỹ thuật · Phản hồi của nhà thầu \* · Ngày nhà thầu hẹn · Hình ảnh · nút Hủy / Lưu / **Nhà thầu đã phản hồi, chuyển sửa**.
+- **Cửa sổ Duyệt hủy thiết bị** (`DuyetHuy`, Admin): lý do đề xuất · Ghi chú / lý do (bắt buộc khi từ chối) · nút Hủy / Từ chối hủy / Duyệt hủy thiết bị.
 - **Phân trang.**
 
 ### Báo sửa chữa (form tạo yêu cầu)
@@ -65,15 +82,9 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
   7. Kết quả / phản hồi của kỹ thuật, kèm vật tư (Dự kiến có: dd/mm/yyyy).
   8. Hình ảnh kết quả + Thêm ảnh kết quả.
   9. Dòng thời gian.
-- **Hàng nút cuối cửa sổ, theo quyền và trạng thái** (S5 trong bản đánh giá; quyền lấy theo `allowed()` ở `src/sua_chua/logic.rs`):
-  - Chờ xử lý, người có quyền xử lý: Xác nhận thông tin · Cần bổ sung · Từ chối (trái) — Nhận sửa · Đóng (phải). Khung `ChiTietPhieu_ChoXuLy`.
-  - Đang sửa / Thiếu vật tư / Chờ nhà thầu, người đã nhận hoặc Admin: ⋯ (trong có "Trả lại hàng đợi") — Ghi kết quả · Đóng. "Ghi kết quả" mở cửa sổ Kết quả sửa chữa. Khung `ChiTietPhieu`, `MChiTietPhieu`.
-  - Đề xuất hủy, Admin: Từ chối hủy · Duyệt hủy thiết bị · Đóng. Khung `ChiTietPhieu_DeXuatHuy`.
-  - Người không có thao tác nào: chỉ "Đóng".
-- **Ô lý do chỉ hiện khi bấm** Từ chối, Cần bổ sung hoặc Từ chối hủy (code bắt buộc ghi chú ở 3 việc này). Ô có nút Hủy và nút gửi (ví dụ "Gửi từ chối").
-- **Đã bỏ** nút "Lưu ghi chú" và ô Ghi chú / lý do luôn hiện.
+- **Nút cuối cửa sổ chỉ còn "Đóng"** (người dùng quyết, thay cho S5 của bản đánh giá). Mọi thao tác nằm ở nút chính trên thẻ phiếu trong danh sách.
+- **Đã bỏ** nút "Lưu ghi chú", "Trả lại hàng đợi", "Ghi kết quả" và ô Ghi chú / lý do trong cửa sổ này.
 - **Đã bỏ** mục "Liên kết ảnh trong Sheet cũ".
-- Điện thoại: mới vẽ trạng thái Đang sửa (`MChiTietPhieu`); 2 trạng thái còn lại dùng cùng cách, vẽ sau khi chốt bản máy tính.
 
 ### Kết quả sửa chữa (6 bản vẽ, mỗi bản chọn một kết quả)
 
@@ -82,7 +93,7 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 | Lựa chọn | Tên trong code hiện tại | Các ô hiện thêm |
 |---|---|---|
 | Hoạt động bình thường | Hoạt động bình thường (DONE) | Cách xử lý \* · Hình ảnh kết quả \* (cả hai bắt buộc) |
-| **Đang theo dõi** (mới) | chưa có | **Thời hạn theo dõi \*** (nút gợi ý 3 / 7 / 14 / 30 ngày + ô ngày dd/mm/yyyy) · Ghi chú · Hình ảnh · hết hạn thì tự đóng phiếu, không báo lại |
+| **Đang theo dõi** (mới) | chưa có | **Thời hạn theo dõi \*** (nút gợi ý 3 / 7 / 14 / 30 ngày + ô ngày dd/mm/yyyy) · Ghi chú · Hình ảnh · hết hạn tự chuyển "Hoàn thành", không báo lại |
 | Thiếu vật tư | Thiếu vật tư (WAITING_PARTS) | Vật tư / thiết bị cần mua \* (Loại · Tên · Số lượng · ×) · + Thêm dòng; **"Dự kiến có vật tư" là ô riêng, nằm ngoài khung vật tư**; Ghi chú · Hình ảnh |
 | **Chờ nhà thầu phản hồi** | Chờ nhà thầu ngoài (WAITING_VENDOR) | Ghi chú (đã bỏ chữ "Nhà thầu") · Hình ảnh |
 | **Không nhận phiếu này** | Không thực hiện (NOT_DONE) | Lý do \* · Hình ảnh |
@@ -126,10 +137,12 @@ Cách trình bày:
   - code hiện có ô Khu vực bắt buộc theo điều kiện.
 - **Chi tiết:**
   - tên cửa sổ lấy theo hạng mục;
-  - bỏ nút "Lưu ghi chú"; "Trả lại hàng đợi" vào menu ⋯;
-  - ô Ghi chú / lý do chỉ hiện sau khi bấm Từ chối, Cần bổ sung, Từ chối hủy (code đang hiện luôn, `src/sua_chua/page.rs`).
+  - chỉ còn nút Đóng; code đang có các nút theo quyền và ô Ghi chú / lý do (`src/sua_chua/page.rs`).
+- **Thẻ phiếu:** nút chính đổi theo trạng thái; code hiện chỉ có "Nhận sửa" (`src/sua_chua/page.rs:280`).
+- **Thiếu vật tư / Chờ nhà thầu:** code chỉ cho người nhận sửa hoặc Admin ghi tiếp (`allowed()` ở `src/sua_chua/logic.rs`); bản vẽ cho cả người báo cập nhật, cần quyền mới. Code chưa có cột "Đã có" cho từng vật tư, chưa có ô phản hồi / ngày hẹn của nhà thầu.
+- **Chưa có chỗ trên bản vẽ:** Xác nhận thông tin, Cần bổ sung, Từ chối (bước kỹ thuật xem phiếu mới), Trả lại hàng đợi.
 - **Kết quả sửa chữa:**
-  - Thêm trạng thái **"Đang theo dõi"** và **thời hạn theo dõi**. Đã chốt: phiếu Đang theo dõi chỉ bộ phận kỹ thuật thấy, nên hết thời hạn thì **tự đóng phiếu, không báo lại**. Trạng thái khi tự đóng: chưa chốt (đề xuất "Hoàn thành").
+  - Thêm trạng thái **"Đang theo dõi"** và **thời hạn theo dõi**. Đã chốt: phiếu Đang theo dõi chỉ bộ phận kỹ thuật thấy, nên hết thời hạn thì **tự chuyển "Hoàn thành"** (như "Hoạt động bình thường"), không báo lại.
   - "Hoạt động bình thường": bắt buộc ảnh kết quả và cách xử lý. Code hiện để không bắt buộc.
   - Đổi tên "Chờ nhà thầu ngoài" thành "Chờ nhà thầu phản hồi", "Không thực hiện" thành "Không nhận phiếu này". Nhãn trạng thái ở `src/sua_chua/logic.rs` cũng phải đổi theo.
   - Lựa chọn "Tiếp tục sửa" (code chỉ hiện khi phiếu đang chờ) chưa có trên bản vẽ.

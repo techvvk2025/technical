@@ -78,7 +78,7 @@
       "expand": "fill",
       "h": 1100,
       "is_interactive": true,
-      "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu – Đang sửa (người đã nhận)",
+      "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu sửa chữa",
       "w": 1280,
       "x": 0,
       "y": 19300
@@ -854,7 +854,7 @@
     },
     "PhieuSuaChua.dc.html": {
       "expand": "fill",
-      "h": 1150,
+      "h": 1280,
       "is_interactive": true,
       "title": "MAINTENANCE REQUIRED – MAINTENANCE REQUIRED – máy tính",
       "w": 1280,
@@ -1014,22 +1014,49 @@
       "x": 4080,
       "y": 24000
     },
-    "ChiTietPhieu_ChoXuLy.dc.html": {
+    "PhieuSuaChua_DangSua.dc.html": {
       "expand": "fill",
-      "h": 950,
+      "h": 900,
       "is_interactive": true,
-      "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu – Chờ xử lý (đã bấm Từ chối)",
+      "title": "MAINTENANCE REQUIRED – Tab Đang sửa",
       "w": 1280,
-      "x": 2720,
+      "x": 6900,
+      "y": 18000
+    },
+    "PhieuSuaChua_DangCho.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Tab Đang chờ",
+      "w": 1280,
+      "x": 8260,
+      "y": 18000
+    },
+    "ThemVatTu.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Thêm vật tư",
+      "w": 1280,
+      "x": 6900,
       "y": 19300
     },
-    "ChiTietPhieu_DeXuatHuy.dc.html": {
+    "CapNhatNhaThau.dc.html": {
       "expand": "fill",
-      "h": 1050,
+      "h": 900,
       "is_interactive": true,
-      "title": "MAINTENANCE REQUIRED – Chi tiết yêu cầu – Đề xuất hủy (Admin)",
+      "title": "MAINTENANCE REQUIRED – Cập nhật nhà thầu",
       "w": 1280,
-      "x": 4080,
+      "x": 8260,
+      "y": 19300
+    },
+    "DuyetHuy.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Duyệt hủy thiết bị (Admin)",
+      "w": 1280,
+      "x": 9620,
       "y": 19300
     }
   },
