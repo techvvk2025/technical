@@ -1174,6 +1174,15 @@
       "w": 1280,
       "x": 6160,
       "y": 36000
+    },
+    "NguonDuLieu_NangLuong_MoRong.dc.html": {
+      "expand": "fill",
+      "h": 2500,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Năng Lượng (mở lỗi + hướng dẫn) – máy tính",
+      "w": 1280,
+      "x": 42160,
+      "y": 31000
     }
   },
   "createdOnFiles": {
@@ -1359,7 +1368,8 @@
     "NangLuong_DienWCafe.dc.html",
     "NangLuong_Dien.dc.html",
     "NguonDuLieu_NangLuong.dc.html",
-    "NangLuong_ChiSoDienToaNha.dc.html"
+    "NangLuong_ChiSoDienToaNha.dc.html",
+    "NguonDuLieu_NangLuong_MoRong.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"

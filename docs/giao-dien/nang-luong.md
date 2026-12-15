@@ -49,6 +49,7 @@ Khung: `NguonDuLieu_NangLuong.dc.html`.
 - Thêm thẻ **Năng Lượng** vào hàng thẻ Nguồn dữ liệu, sau Hồ sơ. Đã thêm vào cả 9 khung Nguồn dữ liệu cũ (4 khung chính + 5 khung mở rộng).
 - Kiểm tra file giống thẻ Bảo trì: mỗi file một nhóm (Nước thủy cục · Nước thải · Điện W Cafe · Điện · Chỉ số điện tòa nhà = chưa có nguồn). Mỗi dòng có ID, vùng đọc, hàng tiêu đề, nhãn kiểm tra cột, trạng thái, tự đồng bộ, lần gần nhất, nút Kiểm tra kết nối · Đồng bộ · ⋯.
 - Không có dòng "Ghi lên sheet" (app chỉ đọc).
+- Khung mở rộng `NguonDuLieu_NangLuong_MoRong.dc.html`: lỗi từng dòng (Nước thủy cục), thiếu cột (Điện W Cafe), hướng dẫn cài đặt (Chỉ số điện tòa nhà; chia sẻ quyền Người xem). Lỗi mẫu là tạm.
 - Số cột bắt buộc vẽ tạm (không tính cột chỉ số cũ): Nước thủy cục 6 · Nước thải 4 · Điện W Cafe 9 · Điện 15.
 - Khung lỗi hệ thống: dòng "Ảnh hưởng" ghi riêng ảnh hưởng của từng nguồn (Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ · Năng Lượng 4 nguồn), không ghi chung chung.
 - **Điều kiện kiểm tra** nằm dưới cùng của thẻ Năng Lượng:
