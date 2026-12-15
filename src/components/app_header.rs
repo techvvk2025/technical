@@ -45,7 +45,7 @@ pub fn AppHeader() -> impl IntoView {
         }
     });
     view! {
-        <TopRow logout_action=logout_action />
+        <MobileTopBar logout_action=logout_action />
         <SideNav logout_action=logout_action />
         <BottomNav />
     }
@@ -62,32 +62,43 @@ fn Logo(class: &'static str) -> impl IntoView {
     }
 }
 
-/// Phone top bar (replaced by the two-line layout in the next commit).
+/// Phone top bar (below 768px): logo on the left quarter, app name + user name + logout on the right three quarters.
 #[component]
-fn TopRow(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoView {
+fn MobileTopBar(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoView {
     let user = expect_context::<UserContext>();
     view! {
-        <header class="flex items-center justify-between gap-2 border-b border-ui-line bg-ui-surface px-3 py-1.5 md:hidden">
-            <div class="flex min-w-0 items-center gap-2">
-                <Logo class="size-6 shrink-0" />
-                <span class="truncate text-xs font-bold tracking-[0.18em] text-ui-accent">{APP_NAME}</span>
+        <header class="grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-center gap-x-2 border-b border-ui-line bg-ui-surface px-3 py-2.5 md:hidden">
+            <div class="flex items-center justify-center">
+                <svg viewBox="0 0 32 32" class="size-14" role="img" aria-label="Ảnh đại diện ứng dụng">
+                    <circle cx="16" cy="16" r="13" fill="none" stroke-width="2" class="stroke-ui-accent-2" />
+                    <circle cx="16" cy="16" r="4" class="fill-ui-accent-2" />
+                </svg>
             </div>
-            <div class="flex shrink-0 items-center gap-2 text-xs uppercase tracking-widest">
-                <span class="size-2 shrink-0 rounded-full bg-ui-ok"></span>
-                <Suspense fallback=|| ()>
-                    {move || {
-                        user.0.get().and_then(|r| r.ok()).flatten().map(|u| {
-                            view! { <A href="/settings?tab=account" attr:class="text-ui-ink hover:underline">{u.full_name}</A> }
-                        })
-                    }}
-                </Suspense>
-                <button
-                    type="button"
-                    class="rounded-full bg-ui-chip px-2.5 py-1 text-ui-ink"
-                    on:click=move |_| { logout_action.dispatch(()); }
-                >
-                    "Đăng xuất"
-                </button>
+            <div class="flex min-w-0 flex-col gap-1.5">
+                <span class="text-xs font-bold tracking-[0.18em] text-ui-accent">{APP_NAME}</span>
+                <div class="flex items-center justify-between gap-2 text-xs tracking-[0.04em]">
+                    <span class="flex min-w-0 flex-1 items-center gap-1.5">
+                        <span class="size-2 shrink-0 rounded-full bg-ui-ok"></span>
+                        <Suspense fallback=|| ()>
+                            {move || {
+                                user.0.get().and_then(|r| r.ok()).flatten().map(|u| {
+                                    view! {
+                                        <A href="/settings?tab=account" attr:class="font-semibold uppercase leading-[1.3] text-ui-ink [overflow-wrap:anywhere]">
+                                            {u.full_name}
+                                        </A>
+                                    }
+                                })
+                            }}
+                        </Suspense>
+                    </span>
+                    <button
+                        type="button"
+                        class="min-h-8 shrink-0 whitespace-nowrap rounded-full bg-ui-chip px-2.5 text-xs text-ui-ink"
+                        on:click=move |_| { logout_action.dispatch(()); }
+                    >
+                        "Đăng xuất"
+                    </button>
+                </div>
             </div>
         </header>
     }
@@ -252,7 +263,7 @@ fn BottomNav() -> impl IntoView {
 
     view! {
         <nav
-            class="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0a0f1c] pb-[env(safe-area-inset-bottom)] md:hidden"
+            class="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ui-line bg-ui-surface pb-[env(safe-area-inset-bottom)] md:hidden"
             aria-label="Chọn ứng dụng"
         >
             // Lớp trong suốt phủ màn hình: bấm ra ngoài danh sách thì đóng
@@ -276,14 +287,14 @@ fn BottomNav() -> impl IntoView {
                             .filter(|it| nav_item_visible(apps, features, it.href))
                             .map(|it| {
                                 let cls = if sub_item_active(&p, tab.as_deref(), it) {
-                                    "bg-white/10 text-cyan-300"
+                                    "bg-ui-accent-bg font-semibold text-ui-accent"
                                 } else {
-                                    "text-slate-400 active:text-white"
+                                    "text-ui-ink-3"
                                 };
                                 view! {
                                     <A
                                         href=it.href
-                                        attr:class=format!("shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-xs font-medium transition {cls}")
+                                        attr:class=format!("min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] flex {cls}")
                                     >
                                         {it.label}
                                     </A>
@@ -294,7 +305,7 @@ fn BottomNav() -> impl IntoView {
                         view! {
                             {move || open.get().then(|| view! {
                                 <div
-                                    class="absolute bottom-full left-2 right-2 mb-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-1.5 shadow-2xl"
+                                    class="absolute bottom-full left-2 right-2 mb-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-ui-line bg-ui-surface p-1.5 shadow-[0_10px_30px_rgba(22,32,42,0.15)]"
                                     role="menu"
                                 >
                                     {sections
@@ -304,9 +315,9 @@ fn BottomNav() -> impl IntoView {
                                             let s = &SECTIONS[*i];
                                             let (href, label, icon) = (section_href(*i, s.href, apps, features), s.label, s.icon);
                                             let cls = if Some(*i) == current {
-                                                "bg-white/10 text-cyan-300"
+                                                "bg-ui-accent-bg text-ui-accent"
                                             } else {
-                                                "text-slate-200 active:bg-white/10"
+                                                "text-ui-ink active:bg-ui-chip-soft"
                                             };
                                             view! {
                                                 <A
@@ -321,7 +332,7 @@ fn BottomNav() -> impl IntoView {
                                         .collect_view()}
                                     <A
                                         href="/apps"
-                                        attr:class="mt-1 block rounded-xl border-t border-white/10 px-3 py-2.5 text-center text-xs text-slate-400 active:bg-white/10"
+                                        attr:class="mt-1 block rounded-xl border-t border-ui-line-soft px-3 py-2.5 text-center text-xs text-ui-muted active:bg-ui-chip-soft"
                                     >
                                         "Tất cả ứng dụng"
                                     </A>
@@ -331,9 +342,9 @@ fn BottomNav() -> impl IntoView {
                                 <button
                                     type="button"
                                     class=if has_tabs {
-                                        "flex h-10 shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-semibold uppercase tracking-wide text-cyan-300"
+                                        "flex h-11 shrink-0 items-center gap-2 rounded-[10px] border border-ui-line-strong bg-ui-chip-soft px-2.5 text-xs font-bold uppercase tracking-[0.04em] text-ui-accent"
                                     } else {
-                                        "flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-semibold uppercase tracking-wide text-cyan-300"
+                                        "flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-ui-line-strong bg-ui-chip-soft px-2.5 text-[13px] font-bold uppercase tracking-[0.04em] text-ui-accent"
                                     }
                                     aria-haspopup="menu"
                                     aria-expanded=move || open.get().to_string()
