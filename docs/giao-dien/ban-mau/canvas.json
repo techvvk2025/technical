@@ -1102,6 +1102,15 @@
       "title": "Quản trị – Nguồn dữ liệu: Lịch tiệc – Sửa cấu hình hộp thư – máy tính",
       "expand": "fill",
       "is_interactive": true
+    },
+    "NangLuong.dc.html": {
+      "expand": "fill",
+      "h": 920,
+      "is_interactive": true,
+      "title": "Năng Lượng – Tổng quan",
+      "w": 1280,
+      "x": 0,
+      "y": 7260
     }
   },
   "createdOnFiles": {
@@ -1152,6 +1161,7 @@
     "SuaChua.dc.html",
     "LichTiec.dc.html",
     "HoSo.dc.html",
+    "NangLuong.dc.html",
     "MobileBaoTri.dc.html",
     "MobileSuaChua.dc.html",
     "MobileLichTiec.dc.html",
