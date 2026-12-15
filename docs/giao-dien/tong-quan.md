@@ -95,7 +95,7 @@ Quy tắc:
   - Code hiện tại khác: "Chưa làm" gồm cả việc quá hạn (`src/api/dashboard.rs`).
 - Biểu đồ "Hoàn thành theo tuần" (chọn quý: "Hoàn thành theo tháng").
 - Theo nhóm thiết bị (đã hoàn thành / kế hoạch).
-- Quá hạn (5 dòng + "Xem cả N việc quá hạn ›"). Cột: Mã · Thiết bị · Trễ. Đã bỏ cột "Việc" (Claude tự thêm, không có trong code hay Sheet, chưa được duyệt).
+- Trễ hạn (5 dòng + "Xem cả N việc trễ hạn ›"). Cột: Mã · Thiết bị · Trễ. Đã bỏ cột "Việc" (Claude tự thêm, không có trong code hay Sheet, chưa được duyệt).
 - Sắp đến hạn, 7 ngày tới (5 dòng + "Xem lịch tháng ›"). Cột: Mã · Thiết bị · Hạn.
 - Mục con: Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì tháng · Lịch sử bảo trì · Lịch sử sửa chữa (đã bỏ Nhập / Xuất, xem `bao-tri.md`).
 
