@@ -52,7 +52,7 @@ Quy tắc:
 | Thẻ | Phạm vi | 3 con số | Dòng ghi chú |
 |---|---|---|---|
 | Bảo trì | Theo kỳ đang chọn ở Tổng quan Bảo trì | Đã hoàn thành · Sắp đến hạn · Trễ hạn | Thanh tiến độ "đã hoàn thành / kế hoạch" |
-| MAINTENANCE REQUIRED | Đang mở | Chờ xử lý · Đang sửa · Quá hạn | "Đã đóng trong tháng: N phiếu" |
+| MAINTENANCE REQUIRED | Đang mở | Chờ xử lý · Đang sửa · Đang chờ duyệt | "Đã đóng trong tháng: N phiếu" |
 | Lịch tiệc | Tính từ hôm nay | Hôm nay · 7 ngày tới · Tháng này | "N tiệc cần kiểm tra sân khấu": tiệc từ hôm nay tới hết 7 ngày tới có phiếu BEO ghi sân khấu lệch hoặc kích thước trong BEO khác layout; tiệc chưa có BEO không tính (T7) |
 | Hồ sơ | Hiện tại | Hết hạn · Sắp hết hạn · Còn hiệu lực | "Sắp hết hạn = trong N ngày tới" (N đặt ở Quản trị → Nguồn dữ liệu → ô Hồ sơ, mặc định 60 theo `migrations/0017_ho_so.sql`; dòng ghi chú tự hiện số N) |
 
@@ -104,8 +104,8 @@ Quy tắc:
 
 ### MAINTENANCE REQUIRED (Sửa chữa)
 
-- Ô số: Chờ xử lý · Đang sửa · Quá hạn · Đang chờ vật tư, nhà thầu · Đã đóng trong tháng.
-- Phiếu quá hạn (Mã · Nội dung · Vị trí · Người nhận · Trễ). Cột Khu vực đổi thành Vị trí vì form Báo sửa chữa bỏ ô Khu vực (T19).
+- Ô số: Chờ xử lý · Đang sửa · Đang chờ duyệt · Đã đóng trong tháng.
+- Bảng Đang chờ duyệt (Mã · Nội dung · Vị trí · Người nhận · Trạng thái); trạng thái lấy như thẻ ở tab Đang chờ duyệt (Chờ duyệt · <kết quả>, Thiếu vật tư, Chờ nhà thầu, Đang theo dõi, Đề xuất hủy). Thay cho bảng Phiếu quá hạn.
 - Mới báo, 5 phiếu gần nhất (Mã · Nội dung · Bộ phận báo · Trạng thái · Lúc).
 - **Đã bỏ**: Theo trạng thái, Theo mức ưu tiên, Theo hạng mục.
 - **Quá hạn** tính theo mức độ, kể từ lúc báo (như code `src/sua_chua/logic.rs`): Cấp thiết quá 24 giờ, Kế hoạch tuần quá 7 ngày, Kế hoạch tháng quá 30 ngày. "Sắp quá hạn" từ nửa thời hạn.
@@ -122,7 +122,6 @@ Quy tắc:
 - Ô số: Hết hạn · Sắp hết hạn · Còn hiệu lực · Tổng số hồ sơ.
 - Cần gia hạn (Hồ sơ · Loại · Ngày hết hạn · Tình trạng).
 - Theo loại (cần gia hạn / tổng).
-- Hết hạn theo tháng, 6 tháng tới.
 
 ## 5. Khác biệt giữa bản vẽ và code hiện tại (cần làm khi viết code)
 
