@@ -57,7 +57,7 @@ Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTEN
 - **Chi tiết lỗi (số 8), ẩn sẵn, bấm nhãn mới mở:**
   - Lỗi cả nguồn (ví dụ thiếu cột): lần xảy ra · nguyên nhân · ảnh hưởng · tiêu đề đang đọc được (cột sai tô đỏ) · các bước sửa · Mở sheet / Kiểm tra lại.
   - Lỗi từng dòng: bảng Mức (Lỗi / Cảnh báo) · Dòng · Ô · **Nội dung đọc được** · Lỗi · **Cách sửa** · "Mở ô ↗".
-  - Thiết bị có trong ứng dụng nhưng không còn trong sheet (QT5, đã chốt): đồng bộ **tự ẩn** và ghi nhật ký thay đổi; khung báo "N thiết bị đã tự ẩn vì không còn trong sheet" liệt kê từng thiết bị, mỗi dòng có nút **Hiện lại**. Chưa chốt: thiết bị đã bấm Hiện lại mà vẫn không có trong sheet thì lượt đồng bộ sau có tự ẩn lại không.
+  - Thiết bị có trong ứng dụng nhưng không còn trong sheet (QT5, đã chốt): đồng bộ **tự ẩn** và ghi nhật ký thay đổi; khung báo "N thiết bị đã tự ẩn vì không còn trong sheet" liệt kê từng thiết bị, mỗi dòng có nút **Hiện lại**. Thiết bị đã bấm Hiện lại thì giữ hiện: các lượt đồng bộ sau không tự ẩn lại và không đưa vào khung báo nữa.
 - **Hướng dẫn cài đặt (số 12), ẩn sẵn:** 6 bước (chuẩn bị sheet kèm cột bắt buộc / không bắt buộc · chia sẻ cho email tài khoản dịch vụ quyền **Người chỉnh sửa** · thêm nguồn · kiểm tra · đồng bộ lần đầu · tự đồng bộ) và Lưu ý riêng từng nhóm.
 - **Lỗi chung (số 3, số 13), chỉ hiện khi có:** khung đỏ "Khóa tài khoản dịch vụ lỗi" (nội dung lỗi thật, ứng dụng bị ảnh hưởng, nguyên nhân thường gặp, các bước tạo/đặt khóa, "Kiểm tra lại khóa"); khung tím "Lỗi hệ thống" (mã tra cứu, nội dung lỗi, đã hoàn tác, "Thử lại", "Chép thông tin lỗi"). **QT6 (đã chốt):** "Đã hoàn tác" = lượt đồng bộ lỗi không ghi gì vào app; mã tra cứu khớp với dòng lỗi trong log máy chủ (Render) để người sửa code tìm.
 
@@ -95,7 +95,7 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 
 2 khung: `NguonDuLieu_HoSo` (bình thường), `NguonDuLieu_HoSo_MoRong` (đã mở hướng dẫn và chi tiết lỗi).
 
-- **Không đồng bộ:** ứng dụng đọc trực tiếp sheet khi mở trang (cột thứ 3 đổi tên "Cập nhật": "Đọc trực tiếp khi mở trang").
+- **Không đồng bộ:** ứng dụng đọc trực tiếp sheet khi mở trang (cột thứ 3 đổi tên "Cập nhật": "Đọc trực tiếp khi mở trang"). **QT12 / H6 (đã chốt):** nhớ tạm kết quả đọc tối đa 1 giờ; Trang chủ và Tổng quan Hồ sơ dùng bản nhớ tạm này.
 - **Google Sheet danh mục hồ sơ:** tên tab · ID · nhãn "✔ Đủ 4/4 cột bắt buộc" (Danh mục, Loại hồ sơ, Ngày kết thúc, File) · Đã kết nối · lần kiểm tra (Đọc N hạng mục, Ghi: có quyền chỉnh sửa) · Kiểm tra kết nối · "⋯" (Sửa / Gỡ kết nối). Chi tiết lỗi "✖ Ghi Sheet: mới có quyền xem" và "⚠ STT trống / trùng" (bảng dòng · ô · nội dung đọc được · lỗi · cách sửa · "Mở ô ↗").
 - **Thư mục Drive gốc:** tên · ID · "Loại hồ sơ / Danh mục / file" · nhãn "✔ Đọc và ghi được" · thư mục cấp 1 · khớp tên hạng mục. Hướng dẫn có sơ đồ cây thư mục. Chi tiết "⚠ N hạng mục chưa khớp thư mục" (tên gần giống / 2 thư mục cùng tên / chưa có) có "Mở thư mục ↗".
 - **Cảnh báo hạn:** Sắp hết hạn khi còn ≤ [N] ngày · Lưu.
@@ -111,7 +111,7 @@ Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ b�
 
 - **Tiêu đề "Cài đặt ứng dụng"**, cùng hàng có "Xem thử như…". Tên mục trên menu Quản trị cũng đổi thành "Cài đặt ứng dụng".
 - **4 ô theo 4 ứng dụng chính:** Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ, mỗi ô ghi "Đang bật / Đang tắt" sau tên.
-- **Hàng ứng dụng:** tên · Được dùng ☑ Người quản trị ☑ Người theo dõi · Bộ phận · công tắc bật/tắt cả ứng dụng. **Không có ô "Admin"**: Admin mặc định dùng và xem được hết. Ứng dụng tắt thì các dòng tính năng mờ đi.
+- **Hàng ứng dụng:** tên · Được dùng ☑ Người quản trị ☑ Người theo dõi · Bộ phận · công tắc bật/tắt cả ứng dụng. **Không có ô "Admin"**: Admin mặc định dùng và xem được hết. Ứng dụng tắt thì các dòng tính năng mờ đi. **QT13 (đã chốt):** ứng dụng tắt thì người khác không thấy; Admin vẫn thấy trên menu với nhãn "Đang tắt".
 - **MAINTENANCE REQUIRED — quyền tách riêng (QT14):** Tạo yêu cầu · Chi tiết · Nhận sửa · 7 dòng "Kết quả: …" (Hoạt động bình thường, Đang theo dõi, Chờ nhà thầu phản hồi, Thiếu vật tư, Cần bổ sung thông tin, Không nhận phiếu này, Đề xuất hủy) · Duyệt hủy thiết bị (Chỉ Admin). Cột Người theo dõi của 7 dòng Kết quả có ô tick: tick thì Người theo dõi **được giao phiếu** ghi được kết quả đó, kết quả luôn chờ Admin / Người quản trị duyệt. Khi tách quyền gộp cũ "Xử lý yêu cầu sửa chữa", mỗi dòng mới chép đúng vai trò, bộ phận, ngoại lệ của quyền cũ.
 - **Người chưa có bộ phận** không dùng được tính năng có giới hạn bộ phận; Admin vẫn dùng được hết (QT15). Code hiện cho người chưa có bộ phận lọt qua giới hạn này.
 - **Bảng tính năng:** Tính năng · Người quản trị · Người theo dõi · Bộ phận · Ngoại lệ N · Bật. Vai trò không được phép hiện "—". Tính năng chỉ Admin hiện chữ "Chỉ Admin", không có ô chọn.
