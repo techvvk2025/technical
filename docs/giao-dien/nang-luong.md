@@ -26,12 +26,12 @@ Trạng thái: đang hỏi, chưa vẽ.
 - Mục "Chỉ số điện tòa nhà" hiện trên menu; trang chưa vẽ.
 - Tổng quan gồm: ô số theo kỳ lọc · so với kỳ trước · biểu đồ theo tháng.
 
-## Trang dữ liệu (Nước thủy cục, Nước thải, Điện W Cafe, Điện)
+## Trang dữ liệu (Nước thủy cục, Nước thải, Điện W Cafe, Điện (khung rộng 2000px để thấy đủ 15 cột; trên màn hình nhỏ bảng cuộn ngang). Điện)
 
 - Hàng tiêu đề: tên trang, ô chọn Tháng/Quý, ô chọn Năm. Không có nút Xuất, không có form nhập.
 - Bỏ cột chỉ số cũ (CHỈ SỐ CỦ / CHỈ SỐ CŨ).
 - Mỗi ngày một dòng (đã xác nhận). Trong app dòng mới nhất nằm trên cùng; trong sheet dòng mới luôn ở dưới cùng.
-- Đã chốt khung: Tổng quan, Nước thủy cục, Nước thải, Điện W Cafe.
+- Đã chốt khung: Tổng quan, Nước thủy cục, Nước thải, Điện W Cafe, Điện (khung rộng 2000px để thấy đủ 15 cột; trên màn hình nhỏ bảng cuộn ngang).
 
 ## Chưa có
 

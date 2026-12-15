@@ -1138,6 +1138,15 @@
       "w": 1280,
       "x": 2720,
       "y": 36000
+    },
+    "NangLuong_Dien.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Năng Lượng – Điện – máy tính",
+      "w": 2000,
+      "x": 4080,
+      "y": 36000
     }
   },
   "createdOnFiles": {
@@ -1319,7 +1328,8 @@
     "NhanSua.dc.html",
     "NangLuong_NuocThuyCuc.dc.html",
     "NangLuong_NuocThai.dc.html",
-    "NangLuong_DienWCafe.dc.html"
+    "NangLuong_DienWCafe.dc.html",
+    "NangLuong_Dien.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
