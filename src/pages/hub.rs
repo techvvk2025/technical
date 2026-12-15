@@ -6,7 +6,7 @@ use leptos_router::hooks::use_query_map;
 
 use crate::api::apps::AppCard;
 use crate::browser::hard_navigate;
-use crate::components::app_header::AppShell;
+use crate::components::app_header::AppHeader;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::state::{AppsContext, UserContext};
 
@@ -40,8 +40,8 @@ pub fn HubPage() -> impl IntoView {
     };
 
     view! {
-        <AppShell>
-        <div class="flex flex-1 flex-col overflow-x-hidden bg-[#0a0f1c] text-slate-100">
+        <div class="flex min-h-screen flex-col overflow-x-hidden bg-[#0a0f1c] text-slate-100">
+            <AppHeader />
             <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 lg:px-6">
                 <h1 class="text-xl font-semibold text-white">"Ứng dụng"</h1>
                 <p class="mt-1 text-sm text-slate-400">"Chọn một ứng dụng để bắt đầu."</p>
@@ -75,7 +75,6 @@ pub fn HubPage() -> impl IntoView {
                 }}
             </main>
         </div>
-        </AppShell>
     }
 }
 

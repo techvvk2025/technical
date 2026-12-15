@@ -1,4 +1,4 @@
-use crate::components::app_header::AppShell;
+use crate::components::app_header::AppHeader;
 use crate::event_visual::api::*;
 use crate::event_visual::stage_text::stage_caption;
 use leptos::prelude::*;
@@ -43,13 +43,14 @@ pub(super) fn Protected(#[prop(optional)] admin: bool, children: ChildrenFn) -> 
                             owner
                                 .with(|| {
                                     view! {
-                                        <AppShell>
-                                            <div class="event-visual flex-1">
+                                        <div class="flex min-h-screen flex-col">
+                                            <AppHeader/>
+                                            <div class="event-visual">
                                                 <div class="page">
                                                     <p class="error">"Bạn không có quyền truy cập trang này."</p>
                                                 </div>
                                             </div>
-                                        </AppShell>
+                                        </div>
                                     }
                                         .into_any()
                                 })
@@ -60,11 +61,12 @@ pub(super) fn Protected(#[prop(optional)] admin: bool, children: ChildrenFn) -> 
                                     // Các trang con đọc quyền admin qua use_context::<UserInfo>().
                                     provide_context(u.clone());
                                     view! {
-                                        <AppShell>
-                                            <div class="event-visual flex-1">
+                                        <div class="flex min-h-screen flex-col">
+                                            <AppHeader/>
+                                            <div class="event-visual">
                                                 <div class="page">{children()}</div>
                                             </div>
-                                        </AppShell>
+                                        </div>
                                     }
                                         .into_any()
                                 })
