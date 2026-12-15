@@ -48,7 +48,7 @@
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","baotri","suachua","lichtiec","hoso","quantri"],"default":"home"},"sub":{"editor":"int","default":0},"chiTaiKhoan":{"editor":"boolean","default":false},"ten":{"editor":"string","default":"Tên Người Dùng Thử Dài"},"$preview":{"width":260,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","baotri","suachua","lichtiec","hoso","nangluong","quantri"],"default":"home"},"sub":{"editor":"int","default":0},"chiTaiKhoan":{"editor":"boolean","default":false},"ten":{"editor":"string","default":"Tên Người Dùng Thử Dài"},"$preview":{"width":260,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const a = this.props.active ?? 'home';
@@ -59,6 +59,7 @@ class Component extends DCLogic {
       ['suachua', 'MAINTENANCE REQUIRED', 'SuaChua.dc.html', ['Tổng quan|SuaChua.dc.html', 'MAINTENANCE REQUIRED|PhieuSuaChua.dc.html']],
       ['lichtiec', 'LỊCH TIỆC', 'LichTiec.dc.html', ['Tổng quan|LichTiec.dc.html', 'Lịch tuần|LichTiecTuan.dc.html', 'Lịch tháng|LichTiecThang.dc.html', 'Check thiết bị|CheckThietBi.dc.html']],
       ['hoso', 'HỒ SƠ', 'HoSo.dc.html', ['Tổng quan|HoSo.dc.html', 'Danh sách hồ sơ|DanhSachHoSo.dc.html', 'Hướng dẫn vận hành|HuongDanVanHanh.dc.html']],
+      ['nangluong', 'NĂNG LƯỢNG', 'NangLuong.dc.html', ['Tổng quan|NangLuong.dc.html', 'Nước thủy cục|NangLuong_NuocThuyCuc.dc.html', 'Nước thải|NangLuong_NuocThai.dc.html', 'Điện W Cafe|NangLuong_DienWCafe.dc.html', 'Điện|NangLuong_Dien.dc.html', 'Chỉ số điện tòa nhà|NangLuong_ChiSoDienToaNha.dc.html']],
       ['quantri', 'QUẢN TRỊ', '#', ['Tài khoản của tôi|TaiKhoan.dc.html', 'Người dùng|NguoiDung.dc.html', 'Bộ phận|BoPhan.dc.html', 'Nhật ký thay đổi|NhatKyThayDoi.dc.html', 'Nguồn dữ liệu|NguonDuLieu_BaoTri.dc.html', 'Cài đặt ứng dụng|UngDung.dc.html']]
     ];
     const only = this.props.chiTaiKhoan ?? false;
