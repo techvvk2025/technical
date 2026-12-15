@@ -27,9 +27,7 @@ Trạng thái: đang hỏi, chưa vẽ.
 - Tổng quan gồm: ô số theo kỳ lọc · so với kỳ trước · biểu đồ theo tháng.
 - 6 ô số có 2 dòng so sánh (14px): so với kỳ trước; so với cùng kỳ năm trước.
 - Thông báo số liệu bất thường: nằm giữa 6 ô số và biểu đồ; chỉ hiện khi có dòng tiêu thụ bất thường trong kỳ đang lọc. Bảng: Ngày · File · Lỗi · User nhập; bấm tên file mở trang file đó. Khung `NangLuong` (không có lỗi) và `NangLuong_BatThuong` (có lỗi).
-- Ngưỡng cao/thấp bất thường: thẻ cài đặt nằm trong Quản trị, chỉ Admin thấy; tài khoản khác không vào được.
-  - Ngưỡng đặt riêng cho từng số đo (Điện · Điện W Cafe · Nước thủy cục · Nước thải).
-  - Cách tính: nhiều cách, nhiều nguồn; người dùng sẽ tự viết mô tả. Chưa vẽ thẻ này cho đến khi có mô tả.
+- Ngưỡng cao/thấp bất thường: đổi tên thành **Điều kiện kiểm tra**; xem mục "Quản trị › Nguồn dữ liệu › Năng Lượng" bên dưới.
 
 ## Trang dữ liệu (Nước thủy cục, Nước thải, Điện W Cafe, Điện (khung rộng 2000px để thấy đủ 15 cột; trên màn hình nhỏ bảng cuộn ngang). Điện)
 
@@ -43,3 +41,18 @@ Trạng thái: đang hỏi, chưa vẽ.
 - Máy tính: 4 thẻ cũ giữ một hàng; thẻ Năng Lượng nằm riêng hàng 2, rộng hết bề ngang.
 - Phạm vi: tháng này. 3 số: Điện (TỔNG KW) · W Cafe (TỔNG W-CAFE) · Nước (TỔNG/M3 nước thủy cục).
 - Ghi chú 2 dòng, cỡ chữ 14px: so với tháng trước; so với cùng kỳ năm trước. Tăng màu cam đỏ ▲, giảm màu xanh ▼.
+
+## Quản trị › Nguồn dữ liệu › Năng Lượng (đã chốt khung 15/12/2026)
+
+Khung: `NguonDuLieu_NangLuong.dc.html`.
+
+- Thêm thẻ **Năng Lượng** vào hàng thẻ Nguồn dữ liệu, sau Hồ sơ. Đã thêm vào cả 9 khung Nguồn dữ liệu cũ (4 khung chính + 5 khung mở rộng).
+- Kiểm tra file giống thẻ Bảo trì: mỗi file một nhóm (Nước thủy cục · Nước thải · Điện W Cafe · Điện · Chỉ số điện tòa nhà = chưa có nguồn). Mỗi dòng có ID, vùng đọc, hàng tiêu đề, nhãn kiểm tra cột, trạng thái, tự đồng bộ, lần gần nhất, nút Kiểm tra kết nối · Đồng bộ · ⋯.
+- Không có dòng "Ghi lên sheet" (app chỉ đọc).
+- Số cột bắt buộc vẽ tạm (không tính cột chỉ số cũ): Nước thủy cục 6 · Nước thải 4 · Điện W Cafe 9 · Điện 15.
+- Khung lỗi hệ thống: dòng "Ảnh hưởng" thêm "Năng Lượng 4 nguồn".
+- **Điều kiện kiểm tra** nằm dưới cùng của thẻ Năng Lượng:
+  1. Điều kiện 1 · Lịch tháng: dùng lịch tháng xác định ngày có sự kiện và tổng số line sảnh; kỳ chọn vượt quá dữ liệu lịch tháng thì bỏ qua điều kiện này.
+  2. Điều kiện 2 · Trung bình theo loại ngày (Có sự kiện / Không sự kiện / Setup), loại ngày lấy từ sheet ĐIỆN.
+  3. Ngưỡng từng số đo (Điện · Điện W Cafe · Nước thủy cục · Nước thải): cao / thấp bất thường.
+- **Chỉ là khung giao diện.** Số liệu, mức % và kiểu ô nhập là tạm. Cách tính do người dùng viết; code viết riêng sau khi người dùng xác nhận rõ cách tính.

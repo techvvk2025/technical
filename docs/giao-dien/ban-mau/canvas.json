@@ -1156,6 +1156,15 @@
       "w": 1280,
       "x": 1830,
       "y": 7260
+    },
+    "NguonDuLieu_NangLuong.dc.html": {
+      "expand": "fill",
+      "h": 1450,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Năng Lượng – máy tính",
+      "w": 1280,
+      "x": 40800,
+      "y": 31000
     }
   },
   "createdOnFiles": {
@@ -1339,7 +1348,8 @@
     "NangLuong_NuocThuyCuc.dc.html",
     "NangLuong_NuocThai.dc.html",
     "NangLuong_DienWCafe.dc.html",
-    "NangLuong_Dien.dc.html"
+    "NangLuong_Dien.dc.html",
+    "NguonDuLieu_NangLuong.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
