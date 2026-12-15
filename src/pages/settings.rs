@@ -8,7 +8,7 @@ use crate::components::equipment_table::TableSkeleton;
 use crate::components::settings::nguoi_dung::AccountsPanel;
 use crate::components::settings_apps::AppsPanel;
 use crate::components::settings_departments::DepartmentsPanel;
-use crate::components::settings_logs::{AuditPanel, ExportLogPanel, LoginLogPanel};
+use crate::components::settings::{nhat_ky_dang_nhap::LoginLogPanel, nhat_ky_tai::ExportLogPanel, nhat_ky_thay_doi::AuditPanel};
 use crate::components::nav::settings_tab_key;
 use crate::components::settings_sources::DataSourcesPanel;
 use crate::state::UserContext;

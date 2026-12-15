@@ -27,8 +27,6 @@ pub mod settings_departments;
 pub mod settings_scope;
 pub mod year_select;
 pub mod slow_hint;
-pub mod settings_logs;
 pub mod settings_sources;
-pub mod settings_sheets;
 pub mod sheet_sync_modal;
 pub mod toast;
