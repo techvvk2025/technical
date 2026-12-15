@@ -446,6 +446,31 @@ pub async fn match_overview(year: Option<i32>, month: Option<u32>) -> Result<Par
 }
 
 /// Tiệc Banquet trong `days` ngày tới (kể từ hôm nay, giờ Việt Nam), cho trang chủ.
+/// Numbers of the home card "Lịch tiệc" (dates in Vietnam time).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct EventsSummary {
+    pub today: i64,
+    /// today .. today + 6 (7 days, today included)
+    pub next_7_days: i64,
+    /// today .. end of the current month
+    pub rest_of_month: i64,
+    /// current month number (label "Tháng 12")
+    pub month: u32,
+    /// parties in the 7-day window whose matched BEO has a skewed stage or sizes that differ from the layout
+    pub stage_check: i64,
+}
+
+/// Home card "Lịch tiệc". `None` = the user may not use `events.week` (card hidden).
+#[server(name = GetEventsSummary, prefix = "/api/events")]
+pub async fn events_summary() -> Result<Option<EventsSummary>, ServerFnError> {
+    // AuthUser is needed for the feature check; SSR calls do not pass through the HTTP guard.
+    let user = crate::api::auth::require_user().await?;
+    if !crate::api::auth::feature_allowed(&user, "events.week").await? {
+        return Ok(None);
+    }
+    crate::event_visual::server::summary::summary().await.map(Some)
+}
+
 #[server(prefix = "/api/events")]
 pub async fn upcoming_banquet(days: i32) -> Result<Vec<EventSummary>, ServerFnError> {
     crate::event_visual::server::auth::require_user().await?;

@@ -8,6 +8,7 @@ pub mod banquet;
 pub mod matching;
 pub mod parties;
 pub mod stage_info;
+pub mod summary;
 use leptos::prelude::ServerFnError;
 use sqlx::PgPool;
 use std::fmt::Display;

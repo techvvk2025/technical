@@ -9,7 +9,7 @@ use maintenance_dashboard::apps::APPS;
 /// File trong src/api -> app sở hữu. `None` = phần lõi (không bị chặn bởi bất kỳ công tắc nào).
 fn app_of_api_file(file: &str) -> Option<Option<&'static str>> {
     Some(match file {
-        "annual.rs" | "dashboard.rs" | "equipment.rs" | "history.rs" | "import.rs" | "monthly.rs" | "sheet_sync.rs" => {
+        "annual.rs" | "dashboard.rs" | "equipment.rs" | "history.rs" | "import.rs" | "maintenance_summary.rs" | "monthly.rs" | "sheet_sync.rs" => {
             Some("maintenance")
         }
         "auth.rs" | "settings.rs" | "sheet_sources.rs" | "apps.rs" | "departments.rs" | "period.rs" => None,
@@ -24,7 +24,7 @@ fn app_of_event_fn(name: &str) -> Option<Option<&'static str>> {
     Some(match name {
         "load_week" | "load_banquet_month" | "load_party_month" | "load_beo_week" | "get_event" | "get_stage" => Some("events"),
         "match_detail" | "confirm_party_match" | "set_party_match" | "clear_party_match" | "match_overview" => Some("events"),
-        "upcoming_banquet" | "preview_banquet_sync" | "commit_banquet_sync" => Some("events"),
+        "upcoming_banquet" | "events_summary" | "preview_banquet_sync" | "commit_banquet_sync" => Some("events"),
         "refresh_mail" | "scan_mail" => Some("mail"),
         "current_user" => None,
         _ => return None,

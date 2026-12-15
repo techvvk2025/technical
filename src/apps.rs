@@ -177,6 +177,7 @@ pub fn features_of(app: &str) -> impl Iterator<Item = &'static FeatureDef> + '_ 
 /// (tests/app_isolation.rs kiểm tra), để không có hàm nào lọt khỏi công tắc.
 pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("dashboard_data", "maintenance.overview"),
+    ("maintenance_summary", "maintenance.overview"),
     ("list_equipment", "maintenance.equipment_view"),
     ("equipment_filter_options", "maintenance.equipment_view"),
     ("get_equipment_detail", "maintenance.equipment_view"),
@@ -211,6 +212,7 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("get_event", "events.detail"),
     ("get_stage", "events.stage"),
     ("upcoming_banquet", "events.week"),
+    ("events_summary", "events.week"),
     ("preview_banquet_sync", "events.sync"),
     ("commit_banquet_sync", "events.sync"),
     ("hoso_list", "hoso.view"),
