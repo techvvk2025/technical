@@ -56,6 +56,15 @@
       "x": 36720,
       "y": 31000
     },
+    "CapNhatNhaThau.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Cập nhật nhà thầu",
+      "w": 1280,
+      "x": 8260,
+      "y": 19300
+    },
     "CheckThietBi.dc.html": {
       "expand": "fill",
       "h": 820,
@@ -109,6 +118,15 @@
       "w": 1280,
       "x": 0,
       "y": 27800
+    },
+    "DuyetHuy.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Duyệt hủy thiết bị (Admin)",
+      "w": 1280,
+      "x": 9620,
+      "y": 19300
     },
     "HoSo.dc.html": {
       "expand": "fill",
@@ -861,6 +879,24 @@
       "x": 0,
       "y": 18000
     },
+    "PhieuSuaChua_DangCho.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Tab Đang chờ",
+      "w": 1280,
+      "x": 8260,
+      "y": 18000
+    },
+    "PhieuSuaChua_DangSua.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Tab Đang sửa",
+      "w": 1280,
+      "x": 6900,
+      "y": 18000
+    },
     "SuaChua.dc.html": {
       "expand": "fill",
       "h": 1320,
@@ -914,6 +950,15 @@
       "w": 1280,
       "x": 1360,
       "y": 28900
+    },
+    "ThemVatTu.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Thêm vật tư",
+      "w": 1280,
+      "x": 6900,
+      "y": 19300
     },
     "ThietBi.dc.html": {
       "expand": "fill",
@@ -1014,49 +1059,13 @@
       "x": 4080,
       "y": 24000
     },
-    "PhieuSuaChua_DangSua.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "is_interactive": true,
-      "title": "MAINTENANCE REQUIRED – Tab Đang sửa",
-      "w": 1280,
-      "x": 6900,
-      "y": 18000
-    },
-    "PhieuSuaChua_DangCho.dc.html": {
+    "BaoSua_BoSung.dc.html": {
       "expand": "fill",
       "h": 1100,
       "is_interactive": true,
-      "title": "MAINTENANCE REQUIRED – Tab Đang chờ",
+      "title": "MAINTENANCE REQUIRED – Bổ sung thông tin (mở form Báo sửa chữa, tự điền sẵn)",
       "w": 1280,
-      "x": 8260,
-      "y": 18000
-    },
-    "ThemVatTu.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "is_interactive": true,
-      "title": "MAINTENANCE REQUIRED – Thêm vật tư",
-      "w": 1280,
-      "x": 6900,
-      "y": 19300
-    },
-    "CapNhatNhaThau.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "is_interactive": true,
-      "title": "MAINTENANCE REQUIRED – Cập nhật nhà thầu",
-      "w": 1280,
-      "x": 8260,
-      "y": 19300
-    },
-    "DuyetHuy.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "is_interactive": true,
-      "title": "MAINTENANCE REQUIRED – Duyệt hủy thiết bị (Admin)",
-      "w": 1280,
-      "x": 9620,
+      "x": 10980,
       "y": 19300
     }
   },
@@ -1218,7 +1227,13 @@
     "MBoPhan_Sua.dc.html",
     "MBoPhan_Ngung.dc.html",
     "MNhatKyThayDoi.dc.html",
-    "MUngDung.dc.html"
+    "MUngDung.dc.html",
+    "PhieuSuaChua_DangSua.dc.html",
+    "PhieuSuaChua_DangCho.dc.html",
+    "ThemVatTu.dc.html",
+    "CapNhatNhaThau.dc.html",
+    "DuyetHuy.dc.html",
+    "BaoSua_BoSung.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
