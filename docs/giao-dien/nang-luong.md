@@ -19,6 +19,13 @@ Trạng thái: đang hỏi, chưa vẽ.
 - **NƯỚC THẢI:** NGÀY · CHỈ SỐ CŨ · CHỈ SỐ MỚI · TỔNG/M3 · USER NHẬP
 - **CHỈ SỐ ĐIỆN TÒA NHÀ:** làm sau.
 
+## Đã chốt thêm (15/12/2026)
+
+- Nhập chỉ số trên Google Sheet; app chỉ đọc và hiện (không có form nhập).
+- Cột "CHỈ SỐ CỦ" / "CHỈ SỐ CŨ": người dùng trả lời "SAU NÀY BỎ CỘT NÀY".
+- Mục "Chỉ số điện tòa nhà" hiện trên menu; trang chưa vẽ.
+- Tổng quan gồm: ô số theo kỳ lọc · so với kỳ trước · biểu đồ theo tháng.
+
 ## Chưa có
 
-- Nội dung trang Tổng quan và thẻ Trang chủ.
+- Thẻ Năng Lượng ở Trang chủ: 3 con số.
