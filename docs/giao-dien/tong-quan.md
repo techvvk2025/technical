@@ -79,6 +79,8 @@ Quy tắc:
 - **Đầu trang**:
   - Trái: tiêu đề **"Tổng quan"** (không ghi tên ứng dụng, không đường dẫn, không câu ghi phạm vi).
   - Phải: ô chọn **Tháng 1 → 12 / Quý 1 → 4** (không có chữ "Kỳ") và ô chọn **Năm**. Giữ ô này trên mọi trang Tổng quan, kể cả Lịch tiệc và Hồ sơ (T13 trong bản đánh giá: giữ như đã chốt).
+  - **Ô Năm (T14):** từ năm sớm nhất có dữ liệu tới năm nay + 1; mặc định năm nay.
+  - **Chiều cao (T15):** ô chọn kỳ và nút ⚙ ở trang Tổng quan cao 44px; ô lọc ở các trang chức năng cao 38px.
   - Điện thoại: tiêu đề ở trên, 2 ô chọn nằm cùng một hàng bên dưới (cao 44px).
 - **Biểu đồ theo thời gian**: chọn tháng thì chia theo tuần; chọn **quý thì chia theo 3 tháng của quý**. Áp dụng cho mọi ứng dụng có biểu đồ theo thời gian.
 - Các ô số trùng với trang chủ phải cùng tên, phạm vi, đơn vị với thẻ ở trang chủ.
@@ -96,7 +98,7 @@ Quy tắc:
 - Biểu đồ "Hoàn thành theo tuần" (chọn quý: "Hoàn thành theo tháng").
 - Theo nhóm thiết bị (đã hoàn thành / kế hoạch).
 - Trễ hạn (5 dòng + "Xem cả N việc trễ hạn ›"). Cột: Mã · Thiết bị · Trễ. Đã bỏ cột "Việc" (Claude tự thêm, không có trong code hay Sheet, chưa được duyệt).
-- Sắp đến hạn, 7 ngày tới (5 dòng + "Xem lịch tháng ›"). Cột: Mã · Thiết bị · Hạn.
+- Sắp đến hạn, 7 ngày tới (T18: code đang 30 ngày, đổi thành 7) (5 dòng + "Xem lịch tháng ›"). Cột: Mã · Thiết bị · Hạn.
 - Mục con: Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì tháng · Lịch sử bảo trì · Lịch sử sửa chữa (đã bỏ Nhập / Xuất, xem `bao-tri.md`).
 
 ### MAINTENANCE REQUIRED (Sửa chữa)
