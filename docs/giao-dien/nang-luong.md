@@ -50,7 +50,7 @@ Khung: `NguonDuLieu_NangLuong.dc.html`.
 - Kiểm tra file giống thẻ Bảo trì: mỗi file một nhóm (Nước thủy cục · Nước thải · Điện W Cafe · Điện · Chỉ số điện tòa nhà = chưa có nguồn). Mỗi dòng có ID, vùng đọc, hàng tiêu đề, nhãn kiểm tra cột, trạng thái, tự đồng bộ, lần gần nhất, nút Kiểm tra kết nối · Đồng bộ · ⋯.
 - Không có dòng "Ghi lên sheet" (app chỉ đọc).
 - Số cột bắt buộc vẽ tạm (không tính cột chỉ số cũ): Nước thủy cục 6 · Nước thải 4 · Điện W Cafe 9 · Điện 15.
-- Khung lỗi hệ thống: dòng "Ảnh hưởng" thêm "Năng Lượng 4 nguồn".
+- Khung lỗi hệ thống: dòng "Ảnh hưởng" ghi riêng ảnh hưởng của từng nguồn (Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ · Năng Lượng 4 nguồn), không ghi chung chung.
 - **Điều kiện kiểm tra** nằm dưới cùng của thẻ Năng Lượng:
   1. Điều kiện 1 · Lịch tháng: dùng lịch tháng xác định ngày có sự kiện và tổng số line sảnh; kỳ chọn vượt quá dữ liệu lịch tháng thì bỏ qua điều kiện này.
   2. Điều kiện 2 · Trung bình theo loại ngày (Có sự kiện / Không sự kiện / Setup), loại ngày lấy từ sheet ĐIỆN.
