@@ -19,10 +19,11 @@ pub fn CardFrame(
 ) -> impl IntoView {
     let head = view! {
         <div class="flex items-baseline justify-between gap-2">
-            <h2 class="m-0 text-base font-bold">{title}</h2>
+            <h2 class="m-0 min-w-0 text-base font-bold [overflow-wrap:anywhere]">{title}</h2>
             // `scope` may come from a Resource: read it inside Suspense (hydrate rule), same size while loading
-            <Suspense fallback=|| view! { <span class="text-xs text-ui-muted">"\u{a0}"</span> }>
-                <span class="text-xs text-ui-muted">{move || scope.get()}</span>
+            // The scope never wraps (a long title wraps instead, like "MAINTENANCE REQUIRED" in a 237px card)
+            <Suspense fallback=|| view! { <span class="shrink-0 whitespace-nowrap text-xs text-ui-muted">"\u{a0}"</span> }>
+                <span class="shrink-0 whitespace-nowrap text-xs text-ui-muted">{move || scope.get()}</span>
             </Suspense>
         </div>
     };

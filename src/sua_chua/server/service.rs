@@ -37,6 +37,10 @@ pub async fn list(u: &AuthUser, f: &RepairFilter) -> Result<RepairRows, ServerFn
     repo::list(pool(), &actor(u), f).await.map_err(db_error)
 }
 
+pub async fn summary(u: &AuthUser) -> Result<RepairSummary, ServerFnError> {
+    repo::summary(pool(), &actor(u)).await.map_err(db_error)
+}
+
 pub async fn detail(u: &AuthUser, id: &str) -> Result<Option<RepairDetail>, ServerFnError> {
     repo::detail(pool(), &actor(u), id).await.map_err(db_error)
 }

@@ -3,7 +3,9 @@
 pub mod config;
 
 mod card_bao_tri;
+mod card_ho_so;
 mod card_lich_tiec;
+mod card_sua_chua;
 
 use leptos::prelude::*;
 
@@ -11,7 +13,9 @@ use crate::browser::hard_navigate;
 use crate::components::app_header::AppShell;
 use crate::state::{FeaturesContext, UserContext};
 use card_bao_tri::MaintenanceCard;
+use card_ho_so::RecordsCard;
 use card_lich_tiec::EventsCard;
+use card_sua_chua::RepairsCard;
 
 #[component]
 pub fn HomePage() -> impl IntoView {
@@ -41,9 +45,9 @@ pub fn HomePage() -> impl IntoView {
                                     // auto-fit: a hidden card leaves no gap (T9); a phone (< 440px) gets one column
                                     <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3 md:gap-4">
                                         {has("maintenance.overview").then(|| view! { <MaintenanceCard /> })}
-                                        // TASK-119: RepairsCard here (suachua.view)
+                                        {has("suachua.view").then(|| view! { <RepairsCard /> })}
                                         {has("events.week").then(|| view! { <EventsCard /> })}
-                                        // TASK-119: RecordsCard here (hoso.view)
+                                        {has("hoso.view").then(|| view! { <RecordsCard /> })}
                                     </div>
                                 }
                                 .into_any()

@@ -170,7 +170,7 @@ fn the_package_only_depends_on_allowed_modules() {
 /// (Viewer: ai đăng nhập cũng gọi được, người xem thường bị giới hạn ở tầng dữ liệu; Editor: kỹ thuật; Admin: quản trị).
 #[test]
 fn every_server_function_checks_its_role() {
-    const VIEWER: &[&str] = &["suachua_list", "suachua_detail", "suachua_options", "suachua_search_devices", "suachua_badges", "suachua_report", "suachua_note"];
+    const VIEWER: &[&str] = &["suachua_list", "suachua_summary", "suachua_detail", "suachua_options", "suachua_search_devices", "suachua_badges", "suachua_report", "suachua_note"];
     const EDITOR: &[&str] = &["suachua_confirm", "suachua_claim", "suachua_release", "suachua_result"];
     const ADMIN: &[&str] = &[
         "suachua_scrap_decide", "suachua_settings_get", "suachua_settings_save", "suachua_settings_check", "suachua_sync_now", "suachua_category_save", "suachua_area_save",

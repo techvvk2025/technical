@@ -2,7 +2,8 @@
 //! kiểm tra kết nối. Các hàm nhận `&Google` và `&Settings` để test được bằng máy giả; bên dưới là các hàm "cửa" cho hàm server.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Mutex;
+use std::future::Future;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use leptos::prelude::ServerFnError;
@@ -135,6 +136,79 @@ pub fn clear_cache() {
     if let Ok(mut g) = FOLDERS.lock() {
         *g = None;
     }
+    TABLES.clear();
+}
+
+// ---------------------------------------------------------------- Nhớ tạm bảng Hồ sơ (H6: 1 giờ)
+
+/// How long the Sheet table is kept in memory (H6): the home card and the list page read it from here.
+const TABLE_TTL: Duration = Duration::from_secs(3600);
+/// The home card waits at most this long for Google (the list page keeps the long Google timeout).
+const HOME_TIMEOUT: Duration = Duration::from_secs(8);
+
+/// (sheet id, tab name): a changed Sheet or tab never returns the old table.
+pub type TableKey = (String, String);
+
+/// One parsed table in memory. Reads are cheap (`Arc` clone under a short `std` lock); a refill takes the `tokio` lock so
+/// only ONE Google read runs at a time (the others wait, then reuse the result). Errors are never kept.
+pub struct TableCache {
+    slot: Mutex<Option<(TableKey, Arc<Table>, Instant)>>,
+    refill: tokio::sync::Mutex<()>,
+}
+
+impl TableCache {
+    pub const fn new() -> Self {
+        Self { slot: Mutex::new(None), refill: tokio::sync::Mutex::const_new(()) }
+    }
+
+    fn get(&self, k: &TableKey, ttl: Duration) -> Option<Arc<Table>> {
+        let g = self.slot.lock().ok()?;
+        let (key, table, at) = g.as_ref()?;
+        (key == k && at.elapsed() < ttl).then(|| table.clone())
+    }
+
+    fn put(&self, k: TableKey, t: Arc<Table>) {
+        if let Ok(mut g) = self.slot.lock() {
+            *g = Some((k, t, Instant::now()));
+        }
+    }
+
+    pub fn clear(&self) {
+        if let Ok(mut g) = self.slot.lock() {
+            *g = None;
+        }
+    }
+
+    /// The cached table, or the result of `load` (run at most once at a time, then stored).
+    pub async fn get_or_load<F, Fut>(&self, k: TableKey, ttl: Duration, load: F) -> Result<Arc<Table>, String>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<Table, String>>,
+    {
+        if let Some(t) = self.get(&k, ttl) {
+            return Ok(t);
+        }
+        let _refill = self.refill.lock().await;
+        // Someone else may have filled it while we waited for the lock.
+        if let Some(t) = self.get(&k, ttl) {
+            return Ok(t);
+        }
+        let t = Arc::new(load().await?);
+        self.put(k, t.clone());
+        Ok(t)
+    }
+}
+
+static TABLES: TableCache = TableCache::new();
+
+/// Production loader: connect to Google and read the sheet (same messages the list page always showed).
+async fn load_from_google(s: &Settings) -> Result<Table, String> {
+    let g = Google::connect().await.map_err(|e| e.message(sa_email().as_deref()))?;
+    load_table(&g, s).await.map(|l| l.table)
+}
+
+fn table_key(s: &Settings) -> TableKey {
+    (s.sheet_id.clone(), s.tab_name.clone())
 }
 
 fn cache_get(k: &CacheKey) -> Option<Resolved> {
@@ -615,14 +689,44 @@ pub async fn list_view(user: &AuthUser) -> Result<ListView, ServerFnError> {
     if !s.has_sheet() {
         return Ok(empty_list(false, None, s.soon_days, can_add));
     }
-    let g = match Google::connect().await {
-        Ok(g) => g,
-        Err(e) => return Ok(empty_list(true, Some(e.message(sa_email().as_deref())), s.soon_days, can_add)),
-    };
-    match load_table(&g, &s).await {
-        Ok(l) => Ok(build_list(&l.table, today_vn(), s.soon_days, can_add)),
+    // Read through the in-memory table (1 hour): the home card and this page show the same numbers.
+    match TABLES.get_or_load(table_key(&s), TABLE_TTL, || load_from_google(&s)).await {
+        Ok(t) => Ok(build_list(&t, today_vn(), s.soon_days, can_add)),
         Err(m) => Ok(empty_list(true, Some(m), s.soon_days, can_add)),
     }
+}
+
+/// The 3 numbers of the home card from `table` and the threshold; "today" is taken now (never frozen in the cache).
+pub fn records_counts(table: &Table, today: Ymd, soon: i64) -> RecordsSummary {
+    RecordsSummary::counts(&counts_of(&sorted_rows(table, today, soon)), soon)
+}
+
+/// Home card: counts from the in-memory table, Google limited to `timeout`. Google trouble is a `failed` summary, never `Err`.
+pub async fn summary_with<F, Fut>(s: &Settings, cache: &TableCache, today: Ymd, timeout: Duration, load: F) -> RecordsSummary
+where
+    F: FnOnce() -> Fut,
+    Fut: Future<Output = Result<Table, String>>,
+{
+    if !s.has_sheet() {
+        return RecordsSummary::unconfigured(s.soon_days);
+    }
+    match tokio::time::timeout(timeout, cache.get_or_load(table_key(s), TABLE_TTL, load)).await {
+        Ok(Ok(t)) => records_counts(&t, today, s.soon_days),
+        Ok(Err(m)) => {
+            tracing::warn!("ho_so: home card: {m}");
+            RecordsSummary::failed(s.soon_days)
+        }
+        Err(_) => {
+            tracing::warn!("ho_so: home card: Google did not answer in {} s", timeout.as_secs());
+            RecordsSummary::failed(s.soon_days)
+        }
+    }
+}
+
+pub async fn summary() -> Result<RecordsSummary, ServerFnError> {
+    // Settings come from the database (connection released right after); only then Google is called.
+    let s = settings().await?;
+    Ok(summary_with(&s, &TABLES, today_vn(), HOME_TIMEOUT, || load_from_google(&s)).await)
 }
 
 pub async fn item_detail(user: &AuthUser, key: &str) -> Result<ItemDetail, ServerFnError> {
@@ -813,6 +917,155 @@ mod tests {
             f.add_file("GAZOLD202400", "Kiem Dinh Gas 2024.pdf", "GAZFOLDER01", "2024-12-01T03:00:00Z", &pdf);
         }
         tokio::time::sleep(std::time::Duration::from_secs(1500)).await;
+    }
+
+    // ------------------------------------------------------------ TASK-119: in-memory table + home card
+
+    async fn counted(calls: &std::sync::atomic::AtomicUsize, t: &Table) -> Result<Table, String> {
+        calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Ok(t.clone())
+    }
+
+    fn key(sheet: &str, tab: &str) -> TableKey {
+        (sheet.to_string(), tab.to_string())
+    }
+
+    #[tokio::test]
+    async fn table_cache_reads_once_and_follows_clear_key_and_age() {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        let (g, _f) = setup("ROOT_CACHE_01").await;
+        let table = load_table(&g, &settings("ROOT_CACHE_01")).await.unwrap().table;
+        let cache = TableCache::new();
+        let calls = AtomicUsize::new(0);
+        let ttl = Duration::from_secs(3600);
+        let k = key("S1", "T1");
+
+        let a = cache.get_or_load(k.clone(), ttl, || counted(&calls, &table)).await.unwrap();
+        let b = cache.get_or_load(k.clone(), ttl, || counted(&calls, &table)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), 1, "two reads with the same key = one Google read");
+        assert!(Arc::ptr_eq(&a, &b));
+
+        cache.clear();
+        cache.get_or_load(k.clone(), ttl, || counted(&calls, &table)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), 2, "after clear the next read goes to Google");
+
+        cache.get_or_load(key("S1", "T2"), ttl, || counted(&calls, &table)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), 3, "another tab is another key");
+        cache.get_or_load(key("S2", "T2"), ttl, || counted(&calls, &table)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), 4, "another sheet is another key");
+
+        // an expired entry is read again
+        let short = Duration::from_millis(30);
+        cache.get_or_load(k.clone(), short, || counted(&calls, &table)).await.unwrap();
+        let before = calls.load(SeqCst);
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        cache.get_or_load(k.clone(), short, || counted(&calls, &table)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), before + 1, "older than the TTL: read again");
+    }
+
+    #[tokio::test]
+    async fn table_cache_does_not_keep_errors_and_reads_once_for_parallel_callers() {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        let (g, _f) = setup("ROOT_CACHE_02").await;
+        let table = load_table(&g, &settings("ROOT_CACHE_02")).await.unwrap().table;
+        let ttl = Duration::from_secs(3600);
+
+        // errors are not remembered
+        let cache = TableCache::new();
+        let calls = AtomicUsize::new(0);
+        let k = key("S", "T");
+        let failed = cache
+            .get_or_load(k.clone(), ttl, || async {
+                calls.fetch_add(1, SeqCst);
+                Err::<Table, String>("Google lỗi".into())
+            })
+            .await;
+        assert_eq!(failed.err().as_deref(), Some("Google lỗi"));
+        cache.get_or_load(k.clone(), ttl, || counted(&calls, &table)).await.unwrap();
+        assert_eq!(calls.load(SeqCst), 2, "after an error the next caller tries again");
+
+        // 8 callers at once on an empty cache: ONE read, everybody gets the same table
+        let cache = TableCache::new();
+        let calls = AtomicUsize::new(0);
+        let slow = || async {
+            calls.fetch_add(1, SeqCst);
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            Ok::<Table, String>(table.clone())
+        };
+        let one = || cache.get_or_load(k.clone(), ttl, slow);
+        let (r1, r2, r3, r4, r5, r6, r7, r8) = tokio::join!(one(), one(), one(), one(), one(), one(), one(), one());
+        let all = [r1, r2, r3, r4, r5, r6, r7, r8].map(|r| r.unwrap());
+        assert_eq!(calls.load(SeqCst), 1, "single flight");
+        assert!(all.iter().all(|t| Arc::ptr_eq(t, &all[0])));
+    }
+
+    #[tokio::test]
+    async fn global_clear_cache_empties_the_table_cache() {
+        let (g, _f) = setup("ROOT_CACHE_03").await;
+        let table = load_table(&g, &settings("ROOT_CACHE_03")).await.unwrap().table;
+        let k = key("GLOBAL_TEST_SHEET", "GLOBAL_TEST_TAB");
+        TABLES.put(k.clone(), Arc::new(table));
+        assert!(TABLES.get(&k, Duration::from_secs(3600)).is_some());
+        clear_cache(); // what add_file / save_settings / ensure_folder call
+        assert!(TABLES.get(&k, Duration::from_secs(3600)).is_none());
+    }
+
+    #[tokio::test]
+    async fn home_summary_equals_the_list_counts_and_follows_the_threshold() {
+        use std::sync::atomic::AtomicUsize;
+        let (g, _f) = setup("ROOT_HOME_001").await;
+        let table = load_table(&g, &settings("ROOT_HOME_001")).await.unwrap().table;
+        let today = d(2026, 12, 13);
+        let calls = AtomicUsize::new(0);
+        let big = Duration::from_secs(5);
+
+        let mut s = settings("ROOT_HOME_001");
+        let cache = TableCache::new();
+        let sum = summary_with(&s, &cache, today, big, || counted(&calls, &table)).await;
+        let list = build_list(&table, today, 60, false);
+        assert_eq!((sum.expired, sum.soon, sum.valid), (list.counts.expired, list.counts.soon, list.counts.valid));
+        assert_eq!((sum.expired, sum.soon, sum.valid, sum.soon_days), (2, 1, 0, 60));
+        assert!(sum.configured && !sum.failed);
+
+        // lower threshold: the same cached table, different split ("today" and the threshold are not frozen in the cache)
+        s.soon_days = 30;
+        let sum30 = summary_with(&s, &cache, today, big, || counted(&calls, &table)).await;
+        assert_eq!((sum30.expired, sum30.soon, sum30.valid, sum30.soon_days), (2, 0, 1, 30));
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1, "second call read the memory");
+        // a later day moves the numbers without another read
+        let later = summary_with(&s, &cache, d(2027, 1, 10), big, || counted(&calls, &table)).await;
+        assert_eq!((later.expired, later.soon, later.valid), (2, 1, 0));
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn home_summary_unconfigured_error_and_timeout_never_fail_the_page() {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        let calls = AtomicUsize::new(0);
+        let cache = TableCache::new();
+        let today = d(2026, 12, 13);
+
+        let mut s = settings("ROOT_HOME_002");
+        s.sheet_id.clear();
+        let none = summary_with(&s, &cache, today, Duration::from_secs(1), || async {
+            calls.fetch_add(1, SeqCst);
+            Err::<Table, String>("không được gọi".into())
+        })
+        .await;
+        assert!(!none.configured && !none.failed);
+        assert_eq!(calls.load(SeqCst), 0, "no Sheet declared: Google is not called");
+
+        let s = settings("ROOT_HOME_002");
+        let broken = summary_with(&s, &cache, today, Duration::from_secs(1), || async { Err::<Table, String>("không có khoá".into()) }).await;
+        assert!(broken.configured && broken.failed, "Google error = failed summary, not Err");
+
+        let slow = summary_with(&s, &cache, today, Duration::from_millis(50), || async {
+            tokio::time::sleep(Duration::from_millis(600)).await;
+            Err::<Table, String>("quá chậm".into())
+        })
+        .await;
+        assert!(slow.configured && slow.failed, "slower than the limit = failed");
+        assert_eq!(slow.soon_days, 60);
     }
 
     #[tokio::test]
