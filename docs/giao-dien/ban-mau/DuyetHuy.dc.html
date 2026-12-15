@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Duyệt hủy thiết bị</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f3ef}
+a{color:#0b4f52}a:hover{color:#06393b}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #ecebe6;padding:4px 8px;text-align:left;line-height:1.35}
+.t tbody tr:last-child td{border-bottom:0}
+.t td.m{text-align:center;padding:3px 2px}
+.pc{display:inline-flex;align-items:center;justify-content:center;height:22px;min-width:36px;border-radius:5px;color:#a3a8ad}
+.pd{background:#e5f2ea;color:#1d5e37;font-size:11px;font-weight:600}
+.pu{background:#fff1d6;color:#8a4b00;font-size:12px;font-weight:700}
+.mk{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#c026d3;color:#ffffff;font:700 11px/1 system-ui,sans-serif;flex-shrink:0;box-sizing:border-box}
+.mk2{min-width:30px;margin-right:4px;font-size:10px}
+.po{background:#fde2da;color:#9a3412;font-size:12px;font-weight:700}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; background: rgba(22,32,42,0.45); font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #16202a"><div role="dialog" aria-modal="true" aria-label="Duyệt hủy thiết bị" style="width: 100%; max-width: 600px; background: #ffffff; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); display: flex; flex-direction: column"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 20px; border-bottom: 1px solid #ecebe6"><h2 style="margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">1</span></sc-if>Duyệt hủy thiết bị</h2><button type="button" aria-label="Đóng" style="width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; font-size: 20px; color: #4a535d">×</button></div><div style="display: flex; flex-direction: column; gap: 14px; padding: 14px 20px 18px"><div style="display: flex; gap: 6px; align-items: center; font-size: 13px; color: #4a535d"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">2</span></sc-if><span style="font-family: ui-monospace, monospace">SC-1202</span> · <b style="color: #16202a">Micro không dây 07</b> · W0007</div><div style="margin-top: 8px; padding: 6px 10px; border-left: 3px solid #d9825f; background: #fdf4f1; border-radius: 0 8px 8px 0; font-size: 13px; color: #3b4550"><span style="font-size: 12px; color: #5d6670">Kỹ thuật · Trần Minh · 15:30 10/12</span><p style="margin: 2px 0 0">Hư hỏng, không sửa được, đề xuất hủy.</p><p style="margin: 2px 0 0">Đầu thu vỡ, hãng không còn linh kiện thay.</p></div><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4a535d"><span style="display: flex; align-items: center; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">3</span></sc-if>Ghi chú / lý do (bắt buộc khi từ chối)</span><textarea rows="2" style="min-height: 40px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; box-sizing: border-box; width: 100%; padding: 8px 12px; resize: vertical"></textarea></label><div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">4</span></sc-if><button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: 14px; border: 1px solid #d5d3cc; background: #ffffff; color: #16202a">Hủy</button><button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: 14px; border: 1px solid #e8b9a8; background: #ffffff; color: #9a3412">Từ chối hủy</button><button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: 14px; border: 1px solid #0b4f52; background: #0b4f52; color: #ffffff; font-weight: 600">Duyệt hủy thiết bị</button></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"soDanhDau":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":1350}}'>
+class Component extends DCLogic {
+  renderVals() { return { marks: this.props.soDanhDau ?? true }; }
+}
+</script>
+</body>
+</html>

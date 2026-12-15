@@ -37,8 +37,11 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Cột trái "Thư mục hồ sơ":** nhóm theo Loại kèm số hạng mục; mỗi hạng mục có chấm màu tình trạng; hạng mục đang xem tô nền.
 - **Thông tin:** Loại + mức độ · Hiệu lực (từ → đến · tần suất) · Đơn giá · Ghi chú · Thư mục Drive.
 - **Danh sách file:** Hiện hành / Bản cũ, ngày sửa, dung lượng.
-- **Xem PDF:** thanh thu phóng (−, %, +, Vừa khung), giống Xem BEO của Lịch tiệc.
-- **Đã bỏ:** dòng đường dẫn "Hồ sơ kỹ thuật › … › …", nút "Mở toàn màn hình", chú thích chấm màu, chú thích xem PDF trên điện thoại.
+- **Xem file (H3 trong bản đánh giá):**
+  - PDF: thanh thu phóng (−, %, +, Vừa khung, Toàn màn hình ⤢), giống Xem BEO của Lịch tiệc. Nút Toàn màn hình tạm giữ, chỉ bỏ khi trình xem PDF riêng chạy được trên Android và iPhone.
+  - Ảnh: xem trực tiếp.
+  - Word, Excel: không xem trong trang, chỉ có nút "Tải file ⬇".
+- **Đã bỏ:** dòng đường dẫn "Hồ sơ kỹ thuật › … › …", chú thích chấm màu, chú thích xem PDF trên điện thoại.
 - Chưa vẽ: dải báo lỗi (`notice`) và màn hình cho file không xem trực tiếp được.
 
 ### Cửa sổ "Thêm file / hồ sơ"

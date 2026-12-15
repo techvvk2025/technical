@@ -56,7 +56,7 @@ Quy tắc:
   - Bảng 5 dòng: Ứng dụng · Việc · Hạn · Trạng thái.
   - Góc phải có nút **⚙ Cài đặt**.
   - **Chỉ ADMIN** được cài đặt. Cài đặt gồm: chọn ứng dụng nào được đưa việc vào, loại việc (quá hạn, đến hạn, cần kiểm tra…), số dòng hiển thị.
-  - Sau này nội dung ô sẽ lọc riêng theo quyền xem của từng tài khoản và bộ phận.
+  - **Ngay từ đầu** ô chỉ hiện việc mà tài khoản đó được xem (theo ứng dụng và bộ phận được phép); Admin cài đặt nội dung chung, rồi mỗi người chỉ thấy phần trong quyền của mình (T11 trong bản đánh giá: giữ ⚙ cho Admin).
 
 ### Điện thoại
 
@@ -74,7 +74,7 @@ Quy tắc:
 
 - **Đầu trang**:
   - Trái: tiêu đề **"Tổng quan"** (không ghi tên ứng dụng, không đường dẫn, không câu ghi phạm vi).
-  - Phải: ô chọn **Tháng 1 → 12 / Quý 1 → 4** (không có chữ "Kỳ") và ô chọn **Năm**.
+  - Phải: ô chọn **Tháng 1 → 12 / Quý 1 → 4** (không có chữ "Kỳ") và ô chọn **Năm**. Giữ ô này trên mọi trang Tổng quan, kể cả Lịch tiệc và Hồ sơ (T13 trong bản đánh giá: giữ như đã chốt).
   - Điện thoại: tiêu đề ở trên, 2 ô chọn nằm cùng một hàng bên dưới (cao 44px).
 - **Biểu đồ theo thời gian**: chọn tháng thì chia theo tuần; chọn **quý thì chia theo 3 tháng của quý**. Áp dụng cho mọi ứng dụng có biểu đồ theo thời gian.
 - Các ô số trùng với trang chủ phải cùng tên, phạm vi, đơn vị với thẻ ở trang chủ.

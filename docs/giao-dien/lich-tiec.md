@@ -86,9 +86,8 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - tiêu đề "Phiếu BEO · tên tiệc · ngày" (layout thì ghi "Layout sân khấu");
   - khung PDF.
 - **Khung PDF có thanh thu phóng:** − · mức % · + · Vừa khung. Người dùng phóng to, thu nhỏ tùy ý.
-- **Đã bỏ:**
-  - nút "Mở toàn màn hình ↗" và "Tải PDF ⬇";
-  - câu giải thích dưới khung.
+- **Tạm giữ** nút "Toàn màn hình ⤢" và "Tải PDF ⬇" ở cuối thanh thu phóng (điện thoại: chỉ biểu tượng ⤢ ⬇). Chỉ bỏ 2 nút này **sau khi** có trình xem PDF riêng, thu phóng chạy được trên Android và iPhone (L3 trong bản đánh giá).
+- **Đã bỏ:** câu giải thích dưới khung.
 
 ### Mô phỏng sân khấu (`/events/:id/stage`)
 
@@ -163,8 +162,8 @@ Trang mới, mới vẽ mẫu. Sau này còn phải triển khai thêm.
 - **Lịch tháng chọn sai ngày khi mở:** xem mục "Ngày được chọn khi mở trang".
 - **Dời nút:** "Mô phỏng sân khấu" lên hàng nút đầu trang Chi tiết tiệc.
 - **Xem PDF:**
-  - bỏ nút mở toàn màn hình và tải PDF;
-  - thêm thanh thu phóng.
+  - thêm thanh thu phóng;
+  - giữ nút mở toàn màn hình và tải PDF cho tới khi trình xem PDF riêng chạy được trên Android và iPhone.
   - [Suy luận] Code hiện dùng trình xem PDF của trình duyệt, nên muốn thu phóng giống nhau trên mọi máy có lẽ phải tự vẽ trang PDF (ví dụ pdf.js). Chưa kiểm tra trên dự án.
 - **Còn chờ duyệt:** nút đóng khi xem PDF toàn màn hình trên điện thoại (việc cũ, liên quan tới trang này).
 - **Trang "Check thiết bị"** (đổi tên từ "Sân khấu & sàn"): code chưa có. Cần nguồn số tồn kho thiết bị, bảng thông số tiêu chuẩn theo loại sự kiện và cách xác định loại sự kiện của từng tiệc. Chưa kiểm tra code có các dữ liệu này hay chưa.
