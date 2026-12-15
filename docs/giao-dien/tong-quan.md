@@ -51,7 +51,7 @@ Quy tắc:
 
 | Thẻ | Phạm vi | 3 con số | Dòng ghi chú |
 |---|---|---|---|
-| Bảo trì | Tháng hiện tại | Đã hoàn thành · Chưa làm · Quá hạn | Thanh tiến độ "đã hoàn thành / kế hoạch" |
+| Bảo trì | Theo kỳ đang chọn ở Tổng quan Bảo trì | Đã hoàn thành · Sắp đến hạn · Trễ hạn | Thanh tiến độ "đã hoàn thành / kế hoạch" |
 | MAINTENANCE REQUIRED | Đang mở | Chờ xử lý · Đang sửa · Quá hạn | "Đã đóng trong tháng: N phiếu" |
 | Lịch tiệc | Tính từ hôm nay | Hôm nay · 7 ngày tới · Tháng này | "N tiệc cần kiểm tra sân khấu": tiệc từ hôm nay tới hết 7 ngày tới có phiếu BEO ghi sân khấu lệch hoặc kích thước trong BEO khác layout; tiệc chưa có BEO không tính (T7) |
 | Hồ sơ | Hiện tại | Hết hạn · Sắp hết hạn · Còn hiệu lực | "Sắp hết hạn = trong N ngày tới" (N đặt ở Quản trị → Nguồn dữ liệu → ô Hồ sơ, mặc định 60 theo `migrations/0017_ho_so.sql`; dòng ghi chú tự hiện số N) |
@@ -88,7 +88,11 @@ Quy tắc:
 
 ### Bảo trì
 
-- Ô số: Kế hoạch · Đã hoàn thành · Chưa làm · Quá hạn · Thiết bị đang quản lý.
+- Ô số: Kế hoạch · Đã hoàn thành · Sắp đến hạn · Trễ hạn · Thiết bị đang quản lý.
+- **Cách đếm (T6, đã chốt, dùng chung cho thẻ Bảo trì ở Trang chủ):** trong kỳ đang lọc, mỗi việc kế hoạch thuộc đúng một nhóm; Đã hoàn thành + Sắp đến hạn + Trễ hạn = Kế hoạch của kỳ.
+  - Sắp đến hạn: chưa làm, ngày kế hoạch sau hôm nay.
+  - Trễ hạn: chưa làm, ngày kế hoạch là hôm nay hoặc trước hôm nay.
+  - Code hiện tại khác: "Chưa làm" gồm cả việc quá hạn (`src/api/dashboard.rs`).
 - Biểu đồ "Hoàn thành theo tuần" (chọn quý: "Hoàn thành theo tháng").
 - Theo nhóm thiết bị (đã hoàn thành / kế hoạch).
 - Quá hạn (5 dòng + "Xem cả N việc quá hạn ›"). Cột: Mã · Thiết bị · Trễ. Đã bỏ cột "Việc" (Claude tự thêm, không có trong code hay Sheet, chưa được duyệt).
