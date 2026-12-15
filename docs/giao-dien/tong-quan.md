@@ -26,6 +26,7 @@ Quy tắc:
 - Cùng một con số thì phải cùng **tên**, cùng **phạm vi** (tháng, đang mở…), cùng **đơn vị** ở trang chủ và ở trang Tổng quan.
 - Mỗi ứng dụng có mục con đầu tiên là **"Tổng quan"**.
 - Một giao diện sáng duy nhất cho mọi trang (không trộn nền tối và nền sáng).
+- **Màu và font chung (T2, theo bản vẽ):** nền `#f4f3ef`, chữ `#16202a`, màu nhấn `#0b4f52`, font Be Vietnam Pro. Áp cho mọi trang, kể cả thanh menu, Lịch tiệc, Hồ sơ. Code hiện dùng bộ màu khác; đổi khi viết code.
 - Mục "Sửa chữa" trong menu Bảo trì đổi tên thành **"Lịch sử sửa chữa"** để không trùng với ứng dụng MAINTENANCE REQUIRED.
 - "Quét mail" nằm ở Quản trị → Nguồn dữ liệu → ô Lịch tiệc, chỉ Admin dùng; không còn là một ứng dụng.
 - **Admin thấy đủ Quản trị; tài khoản thường chỉ thấy mục "Tài khoản của tôi"** trong Quản trị. Các thẻ của Quản trị không bao giờ hiện ở trang chủ hay trang Tổng quan; chỉ xuất hiện trong mục Quản trị. Xem `quan-tri.md`.
@@ -68,7 +69,7 @@ Quy tắc:
   - Không có nút ☰.
 - 4 thẻ xếp dọc, cùng nội dung như bản máy tính, không có "Xem tổng quan ›".
 - Ô "Cần xử lý hôm nay" dạng danh sách, có nút ⚙ Cài đặt (cao 44px).
-- **Thanh chọn ứng dụng ở cuối màn hình** (đã có trong code: `BottomNav`, `src/components/app_header.rs`). Ở trang chủ chỉ có nút "TRANG CHỦ ▲" chiếm hết chiều ngang.
+- **Thanh chọn ứng dụng ở cuối màn hình** (đã có trong code: `BottomNav`, `src/components/app_header.rs`). Ở trang chủ chỉ có nút "TRANG CHỦ ▲" chiếm hết chiều ngang. Danh sách mở từ nút ▲ **không có dòng "Tất cả ứng dụng"** (`/apps`); code hiện có dòng này, phải bỏ (T12).
 
 ## 3. Phần chung của 4 trang Tổng quan (cấp 2)
 
