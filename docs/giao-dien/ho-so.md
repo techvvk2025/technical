@@ -59,7 +59,7 @@ Trang mới, bố cục giống Danh sách hồ sơ. Code viết sau.
 - **Hàng tiêu đề:** "Hướng dẫn vận hành" · ô tìm · ô chọn Thiết bị · nút "+ Thêm hướng dẫn".
 - **Nút lọc theo nhóm** (số sau chữ): Điện · Nước · PCCC · Thang máy · Điều hòa · Bếp · Tất cả.
 - **Bảng:** STT (1, 2, 3… theo danh sách đang hiển thị) · Tên hướng dẫn · Nhóm · Thiết bị · Phiên bản · Cập nhật · nút "Xem hướng dẫn ▸" / "+ File".
-- **Nguồn dữ liệu (H5, đã chốt):** như Hồ sơ: một tab Google Sheet riêng và một thư mục Drive riêng. Tên tab, tên thư mục, các cột và các nhóm: chờ anh/chị cung cấp.
+- **Nguồn dữ liệu (H5, đã chốt):** như Hồ sơ: một tab Google Sheet riêng và một thư mục Drive riêng. Bản vẽ trang này là tạm thời. Tên tab, tên thư mục, các cột và các nhóm: chỉ hỏi khi người dùng yêu cầu viết code trang này.
 - Các cột, các nhóm và nội dung mẫu trong bản vẽ do Claude tự đặt, chưa được duyệt, chưa có trong code.
 
 ## 3. Điện thoại
