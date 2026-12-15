@@ -12,7 +12,7 @@ fn app_of_api_file(file: &str) -> Option<Option<&'static str>> {
         "annual.rs" | "dashboard.rs" | "equipment.rs" | "history.rs" | "import.rs" | "monthly.rs" | "sheet_sync.rs" => {
             Some("maintenance")
         }
-        "auth.rs" | "settings.rs" | "sheet_sources.rs" | "apps.rs" | "departments.rs" => None,
+        "auth.rs" | "settings.rs" | "sheet_sources.rs" | "apps.rs" | "departments.rs" | "period.rs" => None,
         _ => return None,
     })
 }

@@ -26,6 +26,7 @@ const USER: &[&str] = &[
     "my_apps",
     "my_features",
     "home_recent_activity",
+    "period_years",
 ];
 
 /// Editor và Admin: GHI dữ liệu bảo trì.
