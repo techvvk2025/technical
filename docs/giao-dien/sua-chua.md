@@ -39,7 +39,8 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 
 | Trạng thái | Nút chính | Ai thấy nút | Dòng phản hồi trên thẻ |
 |---|---|---|---|
-| Mới | Nhận sửa | Admin; Người quản trị thuộc bộ phận kỹ thuật | — |
+| Mới | Nhận sửa (mở cửa sổ Nhận sửa) | Admin; Người quản trị thuộc bộ phận kỹ thuật | — |
+| Chờ duyệt · <kết quả> | Duyệt · Trả lại | Admin; Người quản trị thuộc bộ phận kỹ thuật | "<Người theo dõi> ghi kết quả: …" |
 | Cần bổ sung | Bổ sung thông tin (mở form Báo sửa chữa, tự điền sẵn nội dung cũ, khung `BaoSua_BoSung`) | Người báo | "Cần bổ sung: …" |
 | Đang sửa | Ghi kết quả (mở cửa sổ Kết quả sửa chữa) + ⋯ "Trả lại hàng đợi" (phiếu về tab Chờ xử lý) | Người nhận sửa, Admin | — |
 | Thiếu vật tư | **Thêm vật tư** (mở cửa sổ Thêm vật tư) | Người báo và người nhận sửa | "Thiếu vật tư, đề nghị bổ sung vật tư. Sau khi bổ sung vật tư đầy đủ, bộ phận sẽ tiến hành sửa chữa." + danh sách cần mua, ngày dự kiến |
@@ -51,7 +52,10 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
   - **Tạo yêu cầu sửa chữa:** mọi tài khoản, trừ Người theo dõi thuộc bộ phận kỹ thuật.
   - **Nhận sửa:** Admin và Người quản trị thuộc bộ phận kỹ thuật. Hai vai trò này cũng duyệt nội dung do Người theo dõi thuộc bộ phận kỹ thuật gửi lên (tab "Đang chờ duyệt").
   - Code hiện tại khác: quyền xử lý là `can_handle` (Người quản trị trở lên, `src/sua_chua/logic.rs`), không xét bộ phận; ai đăng nhập cũng tạo được yêu cầu.
-  - [Chưa xác minh] Người theo dõi thuộc bộ phận kỹ thuật nhận phiếu bằng cách nào khi không có nút Nhận sửa: xem câu hỏi còn mở.
+  - **Cửa sổ Nhận sửa** (`NhanSua`): Người sửa = "Tôi tự sửa" hoặc "Giao cho người theo dõi" (ô chọn Người theo dõi thuộc bộ phận kỹ thuật).
+    - Tự sửa: kết quả có hiệu lực ngay, không cần duyệt.
+    - Giao cho người theo dõi: người đó thấy phiếu ở tab Đang sửa (dòng "Giao: tên (bởi người giao)") và bấm Ghi kết quả; kết quả vào tab **Đang chờ duyệt** với nhãn "Chờ duyệt · <kết quả>", Admin / Người quản trị bấm **Duyệt** (kết quả có hiệu lực) hoặc **Trả lại** (phiếu về người theo dõi).
+  - Code hiện tại chưa có giao phiếu, chưa có bước duyệt kết quả.
 - **Thiếu vật tư / Chờ nhà thầu:** khi người nhận sửa ghi kết quả này, phiếu tự chuyển về cho người tạo phiếu để họ biết. Người tạo phiếu và người nhận sửa đều sửa được nội dung khi vật tư đủ / nhà thầu đã phản hồi.
 - **Cửa sổ Thêm vật tư** (`ThemVatTu`): phản hồi của kỹ thuật · danh sách vật tư (Loại · Tên · Số lượng · Đã có · ×) + Thêm dòng · Dự kiến có vật tư · Ghi chú · Hình ảnh · nút Hủy / **Đủ vật tư, chuyển sửa** (không có nút Lưu) (phiếu về "Đang sửa" cho người nhận sửa).
 - **Cửa sổ Cập nhật nhà thầu** (`CapNhatNhaThau`): phản hồi của kỹ thuật · Phản hồi của nhà thầu \* · Ngày nhà thầu hẹn · Hình ảnh · nút Hủy / **Nhà thầu đã phản hồi, chuyển sửa** (không có nút Lưu).

@@ -881,7 +881,7 @@
     },
     "PhieuSuaChua_DangCho.dc.html": {
       "expand": "fill",
-      "h": 1100,
+      "h": 1280,
       "is_interactive": true,
       "title": "MAINTENANCE REQUIRED – Tab Đang chờ duyệt",
       "w": 1280,
@@ -1084,6 +1084,15 @@
       "w": 390,
       "x": 3290,
       "y": 22400
+    },
+    "NhanSua.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "MAINTENANCE REQUIRED – Nhận sửa (tự sửa hoặc giao người theo dõi)",
+      "w": 1280,
+      "x": 12340,
+      "y": 19300
     }
   },
   "createdOnFiles": {
@@ -1252,7 +1261,8 @@
     "DuyetHuy.dc.html",
     "BaoSua_BoSung.dc.html",
     "KetQuaSua_CanBoSung.dc.html",
-    "MKetQuaSua_CanBoSung.dc.html"
+    "MKetQuaSua_CanBoSung.dc.html",
+    "NhanSua.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
