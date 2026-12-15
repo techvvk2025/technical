@@ -3,17 +3,37 @@
 /* Cho Tailwind quét class trong các file Rust */
 @source "../src";
 
-/* Ứng dụng dùng giao diện tối: ô nhập, thanh cuộn... vẽ theo màu tối */
+/* Giao diện sáng chung (TASK-116): ô nhập, thanh cuộn... vẽ theo màu sáng. Trang đăng nhập tự đặt `color-scheme: dark`. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background-color: #0a0f1c;
+  background-color: #f4f3ef;
 }
 
 /* Hiệu ứng xuất hiện: trượt nhẹ lên và hiện dần */
 @theme {
+  /* Token giao diện sáng chung (tên `ui-*` không trùng các màu mà `.theme-warm` đảo nghĩa) */
+  --color-ui-bg: #f4f3ef;
+  --color-ui-surface: #ffffff;
+  --color-ui-line: #e4e2dc;
+  --color-ui-line-soft: #ecebe6;
+  --color-ui-line-strong: #d5d3cc;
+  --color-ui-ink: #16202a;
+  --color-ui-ink-2: #3b4550;
+  --color-ui-ink-3: #4a535d;
+  --color-ui-muted: #5d6670;
+  --color-ui-accent: #0b4f52;
+  --color-ui-accent-2: #0f5f63;
+  --color-ui-accent-dark: #06393b;
+  --color-ui-accent-bg: #e3efee;
+  --color-ui-accent-bg-soft: #f1f6f5;
+  --color-ui-chip: #ecebe6;
+  --color-ui-chip-soft: #f6f5f1;
+  --color-ui-ok: #1d7a46;
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+
   /* `backwards` (không phải `both`): hết hiệu ứng phần tử trở về kiểu thường, không giữ `transform`.
      Nếu giữ `transform`, mọi `position: fixed` bên trong (hộp thoại, thanh nổi) bị kẹt vào phần tử này thay vì màn hình. */
   --animate-fade-up: fade-up 0.5s ease-out backwards;
@@ -95,7 +115,7 @@ html:not([data-hydrated]) body::before {
   z-index: 9999;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(90deg, transparent 0%, #22d3ee 40%, #22d3ee 60%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, #0f5f63 40%, #0f5f63 60%, transparent 100%);
   background-size: 50% 100%;
   background-repeat: no-repeat;
   animation: boot-show 0.01s linear 0.4s forwards, boot-slide 1.2s linear 0.4s infinite;
@@ -115,8 +135,8 @@ html:not([data-hydrated]) body::before {
   pointer-events: none;
 }
 .route-progress progress::-webkit-progress-bar { background: transparent; }
-.route-progress progress::-webkit-progress-value { background: #22d3ee; transition: width 0.2s; }
-.route-progress progress::-moz-progress-bar { background: #22d3ee; }
+.route-progress progress::-webkit-progress-value { background: #0f5f63; transition: width 0.2s; }
+.route-progress progress::-moz-progress-bar { background: #0f5f63; }
 /* Vòng tròn xoay khi tải chậm (SlowHint): góc phải phía dưới màn hình.
    Điện thoại có thanh menu dưới cùng (3.5rem) nên nâng lên để không bị che. */
 .slow-spinner {
@@ -130,16 +150,17 @@ html:not([data-hydrated]) body::before {
   width: 40px;
   height: 40px;
   border-radius: 9999px;
-  background: #0a0f1c;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  background: #ffffff;
+  border: 1px solid #e4e2dc;
+  box-shadow: 0 4px 16px rgba(22, 32, 42, 0.15);
   pointer-events: none;
 }
 .slow-spinner__ring {
   width: 22px;
   height: 22px;
   border-radius: 9999px;
-  border: 3px solid rgba(34, 211, 238, 0.25);
-  border-top-color: #22d3ee;
+  border: 3px solid rgba(15, 95, 99, 0.25);
+  border-top-color: #0f5f63;
   animation: slow-spin 0.8s linear infinite;
 }
 @keyframes slow-spin {
