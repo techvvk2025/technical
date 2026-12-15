@@ -1165,6 +1165,15 @@
       "w": 1280,
       "x": 40800,
       "y": 31000
+    },
+    "NangLuong_ChiSoDienToaNha.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Năng Lượng – Chỉ số điện tòa nhà – máy tính",
+      "w": 1280,
+      "x": 6160,
+      "y": 36000
     }
   },
   "createdOnFiles": {
@@ -1349,7 +1358,8 @@
     "NangLuong_NuocThai.dc.html",
     "NangLuong_DienWCafe.dc.html",
     "NangLuong_Dien.dc.html",
-    "NguonDuLieu_NangLuong.dc.html"
+    "NguonDuLieu_NangLuong.dc.html",
+    "NangLuong_ChiSoDienToaNha.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
