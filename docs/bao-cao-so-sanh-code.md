@@ -19,7 +19,7 @@ Ngày lập: 15/12/2026. Nhánh: `claude/modest-hypatia-yfj4sd`. Chưa viết co
 
 | # | Giao diện đã chốt | Code hiện tại | Bằng chứng |
 |---|---|---|---|
-| C1 | Một giao diện sáng: nền `#f4f3ef`, chữ `#16202a`, màu nhấn `#0b4f52`, font Be Vietnam Pro | Nhiều trang dùng nền tối (`bg-slate-900`, `text-white`) | `src/pages/settings.rs`, `src/pages/dashboard.rs` |
+| C1 | Một giao diện sáng: nền `#f4f3ef`, chữ `#16202a`, màu nhấn `#0b4f52`, font Be Vietnam Pro | Các trang trong `AppLayout` (Bảo trì, MAINTENANCE REQUIRED, Quản trị) đã sáng: lớp `.theme-warm` đổi nghĩa các tên màu tối (`bg-slate-900` thành trắng), nền `#faf7f2`, khác màu bản vẽ. Hồ sơ nền sáng riêng (`public/ho-so.css`, font Inter). Trang chủ, `/apps`, Lịch tiệc dùng nền tối `#0a0f1c`. Thanh menu tối ở mọi trang. Font Chakra Petch | `style/tailwind.css` (`.theme-warm`), `src/components/layout.rs`, `src/home/mod.rs:35`, `src/app.rs:33` |
 | C2 | Máy tính: menu dọc bên trái; tên app ở đầu cột; tên người dùng và Đăng xuất ở cuối cột; không có đồng hồ | Thanh ngang trên cùng, có đồng hồ và dòng "// BẢO TRÌ & SỰ KIỆN" | `src/components/app_header.rs` |
 | C3 | Điện thoại: thanh trên 2 dòng, tên người dùng hiện đủ; thanh chọn ứng dụng ở đáy | Một hàng, tên bị cắt khoảng 96px | `max-w-[6rem] truncate` [Chưa xác minh] |
 | C4 | Đường dẫn: `/bao-tri/tong-quan` (link `/dashboard` cũ tự chuyển), `/sua-chua/tong-quan`, `/events/tong-quan`, `/ho-so/tong-quan`; bỏ hẳn `/overview` | Có `/dashboard` và `/overview`; 3 ứng dụng còn lại chưa có trang Tổng quan | `src/app.rs` |
@@ -131,3 +131,13 @@ Ngày lập: 15/12/2026. Nhánh: `claude/modest-hypatia-yfj4sd`. Chưa viết co
 - Có thể làm 6 trước 2 nếu anh/chị muốn có quyền mới trước.
 
 **Việc tồn từ trước (đã ghi, chưa làm):** sửa `read.md`; thêm `secrets/` vào `.gitignore`; cải thiện tốc độ A–H và index `upper(equipment.code)`.
+
+---
+
+## Phần C. Quyết định cho giai đoạn 0 (15/12/2026)
+
+- Giao diện sáng: chỉ đổi khung chung (menu, nền, font, ô ngày, ô chọn kỳ). Nội dung trong từng trang đổi ở giai đoạn của ứng dụng đó.
+- Font Be Vietnam Pro tải từ Google Fonts.
+- Mục con chưa có trang (Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ; Check thiết bị; Hướng dẫn vận hành) chỉ hiện trên menu khi trang đã có code.
+- Ô nhập ngày dd/mm/yyyy: thay hết mọi chỗ dùng ô ngày của trình duyệt ngay ở giai đoạn 0.
+- Theo bản vẽ, Xem BEO, Mô phỏng sân khấu, Chi tiết tiệc, Danh sách hồ sơ đều nằm trong khung menu chung.
