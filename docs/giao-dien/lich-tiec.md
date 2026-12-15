@@ -44,7 +44,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - tên, kèm nhãn "✓ BEO" hoặc "tên dự kiến";
   - sảnh · tầng · số khách;
   - dòng đỏ "Sân khấu lệch…" khi có;
-  - nút "Xem phiếu BEO ›" + nhãn "khớp %" hoặc "thủ công · %". Chưa có phiếu thì ghi "Tiệc chưa gửi beo".
+  - nút "Xem phiếu BEO ›" + nhãn "khớp %" hoặc "thủ công · %". Nhãn khớp % và cửa sổ Khớp BEO chỉ Admin thấy; người khác chỉ thấy "✓ BEO" (L4). Chưa có phiếu thì ghi "Tiệc chưa gửi beo".
 - **Đã bỏ:** "Sắp xếp: FELIX trước, NORA sau" và dòng chú thích "Sáng / Chiều / Số trong vòng tròn = số tiệc".
 
 ### Lịch tiệc tuần (`/events/week`)
@@ -65,7 +65,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 ### Chi tiết tiệc (`/events/:id`)
 
 - **Đầu trang:** "‹ Lịch tiệc tuần" (đi từ Lịch tháng thì về Lịch tháng) · tên tiệc.
-- **Ba nút cùng một hàng:** Chi tiết BEO ▸ · Xem layout ▸ · **Mô phỏng sân khấu ▸**. Code đặt nút Mô phỏng sân khấu trong mục Kỹ thuật.
+- **Ba nút cùng một hàng:** Chi tiết BEO ▸ · Xem layout ▸ · **Mô phỏng sân khấu ▸**. Tiệc chưa có file PDF BEO thì ẩn nút Chi tiết BEO (L6). Code đặt nút Mô phỏng sân khấu trong mục Kỹ thuật.
 - **6 ô thông tin (3 cột):** Ngày, Loại hình sự kiện, Tên, Vị trí, Giờ set up, Giờ sự kiện.
 - **Thông tin hướng dẫn.**
 - **Kỹ thuật:**
@@ -132,6 +132,11 @@ Trang mới, mới vẽ mẫu. Sau này còn phải triển khai thêm.
 - **Thông số tiêu chuẩn theo loại sự kiện:**
   - Bảng nhập số lượng loa, xà đèn, đèn cho mỗi loại sự kiện (mẫu: Tiệc cưới, Hội nghị, Gala, Sinh nhật / thôi nôi).
   - Nút: + Thêm loại sự kiện · Lưu.
+- **Nguồn dữ liệu (L5, đã chốt):**
+  - Số trong kho: nhập tay ở trang này.
+  - Loại sự kiện của tiệc: cột "Loại hình sự kiện" của phiếu BEO, khớp với tên trong bảng thông số.
+  - Thông số tiêu chuẩn: người có quyền "Nhập thông số tiêu chuẩn" (Cài đặt ứng dụng) nhập.
+  - Tiệc chưa có BEO: tính theo thông số của loại mặc định.
 - [Suy luận] Cách tính trong bản mẫu, chưa chốt:
   - số tấm sân khấu và catwalk lấy từ phiếu BEO của từng tiệc;
   - thiết bị khác lấy theo thông số tiêu chuẩn của loại sự kiện;

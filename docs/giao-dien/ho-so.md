@@ -18,6 +18,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - Mục "Thêm hồ sơ" đã đổi thành **"Hướng dẫn vận hành"** (việc thêm hồ sơ đã có nút "+ Thêm file / hồ sơ"). Đã đổi ở menu máy tính và tab dưới trên điện thoại.
 
 - **Tên nút:** cả hai nút "＋ THÊM FILE / HỒ SƠ" (Danh sách) và "＋ FILE / GIA HẠN" (Chi tiết) đều đổi thành **"+ Thêm file / hồ sơ"**, vì cùng mở một cửa sổ có đủ hai chức năng gia hạn / thêm file và hạng mục mới.
+- **Ai thấy nút (H4, đã chốt):** chỉ người có quyền "Thêm file / hồ sơ" ở Cài đặt ứng dụng (mặc định Người quản trị trở lên).
 - Nút "+ File" ở từng hàng của Danh sách giữ tên ngắn; mở cùng cửa sổ, chọn sẵn hạng mục của hàng.
 - Màu tình trạng: đã hết hạn đỏ, sắp hết hạn vàng, còn hiệu lực xanh, chưa có hạn xám.
 
@@ -28,7 +29,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Hàng tiêu đề:** "Danh sách hồ sơ" · ô tìm · ô chọn Loại hồ sơ · nút "+ Thêm file / hồ sơ".
 - **Nút lọc tình trạng:** Đã hết hạn · Sắp hết hạn (≤ N ngày; N theo cài đặt ở Quản trị → Nguồn dữ liệu → ô Hồ sơ, mặc định 60) · Còn hiệu lực · Chưa có hạn · Tổng hồ sơ. Số nằm **sau** chữ.
 - **Bảng:** STT · Danh mục · Loại · Tần suất · Hiệu lực đến · Tình trạng · nút "Xem hồ sơ ▸" / "+ File".
-- **STT:** đánh 1, 2, 3… theo thứ tự hàng đang hiển thị, **không lấy STT của Sheet**. Lọc thay đổi thì STT đánh lại.
+- **STT:** đánh 1, 2, 3… theo thứ tự hàng đang hiển thị, **không lấy STT của Sheet**. Lọc thay đổi thì STT đánh lại. Ô tìm chỉ tìm theo tên, loại, ghi chú; không tìm theo STT (H2).
 - **Đã bỏ:** các chip TẤT CẢ / HẾT HẠN…, dòng "Hôm nay…", chú thích cuối bảng.
 
 ### Chi tiết hồ sơ (`/ho-so/:key`)
@@ -59,7 +60,8 @@ Trang mới, bố cục giống Danh sách hồ sơ. Code viết sau.
 - **Hàng tiêu đề:** "Hướng dẫn vận hành" · ô tìm · ô chọn Thiết bị · nút "+ Thêm hướng dẫn".
 - **Nút lọc theo nhóm** (số sau chữ): Điện · Nước · PCCC · Thang máy · Điều hòa · Bếp · Tất cả.
 - **Bảng:** STT (1, 2, 3… theo danh sách đang hiển thị) · Tên hướng dẫn · Nhóm · Thiết bị · Phiên bản · Cập nhật · nút "Xem hướng dẫn ▸" / "+ File".
-- [Suy đoán] Các cột, các nhóm và nội dung mẫu do người vẽ tự đặt, chưa có trong code. Phải chốt lại khi viết code.
+- **Nguồn dữ liệu (H5, đã chốt):** như Hồ sơ: một tab Google Sheet riêng và một thư mục Drive riêng. Bản vẽ trang này là tạm thời. Tên tab, tên thư mục, các cột và các nhóm: chỉ hỏi khi người dùng yêu cầu viết code trang này.
+- Các cột, các nhóm và nội dung mẫu trong bản vẽ do Claude tự đặt, chưa được duyệt, chưa có trong code.
 
 ## 3. Điện thoại
 

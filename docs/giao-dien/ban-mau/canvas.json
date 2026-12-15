@@ -1093,6 +1093,15 @@
       "w": 1280,
       "x": 12340,
       "y": 19300
+    },
+    "SuaCauHinhMail.dc.html": {
+      "x": 10880,
+      "y": 31600,
+      "w": 1280,
+      "h": 900,
+      "title": "Quản trị – Nguồn dữ liệu: Lịch tiệc – Sửa cấu hình hộp thư – máy tính",
+      "expand": "fill",
+      "is_interactive": true
     }
   },
   "createdOnFiles": {
@@ -1219,6 +1228,7 @@
     "NguonDuLieu_SuaChua_MoRong.dc.html",
     "NguonDuLieu_LichTiec.dc.html",
     "NguonDuLieu_LichTiec_MoRong.dc.html",
+    "SuaCauHinhMail.dc.html",
     "NguonDuLieu_HoSo_MoRong.dc.html",
     "UngDung.dc.html",
     "UngDung_NgoaiLe.dc.html",
