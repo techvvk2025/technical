@@ -10,7 +10,15 @@ Trạng thái: đang hỏi, chưa vẽ.
   - 5 mục sau ứng với 5 file Google Sheet cùng tên: NƯỚC THỦY CỤC, NƯỚC THẢI, ĐIỆN W CAFE, ĐIỆN, CHỈ SỐ ĐIỆN TÒA NHÀ.
 - Trang chủ có thêm thẻ Năng Lượng (thành 5 thẻ). Nội dung thẻ: chưa chốt.
 
+## Tên cột theo Google Sheet (người dùng gửi 15/12/2026)
+
+- **ĐIỆN:** NGÀY · SỰ KIỆN · CHỈ SỐ THẤP ĐIỂM · CHỈ SỐ BÌNH THƯỜNG · CHỈ SỐ CAO ĐIỂM · CHỈ SỐ TIÊU THỤ THẤP ĐIỂM · CHỈ SỐ TIÊU THỤ BÌNH THƯỜNG · CHỈ SỐ TIÊU THỤ CAO ĐIỂM · TỔNG KW · TỔNG TIỀN THẤP ĐIỂM · TỔNG TIỀN BÌNH THƯỜNG · TỔNG TIỀN CAO ĐIỂM · TỔNG TIỀN · SỐ LINE SẢNH · USER NHẬP
+  - Trong sheet, 3 cột "CHỈ SỐ TIÊU THỤ …" có xuống dòng trong tên cột.
+- **NƯỚC THỦY CỤC:** NGÀY · CHỈ SỐ CỦ · CHỈ SỐ MỚI · TỔNG/M3 · ĐƠN GIÁ · THÀNH TIỀN · USER NHẬP
+- **ĐIỆN W CAFE:** NGÀY · CHỈ SỐ ĐIỆN CHIẾU SÁNG · TỔNG CHIẾU SÁNG (Kw) · CHỈ SỐ ĐIỆN ODU 3F1 · TỔNG ODU 3F1 (Kw) · CHỈ SỐ ĐIỆN ODU 3F2 · TỔNG ODU 3F2 (Kw) · TỔNG W-CAFE (Kw) · USER NHẬP
+- **NƯỚC THẢI:** NGÀY · CHỈ SỐ CŨ · CHỈ SỐ MỚI · TỔNG/M3 · USER NHẬP
+- **CHỈ SỐ ĐIỆN TÒA NHÀ:** làm sau.
+
 ## Chưa có
 
-- Tên cột của từng file (tên cột trên giao diện theo đúng Google Sheet).
 - Nội dung trang Tổng quan và thẻ Trang chủ.
