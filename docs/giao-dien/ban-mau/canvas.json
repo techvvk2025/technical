@@ -1111,6 +1111,15 @@
       "w": 1280,
       "x": 0,
       "y": 7260
+    },
+    "NangLuong_NuocThuyCuc.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Năng Lượng – Nước thủy cục – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 36000
     }
   },
   "createdOnFiles": {
@@ -1151,6 +1160,13 @@
       "text": "Cấp 3 · Màn hình chức năng của Sửa chữa",
       "x": 0,
       "y": 17700
+    },
+    "t5": {
+      "kind": "title1",
+      "maxW": 1750,
+      "text": "Cấp 3 · Màn hình chức năng của Năng Lượng",
+      "x": 0,
+      "y": 35700
     }
   },
   "order": [
@@ -1282,7 +1298,8 @@
     "BaoSua_BoSung.dc.html",
     "KetQuaSua_CanBoSung.dc.html",
     "MKetQuaSua_CanBoSung.dc.html",
-    "NhanSua.dc.html"
+    "NhanSua.dc.html",
+    "NangLuong_NuocThuyCuc.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
