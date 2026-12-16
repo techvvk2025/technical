@@ -1,6 +1,5 @@
 use serde::Deserialize;
 
-use crate::api::annual::AnnualFilter;
 use crate::api::equipment::EquipmentFilter;
 use crate::api::history::HistoryFilter;
 use crate::api::monthly::MonthlyFilter;
@@ -83,14 +82,6 @@ pub fn equipment_query(f: &EquipmentFilter) -> String {
     ])
 }
 
-pub fn annual_query(year: i32, f: &AnnualFilter) -> String {
-    build(&[
-        ("year", year.to_string()),
-        ("search", f.search.clone()),
-        ("group", f.group.clone()),
-    ])
-}
-
 pub fn monthly_query(year: i32, month: i32, f: &MonthlyFilter) -> String {
     build(&[
         ("year", year.to_string()),
@@ -101,7 +92,7 @@ pub fn monthly_query(year: i32, month: i32, f: &MonthlyFilter) -> String {
 }
 
 /// Query of the annual plan download for the page's filters. A missing year stays out: the server then uses this year.
-pub fn annual_plan_query(q: &PlanQuery) -> String {
+pub fn annual_query(q: &PlanQuery) -> String {
     build(&[
         ("year", q.nam.map(|y| y.to_string()).unwrap_or_default()),
         ("group", q.group.clone()),
@@ -163,7 +154,6 @@ mod tests {
         };
         assert_eq!(equipment_query(&f), "search=Vino&group=NUOC&type_label=LOA%20FULL&sort=code&desc=true");
 
-        assert_eq!(annual_query(2027, &AnnualFilter::default()), "year=2027");
         assert_eq!(
             monthly_query(2026, 10, &MonthlyFilter::default()),
             "year=2026&month=10"
@@ -172,9 +162,9 @@ mod tests {
 
     #[test]
     fn plan_queries_follow_the_page_filters() {
-        assert_eq!(annual_plan_query(&PlanQuery::default()), "");
+        assert_eq!(annual_query(&PlanQuery::default()), "");
         let q = PlanQuery { nam: Some(2025), thang: Some(11), type_label: "LOA FULL".into(), group: "ÂM THANH".into(), ..Default::default() };
-        assert_eq!(annual_plan_query(&q), "year=2025&group=%C3%82M%20THANH&type_label=LOA%20FULL");
+        assert_eq!(annual_query(&q), "year=2025&group=%C3%82M%20THANH&type_label=LOA%20FULL");
         assert_eq!(monthly_plan_query(&q), "year=2025&month=11&group=%C3%82M%20THANH&type_label=LOA%20FULL");
         assert_eq!(monthly_plan_query(&PlanQuery::default()), "");
     }

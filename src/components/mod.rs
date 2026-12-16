@@ -1,5 +1,4 @@
 pub mod app_header;
-pub mod annual_grid;
 pub mod auth_shell;
 pub mod cards;
 pub mod charts;

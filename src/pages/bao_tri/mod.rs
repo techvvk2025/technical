@@ -2,5 +2,6 @@
 
 pub mod chi_tiet;
 pub mod ke_hoach_chung;
+pub mod ke_hoach_nam;
 pub mod thiet_bi;
 pub mod tong_quan;

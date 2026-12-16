@@ -1,4 +1,3 @@
-pub mod annual;
 pub mod bao_tri;
 pub mod change_password;
 pub mod history;

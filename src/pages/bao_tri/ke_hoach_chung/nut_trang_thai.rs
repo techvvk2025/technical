@@ -51,7 +51,7 @@ pub fn NutTrangThai(counts: PlanCounts, active: PlanStatus, q: PlanQueryHandle, 
     .collect_view();
     view! {
         <div
-            class="flex gap-1.5 overflow-x-auto md:gap-2 md:rounded-xl md:border md:border-ui-line md:bg-ui-surface md:px-3 md:py-2.5"
+            class="flex gap-1.5 overflow-x-auto md:flex-wrap md:gap-2 md:overflow-visible md:rounded-xl md:border md:border-ui-line md:bg-ui-surface md:px-3 md:py-2.5"
             role="group"
             aria-label="Lọc theo trạng thái"
         >

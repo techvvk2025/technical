@@ -3,7 +3,7 @@ use leptos::prelude::*;
 use super::icons::{Icon, IconKind};
 use crate::api::equipment::EquipmentFilter;
 use crate::api::history::HistoryFilter;
-use crate::api::export::{annual_plan_query, equipment_query, export_href, history_query, monthly_plan_query, DATASETS};
+use crate::api::export::{annual_query, equipment_query, export_href, history_query, monthly_plan_query, DATASETS};
 use crate::api::monthly::current_month;
 use crate::api::plan::PlanQuery;
 use crate::state::{feature_visible, AppState, FeaturesContext, YEARS};
@@ -87,7 +87,7 @@ pub fn ExportPanel() -> impl IntoView {
 
     let query = Signal::derive(move || match dataset.get() {
         0 => equipment_query(&EquipmentFilter::default()),
-        1 => annual_plan_query(&PlanQuery { nam: Some(year.get()), ..Default::default() }),
+        1 => annual_query(&PlanQuery { nam: Some(year.get()), ..Default::default() }),
         2 => monthly_plan_query(&PlanQuery {
             nam: Some(year.get()),
             thang: Some(monthly_month() as u32),

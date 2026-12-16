@@ -185,8 +185,6 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("create_equipment", "maintenance.equipment_edit"),
     ("update_equipment", "maintenance.equipment_edit"),
     ("hide_equipment", "maintenance.equipment_edit"),
-    ("list_annual_plan", "maintenance.annual_view"),
-    ("annual_status_counts", "maintenance.annual_view"),
     ("annual_page", "maintenance.annual_view"),
     ("annual_filter_options", "maintenance.annual_view"),
     ("monthly_status_counts", "maintenance.monthly_view"),
