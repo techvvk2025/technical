@@ -1105,7 +1105,7 @@
     },
     "NangLuong.dc.html": {
       "expand": "fill",
-      "h": 1000,
+      "h": 1170,
       "is_interactive": true,
       "title": "Năng Lượng – Tổng quan – không có số liệu bất thường",
       "w": 1280,
@@ -1150,7 +1150,7 @@
     },
     "NangLuong_BatThuong.dc.html": {
       "expand": "fill",
-      "h": 1180,
+      "h": 1400,
       "is_interactive": true,
       "title": "Năng Lượng – Tổng quan – có số liệu bất thường",
       "w": 1280,
@@ -1159,7 +1159,7 @@
     },
     "NguonDuLieu_NangLuong.dc.html": {
       "expand": "fill",
-      "h": 1450,
+      "h": 1610,
       "is_interactive": true,
       "title": "Quản trị – Nguồn dữ liệu: Năng Lượng – máy tính",
       "w": 1280,
@@ -1177,7 +1177,7 @@
     },
     "NguonDuLieu_NangLuong_MoRong.dc.html": {
       "expand": "fill",
-      "h": 2500,
+      "h": 2770,
       "is_interactive": true,
       "title": "Quản trị – Nguồn dữ liệu: Năng Lượng (mở lỗi + hướng dẫn) – máy tính",
       "w": 1280,
@@ -1192,6 +1192,22 @@
       "w": 1280,
       "x": 20400,
       "y": 32000
+    },
+    "MobileNangLuong.dc.html": {
+      "h": 2380,
+      "is_interactive": true,
+      "title": "Năng Lượng – Tổng quan – điện thoại",
+      "w": 390,
+      "x": 3190,
+      "y": 7260
+    },
+    "MNangLuong_Dien.dc.html": {
+      "h": 2000,
+      "is_interactive": true,
+      "title": "Năng Lượng – Điện – điện thoại",
+      "w": 390,
+      "x": 3660,
+      "y": 7260
     }
   },
   "createdOnFiles": {
@@ -1251,6 +1267,8 @@
     "HoSo.dc.html",
     "NangLuong.dc.html",
     "NangLuong_BatThuong.dc.html",
+    "MobileNangLuong.dc.html",
+    "MNangLuong_Dien.dc.html",
     "MobileBaoTri.dc.html",
     "MobileSuaChua.dc.html",
     "MobileLichTiec.dc.html",
