@@ -109,7 +109,11 @@ pub async fn monthly_page(q: PlanQuery) -> Result<Option<MonthlyPageData>, Serve
     }
     let pool = db::pool();
     let today = plan::today_vn();
-    let q = q.normalized();
+    let mut q = q.normalized();
+    // The monthly page has no "Sắp đến hạn" pill: a link carrying it behaves like the first pill.
+    if q.status == PlanStatus::Upcoming {
+        q.status = PlanStatus::All;
+    }
     let year = q.nam.unwrap_or(today.year());
     let month = q.thang.unwrap_or(today.month());
     let info = weeks::weeks_in_month(year, month);
@@ -134,6 +138,7 @@ pub async fn monthly_page(q: PlanQuery) -> Result<Option<MonthlyPageData>, Serve
         // Each week lists the devices whose cell of THAT week matches the pill.
         let matches = |cell: &PlanCell| match q.status {
             PlanStatus::All | PlanStatus::Plan => !cell.is_empty(),
+            PlanStatus::Upcoming => matches!(cell, PlanCell::Due { overdue: false, .. }),
             PlanStatus::Overdue => matches!(cell, PlanCell::Due { overdue: true, .. }),
             PlanStatus::Done => matches!(cell, PlanCell::Done { .. }),
         };

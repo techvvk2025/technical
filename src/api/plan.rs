@@ -48,6 +48,7 @@ pub enum PlanStatus {
     #[default]
     All,
     Plan,
+    Upcoming,
     Overdue,
     Done,
 }
@@ -58,6 +59,7 @@ impl PlanStatus {
         match self {
             PlanStatus::All => "",
             PlanStatus::Plan => "ke_hoach",
+            PlanStatus::Upcoming => "sap_den_han",
             PlanStatus::Overdue => "qua_han",
             PlanStatus::Done => "hoan_thanh",
         }
@@ -67,6 +69,7 @@ impl PlanStatus {
     pub fn parse(s: &str) -> Self {
         match s {
             "ke_hoach" => PlanStatus::Plan,
+            "sap_den_han" => PlanStatus::Upcoming,
             "qua_han" => PlanStatus::Overdue,
             "hoan_thanh" => PlanStatus::Done,
             _ => PlanStatus::All,
@@ -198,11 +201,14 @@ impl PlanQuery {
     }
 }
 
-/// Numbers on the 4 pills: `devices` counts devices; `plan`/`overdue`/`done` count jobs (device x month), like the overview.
+/// Numbers on the pills: `devices` counts devices; `plan`/`upcoming`/`overdue`/`done` count jobs (device x month), like the
+/// overview. Invariant: `plan == done + upcoming + overdue`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlanCounts {
     pub devices: i64,
     pub plan: i64,
+    /// Jobs not done, due after today.
+    pub upcoming: i64,
     pub overdue: i64,
     pub done: i64,
 }
@@ -330,10 +336,13 @@ mod tests {
 
     #[test]
     fn status_param_round_trip() {
-        for s in [PlanStatus::All, PlanStatus::Plan, PlanStatus::Overdue, PlanStatus::Done] {
+        for s in [PlanStatus::All, PlanStatus::Plan, PlanStatus::Upcoming, PlanStatus::Overdue, PlanStatus::Done] {
             assert_eq!(PlanStatus::parse(s.param()), s);
         }
         assert_eq!(PlanStatus::default(), PlanStatus::All);
+        assert_eq!(PlanStatus::Upcoming.param(), "sap_den_han");
+        assert_eq!(q(&[("trang_thai", "qua_han")]).status, PlanStatus::Overdue);
+        assert_eq!(PlanStatus::parse("lạ"), PlanStatus::All);
     }
 
     #[test]

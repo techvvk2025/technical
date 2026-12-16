@@ -1,4 +1,4 @@
-//! The 4 status pills of the plan pages with their numbers. A click rewrites the URL (`trang_thai`) and goes back to
+//! The 4 or 5 status pills of the plan pages with their numbers. A click rewrites the URL (`trang_thai`) and goes back to
 //! page 1. A plain component: the numbers come from the loaded page.
 
 use leptos::prelude::*;
@@ -20,14 +20,26 @@ pub fn NutTrangThaiPlaceholder() -> impl IntoView {
 
 /// `path` is the page the URL belongs to (`/maintenance/annual` or `/maintenance/monthly`).
 #[component]
-pub fn NutTrangThai(counts: PlanCounts, active: PlanStatus, q: PlanQueryHandle, path: &'static str) -> impl IntoView {
+pub fn NutTrangThai(
+    counts: PlanCounts,
+    active: PlanStatus,
+    q: PlanQueryHandle,
+    path: &'static str,
+    /// Show the "Sắp đến hạn" pill (annual page only).
+    #[prop(optional)]
+    upcoming: bool,
+) -> impl IntoView {
     let navigate = use_navigate();
-    let pills = [
+    let mut list = vec![
         (PlanStatus::All, format!("Tổng thiết bị trong bộ lọc ({})", fmt_int(counts.devices))),
         (PlanStatus::Plan, format!("Tổng kế hoạch ({})", fmt_int(counts.plan))),
-        (PlanStatus::Overdue, format!("Quá hạn ({})", fmt_int(counts.overdue))),
-        (PlanStatus::Done, format!("Hoàn thành ({})", fmt_int(counts.done))),
-    ]
+    ];
+    if upcoming {
+        list.push((PlanStatus::Upcoming, format!("Sắp đến hạn ({})", fmt_int(counts.upcoming))));
+    }
+    list.push((PlanStatus::Overdue, format!("Trễ hạn ({})", fmt_int(counts.overdue))));
+    list.push((PlanStatus::Done, format!("Hoàn thành ({})", fmt_int(counts.done))));
+    let pills = list
     .into_iter()
     .map(|(status, label)| {
         let on = status == active;
