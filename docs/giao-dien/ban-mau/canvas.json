@@ -1261,6 +1261,14 @@
       "w": 390,
       "x": 2350,
       "y": 29700
+    },
+    "MUngDung_NangLuong.dc.html": {
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – Năng Lượng – điện thoại",
+      "w": 390,
+      "x": 7990,
+      "y": 33700
     }
   },
   "createdOnFiles": {
@@ -1439,6 +1447,7 @@
     "MBoPhan_Ngung.dc.html",
     "MNhatKyThayDoi.dc.html",
     "MUngDung.dc.html",
+    "MUngDung_NangLuong.dc.html",
     "PhieuSuaChua_DangSua.dc.html",
     "PhieuSuaChua_DangCho.dc.html",
     "ThemVatTu.dc.html",

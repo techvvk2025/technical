@@ -196,12 +196,12 @@ Mỗi khung là trang nền + cửa sổ. Bỏ chữ giải thích dài; chỉ g
 
 ### Điện thoại — đã chốt
 
-16 khung, bảng đổi thành thẻ, lọc 2 cột không nhãn, thanh dưới "QUẢN TRỊ" + các mục con:
-`MTaiKhoan`, `MTaiKhoan_DoiMatKhau`, `MTaiKhoan_NguoiThuong`, `MNguoiDung`, `MBoPhan`, `MNhatKyThayDoi`, `MUngDung` (mỗi tính năng là một khối: tên + công tắc, vai trò, bộ phận, ngoại lệ), và 9 cửa sổ mở toàn màn hình: `MNguoiDung_Them / _MatKhauTam / _Sua / _DatLai / _Khoa / _Xoa`, `MBoPhan_Them / _Sua / _Ngung`. Nguồn dữ liệu không có bản điện thoại.
+17 khung, bảng đổi thành thẻ, lọc 2 cột không nhãn, thanh dưới "QUẢN TRỊ" + các mục con:
+`MTaiKhoan`, `MTaiKhoan_DoiMatKhau`, `MTaiKhoan_NguoiThuong`, `MNguoiDung`, `MBoPhan`, `MNhatKyThayDoi`, `MUngDung` (mỗi tính năng là một khối: tên + công tắc, vai trò, bộ phận, ngoại lệ), `MUngDung_NangLuong` (ô Năng Lượng), và 9 cửa sổ mở toàn màn hình: `MNguoiDung_Them / _MatKhauTam / _Sua / _DatLai / _Khoa / _Xoa`, `MBoPhan_Them / _Sua / _Ngung`. Nguồn dữ liệu không có bản điện thoại.
 
 ## 3. Chưa vẽ
 
 Cập nhật 16/12/2026 (F10):
 - **Đã vẽ đủ** các màn hình Quản trị trên máy tính, gồm ô Năng Lượng của Cài đặt ứng dụng (A8) và Nguồn dữ liệu, Chờ duyệt ghi Sheet, cài đặt ô "Cần xử lý hôm nay" (G1, xem `tong-quan.md`).
-- **Chưa vẽ:** bản điện thoại của ô Năng Lượng trong Cài đặt ứng dụng (`MUngDung` mới có tên Năng Lượng ở hàng nút ứng dụng, chưa có các dòng quyền). Nguồn dữ liệu không vẽ bản điện thoại (đã chốt).
+- Bản điện thoại ô Năng Lượng của Cài đặt ứng dụng: đã vẽ và chốt (`MUngDung_NangLuong`, kiểu như `MUngDung`: 7 khối Tổng quan, 5 trang dữ liệu, Xuất file). Nguồn dữ liệu không vẽ bản điện thoại (đã chốt). Hiện không còn màn hình Quản trị nào chưa vẽ.
 - **Chưa làm code:** Cài đặt ứng dụng tách quyền theo form phụ, quyền Xuất file, Dữ liệu chung, Chờ duyệt ghi Sheet, ô Nguồn dữ liệu của MAINTENANCE REQUIRED / Lịch tiệc / Hồ sơ / Năng Lượng theo bản vẽ, cài đặt ô "Cần xử lý hôm nay".
