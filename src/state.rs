@@ -44,7 +44,7 @@ pub fn current_year() -> i32 {
 /// Trạng thái toàn ứng dụng, chia sẻ qua context.
 #[derive(Clone, Copy)]
 pub struct AppState {
-    /// Năm đang xem. Mặc định là năm hiện tại; trang nào cần đổi năm thì có ô chọn riêng (`YearSelect`).
+    /// Năm đang xem. Mặc định là năm hiện tại; trang nào cần đổi năm thì có ô chọn riêng.
     pub year: RwSignal<i32>,
 }
 

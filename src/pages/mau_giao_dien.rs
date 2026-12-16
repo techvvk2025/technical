@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use crate::components::ui::day::parse_iso;
 use crate::components::ui::{
     provide_period_years, use_period_query, CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats, DateInput,
-    PeriodSelect, SectionCard, StatTile,
+    DeviceChoice, DevicePicker, PeriodSelect, SectionCard, StatTile,
 };
 use crate::state::UserContext;
 
@@ -40,6 +40,13 @@ fn PreviewBody() -> impl IntoView {
 
     let date_value = RwSignal::new(String::new());
     let date_invalid = RwSignal::new(false);
+    // Preset date + `name`: the server HTML must carry both values (RV-2-01).
+    let preset_date = RwSignal::new("2026-03-05".to_string());
+    let sample_devices: Vec<DeviceChoice> = (1..=60)
+        .map(|i| DeviceChoice { code: format!("M{i:04}"), name: format!("Thiết bị mẫu {i:02}") })
+        .collect();
+    let picked = RwSignal::new(None::<DeviceChoice>);
+    let picker_invalid = RwSignal::new(false);
 
     view! {
         <div class="flex flex-col gap-6">
@@ -84,6 +91,31 @@ fn PreviewBody() -> impl IntoView {
                             if v.is_empty() { "(trống)".to_string() } else { v.clone() },
                             if !date_invalid.get() && (v.is_empty() || parse_iso(&v).is_some()) { "có" } else { "không" },
                         )
+                    }}
+                </p>
+            </section>
+
+            <section class="flex max-w-sm flex-col gap-2">
+                <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Ô ngày có giá trị sẵn"</h2>
+                <label class="flex flex-col gap-1 text-[13px] text-ui-ink-3">
+                    <span>"Ngày có sẵn"</span>
+                    <DateInput value=preset_date id="mau-ngay-san" name="ngay-mau" />
+                </label>
+            </section>
+
+            <section class="flex max-w-sm flex-col gap-2">
+                <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Ô chọn thiết bị (60 thiết bị giả)"</h2>
+                <label class="flex flex-col gap-1 text-[13px] text-ui-ink-3" for="mau-thiet-bi">
+                    <span>"Thiết bị (ID)"</span>
+                </label>
+                <DevicePicker devices=sample_devices chosen=picked invalid=picker_invalid id="mau-thiet-bi" />
+                <p id="mau-thiet-bi-err" class="text-xs text-ui-danger" class:hidden=move || !picker_invalid.get()>
+                    "Chỉ chọn được thiết bị có trong danh sách."
+                </p>
+                <p class="text-xs text-ui-ink-3" data-testid="picker-info">
+                    {move || match picked.get() {
+                        Some(d) => format!("Đã chọn: {} · {}", d.code, d.name),
+                        None => "Đã chọn: (chưa chọn)".to_string(),
                     }}
                 </p>
             </section>

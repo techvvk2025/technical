@@ -1,4 +1,4 @@
-//! Page buttons under a plan table or card list: "Hiển thị a–b trên N thiết bị · Trước · Trang x / y · Sau" on desktop,
+//! Page buttons under a plan table or card list: "Hiển thị a–b trên N <unit> · Trước · Trang x / y · Sau" on desktop,
 //! "a–b / N · Trước · Sau" on phones. A click rewrites the URL (`trang`).
 
 use leptos::prelude::*;
@@ -15,9 +15,16 @@ fn button_class(enabled: bool) -> &'static str {
     }
 }
 
-/// `total` = devices after the pill filter, `page` = page already clamped by the server.
+/// `total` = rows after the filters (devices; `unit` names them), `page` = page already clamped by the server.
 #[component]
-pub fn PhanTrang(total: i64, page: i64, page_size: i64, q: PlanQueryHandle, path: &'static str) -> impl IntoView {
+pub fn PhanTrang(
+    total: i64,
+    page: i64,
+    page_size: i64,
+    q: PlanQueryHandle,
+    path: &'static str,
+    #[prop(default = "thiết bị")] unit: &'static str,
+) -> impl IntoView {
     let navigate = use_navigate();
     let pages = ((total + page_size - 1) / page_size).max(1);
     let first = if total == 0 { 0 } else { (page - 1) * page_size + 1 };
@@ -35,7 +42,7 @@ pub fn PhanTrang(total: i64, page: i64, page_size: i64, q: PlanQueryHandle, path
             aria-label="Phân trang"
         >
             <span class="md:hidden">{format!("{first}–{last} / {}", fmt_int(total))}</span>
-            <span class="hidden md:inline">{format!("Hiển thị {first}–{last} trên {} thiết bị", fmt_int(total))}</span>
+            <span class="hidden md:inline">{format!("Hiển thị {first}–{last} trên {} {unit}", fmt_int(total))}</span>
             <span class="flex items-center gap-1.5 md:gap-2">
                 <button type="button" class=button_class(!at_first) disabled=at_first on:click=move |_| go_prev(page - 1)>
                     "Trước"

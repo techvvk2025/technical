@@ -1,11 +1,11 @@
-//! Year box of the annual plan page. The year lives on the URL (`nam`); changing it goes back to page 1.
+//! Year box of the Maintenance pages whose filters live on the URL (annual plan, maintenance history). The year lives on
+//! the URL (`nam`); changing it goes back to page 1.
 
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
 
-use super::PATH;
 use crate::components::ui::period::year_options;
-use crate::pages::bao_tri::ke_hoach_chung::{go_to, PlanQueryHandle};
+use super::{go_to, PlanQueryHandle};
 
 const LABEL_CLASS: &str = "flex items-center gap-1.5 text-[13px] text-ui-ink-3";
 const SELECT_CLASS: &str = "h-[38px] min-w-[84px] rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink md:h-10 md:min-w-24";
@@ -24,9 +24,9 @@ pub fn ChonNamPlaceholder() -> impl IntoView {
 }
 
 /// `years` = the choices (earliest year with data .. next year); a year on the URL outside them is added so the box
-/// still shows it. `today_year` (server clock) is the value when the URL has no `nam`.
+/// still shows it. `today_year` (server clock) is the value when the URL has no `nam`. `path` = the page's route.
 #[component]
-pub fn ChonNam(years: Vec<i32>, today_year: i32, q: PlanQueryHandle) -> impl IntoView {
+pub fn ChonNam(years: Vec<i32>, today_year: i32, q: PlanQueryHandle, path: &'static str) -> impl IntoView {
     let navigate = use_navigate();
     let value = move || q.get().nam.unwrap_or(today_year);
     let options = year_options(&years, q.get_untracked().nam.unwrap_or(today_year))
@@ -45,7 +45,7 @@ pub fn ChonNam(years: Vec<i32>, today_year: i32, q: PlanQueryHandle) -> impl Int
                         let mut f = q.get_untracked();
                         f.nam = Some(year);
                         f.page = 1;
-                        go_to(&navigate, PATH, &f);
+                        go_to(&navigate, path, &f);
                     }
                 }
             >

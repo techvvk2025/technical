@@ -9,8 +9,9 @@ use sqlx::types::Uuid;
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
 use crate::api::history::{
-    DeviceOption, HistoryFilter, HistoryItem, HistoryRows, HistoryStats, ORIGINS, ORIGIN_FILE, ORIGIN_SHEET,
+    HistoryFilter, HistoryItem, HistoryRows, HistoryStats, ORIGINS, ORIGIN_FILE, ORIGIN_SHEET,
 };
+use crate::components::ui::DeviceChoice;
 use crate::server::auto_plan as plan;
 use crate::server::import::csv_util::{is_blank, read_rows};
 use crate::server::import::report::{count, issues_json, Issue, Severity, MAX_IMPORT_BYTES};
@@ -63,6 +64,10 @@ fn push_where(qb: &mut QueryBuilder<'_, Postgres>, from: NaiveDate, to: NaiveDat
     if !group.is_empty() {
         qb.push(" AND COALESCE(g.name, l.sheet_group, '') = ").push_bind(group);
     }
+    let type_label = clean(&f.type_label);
+    if !type_label.is_empty() {
+        qb.push(" AND COALESCE(e.type_label, l.sheet_type, '') = ").push_bind(type_label);
+    }
     if ORIGINS.contains(&f.origin.as_str()) {
         qb.push(" AND l.origin = ").push_bind(f.origin.clone());
     }
@@ -98,7 +103,6 @@ pub async fn list(pool: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate)
         Option<String>,
         Option<String>,
         Option<String>,
-        Option<String>,
         String,
         bool,
         Option<i32>,
@@ -106,8 +110,8 @@ pub async fn list(pool: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate)
     );
     let fetch_rows = |page: i64| {
         let mut qb = QueryBuilder::<Postgres>::new(
-            "SELECT l.id::text, l.performed_on, l.equipment_code, e.name, l.sheet_name, g.name, l.sheet_group, \
-                    l.form, l.content, l.performed_by, l.helper, l.note, l.origin, (e.id IS NOT NULL), \
+            "SELECT l.id::text, l.performed_on, l.equipment_code, COALESCE(e.name, l.sheet_name), \
+                    COALESCE(g.name, l.sheet_group), COALESCE(e.type_label, l.sheet_type), l.form, l.content, l.performed_by, l.helper, l.note, l.origin, (e.id IS NOT NULL), \
                     e.frequency_months, \
                     COALESCE((SELECT l2.id FROM maintenance_log_entries l2 \
                                WHERE upper(l2.equipment_code) = upper(l.equipment_code) AND l2.performed_on <= ",
@@ -145,17 +149,19 @@ pub async fn list(pool: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate)
 
     let items = rows
         .into_iter()
-        .map(|(id, date, code, e_name, s_name, g_name, s_group, form, content, by, helper, note, origin, known, freq, is_latest)| {
+        .map(|(id, date, code, name, group_name, type_label, form, content, by, helper, note, origin, known, freq, is_latest)| {
             let next = if is_latest { freq.filter(|m| *m > 0).and_then(|months| plan::next_due(date, months)) } else { None };
             HistoryItem {
                 deletable: origin != ORIGIN_SHEET,
-                next_overdue: next.is_some_and(|d| d < today),
+                // Overdue = due date <= today (same rule as the plan pages)
+                next_overdue: next.is_some_and(|d| d <= today),
                 next_due: next.map(dmy).unwrap_or_default(),
                 id,
                 date: dmy(date),
                 code,
-                name: e_name.or(s_name).unwrap_or_default(),
-                group_name: g_name.or(s_group).unwrap_or_default(),
+                name: name.unwrap_or_default(),
+                type_label: type_label.unwrap_or_default(),
+                group_name: group_name.unwrap_or_default(),
                 form: form.unwrap_or_default(),
                 content: content.unwrap_or_default(),
                 performed_by: by.unwrap_or_default(),
@@ -170,10 +176,10 @@ pub async fn list(pool: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate)
     Ok(HistoryRows { year, today: today.to_string(), items, total: stats.entries, page, page_size, stats })
 }
 
-pub async fn device_options(pool: &PgPool) -> Result<Vec<DeviceOption>, sqlx::Error> {
+pub async fn device_options(pool: &PgPool) -> Result<Vec<DeviceChoice>, sqlx::Error> {
     let rows: Vec<(String, String)> =
         sqlx::query_as("SELECT code, name FROM equipment WHERE deleted_at IS NULL ORDER BY code").fetch_all(pool).await?;
-    Ok(rows.into_iter().map(|(code, name)| DeviceOption { code, name }).collect())
+    Ok(rows.into_iter().map(|(code, name)| DeviceChoice { code, name }).collect())
 }
 
 // ---------------------------------------------------------------------------

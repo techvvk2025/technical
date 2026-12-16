@@ -186,4 +186,47 @@ async fn history_against_postgres() {
         .await
         .unwrap();
     assert_eq!(audit, 2, "một dòng thêm tay + một dòng xóa");
+
+    // ---- Kỳ kế tiếp: quá hạn = hạn <= hôm nay (N-1) ----
+    let a2_last = today - Duration::days(10);
+    let due = plan::next_due(a2_last, 1).unwrap();
+    let overdue_on = |t: NaiveDate| {
+        let pool = pool.clone();
+        async move {
+            let rows = history::list(&pool, year, &HistoryFilter::default(), t).await.unwrap();
+            let it = rows.items.iter().find(|i| i.code == "A0002" && !i.next_due.is_empty()).expect("kỳ kế tiếp của A0002").clone();
+            it.next_overdue
+        }
+    };
+    assert!(overdue_on(due).await, "hạn đúng hôm nay = quá hạn");
+    assert!(overdue_on(due + Duration::days(3)).await);
+    assert!(!overdue_on(due - Duration::days(1)).await, "hạn ngày mai = chưa quá hạn");
+    let a99 = history::list(&pool, year, &HistoryFilter::default(), due).await.unwrap();
+    assert!(a99.items.iter().find(|i| i.code == "A0099").unwrap().next_due.is_empty(), "ID lạ không có kỳ kế tiếp");
+
+    // ---- Lọc Loại ----
+    sqlx::query("UPDATE equipment SET type_label = 'LOA FULL' WHERE code = 'A0001'").execute(&pool).await.unwrap();
+    sqlx::query("UPDATE equipment SET type_label = 'AMPLY' WHERE code = 'A0002'").execute(&pool).await.unwrap();
+    sqlx::query(
+        "INSERT INTO maintenance_log_entries (equipment_code, performed_on, sheet_type, sheet_group, fingerprint, origin) \
+         VALUES ('Z0001', $1, 'MIC', 'Ngoài', 'fp-z1', 'sheet')",
+    )
+    .bind(today - Duration::days(2))
+    .execute(&pool)
+    .await
+    .unwrap();
+    let by_type = |t: &str| HistoryFilter { type_label: t.into(), ..Default::default() };
+    let amply = history::list(&pool, year, &by_type("AMPLY"), today).await.unwrap();
+    assert_eq!(amply.total, 2);
+    assert!(amply.items.iter().all(|i| i.code == "A0002" && i.type_label == "AMPLY"));
+    let mic = history::list(&pool, year, &by_type("MIC"), today).await.unwrap();
+    assert_eq!(mic.total, 1, "ID chưa có trong danh sách dùng LOẠI ghi trên Sheet");
+    assert_eq!((mic.items[0].type_label.as_str(), mic.items[0].group_name.as_str()), ("MIC", "Ngoài"));
+    let none_type = history::list(&pool, year, &by_type("KHONG-CO"), today).await.unwrap();
+    assert_eq!(none_type.total, 0);
+    let no_type_row = history::list(&pool, year, &HistoryFilter::default(), today).await.unwrap();
+    assert!(no_type_row.items.iter().any(|i| i.code == "A0099" && i.type_label.is_empty()), "dòng không có Loại hiện '' khi không lọc");
+    let both = HistoryFilter { type_label: "LOA FULL".into(), group: "Điện".into(), month: chrono::Datelike::month(&(today - Duration::days(30))) as i32, ..Default::default() };
+    let both = history::list(&pool, year, &both, today).await.unwrap();
+    assert!(both.items.iter().all(|i| i.code == "A0001" && i.type_label == "LOA FULL"));
 }

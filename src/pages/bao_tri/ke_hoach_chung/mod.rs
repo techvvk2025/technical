@@ -1,8 +1,9 @@
-//! Blocks shared by exactly the two plan pages of the Maintenance app (annual plan, monthly calendar): the Loại / Nhóm
-//! filter, the 4 status pills and the page buttons. All filters live on the URL; a block receives plain values plus a
+//! Blocks shared by the Maintenance pages whose filters live on the URL (annual plan, monthly calendar, maintenance
+//! history): the Loại / Nhóm filter, the 4 status pills, the year box and the page buttons. All filters live on the URL; a block receives plain values plus a
 //! Copy handle on the URL and rewrites the URL when something changes (`go_to`).
 
 pub mod bo_loc;
+pub mod chon_nam;
 pub mod nut_trang_thai;
 pub mod phan_trang;
 

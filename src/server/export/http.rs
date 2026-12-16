@@ -96,10 +96,10 @@ async fn build(
 }
 
 /// A link without a year (or month) means "this year" ("this month", monthly only): the plan pages leave them off when the
-/// URL has none. Lịch sử bảo trì keeps its own rule (month 0 = whole year, a missing year is an error).
+/// URL has none. Lịch sử bảo trì: a missing year = this year, month 0 = whole year.
 fn fill_period(dataset: Dataset, p: &mut ExportParams) {
     use chrono::Datelike;
-    if matches!(dataset, Dataset::Annual | Dataset::Monthly) {
+    if matches!(dataset, Dataset::Annual | Dataset::Monthly | Dataset::History) {
         let today = crate::server::auto_plan::today_vn();
         if p.year == 0 {
             p.year = today.year();
