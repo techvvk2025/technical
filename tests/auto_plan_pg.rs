@@ -140,3 +140,53 @@ async fn auto_plan_against_postgres() {
     assert_eq!(one.last, Some(future));
     assert_eq!(one.dates, vec![future]);
 }
+
+/// TASK-124: filter by Loại (`equipment.type_label`) and the choices of the two plan pages.
+#[tokio::test]
+async fn plan_filters_by_type_against_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("Bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pool = PgPoolOptions::new().max_connections(4).connect(&url).await.expect("kết nối database thử");
+    sqlx::raw_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").execute(&pool).await.unwrap();
+    maintenance_dashboard::server::db::run_migrations(&pool).await.expect("chạy migration");
+
+    sqlx::query("INSERT INTO equipment_groups (name) VALUES ('ÂM THANH'), ('Nước')").execute(&pool).await.unwrap();
+    add_equipment(&pool, "ÂM THANH", "L0001", "Loa 1", "1 tháng", Some(1), false).await;
+    add_equipment(&pool, "ÂM THANH", "L0002", "Loa 2", "1 tháng", Some(1), false).await;
+    add_equipment(&pool, "Nước", "L0003", "Loa nước", "1 tháng", Some(1), false).await;
+    add_equipment(&pool, "Nước", "B0001", "Bơm", "1 tháng", Some(1), false).await;
+    add_equipment(&pool, "Nước", "H0001", "Loa đã ẩn", "1 tháng", Some(1), true).await;
+    add_equipment(&pool, "Nước", "N0001", "Không loại", "1 tháng", Some(1), false).await;
+    for (code, kind) in [("L0001", "LOA FULL"), ("L0002", "LOA FULL"), ("L0003", "LOA FULL"), ("B0001", "BƠM"), ("H0001", "LOA FULL")] {
+        sqlx::query("UPDATE equipment SET type_label = $1 WHERE code = $2").bind(kind).bind(code).execute(&pool).await.unwrap();
+    }
+    // A blank Loại is not a choice
+    sqlx::query("UPDATE equipment SET type_label = '  ' WHERE code = 'N0001'").execute(&pool).await.unwrap();
+    add_log(&pool, "L0001", d(2025, 3, 3), 1).await;
+
+    let (from, to) = plan::year_bounds(2026).unwrap();
+    let codes = |v: Vec<plan::Device>| v.into_iter().map(|x| x.code).collect::<Vec<_>>();
+    let all = plan::load_devices_by(&pool, "", "", "", from, to).await.unwrap();
+    assert_eq!(codes(all.clone()), vec!["B0001", "L0001", "L0002", "L0003", "N0001"], "hidden device never shows");
+    assert_eq!(all.iter().find(|x| x.code == "L0001").unwrap().type_label.as_deref(), Some("LOA FULL"));
+    let loa = plan::load_devices_by(&pool, "", "", "LOA FULL", from, to).await.unwrap();
+    assert_eq!(codes(loa), vec!["L0001", "L0002", "L0003"], "the hidden LOA FULL device and the NULL/blank ones stay out");
+    let loa_am = plan::load_devices_by(&pool, "", "ÂM THANH", "LOA FULL", from, to).await.unwrap();
+    assert_eq!(codes(loa_am), vec!["L0001", "L0002"]);
+    assert!(plan::load_devices_by(&pool, "", "", "KHONG-CO", from, to).await.unwrap().is_empty());
+    // Old signature = no Loại filter
+    assert_eq!(plan::load_devices(&pool, "", "", from, to).await.unwrap().len(), 5);
+    // load_one carries the Loại too
+    let one = plan::load_one(&pool, "b0001", from, to).await.unwrap().unwrap();
+    assert_eq!(one.type_label.as_deref(), Some("BƠM"));
+
+    let today = d(2026, 12, 15);
+    let o = maintenance_dashboard::server::plan_page::options(&pool, today).await.unwrap();
+    assert!(o.groups.contains(&"ÂM THANH".to_string()) && o.groups.contains(&"Nước".to_string()));
+    assert_eq!(o.types, vec!["BƠM".to_string(), "LOA FULL".to_string()]);
+    assert_eq!((o.today_year, o.today_month), (2026, 12));
+    // Earliest year with data = 2025 (the log of L0001) .. next year
+    assert_eq!(o.years, vec![2025, 2026, 2027]);
+}

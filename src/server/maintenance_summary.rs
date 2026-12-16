@@ -47,7 +47,7 @@ pub struct Job {
     pub state: JobState,
 }
 
-/// Jobs of the period, in device order then month order. Same rule as `compute_cells` with T6:
+/// Jobs of the period, in device order then month order. Same rule as `compute_cells` (T6):
 /// a month with a maintenance date => Done; otherwise the due date (last + k x frequency) in the month
 /// => Late when due <= today, Upcoming when due > today; otherwise no job.
 pub fn period_jobs(devices: &[Device], months: &[(NaiveDate, NaiveDate)], today: NaiveDate) -> Vec<Job> {
@@ -115,6 +115,7 @@ mod tests {
             code: code.into(),
             name: code.into(),
             group_name: "G".into(),
+            type_label: None,
             frequency_label: String::new(),
             frequency_months: freq,
             last,
@@ -180,11 +181,11 @@ mod tests {
         assert_eq!(c, PeriodCounts { done: 1, upcoming: 0, late: 1 });
     }
 
-    /// Old counting rule (compute_cells with today + 1), kept here as the oracle.
+    /// The plan-grid rule (`compute_cells`), kept here as the oracle: both use "due <= today = late" (T6).
     fn oracle(devices: Vec<Device>, months: &[(NaiveDate, NaiveDate)], today: NaiveDate) -> PeriodCounts {
         use crate::api::plan::PlanCell;
         let mut counts = PeriodCounts::default();
-        for item in auto_plan::compute(devices, months, today.succ_opt().unwrap()) {
+        for item in auto_plan::compute(devices, months, today) {
             for cell in item.cells {
                 match cell {
                     PlanCell::Empty => {}

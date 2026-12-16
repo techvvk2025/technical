@@ -11,7 +11,8 @@
 //!   rơi vào ô; còn lại để trống.
 //! - Kỳ đến hạn cũ hơn ngày gần nhất không được dựng lại (không có căn cứ), nên chỉ lần bảo trì thật mới hiện trong quá khứ.
 //! - Thiết bị có tần suất nhưng chưa có dòng nào trong Lịch sử: không lên lịch (không có ngày gần nhất để cộng).
-//! - "Quá hạn" = ngày dự kiến nhỏ hơn hôm nay (đúng hôm nay vẫn chưa quá hạn).
+//! - "Quá hạn" = ngày dự kiến nhỏ hơn hoặc bằng hôm nay (T6, như `maintenance_summary::period_jobs`: đến hạn đúng hôm nay
+//!   mà chưa làm là quá hạn).
 
 use std::collections::HashMap;
 
@@ -33,6 +34,8 @@ pub struct Device {
     pub code: String,
     pub name: String,
     pub group_name: String,
+    /// Loại thiết bị (`equipment.type_label`); None = chưa ghi.
+    pub type_label: Option<String>,
     pub frequency_label: String,
     /// Luôn > 0 (thiết bị không có tần suất không được nạp).
     pub frequency_months: i32,
@@ -118,8 +121,8 @@ pub fn compute_cells(device: &Device, ranges: &[(NaiveDate, NaiveDate)], today: 
             }
             match dues.iter().find(|d| *d >= start && *d <= end) {
                 Some(due) => PlanCell::Due {
-                    overdue: *due < today,
-                    tip: if *due < today {
+                    overdue: *due <= today,
+                    tip: if *due <= today {
                         format!("Quá hạn, dự kiến {}, chưa thực hiện", fmt_full(*due))
                     } else {
                         format!("Dự kiến {}, chưa thực hiện", fmt_full(*due))
@@ -131,7 +134,7 @@ pub fn compute_cells(device: &Device, ranges: &[(NaiveDate, NaiveDate)], today: 
         .collect()
 }
 
-/// Các ngày đến hạn đã qua (trước `today`) mà kỳ chứa ngày đó chưa có bản ghi thực hiện, theo thứ tự thời gian.
+/// Các ngày đến hạn đã qua (đến hết `today`) mà kỳ chứa ngày đó chưa có bản ghi thực hiện, theo thứ tự thời gian.
 /// Đúng các ô `PlanCell::Due { overdue: true }` của `compute_cells` (một ngày cho mỗi ô).
 pub fn overdue_dues(device: &Device, ranges: &[(NaiveDate, NaiveDate)], today: NaiveDate) -> Vec<NaiveDate> {
     let (Some(first), Some(last_range), Some(last)) = (ranges.first(), ranges.last(), device.last) else {
@@ -142,7 +145,7 @@ pub fn overdue_dues(device: &Device, ranges: &[(NaiveDate, NaiveDate)], today: N
         .iter()
         .filter(|(start, end)| !device.dates.iter().any(|d| d >= start && d <= end))
         .filter_map(|(start, end)| dues.iter().find(|d| *d >= start && *d <= end).copied())
-        .filter(|due| *due < today)
+        .filter(|due| *due <= today)
         .collect()
 }
 
@@ -291,6 +294,24 @@ pub fn devices_per_cell(items: &[Computed], cell_count: usize) -> Vec<i64> {
 // Mọi dòng Lịch sử bảo trì có ngày đều được tính là đã bảo trì (kể cả ngày sau hôm nay, theo yêu cầu của người dùng):
 // không lọc theo "hôm nay" ở các truy vấn dưới đây.
 
+/// Điều kiện lọc dùng chung của hai trang kế hoạch: tìm kiếm (mã, tên, vị trí), nhóm và Loại. Rỗng = không lọc.
+pub(crate) fn push_plan_filters(qb: &mut QueryBuilder<'_, Postgres>, search: &str, group: &str, type_label: &str) {
+    let search = crate::server::import::text::clean(search);
+    if !search.is_empty() {
+        let pattern = format!("%{}%", crate::api::equipment::escape_like(&search));
+        qb.push(" AND (e.code ILIKE ").push_bind(pattern.clone());
+        qb.push(" OR e.name ILIKE ").push_bind(pattern.clone());
+        qb.push(" OR coalesce(e.location, '') ILIKE ").push_bind(pattern);
+        qb.push(")");
+    }
+    if !group.is_empty() {
+        qb.push(" AND g.name = ").push_bind(group.to_string());
+    }
+    if !type_label.is_empty() {
+        qb.push(" AND e.type_label = ").push_bind(type_label.to_string());
+    }
+}
+
 /// Thiết bị đang quản lý CÓ tần suất bảo trì (và khớp tìm kiếm/nhóm), kèm ngày bảo trì gần nhất
 /// và các ngày bảo trì trong [from, to].
 pub async fn load_devices(
@@ -300,16 +321,28 @@ pub async fn load_devices(
     from: NaiveDate,
     to: NaiveDate,
 ) -> Result<Vec<Device>, sqlx::Error> {
+    load_devices_by(pool, search, group, "", from, to).await
+}
+
+/// Như `load_devices`, thêm lọc theo Loại thiết bị (`type_label` rỗng = mọi Loại).
+pub async fn load_devices_by(
+    pool: &PgPool,
+    search: &str,
+    group: &str,
+    type_label: &str,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Result<Vec<Device>, sqlx::Error> {
     let mut qb = QueryBuilder::<Postgres>::new(
-        "SELECT e.id::text, e.code, e.name, g.name, e.frequency_label, e.frequency_months, \
+        "SELECT e.id::text, e.code, e.name, g.name, e.type_label, e.frequency_label, e.frequency_months, \
                 (SELECT max(l.performed_on) FROM maintenance_log_entries l \
                   WHERE upper(l.equipment_code) = upper(e.code)) \
          FROM equipment e JOIN equipment_groups g ON g.id = e.group_id \
          WHERE e.deleted_at IS NULL AND e.frequency_months > 0",
     );
-    crate::api::monthly::push_search_group(&mut qb, search, group);
+    push_plan_filters(&mut qb, search, group, type_label);
     qb.push(" ORDER BY e.code");
-    type Row = (String, String, String, String, String, i32, Option<NaiveDate>);
+    type Row = (String, String, String, String, Option<String>, String, i32, Option<NaiveDate>);
     // Hai truy vấn độc lập: chạy ĐỒNG THỜI (hai kết nối của pool) để chỉ mất một vòng đi-về tới database thay vì hai.
     let (rows, dated): (Vec<Row>, Vec<(String, NaiveDate)>) = tokio::try_join!(
         qb.build_query_as::<Row>().fetch_all(pool),
@@ -329,18 +362,18 @@ pub async fn load_devices(
 
     Ok(rows
         .into_iter()
-        .map(|(id, code, name, group_name, frequency_label, frequency_months, last)| {
+        .map(|(id, code, name, group_name, type_label, frequency_label, frequency_months, last)| {
             let dates = by_code.get(&code.to_uppercase()).cloned().unwrap_or_default();
-            Device { id, code, name, group_name, frequency_label, frequency_months, last, dates }
+            Device { id, code, name, group_name, type_label, frequency_label, frequency_months, last, dates }
         })
         .collect())
 }
 
 /// Một thiết bị theo mã (không phân biệt hoa thường), chỉ khi có tần suất bảo trì.
 pub async fn load_one(pool: &PgPool, code: &str, from: NaiveDate, to: NaiveDate) -> Result<Option<Device>, sqlx::Error> {
-    type Row = (String, String, String, String, String, i32, Option<NaiveDate>);
+    type Row = (String, String, String, String, Option<String>, String, i32, Option<NaiveDate>);
     let row: Option<Row> = sqlx::query_as(
-        "SELECT e.id::text, e.code, e.name, g.name, e.frequency_label, e.frequency_months, \
+        "SELECT e.id::text, e.code, e.name, g.name, e.type_label, e.frequency_label, e.frequency_months, \
                 (SELECT max(l.performed_on) FROM maintenance_log_entries l \
                   WHERE upper(l.equipment_code) = upper(e.code)) \
          FROM equipment e JOIN equipment_groups g ON g.id = e.group_id \
@@ -349,7 +382,7 @@ pub async fn load_one(pool: &PgPool, code: &str, from: NaiveDate, to: NaiveDate)
     .bind(code)
     .fetch_optional(pool)
     .await?;
-    let Some((id, code, name, group_name, frequency_label, frequency_months, last)) = row else {
+    let Some((id, code, name, group_name, type_label, frequency_label, frequency_months, last)) = row else {
         return Ok(None);
     };
     let dates: Vec<NaiveDate> = sqlx::query_scalar(
@@ -362,7 +395,7 @@ pub async fn load_one(pool: &PgPool, code: &str, from: NaiveDate, to: NaiveDate)
     .bind(to)
     .fetch_all(pool)
     .await?;
-    Ok(Some(Device { id, code, name, group_name, frequency_label, frequency_months, last, dates }))
+    Ok(Some(Device { id, code, name, group_name, type_label, frequency_label, frequency_months, last, dates }))
 }
 
 /// Hôm nay theo giờ Việt Nam (UTC+7, không có giờ mùa hè). Tính ngay trên server ứng dụng, KHÔNG hỏi database:
@@ -400,6 +433,7 @@ mod tests {
             code: "A0001".into(),
             name: "Thiết bị".into(),
             group_name: "Điện".into(),
+            type_label: None,
             frequency_label: format!("{freq} tháng"),
             frequency_months: freq,
             last,
@@ -492,20 +526,22 @@ mod tests {
         let device = dev(3, Some(d(2025, 6, 3)), &[d(2026, 6, 20)]);
         let after = overdue_dues(&device, &ranges, today);
         assert!(!after.contains(&d(2026, 6, 3)));
-        // Đến hạn đúng hôm nay chưa tính là quá hạn
+        // Đến hạn đúng hôm nay là quá hạn (T6)
         let t = d(2026, 12, 3);
-        assert!(overdue_dues(&dev(3, Some(d(2025, 6, 3)), &[]), &ranges, t).iter().all(|x| *x < t));
+        let due = overdue_dues(&dev(3, Some(d(2025, 6, 3)), &[]), &ranges, t);
+        assert!(due.iter().all(|x| *x <= t));
+        assert!(due.contains(&t));
         // Chưa có lịch sử: không có gì để tính
         assert!(overdue_dues(&dev(3, None, &[]), &ranges, today).is_empty());
     }
 
     #[test]
-    fn due_today_is_not_overdue_yet() {
-        let today = d(2026, 12, 14);
-        let cells = compute_cells(&dev(1, Some(d(2026, 11, 14)), &[]), &month_ranges(2026), today);
-        assert!(matches!(&cells[11], PlanCell::Due { overdue: false, .. }));
-        let cells = compute_cells(&dev(1, Some(d(2026, 11, 14)), &[]), &month_ranges(2026), d(2026, 12, 15));
+    fn due_today_is_overdue() {
+        // Hạn 14/12: hôm nay 14/12 đã là quá hạn (T6), hôm qua (13/12) thì chưa
+        let cells = compute_cells(&dev(1, Some(d(2026, 11, 14)), &[]), &month_ranges(2026), d(2026, 12, 14));
         assert!(matches!(&cells[11], PlanCell::Due { overdue: true, .. }));
+        let cells = compute_cells(&dev(1, Some(d(2026, 11, 14)), &[]), &month_ranges(2026), d(2026, 12, 13));
+        assert!(matches!(&cells[11], PlanCell::Due { overdue: false, .. }));
     }
 
     #[test]

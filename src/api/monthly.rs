@@ -119,21 +119,6 @@ fn month_weeks(year: i32, month: i32) -> Result<Vec<crate::server::weeks::WeekIn
     Ok(crate::server::weeks::weeks_in_month(year, month as u32))
 }
 
-#[cfg(feature = "ssr")]
-pub(crate) fn push_search_group(qb: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>, search: &str, group: &str) {
-    let search = crate::server::import::text::clean(search);
-    if !search.is_empty() {
-        let pattern = format!("%{}%", crate::api::equipment::escape_like(&search));
-        qb.push(" AND (e.code ILIKE ").push_bind(pattern.clone());
-        qb.push(" OR e.name ILIKE ").push_bind(pattern.clone());
-        qb.push(" OR coalesce(e.location, '') ILIKE ").push_bind(pattern);
-        qb.push(")");
-    }
-    if !group.is_empty() {
-        qb.push(" AND g.name = ").push_bind(group.to_string());
-    }
-}
-
 /// Tháng hiện tại theo giờ Việt Nam (do database tính).
 #[server]
 pub async fn current_month() -> Result<i32, ServerFnError> {

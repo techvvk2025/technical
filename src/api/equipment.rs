@@ -392,7 +392,7 @@ pub async fn get_equipment_detail(code: String) -> Result<Option<EquipmentDetail
                     has_frequency: true,
                     last_done: device.last.map(auto::fmt_full),
                     next_due: next.map(auto::fmt_full),
-                    overdue: next.is_some_and(|d| d < today),
+                    overdue: next.is_some_and(|d| d <= today),
                     cells: auto::compute_cells(&device, &auto::month_ranges(year), today),
                 }
             }
