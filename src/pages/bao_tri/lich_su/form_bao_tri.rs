@@ -13,8 +13,8 @@ use crate::components::ui::{DateInput, DeviceChoice, DevicePicker, Dialog};
 const LABEL: &str = "flex flex-col gap-1 text-[13px] text-ui-ink-3";
 const INPUT: &str = "h-10 w-full rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink";
 const TEXTAREA: &str = "w-full resize-y rounded-lg border border-ui-line-strong bg-ui-surface px-3 py-2 text-sm text-ui-ink";
-const CANCEL: &str = "h-10 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink-3 hover:bg-ui-chip-soft";
-const SUBMIT: &str = "h-10 rounded-[10px] bg-ui-accent-2 px-5 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60";
+const CANCEL: &str = "h-10 max-sm:flex-1 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink-3 hover:bg-ui-chip-soft";
+const SUBMIT: &str = "h-10 max-sm:flex-1 rounded-[10px] bg-ui-accent-2 px-5 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60";
 const ERROR: &str = "m-0 rounded-lg bg-ui-late-bg px-3.5 py-2.5 text-sm text-ui-late-ink";
 
 /// First problem of the form, in the order of AC-13; `None` = ready to send. `date` and `today` are ISO.
