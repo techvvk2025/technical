@@ -76,7 +76,7 @@
     },
     "ChiTietHoSo.dc.html": {
       "expand": "fill",
-      "h": 920,
+      "h": 1040,
       "is_interactive": true,
       "title": "Hồ sơ – Chi tiết hồ sơ – máy tính",
       "w": 1280,
@@ -1226,6 +1226,15 @@
       "w": 390,
       "x": 7520,
       "y": 33700
+    },
+    "ChiTietHoSo_Excel.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "title": "Hồ sơ – Chi tiết hồ sơ – xem file Excel – máy tính",
+      "w": 1280,
+      "x": 5440,
+      "y": 27800
     }
   },
   "createdOnFiles": {
@@ -1344,6 +1353,7 @@
     "DanhSachHoSo.dc.html",
     "CheckThietBi.dc.html",
     "ChiTietHoSo.dc.html",
+    "ChiTietHoSo_Excel.dc.html",
     "ThemHoSo_GiaHan.dc.html",
     "ThemHoSo_HangMucMoi.dc.html",
     "MDanhSachHoSo.dc.html",

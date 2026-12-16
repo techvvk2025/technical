@@ -41,9 +41,13 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Xem file (H3 trong bản đánh giá):**
   - PDF: thanh thu phóng (−, %, +, Vừa khung, Toàn màn hình ⤢), giống Xem BEO của Lịch tiệc. Nút Toàn màn hình tạm giữ, chỉ bỏ khi trình xem PDF riêng chạy được trên Android và iPhone.
   - Ảnh: xem trực tiếp.
-  - Word, Excel: không xem trong trang, chỉ có nút "Tải file ⬇".
+  - **Word, Excel: xem được ngay trong trang (G4, đổi 16/12/2026; thay cho "chỉ có nút Tải file").**
+    - Excel (đã chốt, khung `ChiTietHoSo_Excel`): hiện thành bảng kiểu của app trong khung xem. Đầu khung: tên file · nút "Toàn màn hình ⤢". Hàng tiêu đề đứng yên khi cuộn; cuộn ngang và dọc. Dưới cùng: dãy chọn sheet (sheet đang xem gạch trên, tô đậm) và số sheet ở góc phải.
+    - Word: hiện trong khung xem có thanh thu phóng như PDF (đang vẽ).
+    - Cách làm kỹ thuật (đổi file, lấy từ Drive…) người dùng quyết khi viết code.
+  - Danh sách file mẫu (dùng chung cho mọi khung Chi tiết hồ sơ): Bien-ban-kiem-dinh-gaz-2025.pdf · Bang-do-ap-suat-gaz-2025.xlsx · Thong-bao-ket-qua-kiem-dinh-gaz-2025.docx (3 file Hiện hành) · 2 bản PDF cũ 2024, 2023.
 - **Đã bỏ:** dòng đường dẫn "Hồ sơ kỹ thuật › … › …", chú thích chấm màu, chú thích xem PDF trên điện thoại.
-- Chưa vẽ: dải báo lỗi (`notice`) và màn hình cho file không xem trực tiếp được.
+- Chưa vẽ: dải báo lỗi (`notice`) khi file không mở được (lỗi tải, mất quyền Drive, định dạng lạ) — đã đồng ý vẽ 1 khung, kèm nút Thử lại · Tải file ⬇.
 
 ### Cửa sổ "Thêm file / hồ sơ"
 
