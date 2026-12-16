@@ -1,4 +1,4 @@
-//! "Sắp đến hạn": jobs due in the next 7 days (tomorrow onwards), nearest first. Table on desktop, list on phones.
+//! "Sắp đến hạn": jobs due tomorrow .. today+6 (today's jobs are late), nearest first. Table on desktop, list on phones.
 
 use leptos::prelude::*;
 use leptos_router::components::A;
