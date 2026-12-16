@@ -29,12 +29,35 @@ Trạng thái: **chỉ đang viết giao diện (bản mẫu trên canvas + tài
 - Thông báo số liệu bất thường: nằm giữa 6 ô số và biểu đồ; chỉ hiện khi có dòng tiêu thụ bất thường trong kỳ đang lọc. Bảng: Ngày · File · Lỗi · User nhập; bấm tên file mở trang file đó. Khung `NangLuong` (không có lỗi) và `NangLuong_BatThuong` (có lỗi).
 - Ngưỡng cao/thấp bất thường: đổi tên thành **Điều kiện kiểm tra**; xem mục "Quản trị › Nguồn dữ liệu › Năng Lượng" bên dưới.
 
+## Trên điện thoại (16/12/2026)
+
+- Trang chủ điện thoại có thẻ Năng Lượng sau thẻ Hồ sơ (3 số + 2 dòng so sánh).
+- Khung `MobileNangLuong` (Tổng quan) theo kiểu Bảo trì điện thoại; thanh dưới có 6 mục.
+- Khung `MNangLuong_Dien` làm mẫu trang dữ liệu: mỗi ngày một thẻ (ngày · sự kiện · số line · Tổng Kw · Tổng tiền · bảng nhỏ Thấp điểm / Bình thường / Cao điểm · User nhập). Nước thủy cục, Nước thải, Điện W Cafe theo chuẩn điện thoại, không vẽ riêng.
+
 ## Trang dữ liệu (Nước thủy cục, Nước thải, Điện W Cafe, Điện (khung rộng 2000px để thấy đủ 15 cột; trên màn hình nhỏ bảng cuộn ngang). Điện)
 
 - Hàng tiêu đề: tên trang, ô chọn Tháng/Quý, ô chọn Năm. Không có nút Xuất, không có form nhập.
 - Bỏ cột chỉ số cũ (CHỈ SỐ CỦ / CHỈ SỐ CŨ).
 - Mỗi ngày một dòng (đã xác nhận). Trong app dòng mới nhất nằm trên cùng; trong sheet dòng mới luôn ở dưới cùng.
 - Đã chốt khung: Tổng quan, Nước thủy cục, Nước thải, Điện W Cafe, Điện (khung rộng 2000px để thấy đủ 15 cột; trên màn hình nhỏ bảng cuộn ngang).
+
+## Biểu đồ (đã chốt 16/12/2026, áp dụng cho mọi biểu đồ số liệu tương tự)
+
+- Trục theo kỳ đang lọc: chọn **năm** thì trục là **tháng**; chọn **tháng** thì trục là **ngày**; chọn quý thì trục là 3 tháng của quý.
+- Mỗi cột / thanh phải **ghi số** (ví dụ 3.379 Kw). Không vẽ cột trống không có số.
+- Năng Lượng dùng **thanh ngang** trên cả máy tính và điện thoại: mỗi dòng gồm ngày (hoặc tháng) · thanh · số.
+  - Hôm nay tô đậm; ngày có số bất thường tô đỏ (thanh và số).
+  - Ngày chưa tới gom một dòng: "15/12 – 31/12: chưa có số liệu".
+- Bảo trì giữ biểu đồ hoàn thành theo tuần khi chọn tháng (đã có số dưới cột).
+
+## Số liệu mẫu (đồng bộ 16/12/2026)
+
+- Hôm nay = 14/12/2026. Bỏ dòng 15/12 ở các trang dữ liệu.
+- 6 ô số Tổng quan và thẻ trang chủ = tổng ngày 1–14/12 của các trang dữ liệu: Điện 46.675 Kw · Tổng tiền 102.478.500 đ · Nước thủy cục 795 m³ / 12.481.500 đ · Nước thải 647 m³ · W Cafe 2.006 Kw. Các % so sánh vẫn là số mẫu.
+- Cột SỰ KIỆN và SỐ LINE SẢNH (sheet ĐIỆN) khớp với Lịch tiệc tháng 12 (ngày 7/12 không có tiệc).
+- Khung `NangLuong_BatThuong` là cảnh có 3 dòng lỗi; ô số và biểu đồ của khung này tính cả số lỗi.
+- Số liệu mẫu chỉ để vẽ; mọi phép tính làm ở phần code.
 
 ## Thẻ Năng Lượng ở Trang chủ (đã chốt)
 
@@ -55,7 +78,8 @@ Khung: `NguonDuLieu_NangLuong.dc.html`.
 - **Điều kiện kiểm tra** nằm dưới cùng của thẻ Năng Lượng:
   1. Điều kiện 1 · Lịch tháng: dùng lịch tháng xác định ngày có sự kiện và tổng số line sảnh; kỳ chọn vượt quá dữ liệu lịch tháng thì bỏ qua điều kiện này.
   2. Điều kiện 2 · Trung bình theo loại ngày (Có sự kiện / Không sự kiện / Setup), loại ngày lấy từ sheet ĐIỆN.
-  3. Ngưỡng từng số đo (Điện · Điện W Cafe · Nước thủy cục · Nước thải): cao / thấp bất thường.
+  3. Điều kiện 3 · Đối chiếu Lịch tiệc (thêm 16/12/2026): so cột SỰ KIỆN và SỐ LINE SẢNH (sheet ĐIỆN) với Lịch tiệc cùng ngày. Lệch thì báo trong dòng "số liệu tiêu thụ bất thường" ở Tổng quan. Mỗi dòng có công tắc Kiểm tra và ô sửa được (câu điều kiện của SỰ KIỆN; số line lệch cho phép của SỐ LINE SẢNH, mặc định 0). Nội dung điều kiện do người dùng sửa sau.
+  4. Ngưỡng từng số đo (Điện · Điện W Cafe · Nước thủy cục · Nước thải): cao / thấp bất thường.
 - **Chỉ là khung giao diện.** Số liệu, mức % và kiểu ô nhập là tạm. Cách tính do người dùng viết; code viết riêng sau khi người dùng xác nhận rõ cách tính.
 
 ## Trả lời thêm (15/12/2026)
@@ -80,6 +104,11 @@ Mọi mục dưới đây là **tạm**, chỉ để code có giá trị mặc �
 - Chống lỗi:
   - loại ngày có dưới 5 ngày mẫu, hoặc trung bình = 0 → không kiểm tra dòng đó (không chia cho 0);
   - ô số trống hoặc không phải số → bỏ qua dòng, không tính vào trung bình.
+
+- Điều kiện 3 · Đối chiếu Lịch tiệc (ghi lại để người dùng viết điều kiện báo lỗi; cách tính làm ở phần code):
+  - Lịch tiệc có tiệc mà SỰ KIỆN trống, hoặc SỰ KIỆN có mà Lịch tiệc không có tiệc → báo bất thường.
+  - SỐ LINE SẢNH lệch với tổng LINES các tiệc cùng ngày trong Lịch tiệc quá số cho phép → báo bất thường.
+  - [Chưa xác minh] Cách tính "tổng line" của một ngày (cộng LINES các tiệc FELIX; tiệc NORA không có LINES) là cách vẽ số liệu mẫu, chưa phải quy tắc đã chốt.
 
 ### Chỉ số điện tòa nhà (tạm)
 
