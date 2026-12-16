@@ -1244,6 +1244,15 @@
       "w": 1280,
       "x": 6800,
       "y": 27800
+    },
+    "ChiTietHoSo_Loi.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "title": "Hồ sơ – Chi tiết hồ sơ – file không mở được (dải báo lỗi) – máy tính",
+      "w": 1280,
+      "x": 8160,
+      "y": 27800
     }
   },
   "createdOnFiles": {
@@ -1364,6 +1373,7 @@
     "ChiTietHoSo.dc.html",
     "ChiTietHoSo_Excel.dc.html",
     "ChiTietHoSo_Word.dc.html",
+    "ChiTietHoSo_Loi.dc.html",
     "ThemHoSo_GiaHan.dc.html",
     "ThemHoSo_HangMucMoi.dc.html",
     "MDanhSachHoSo.dc.html",

@@ -47,7 +47,10 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
     - Cách làm kỹ thuật (đổi file, lấy từ Drive…) người dùng quyết khi viết code.
   - Danh sách file mẫu (dùng chung cho mọi khung Chi tiết hồ sơ): Bien-ban-kiem-dinh-gaz-2025.pdf · Bang-do-ap-suat-gaz-2025.xlsx · Thong-bao-ket-qua-kiem-dinh-gaz-2025.docx (3 file Hiện hành) · 2 bản PDF cũ 2024, 2023.
 - **Đã bỏ:** dòng đường dẫn "Hồ sơ kỹ thuật › … › …", chú thích chấm màu, chú thích xem PDF trên điện thoại.
-- Chưa vẽ: dải báo lỗi (`notice`) khi file không mở được (lỗi tải, mất quyền Drive, định dạng lạ) — đã đồng ý vẽ 1 khung, kèm nút Thử lại · Tải file ⬇.
+- **Dải báo lỗi (`notice`) khi file không mở được (G4, đã chốt, khung `ChiTietHoSo_Loi`):** dải đỏ ở đầu khung xem, khung xem để trống.
+  - Dòng 1: "Không mở được file <tên file>". Dòng 2: "Lý do: …" (chữ trong bản vẽ chỉ là mẫu; câu chữ từng lỗi như lỗi tải, mất quyền Drive, định dạng lạ do người dùng quyết khi viết code).
+  - Nút: Thử lại · Tải file ⬇.
+  - Bản điện thoại của 3 khung G4: chưa quyết vẽ riêng hay theo chuẩn chung.
 
 ### Cửa sổ "Thêm file / hồ sơ"
 
