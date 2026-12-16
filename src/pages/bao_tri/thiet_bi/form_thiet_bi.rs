@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use crate::api::equipment::{create_equipment, update_equipment, EquipmentInput};
 use crate::api::validate::{check_code, check_name};
 use crate::components::toast::Toasts;
-use crate::components::ui::dialog::Dialog;
+use crate::components::ui::dialog::{Dialog, DialogActions};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum FormMode {
@@ -135,7 +135,7 @@ pub fn FormThietBi(
                         }
                     })}
                 // Row 1: Add = ID | Name; Edit = Name alone
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {(!editing)
                         .then(|| {
                             view! {
@@ -161,7 +161,7 @@ pub fn FormThietBi(
                         />
                     </label>
                 </div>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <label class="block">
                         <span class=LABEL>"Nhóm thiết bị"</span>
                         <select class=FIELD on:change=move |ev| group.set(event_target_value(&ev))>
@@ -185,7 +185,7 @@ pub fn FormThietBi(
                             })}
                     </label>
                 </div>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <label class="block">
                         <span class=LABEL>"Vị trí (không bắt buộc)"</span>
                         <input
@@ -220,7 +220,7 @@ pub fn FormThietBi(
                     {move || error.get()}
                 </p>
 
-                <div class="flex justify-end gap-2 pt-1">
+                <DialogActions>
                     <button
                         type="button"
                         class="h-10 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink-3 hover:bg-ui-chip-soft"
@@ -230,12 +230,13 @@ pub fn FormThietBi(
                     </button>
                     <button
                         type="submit"
+                        data-main=""
                         class="h-10 rounded-[10px] bg-ui-accent-2 px-5 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60"
                         disabled=move || pending.get()
                     >
                         {move || if pending.get() { "Đang lưu..." } else { submit_label }}
                     </button>
-                </div>
+                </DialogActions>
             </form>
         </Dialog>
     }

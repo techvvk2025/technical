@@ -1,8 +1,12 @@
-//! Dialog frame in the light style of the spec: dim backdrop, white card, header with title and a close button.
+//! Dialog frame in the light style of the spec: white card, header with title and a close button.
+//! Desktop (md+): dim backdrop over the whole screen, card centred. Phone (G2): the frame sits between the top bar and
+//! the bottom nav (both stay visible), page-coloured background, white card with 12/8/12px margins.
 //! Pure display: the page decides when to build it (`{move || open.get().then(|| view! { <Dialog ..> })}`), so every
 //! opening is a fresh form. It reads no Resource.
 
 use leptos::prelude::*;
+
+use crate::browser::top_bar_bottom;
 
 /// `narrow` = 440px wide (confirmation boxes); default 560px (forms). The body is `children` and pads itself.
 #[component]
@@ -14,24 +18,31 @@ pub fn Dialog(
 ) -> impl IntoView {
     let width = if narrow { "max-w-[440px]" } else { "max-w-[560px]" };
     let aria_title = title.clone();
+    // Phone: top of the frame = bottom of the top bar as measured once when the dialog is built (0 when scrolled past).
+    // Effects run only in the browser, and a dialog is only built after a click, so this never touches hydration.
+    let top = RwSignal::new(0.0_f64);
+    Effect::new(move |_| top.set(top_bar_bottom()));
     view! {
-        <div class="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(22,32,42,0.45)] p-4 md:p-6">
+        <div
+            class="fixed inset-x-0 top-[var(--dlg-top,0px)] bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[60] flex items-start justify-center bg-ui-bg px-3 pb-3 pt-2 md:inset-0 md:items-center md:bg-[rgba(22,32,42,0.45)] md:p-6"
+            style:--dlg-top=move || format!("{}px", top.get())
+        >
             // Backdrop: click to close
             <div class="absolute inset-0" on:click=move |_| on_close.run(())></div>
             <div
                 class=format!(
-                    "relative max-h-[calc(100dvh-2rem)] w-full {width} overflow-y-auto rounded-[14px] bg-ui-surface text-ui-ink shadow-[0_20px_50px_rgba(0,0,0,0.2)]"
+                    "relative max-h-full w-full {width} overflow-y-auto rounded-xl border border-ui-line bg-ui-surface text-ui-ink md:max-h-[calc(100dvh-2rem)] md:rounded-[14px] md:border-0 md:shadow-[0_20px_50px_rgba(0,0,0,0.2)]"
                 )
                 role="dialog"
                 aria-modal="true"
                 aria-label=aria_title
             >
-                <div class="flex items-center justify-between gap-3 border-b border-ui-line-soft px-5 py-4">
-                    <h2 class="m-0 text-lg font-bold leading-snug">{title}</h2>
+                <div class="flex items-center justify-between gap-3 border-b border-ui-line-soft px-3 py-2 md:px-5 md:py-4">
+                    <h2 class="m-0 text-[17px] font-bold md:text-lg leading-snug">{title}</h2>
                     <button
                         type="button"
                         aria-label="Đóng"
-                        class="flex size-9 shrink-0 items-center justify-center rounded-lg text-xl leading-none text-ui-ink-3 hover:bg-ui-chip-soft"
+                        class="flex size-[38px] shrink-0 items-center justify-center rounded-lg text-xl leading-none text-ui-ink-3 hover:bg-ui-chip-soft md:size-9"
                         on:click=move |_| on_close.run(())
                     >
                         "×"
@@ -39,6 +50,16 @@ pub fn Dialog(
                 </div>
                 {children()}
             </div>
+        </div>
+    }
+}
+
+/// Button row of a dialog: phone = full width, the main button (`data-main`) twice the others (G2); desktop = right-aligned.
+#[component]
+pub fn DialogActions(children: Children) -> impl IntoView {
+    view! {
+        <div class="flex gap-2 pt-1 md:justify-end [&>*]:min-w-0 [&>*]:flex-1 [&>[data-main]]:flex-[2] md:[&>*]:flex-none">
+            {children()}
         </div>
     }
 }
