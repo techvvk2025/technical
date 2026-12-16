@@ -1,6 +1,8 @@
 # Đặc tả giao diện: Trang chủ và trang Tổng quan của từng ứng dụng
 
-Trạng thái: **đã chốt giao diện** (14/12/2026). Chưa viết code.
+Trạng thái: **đã chốt giao diện** (14/12/2026). Một phần đã có code trên nhánh `main` (theo tên commit, chưa chạy lại để kiểm):
+- Đã có code: giao diện sáng chung, font Be Vietnam Pro, menu dọc trái, thanh trên/dưới điện thoại (TASK-116); menu và đường dẫn, bỏ `/overview` và "Tất cả ứng dụng" (TASK-117); trang chủ 4 thẻ Bảo trì, MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ (TASK-118, 119); ô chọn kỳ Tháng/Quý + Năm, ô ngày dd/mm/yyyy (TASK-121); Tổng quan Bảo trì (TASK-122).
+- Chưa có code: ô "Cần xử lý hôm nay" và màn hình cài đặt (TASK-120), thẻ Năng Lượng, Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ, Năng Lượng.
 
 Bản vẽ (canvas, chỉ chủ sở hữu xem được): https://claude.ai/artifact/3wfoUUui27VDhFaiFF4QTs
 
@@ -17,7 +19,8 @@ TRANG CHỦ (/)                = dashboard tổng của tất cả ứng dụng 
  ├─ Bảo trì   › Tổng quan     (cấp 2)
  ├─ MAINTENANCE REQUIRED (tên tạm của Sửa chữa) › Tổng quan (cấp 2)
  ├─ Lịch tiệc › Tổng quan     (cấp 2)
- └─ Hồ sơ     › Tổng quan     (cấp 2)
+ ├─ Hồ sơ     › Tổng quan     (cấp 2)
+ └─ Năng Lượng › Tổng quan    (cấp 2, xem `nang-luong.md`)
 ```
 
 Quy tắc:
@@ -27,6 +30,9 @@ Quy tắc:
 - Mỗi ứng dụng có mục con đầu tiên là **"Tổng quan"**.
 - Một giao diện sáng duy nhất cho mọi trang (không trộn nền tối và nền sáng).
 - **Màu và font chung (T2, theo bản vẽ):** nền `#f4f3ef`, chữ `#16202a`, màu nhấn `#0b4f52`, font Be Vietnam Pro. Áp cho mọi trang, kể cả thanh menu, Lịch tiệc, Hồ sơ. Code hiện dùng bộ màu khác; đổi khi viết code.
+- **Kỳ mặc định (A12, C1, J13 — chốt, không hỏi lại):** trang chủ luôn lấy số của **hôm nay** (thẻ Bảo trì: tháng hiện tại). Trang Tổng quan mở ra lấy **tháng này** (trang dạng lịch tháng) hoặc **năm nay** (trang dạng lịch năm). Người dùng chọn tháng, quý, năm khác thì mọi số và biểu đồ đổi đúng theo kỳ lọc. Áp dụng mọi ứng dụng, kể cả Năng Lượng.
+- **"7 ngày tới" (C2, J5 — chốt, không hỏi lại):** tính cả hôm nay, từ hôm nay đến hôm nay + 6. Áp dụng mọi dữ liệu.
+- **Danh sách trống và lỗi (I4, J4):** danh sách trống thì không ghi câu gì. Lỗi thì bắt buộc hiện cho Admin; các quyền khác không hiện câu lỗi.
 - Mục "Sửa chữa" trong menu Bảo trì đổi tên thành **"Lịch sử sửa chữa"** để không trùng với ứng dụng MAINTENANCE REQUIRED.
 - "Quét mail" nằm ở Quản trị → Nguồn dữ liệu → ô Lịch tiệc, chỉ Admin dùng; không còn là một ứng dụng.
 - **Admin thấy đủ Quản trị; tài khoản thường chỉ thấy mục "Tài khoản của tôi"** trong Quản trị. Các thẻ của Quản trị không bao giờ hiện ở trang chủ hay trang Tổng quan; chỉ xuất hiện trong mục Quản trị. Xem `quan-tri.md`.
@@ -37,12 +43,12 @@ Quy tắc:
 
 - **Menu dọc bên trái (dùng chung mọi màn hình máy tính, khung `Nav`)** — chốt 15/12/2026 (phương án C). Không dùng thanh menu ngang như code hiện tại.
   1. **Đầu cột:** logo tròn chấm giữa + "TECH // VẬN HÀNH" (thay cho "KT · Kỹ thuật · Quản lý vận hành").
-  2. **Giữa:** các mục menu (TRANG CHỦ, BẢO TRÌ, MAINTENANCE REQUIRED, LỊCH TIỆC, HỒ SƠ, QUẢN TRỊ) và mục con của mục đang mở.
+  2. **Giữa:** các mục menu (TRANG CHỦ, BẢO TRÌ, MAINTENANCE REQUIRED, LỊCH TIỆC, HỒ SƠ, NĂNG LƯỢNG, QUẢN TRỊ) và mục con của mục đang mở.
   3. **Cuối cột:** chấm xanh + tên người đăng nhập (**luôn hiện đủ**, tên dài thì xuống dòng, không cắt; bấm vào tên mở "Tài khoản của tôi"), nút "Đăng xuất" ngay dưới tên.
   - Khi viết code: cột menu cao bằng màn hình và đứng yên khi cuộn trang, để phần tên + Đăng xuất luôn ở đáy màn hình. Menu dài hơn màn hình thì phần mục menu cuộn riêng, không che phần tên.
   - Không có đồng hồ và dòng "// BẢO TRÌ & SỰ KIỆN" như code hiện tại.
 - **Không có** phần đầu trang (không dòng ngày, không tiêu đề "Trang chủ", không câu giới thiệu).
-- 4 thẻ xếp một hàng: **Bảo trì, MAINTENANCE REQUIRED (tên tạm của Sửa chữa), Lịch tiệc, Hồ sơ**.
+- **5 thẻ:** 4 thẻ một hàng **Bảo trì, MAINTENANCE REQUIRED (tên tạm của Sửa chữa), Lịch tiệc, Hồ sơ**; thẻ **Năng Lượng** nằm riêng hàng 2, rộng hết bề ngang (nội dung xem `nang-luong.md`).
   - Mỗi thẻ: tên ứng dụng, phạm vi ở góc phải, 3 con số, một dòng ghi chú bên dưới.
   - **Không có** dòng "Xem tổng quan ›". Bấm vào thẻ mở trang Tổng quan của ứng dụng đó (T10).
   - **Ai thấy thẻ (T9):** thẻ chỉ hiện khi người dùng được dùng ứng dụng đó. Thẻ không được xem thì ẩn hẳn, các thẻ còn lại xếp lại cho kín hàng, không để khoảng trống.
@@ -51,15 +57,24 @@ Quy tắc:
 
 | Thẻ | Phạm vi | 3 con số | Dòng ghi chú |
 |---|---|---|---|
-| Bảo trì | Theo kỳ đang chọn ở Tổng quan Bảo trì | Đã hoàn thành · Sắp đến hạn · Trễ hạn | Thanh tiến độ "đã hoàn thành / kế hoạch" |
+| Bảo trì | Tháng hiện tại (C1) | Đã hoàn thành · Sắp đến hạn · Trễ hạn | Thanh tiến độ "đã hoàn thành / kế hoạch" |
 | MAINTENANCE REQUIRED | Đang mở | Chờ xử lý · Đang sửa · Đang chờ duyệt | "Đã đóng trong tháng: N phiếu" |
+| Năng Lượng | Tháng này | Điện · W Cafe · Nước | So với tháng trước; so với cùng kỳ năm trước (xem `nang-luong.md`) |
 | Lịch tiệc | Tính từ hôm nay | Hôm nay · 7 ngày tới · Tháng này | "N tiệc cần kiểm tra sân khấu": tiệc từ hôm nay tới hết 7 ngày tới có phiếu BEO ghi sân khấu lệch hoặc kích thước trong BEO khác layout; tiệc chưa có BEO không tính (T7) |
 | Hồ sơ | Hiện tại | Hết hạn · Sắp hết hạn · Còn hiệu lực | "Sắp hết hạn = trong N ngày tới" (N đặt ở Quản trị → Nguồn dữ liệu → ô Hồ sơ, mặc định 60 theo `migrations/0017_ho_so.sql`; dòng ghi chú tự hiện số N) |
 
-- Bên dưới 4 thẻ: ô **"Cần xử lý hôm nay"**.
+- Bên dưới các thẻ: ô **"Cần xử lý hôm nay"**.
   - Bảng 5 dòng: Ứng dụng · Việc · Hạn · Trạng thái.
   - Góc phải có nút **⚙ Cài đặt**.
-  - **Chỉ ADMIN** được cài đặt. Cài đặt gồm: chọn ứng dụng nào được đưa việc vào, loại việc (quá hạn, đến hạn, cần kiểm tra…), số dòng hiển thị.
+  - **Chỉ ADMIN** được cài đặt. Bấm ⚙ mở **trang riêng trong Quản trị** (đã chốt 16/12/2026, khung máy tính `CaiDat_CanXuLy`, điện thoại `MCaiDat_CanXuLy`); trang không có mục trên menu, có link "‹ Về Trang chủ", nút Hủy / Lưu.
+    - **Hiển thị:** Số dòng hiển thị (mặc định 5, sửa được) · Thứ tự (Theo hạn – trễ lâu nhất lên đầu / Theo ứng dụng).
+    - **Ứng dụng và loại việc:** mỗi ứng dụng một công tắc "Đưa vào" và các ô tick loại việc:
+      - Bảo trì: Trễ hạn · Đến hạn hôm nay
+      - MAINTENANCE REQUIRED: Quá hạn · Chờ xử lý · Đang chờ duyệt
+      - Lịch tiệc: Cần kiểm tra sân khấu · Chưa có BEO
+      - Hồ sơ: Hết hạn · Sắp hết hạn
+      - Năng Lượng: Số liệu bất thường (chỉ đưa vào khi có lỗi)
+    - Điện thoại: mỗi ứng dụng một thẻ (tên · công tắc · ô tick); nút Hủy / Lưu ở cuối trang; thanh QUẢN TRỊ dưới cùng không tô mục con nào.
   - **Ngay từ đầu** ô chỉ hiện việc mà tài khoản đó được xem (theo ứng dụng và bộ phận được phép); Admin cài đặt nội dung chung, rồi mỗi người chỉ thấy phần trong quyền của mình (T11 trong bản đánh giá: giữ ⚙ cho Admin).
 
 ### Điện thoại
@@ -70,11 +85,11 @@ Quy tắc:
     1. "TECH // VẬN HÀNH"
     2. Chấm xanh + tên người dùng (**luôn hiện đủ**, tên dài thì xuống dòng, không cắt) + nút "Đăng xuất".
   - Không có nút ☰.
-- 4 thẻ xếp dọc, cùng nội dung như bản máy tính, không có "Xem tổng quan ›".
+- 5 thẻ xếp dọc (Năng Lượng sau Hồ sơ), cùng nội dung như bản máy tính, không có "Xem tổng quan ›".
 - Ô "Cần xử lý hôm nay" dạng danh sách, có nút ⚙ Cài đặt (cao 44px).
 - **Thanh chọn ứng dụng ở cuối màn hình** (đã có trong code: `BottomNav`, `src/components/app_header.rs`). Ở trang chủ chỉ có nút "TRANG CHỦ ▲" chiếm hết chiều ngang. Danh sách mở từ nút ▲ **không có dòng "Tất cả ứng dụng"** (`/apps`); code hiện có dòng này, phải bỏ (T12).
 
-## 3. Phần chung của 4 trang Tổng quan (cấp 2)
+## 3. Phần chung của các trang Tổng quan (cấp 2)
 
 - **Đầu trang**:
   - Trái: tiêu đề **"Tổng quan"** (không ghi tên ứng dụng, không đường dẫn, không câu ghi phạm vi).
@@ -83,7 +98,7 @@ Quy tắc:
   - **Đường dẫn (T16):** Bảo trì `/bao-tri/tong-quan` (mở link cũ `/dashboard` tự chuyển sang đây), MAINTENANCE REQUIRED `/sua-chua/tong-quan`, Lịch tiệc `/events/tong-quan`, Hồ sơ `/ho-so/tong-quan`. Bấm tên ứng dụng trên menu mở Tổng quan.
   - **Chiều cao (T15):** ô chọn kỳ và nút ⚙ ở trang Tổng quan cao 44px; ô lọc ở các trang chức năng cao 38px.
   - Điện thoại: tiêu đề ở trên, 2 ô chọn nằm cùng một hàng bên dưới (cao 44px).
-- **Biểu đồ theo thời gian**: chọn tháng thì chia theo tuần; chọn **quý thì chia theo 3 tháng của quý**. Áp dụng cho mọi ứng dụng có biểu đồ theo thời gian.
+- **Biểu đồ theo thời gian** (cập nhật 16/12/2026): chọn **năm** thì trục là các tháng; chọn **tháng** thì trục là các ngày (riêng Bảo trì giữ chia theo tuần); chọn **quý** thì chia theo 3 tháng của quý. Cột / thanh nào cũng ghi số. Áp dụng cho mọi ứng dụng có biểu đồ theo thời gian.
 - Các ô số trùng với trang chủ phải cùng tên, phạm vi, đơn vị với thẻ ở trang chủ.
 - Điện thoại: ô số xếp 2 cột; bảng đổi thành danh sách; có thanh chọn ứng dụng ở cuối màn hình, gồm nút tên ứng dụng ▲ và các mục con kéo ngang.
 
@@ -105,6 +120,7 @@ Quy tắc:
 ### MAINTENANCE REQUIRED (Sửa chữa)
 
 - Ô số: Chờ xử lý · Đang sửa · Đang chờ duyệt · Đã đóng trong tháng.
+- **Cách đếm "Đang chờ duyệt" (C4)** — dùng chung cho ô số ở trang chủ và Tổng quan: gồm các phiếu đang ở Chờ duyệt · <kết quả>, Thiếu vật tư, Chờ nhà thầu, Đang theo dõi, Đề xuất hủy.
 - Bảng Đang chờ duyệt (Mã · Nội dung · Vị trí · Người nhận · Trạng thái); trạng thái lấy như thẻ ở tab Đang chờ duyệt (Chờ duyệt · <kết quả>, Thiếu vật tư, Chờ nhà thầu, Đang theo dõi, Đề xuất hủy). Thay cho bảng Phiếu quá hạn.
 - Mới báo, 5 phiếu gần nhất (Mã · Nội dung · Bộ phận báo · Trạng thái · Lúc).
 - **Đã bỏ**: Theo trạng thái, Theo mức ưu tiên, Theo hạng mục.
@@ -127,19 +143,19 @@ Quy tắc:
 
 Đây là danh sách để đối chiếu, chưa phải kế hoạch chi tiết.
 
-- Trang chủ hiện dùng nền tối, trang `/dashboard` dùng nền sáng: phải về một giao diện.
-- Trang chủ hiện chưa có thẻ Sửa chữa và Hồ sơ.
-- Máy tính: code đang có thanh ngang trên cùng (`src/components/app_header.rs`: tên app, "// BẢO TRÌ & SỰ KIỆN", đồng hồ, tên người dùng, Đăng xuất). Bản vẽ dùng menu dọc bên trái: tên app ở đầu cột, tên người dùng và Đăng xuất ở cuối cột; bỏ thanh ngang và đồng hồ.
-- Đường dẫn `/overview` trùng với trang chủ: bỏ hẳn (T22, đã chốt); mở link cũ ra trang "không tìm thấy".
-- Thanh trên cùng trên điện thoại hiện xếp một hàng và cắt tên người dùng ở khoảng 96px (`max-w-[6rem] truncate`).
-- Ô chọn Tháng/Quý chưa có. Hiện chỉ có chọn năm ở một số trang.
-- Trong `src/components/nav.rs`, Sửa chữa, Lịch tiệc, Hồ sơ **chưa có mục con nào**. Các mục con sau trong bản vẽ là **đề xuất**, chưa chốt chức năng:
+- ~~Trang chủ hiện dùng nền tối, trang `/dashboard` dùng nền sáng~~: đã làm (TASK-116).
+- ~~Trang chủ hiện chưa có thẻ Sửa chữa và Hồ sơ~~: đã làm (TASK-119). Còn thiếu thẻ Năng Lượng.
+- ~~Máy tính: code đang có thanh ngang trên cùng (`src/components/app_header.rs`: tên app, "// BẢO TRÌ & SỰ KIỆN", đồng hồ, tên người dùng, Đăng xuất). Bản vẽ dùng menu dọc bên trái: tên app ở đầu cột, tên người dùng và Đăng xuất ở cuối cột; bỏ thanh ngang và đồng hồ.~~ Đã làm (TASK-116).
+- ~~Đường dẫn `/overview` trùng với trang chủ: bỏ hẳn (T22)~~: đã làm (TASK-117).
+- ~~Thanh trên cùng trên điện thoại xếp một hàng và cắt tên người dùng~~: đã làm (TASK-116).
+- ~~Ô chọn Tháng/Quý chưa có~~: đã có viên gạch dùng chung (TASK-121); các trang dùng nó dần theo từng TASK.
+- Bảo trì đã có 6 mục con (TASK-117). Trong `src/components/nav.rs`, Sửa chữa, Lịch tiệc, Hồ sơ **vẫn chưa có mục con nào** (kiểm lại 16/12/2026: `sub_items` chỉ trả mục con cho Bảo trì và Quản trị). Năng Lượng chưa có trong menu. Các mục con sau trong bản vẽ là **đề xuất**, chưa chốt chức năng:
   - Sửa chữa: ~~Tổng quan · Phiếu sửa chữa · Tạo phiếu~~ → đã chốt: Tổng quan · MAINTENANCE REQUIRED (tên tạm), xem `sua-chua.md`
   - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng · Check thiết bị (đổi tên từ "Sân khấu & sàn") → đã chốt các màn hình, xem `lich-tiec.md` (Check thiết bị mới là bản mẫu, code chưa có)
   - Hồ sơ: Tổng quan · Danh sách hồ sơ · Hướng dẫn vận hành (đổi từ "Thêm hồ sơ") → đã chốt các màn hình, xem `ho-so.md`
-- Tab nhóm phiếu mới trong code đã là "Chờ xử lý" (`src/sua_chua/page.rs`), khớp bản vẽ. Nhãn trạng thái từng phiếu giữ Mới / Đã xác nhận / Cần bổ sung.
+- Tab nhóm phiếu mới trong code đã là "Chờ xử lý" (`src/sua_chua/page.rs`), khớp bản vẽ. Nhãn trạng thái từng phiếu giữ Mới / Cần bổ sung (đã bỏ "Đã xác nhận" vì bỏ bước Xác nhận, F6).
 - Một số ô số chưa kiểm tra được code có đủ dữ liệu để tính hay không: "Đang chờ vật tư, nhà thầu", "Cần kiểm tra sân khấu", "Theo loại" (Hồ sơ).
-- Phần cài đặt ô "Cần xử lý hôm nay" chưa có trong code và chưa có bản vẽ màn hình cài đặt.
+- Phần cài đặt ô "Cần xử lý hôm nay" chưa có trong code (bản vẽ đã chốt: `CaiDat_CanXuLy`, `MCaiDat_CanXuLy`).
 
 ## 6. Việc tiếp theo
 
@@ -148,5 +164,5 @@ Quy tắc:
    ~~Lịch tiệc~~: đã chốt, xem `lich-tiec.md`.
    ~~Hồ sơ~~: đã chốt, xem `ho-so.md`.
    Quản trị: đang chốt từng màn hình, xem `quan-tri.md`.
-2. Vẽ màn hình cài đặt ô "Cần xử lý hôm nay" (chỉ ADMIN).
+2. ~~Vẽ màn hình cài đặt ô "Cần xử lý hôm nay" (chỉ ADMIN)~~: đã chốt máy tính và điện thoại.
 3. Sau khi chốt giao diện mới viết code, và mỗi phần code phải được duyệt trước.

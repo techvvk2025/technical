@@ -1,7 +1,7 @@
 # Giao diện màn hình chức năng Bảo trì (đã chốt)
 
 Tài liệu này ghi lại giao diện các màn hình chức năng của ứng dụng Bảo trì đã được chốt trên bản vẽ (canvas).
-Đây là căn cứ để viết code giao diện sau này. Phần code chưa viết; mỗi phần code phải được duyệt trước.
+Đây là căn cứ để viết code giao diện sau này; mỗi phần code phải được duyệt trước. Code đã có (theo tên commit trên `main`): đổi tên menu 6 mục (TASK-117), Tổng quan (TASK-122), Danh sách thiết bị + form Thêm/Sửa/Ẩn + Chi tiết có trường Loại (TASK-123), ô ngày dd/mm/yyyy dùng chung (TASK-121). Phần còn lại ở mục 5.
 
 Bản vẽ gốc nằm ở `docs/giao-dien/ban-mau/` (các file `.dc.html` chép từ canvas, chỉ để tham khảo; cần trình xem canvas mới hiển thị đúng).
 Trang chủ và trang Tổng quan: xem `tong-quan.md`.
@@ -36,13 +36,14 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 - Đã bỏ ô tìm kiếm.
 - Dòng "1.500 thiết bị · 30 thiết bị mỗi trang". Bảng gọn (dòng thấp), 30 dòng mỗi trang.
 - Cột: ID · Tên thiết bị · Nhóm · **Loại (mới)** · Vị trí · Mã tài sản · Tần suất.
+- **Sắp xếp (D3, J3 — tính năng, giữ):** bấm tiêu đề cột để sắp xếp tăng / giảm; bấm mã thiết bị để mở Chi tiết. **Không** ghi dòng chữ hướng dẫn "Bấm tiêu đề cột để sắp xếp…" trên giao diện.
 - Phân trang "Trang 1 / 50".
 
 ### Thêm thiết bị / Sửa thiết bị / Ẩn thiết bị (`src/components/equipment_form.rs`, `src/pages/equipment_detail.rs`)
 
 - Thêm: Mã thiết bị (ID) · Tên thiết bị · Nhóm thiết bị · **Loại (mới)** · Vị trí (không bắt buộc) · Mã tài sản (không bắt buộc) · Tần suất bảo trì · Hủy / Thêm thiết bị. Hai ô một hàng.
 - **Loại (B4, đã chốt):** bắt buộc, chọn trong danh sách các Loại đã có; không gõ loại mới trong app. [Suy luận] Loại mới phải thêm trên Google Sheet trước rồi đồng bộ.
-- **Ghi Sheet (B5, đã chốt):** thêm/sửa thiết bị trong app thì ghi ngay lên sheet Danh sách thiết bị. Ghi lỗi: vẫn lưu trong app, đánh dấu "chờ ghi sheet", tự ghi lại ở lượt đồng bộ sau. Ẩn thiết bị không ghi sheet. [Chưa xác minh] Ứng dụng hiện có quyền ghi Google Sheet hay chỉ đọc: kiểm khi viết code.
+- **Ghi Sheet (B5, sửa theo E4):** thêm thiết bị trong app thì ghi dòng mới lên sheet Danh sách thiết bị; sửa thiết bị thì chờ Admin duyệt (xem cuối đoạn). Ghi lỗi: vẫn lưu trong app, đánh dấu "chờ ghi sheet", tự ghi lại ở lượt đồng bộ sau. Ẩn thiết bị không ghi sheet. **Đã kiểm (F4):** ứng dụng hiện **chỉ đọc** Google Sheet (quyền `spreadsheets.readonly`, `src/server/sheets.rs:71`). **Cập nhật theo quy tắc ghi ngược (E4, `quan-tri.md` mục 1):** thêm thiết bị thì ghi dòng mới; sửa thiết bị thì chờ Admin duyệt từng dòng rồi mới ghi.
 - Sửa: như Thêm nhưng không có ô ID (có dòng "Thiết bị A0004" ở đầu), nút "Lưu thay đổi".
 - Ẩn: "Ẩn thiết bị này?" · ô thông tin thiết bị (ID, tên, nhóm · loại · vị trí) · câu giải thích từ code · Hủy / Ẩn thiết bị.
 
@@ -84,27 +85,27 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 - Đổi tên từ "Sửa chữa" (code). Bộ lọc giống Lịch sử bảo trì: Loại, Nhóm thiết bị, Tháng · Xóa bộ lọc · Năm · Xuất · "+ Thêm lần sửa chữa".
 - **B9 (đã chốt):** ai được thêm theo dòng "Sửa chữa thiết bị" ở Cài đặt ứng dụng. Danh sách gồm sheet Lịch sử sửa chữa, dòng thêm tay, và phiếu MAINTENANCE REQUIRED đã Hoàn thành có gắn thiết bị.
 - Cột: Ngày ghi nhận · ID · Thiết bị / sự cố (+ vị trí) · Loại · Nhóm · Tình trạng / mã lỗi · Xử lý (Nguyên nhân / Phương án) · Sau sửa chữa (Bắt đầu / Xong) · Người nhập.
-- Form "Sửa chữa thiết bị" (mới, code hiện chỉ xem): Thiết bị (ID) · Tên thiết bị · Vị trí · Ngày ghi nhận · Tình trạng / mã lỗi · Nguyên nhân · Phương án · Tình trạng sau sửa chữa · Ngày bắt đầu · Ngày xong · Người nhập · Hủy / Thêm. Tên ô chưa đối chiếu với cột thật trong sheet sửa chữa.
+- Form "Sửa chữa thiết bị" (mới, code hiện chỉ xem): Thiết bị (ID) · Tên thiết bị · Vị trí · Ngày ghi nhận · Tình trạng / mã lỗi · Nguyên nhân · Phương án · Tình trạng sau sửa chữa · Ngày bắt đầu · Ngày xong · Người nhập · Hủy / Thêm. Tên ô đã đối chiếu với cột Sheet (xem B8 bên dưới).
 
 ## 4. Điện thoại
 
 Đã chốt 6 màn hình: Danh sách thiết bị, Kế hoạch năm (mỗi thiết bị có lưới T1–T12 6×2), Lịch bảo trì tháng (5 ô tuần), Lịch sử bảo trì, Lịch sử sửa chữa, Chi tiết thiết bị.
 
 - Đầu trang và thanh dưới đáy giống trang Tổng quan trên điện thoại; thanh dưới có 6 tab theo tên mới.
-- Chưa vẽ: chế độ "Lịch" của Lịch bảo trì tháng trên điện thoại; các cửa sổ (Thêm/Sửa/Ẩn thiết bị, Bảo trì thiết bị, Xóa lần bảo trì, Sửa chữa thiết bị) trên điện thoại.
+- **Không vẽ riêng (G2, đã chốt):** chế độ "Lịch" của Lịch bảo trì tháng và các cửa sổ (Thêm/Sửa/Ẩn thiết bị, Bảo trì thiết bị, Xóa lần bảo trì, Sửa chữa thiết bị) trên điện thoại theo chuẩn điện thoại chung: cửa sổ là thẻ trắng giữa đầu trang và thanh dưới, ô xếp 1 cột, nút rộng hết chiều ngang.
 
 ## 5. Khác biệt với code hiện tại (cần làm khi viết code)
 
-- Thêm trường **Loại** cho thiết bị (cột, ô lọc, form) và đổi tên hiển thị Nhóm/Loại theo sheet.
+- ~~Thêm trường **Loại** cho thiết bị (cột, ô lọc, form)~~: đã làm (TASK-123).
 - Bỏ trang Nhập / Xuất khỏi menu và **bỏ chức năng nhập CSV**; nút Xuất ở từng trang giữ nguyên. Dòng đã nhập từ CSV trước đây vẫn giữ.
 - Ô chọn thiết bị chỉ chọn trong danh sách (code hiện cho gõ tự do kèm gợi ý); thêm ô Tên thiết bị tự điền.
-- Ô ngày hiển thị dd/mm/yyyy (code dùng ô chọn ngày của trình duyệt, dạng phụ thuộc máy).
+- Ô ngày hiển thị dd/mm/yyyy: đã có ô ngày dùng chung (TASK-121). Còn 7 ô ngày dùng ô chọn ngày của trình duyệt (`type="date"`), phải thay bằng ô chung (I2).
 - Lịch sử sửa chữa: thêm bộ lọc, nút Xuất, form thêm mới (code hiện chỉ xem dữ liệu đồng bộ từ Google Sheet).
-- Đổi tên menu và tiêu đề như mục 2.
+- ~~Đổi tên menu và tiêu đề như mục 2~~: đã làm (TASK-117).
 
 ## Chốt thêm từ bản đánh giá (nhóm 3)
 
 - **B3:** Danh sách thiết bị giữ quyết định **không có ô tìm kiếm**; tìm bằng bộ lọc.
 - **B6 (đã chốt):** mọi dòng ở Lịch sử bảo trì đều có nút Xóa, kể cả dòng đọc từ Sheet; xóa trong app thì xóa luôn dòng trên Sheet (cùng luật B7).
-- **B7:** Xóa một lần bảo trì tạo trong app thì **xóa luôn dòng đã ghi lên Google Sheet**. [Chưa xác minh] Code hiện có ghi lần bảo trì lên Sheet hay chưa, và xóa dòng Sheet theo khóa nào: cần kiểm khi viết code.
+- **B7:** Xóa một lần bảo trì tạo trong app thì **xóa luôn dòng đã ghi lên Google Sheet** — **sau khi Admin duyệt** (J7, quy tắc ghi ngược ở `quan-tri.md` mục 1). Code hiện chỉ đọc Sheet (F4); xóa dòng Sheet theo khóa nào: hỏi khi viết code.
 - **B8:** Form "Sửa chữa thiết bị" **bỏ ô Sự cố** (Sheet không có cột này; nội dung ghi vào "Tình trạng / mã lỗi"). Ô "Người nhập" tự điền tên người đang đăng nhập, chỉ xem. Các ô khớp cột Sheet: NGÀY GHI NHẬN, NGÀY BẮT ĐẦU SỬA CHỮA, NGÀY HOÀN THÀNH SỬA CHỮA, ID THIẾT BỊ, TÊN THIẾT BỊ, VỊ TRÍ, TÌNH TRẠNG/ MÃ LỖI, NGUYÊN NHÂN, PHƯƠNG ÁN SỬA CHỮA, TÌNH TRẠNG SAU SỬA CHỮA, NGƯỜI NHẬP (`src/server/sheet_sync/parse.rs`).

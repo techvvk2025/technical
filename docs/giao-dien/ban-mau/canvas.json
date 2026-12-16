@@ -76,7 +76,7 @@
     },
     "ChiTietHoSo.dc.html": {
       "expand": "fill",
-      "h": 920,
+      "h": 1040,
       "is_interactive": true,
       "title": "Hồ sơ – Chi tiết hồ sơ – máy tính",
       "w": 1280,
@@ -340,7 +340,7 @@
       "y": 33700
     },
     "MChiTietHoSo.dc.html": {
-      "h": 1170,
+      "h": 1290,
       "is_interactive": true,
       "title": "Hồ sơ – Chi tiết hồ sơ – điện thoại",
       "w": 390,
@@ -372,7 +372,7 @@
       "y": 26300
     },
     "MDanhSachHoSo.dc.html": {
-      "h": 1080,
+      "h": 1110,
       "is_interactive": true,
       "title": "Hồ sơ – Danh sách hồ sơ – điện thoại",
       "w": 390,
@@ -484,7 +484,7 @@
       "y": 13840
     },
     "MLichTiecThang.dc.html": {
-      "h": 1190,
+      "h": 1230,
       "is_interactive": true,
       "title": "Lịch tiệc – Lịch tiệc tháng – điện thoại",
       "w": 390,
@@ -1105,7 +1105,7 @@
     },
     "NangLuong.dc.html": {
       "expand": "fill",
-      "h": 1000,
+      "h": 1170,
       "is_interactive": true,
       "title": "Năng Lượng – Tổng quan – không có số liệu bất thường",
       "w": 1280,
@@ -1150,7 +1150,7 @@
     },
     "NangLuong_BatThuong.dc.html": {
       "expand": "fill",
-      "h": 1180,
+      "h": 1400,
       "is_interactive": true,
       "title": "Năng Lượng – Tổng quan – có số liệu bất thường",
       "w": 1280,
@@ -1159,7 +1159,7 @@
     },
     "NguonDuLieu_NangLuong.dc.html": {
       "expand": "fill",
-      "h": 1450,
+      "h": 1610,
       "is_interactive": true,
       "title": "Quản trị – Nguồn dữ liệu: Năng Lượng – máy tính",
       "w": 1280,
@@ -1177,12 +1177,98 @@
     },
     "NguonDuLieu_NangLuong_MoRong.dc.html": {
       "expand": "fill",
-      "h": 2500,
+      "h": 2770,
       "is_interactive": true,
       "title": "Quản trị – Nguồn dữ liệu: Năng Lượng (mở lỗi + hướng dẫn) – máy tính",
       "w": 1280,
       "x": 42160,
       "y": 31000
+    },
+    "UngDung_NangLuong.dc.html": {
+      "expand": "fill",
+      "h": 640,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – Năng Lượng – máy tính",
+      "w": 1280,
+      "x": 20400,
+      "y": 32000
+    },
+    "MobileNangLuong.dc.html": {
+      "h": 2380,
+      "is_interactive": true,
+      "title": "Năng Lượng – Tổng quan – điện thoại",
+      "w": 390,
+      "x": 3190,
+      "y": 7260
+    },
+    "MNangLuong_Dien.dc.html": {
+      "h": 2000,
+      "is_interactive": true,
+      "title": "Năng Lượng – Điện – điện thoại",
+      "w": 390,
+      "x": 3660,
+      "y": 7260
+    },
+    "CaiDat_CanXuLy.dc.html": {
+      "expand": "fill",
+      "h": 760,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ô Cần xử lý hôm nay (chỉ Admin) – máy tính",
+      "w": 1280,
+      "x": 60000,
+      "y": 31000
+    },
+    "MCaiDat_CanXuLy.dc.html": {
+      "expand": "fill",
+      "h": 1120,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ô Cần xử lý hôm nay (chỉ Admin) – điện thoại",
+      "w": 390,
+      "x": 7520,
+      "y": 33700
+    },
+    "ChiTietHoSo_Excel.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "title": "Hồ sơ – Chi tiết hồ sơ – xem file Excel – máy tính",
+      "w": 1280,
+      "x": 5440,
+      "y": 27800
+    },
+    "ChiTietHoSo_Word.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "title": "Hồ sơ – Chi tiết hồ sơ – xem file Word – máy tính",
+      "w": 1280,
+      "x": 6800,
+      "y": 27800
+    },
+    "ChiTietHoSo_Loi.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "title": "Hồ sơ – Chi tiết hồ sơ – file không mở được (dải báo lỗi) – máy tính",
+      "w": 1280,
+      "x": 8160,
+      "y": 27800
+    },
+    "MChiTietHoSo_Excel.dc.html": {
+      "h": 1290,
+      "is_interactive": true,
+      "title": "Hồ sơ – Chi tiết hồ sơ – xem file Excel – điện thoại",
+      "w": 390,
+      "x": 2350,
+      "y": 29700
+    },
+    "MUngDung_NangLuong.dc.html": {
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – Năng Lượng – điện thoại",
+      "w": 390,
+      "x": 7990,
+      "y": 33700
     }
   },
   "createdOnFiles": {
@@ -1242,6 +1328,8 @@
     "HoSo.dc.html",
     "NangLuong.dc.html",
     "NangLuong_BatThuong.dc.html",
+    "MobileNangLuong.dc.html",
+    "MNangLuong_Dien.dc.html",
     "MobileBaoTri.dc.html",
     "MobileSuaChua.dc.html",
     "MobileLichTiec.dc.html",
@@ -1299,10 +1387,14 @@
     "DanhSachHoSo.dc.html",
     "CheckThietBi.dc.html",
     "ChiTietHoSo.dc.html",
+    "ChiTietHoSo_Excel.dc.html",
+    "ChiTietHoSo_Word.dc.html",
+    "ChiTietHoSo_Loi.dc.html",
     "ThemHoSo_GiaHan.dc.html",
     "ThemHoSo_HangMucMoi.dc.html",
     "MDanhSachHoSo.dc.html",
     "MChiTietHoSo.dc.html",
+    "MChiTietHoSo_Excel.dc.html",
     "MThemHoSo_GiaHan.dc.html",
     "MThemHoSo_HangMucMoi.dc.html",
     "HuongDanVanHanh.dc.html",
@@ -1326,6 +1418,7 @@
     "UngDung_SuaChua.dc.html",
     "UngDung_LichTiec.dc.html",
     "UngDung_HoSo.dc.html",
+    "UngDung_NangLuong.dc.html",
     "TaiKhoan.dc.html",
     "TaiKhoan_DoiMatKhau.dc.html",
     "TaiKhoan_NguoiThuong.dc.html",
@@ -1354,6 +1447,7 @@
     "MBoPhan_Ngung.dc.html",
     "MNhatKyThayDoi.dc.html",
     "MUngDung.dc.html",
+    "MUngDung_NangLuong.dc.html",
     "PhieuSuaChua_DangSua.dc.html",
     "PhieuSuaChua_DangCho.dc.html",
     "ThemVatTu.dc.html",
@@ -1369,7 +1463,9 @@
     "NangLuong_Dien.dc.html",
     "NguonDuLieu_NangLuong.dc.html",
     "NangLuong_ChiSoDienToaNha.dc.html",
-    "NguonDuLieu_NangLuong_MoRong.dc.html"
+    "NguonDuLieu_NangLuong_MoRong.dc.html",
+    "CaiDat_CanXuLy.dc.html",
+    "MCaiDat_CanXuLy.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"

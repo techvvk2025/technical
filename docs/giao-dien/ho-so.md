@@ -1,7 +1,7 @@
 # Giao diện màn hình chức năng Hồ sơ (đã chốt)
 
 Tài liệu này ghi lại giao diện các màn hình chức năng của ứng dụng Hồ sơ đã chốt trên bản vẽ (canvas).
-**Hiện mới chốt giao diện hiển thị.** Việc nối code làm ở bước sau. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
+**Giao diện đã chốt.** Code đã có trang Danh sách hồ sơ (`/ho-so`) và Chi tiết (`/ho-so/:key`) theo giao diện cũ (TASK-153 chỉ tách file); phần theo bản vẽ mới (Tổng quan, Hướng dẫn vận hành, xem Word / Excel, dải báo lỗi…) chưa làm. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
 
 - Bản vẽ gốc nằm ở `docs/giao-dien/ban-mau/` (các file `.dc.html`, cần trình xem canvas mới hiển thị đúng).
 - Quy tắc chung giống `bao-tri.md` mục 1:
@@ -9,7 +9,8 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - nút và ô lọc nằm cùng hàng tiêu đề;
   - ngày dạng dd/mm/yyyy;
   - chữ in hoa trong code đổi thành chữ thường;
-  - quy tắc điện thoại.
+  - quy tắc điện thoại;
+  - **font chung Be Vietnam Pro** (I5). Code hiện dùng font Inter (`public/ho-so.css`), phải đổi.
 - Code hiện tại: `src/ho_so/page.rs` (`ListBody`, `row_view`, `AddDialog`/`AddForm`, `HoSoItemPage`/`ItemBody`) và `src/ho_so/logic.rs` (nhãn tình trạng).
 
 ## 1. Chung
@@ -41,9 +42,16 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Xem file (H3 trong bản đánh giá):**
   - PDF: thanh thu phóng (−, %, +, Vừa khung, Toàn màn hình ⤢), giống Xem BEO của Lịch tiệc. Nút Toàn màn hình tạm giữ, chỉ bỏ khi trình xem PDF riêng chạy được trên Android và iPhone.
   - Ảnh: xem trực tiếp.
-  - Word, Excel: không xem trong trang, chỉ có nút "Tải file ⬇".
+  - **Word, Excel: xem được ngay trong trang (G4, đổi 16/12/2026; thay cho "chỉ có nút Tải file").**
+    - Excel (đã chốt, khung `ChiTietHoSo_Excel`): hiện thành bảng kiểu của app trong khung xem. Đầu khung: tên file · nút "Toàn màn hình ⤢". Hàng tiêu đề đứng yên khi cuộn; cuộn ngang và dọc. Dưới cùng: dãy chọn sheet (sheet đang xem gạch trên, tô đậm) và số sheet ở góc phải.
+    - Word (đã chốt, khung `ChiTietHoSo_Word`): hiện trong khung xem giống hệt PDF (nền xám, trang trắng, thanh thu phóng −, %, +, Vừa khung, Toàn màn hình ⤢).
+    - Cách làm kỹ thuật (đổi file, lấy từ Drive…) người dùng quyết khi viết code.
+  - Danh sách file mẫu (dùng chung cho mọi khung Chi tiết hồ sơ): Bien-ban-kiem-dinh-gaz-2025.pdf · Bang-do-ap-suat-gaz-2025.xlsx · Thong-bao-ket-qua-kiem-dinh-gaz-2025.docx (3 file Hiện hành) · 2 bản PDF cũ 2024, 2023.
 - **Đã bỏ:** dòng đường dẫn "Hồ sơ kỹ thuật › … › …", chú thích chấm màu, chú thích xem PDF trên điện thoại.
-- Chưa vẽ: dải báo lỗi (`notice`) và màn hình cho file không xem trực tiếp được.
+- **Dải báo lỗi (`notice`) khi file không mở được (G4, đã chốt, khung `ChiTietHoSo_Loi`):** dải đỏ ở đầu khung xem, khung xem để trống.
+  - Dòng 1: "Không mở được file <tên file>". Dòng 2: "Lý do: …" (chữ trong bản vẽ chỉ là mẫu; câu chữ từng lỗi như lỗi tải, mất quyền Drive, định dạng lạ do người dùng quyết khi viết code).
+  - Nút: Thử lại · Tải file ⬇.
+  - Điện thoại (đã chốt): chỉ vẽ riêng khung Excel `MChiTietHoSo_Excel` (bảng cuộn ngang, hàng tiêu đề đứng yên, nút ⤢, dãy sheet ở dưới). Xem Word và dải báo lỗi theo chuẩn điện thoại chung (giống khung xem PDF của `MChiTietHoSo`).
 
 ### Cửa sổ "Thêm file / hồ sơ"
 

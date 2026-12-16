@@ -1,7 +1,7 @@
 # Giao diện Quản trị (đang chốt từng màn hình)
 
 Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt trên bản vẽ (canvas).
-**Hiện mới chốt giao diện hiển thị.** Việc nối code làm ở bước sau. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
+**Giao diện đã chốt từng màn hình.** Code đã có các tab trong `/settings` (`SETTINGS_TABS`): Tài khoản của tôi, Người dùng, Bộ phận, Nhật ký thay đổi, Nguồn dữ liệu (Google Sheet cho Bảo trì: TASK-103, 104, 113), Ứng dụng; chưa đối chiếu từng tab với bản vẽ. Phần mới trên bản vẽ (Cài đặt ứng dụng tách quyền, Dữ liệu chung, Chờ duyệt ghi Sheet, ô Năng Lượng…) chưa có code. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
 
 - Bản vẽ gốc nằm ở `docs/giao-dien/ban-mau/` (các file `.dc.html`, cần trình xem canvas mới hiển thị đúng).
 - Quy tắc chung giống `bao-tri.md` mục 1: bỏ chữ giải thích, nút và ô lọc cùng hàng tiêu đề (không đủ chỗ thì xuống hàng ngay dưới), ngày dd/mm/yyyy, chữ in hoa trong code đổi thành chữ thường.
@@ -10,6 +10,10 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 ## 1. Chung
 
+- **Quy tắc ghi ngược vào Google Sheet (E4, J7 — quy tắc đầu tiên, áp cho mọi dữ liệu app ghi ngược vào Sheet):**
+  - App **chỉ tự ghi đối tượng mới** (thêm dòng cuối Sheet), không ghi đè toàn bộ.
+  - **Sửa hoặc xóa** đối tượng đã có (kể cả xóa lần bảo trì) thì **Admin phải duyệt từng dòng** (ô tích từng dòng) ở màn hình Chờ duyệt ghi Sheet (`NguonDuLieu_DLC_ChoDuyet`) rồi mới ghi lên Sheet.
+  - Trong lúc chờ duyệt, người dùng app vẫn thấy nội dung đã sửa. Đến lượt đồng bộ từ Sheet lên app thì app vẫn lấy nội dung của Sheet; chỉ khi Admin duyệt ghi lên Sheet thì nội dung mới mới hiện lâu dài.
 - **Chỉ Admin thấy đủ Quản trị.** Tài khoản thường (không phải Admin) chỉ thấy mục "Tài khoản của tôi" trong Quản trị; không thấy màn hình nào khác. Khung `TaiKhoan_NguoiThuong`, `MTaiKhoan_NguoiThuong` (menu dùng tùy chọn `chiTaiKhoan` của `Nav`).
 - **Không hiện ở trang Tổng quan / trang chủ.** Mọi thẻ của Quản trị chỉ xuất hiện trong mục Quản trị.
 - **Menu Quản trị:** Tài khoản của tôi · Người dùng · Bộ phận · Nhật ký thay đổi · Nguồn dữ liệu · Cài đặt ứng dụng (code đang gọi là "Ứng dụng").
@@ -40,13 +44,14 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 - **Hàng tiêu đề:** "Nhật ký thay đổi" · ô tìm trong nội dung · nút "Xóa bộ lọc".
 - **Hàng lọc:** Người thực hiện (có "Hệ thống / dòng lệnh") · Đối tượng · Hành động · từ ngày – đến ngày (dd/mm/yyyy).
+  - **Ô Đối tượng (E3):** Thiết bị · Tài khoản · Bộ phận · Ứng dụng · Nguồn Google Sheet · Dữ liệu chung · Lịch sử bảo trì · Sửa chữa · Lịch tiệc · Hồ sơ · Năng Lượng. Đã bỏ "Kế hoạch năm" và "Nhập dữ liệu".
 - **Bảng:** Thời gian · Người thực hiện · Đối tượng · Hành động (nhãn màu Thêm / Sửa / Ẩn / xóa / Nhập) · Nội dung, có "Xem chi tiết" mở ô Trước / Sau.
 - **Phân trang:** "1–20 / 356" · ‹ Trước · Trang 1 / 18 · Sau ›.
 - **Khác code:** bỏ nút "Tìm" (tìm khi bấm Enter), bỏ nhãn trên từng ô lọc, rút gọn dòng "Hiển thị … bản ghi".
 
 ### Nguồn dữ liệu (`/settings?tab=sources`)
 
-Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt cả 4 ô.
+Chia theo 5 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ · Năng Lượng** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt cả 5 ô.
 
 - **Tính năng chung: đồng bộ nguồn vào database (đã chốt).** Mọi nguồn ngoài (Google Sheet…) được đồng bộ vào database; **ứng dụng chỉ đọc trên database**, không đọc thẳng Google Sheet khi người dùng thao tác. Áp dụng cho mọi danh sách dùng làm "Nguồn dữ liệu" của Hạng mục (xem `sua-chua.md`). Hiện code đã làm cách này cho Danh sách thiết bị (`src/server/sheet_sync/db.rs`, hàm `sync_equipment` → bảng `equipment`). Danh sách nguồn mới **không cần tạo bảng mới**: dùng **bảng dùng chung** ở ô Dữ liệu chung (xem dưới).
 
@@ -65,7 +70,7 @@ Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTEN
 
 Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 
-- **Ghi vào sheet:** phiếu bảo trì tạo trong ứng dụng → thêm dòng vào sheet Lịch sử bảo trì; phiếu sửa chữa tạo trong Bảo trì → thêm dòng vào sheet Lịch sử sửa chữa; thêm / sửa thiết bị → ghi vào sheet Danh sách thiết bị; **ẩn thiết bị thì không ghi**. Code hiện chỉ đọc 3 sheet này (quyền `spreadsheets.readonly`, `src/server/sheets.rs`).
+- **Ghi vào sheet** (theo quy tắc ghi ngược ở mục 1): phiếu bảo trì tạo trong ứng dụng → thêm dòng vào sheet Lịch sử bảo trì; phiếu sửa chữa tạo trong Bảo trì → thêm dòng vào sheet Lịch sử sửa chữa; thêm thiết bị → thêm dòng vào sheet Danh sách thiết bị; sửa thiết bị, sửa / xóa lần bảo trì → chờ Admin duyệt từng dòng rồi mới ghi; **ẩn thiết bị thì không ghi**. Code hiện chỉ đọc 3 sheet này (quyền `spreadsheets.readonly`, `src/server/sheets.rs`).
 - **Luật ghi (QT4, đã chốt):** chỉ ghi từng ô của cột app quản lý, không ghi đè cả dòng. Ghi lỗi: giữ trong app, đánh dấu chờ ghi, lượt đồng bộ sau ghi lại; dòng "Ghi lên sheet" hiện số dòng chờ. Dòng app đã ghi có mã riêng ở cột "MÃ APP": cột cuối của mỗi sheet, app tự thêm nếu chưa có và ẩn bằng chức năng ẩn cột của Google Sheet; lần đọc sau nhờ mã này không thành dòng trùng. Sửa thiết bị mà ghi sheet lỗi: vẫn lưu trong app, đánh dấu chờ ghi (theo B5).
 - Sheet Lịch sử sửa chữa (Bảo trì) và sheet của MAINTENANCE REQUIRED là 2 nơi khác nhau, **không gộp**.
 - **Bỏ nhập CSV** ở trang Nhập / Xuất (`/import-export`), chỉ giữ phần xuất.
@@ -103,6 +108,10 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 - **Cảnh báo hạn:** Sắp hết hạn khi còn ≤ [N] ngày · Lưu.
 - **Phần mới so với code:** liệt kê từng dòng STT lỗi, tìm thư mục tên gần giống, "Mở ô ↗" / "Mở thư mục ↗", lưu kết quả lần kiểm tra gần nhất.
 
+#### Ô Năng Lượng (đã chốt)
+
+2 khung: `NguonDuLieu_NangLuong`, `NguonDuLieu_NangLuong_MoRong`. Nội dung (5 file Google Sheet, Điều kiện kiểm tra 1–3, Ngưỡng từng số đo) ghi ở `nang-luong.md`, mục "Quản trị › Nguồn dữ liệu › Năng Lượng". App chỉ đọc, không ghi ngược.
+
 #### Ô Dữ liệu chung (đã chốt)
 
 Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh dữ liệu từ nhiều nguồn. Database gom mọi nguồn; khi lưu thì tách ra ghi về đúng nguồn gốc của từng dòng. Nút "Dữ liệu chung" thêm vào cuối hàng nút số 4 (sau Năng Lượng).
@@ -119,7 +128,7 @@ Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh d�
 - **Ghi ngược Sheet:** theo quy tắc E4: dòng mới chỉ thêm cuối Sheet; sửa / xóa phải Admin duyệt (ô tích từng dòng); trước khi ghi đọc lại dòng theo mã, Sheet đã bị sửa thì báo **xung đột** (Giữ bản app / Giữ bản Sheet), không ghi đè; ghi xong đọc lại để kiểm.
 - **Đồng bộ vào:** xem trước (thêm / sửa / ngừng / lỗi) rồi mới ghi; ghi một lượt, lỗi giữa chừng thì giữ dữ liệu cũ; dòng bị xóa trên Sheet thì đánh dấu "Ngừng", không xóa.
 - **Sao lưu:** mỗi thay đổi lưu bản cũ; khôi phục từng mục hoặc trả cả một lần đồng bộ về trước.
-- **Tìm kiếm:** gõ để lọc, mỗi lần hiện khoảng 20 kết quả (danh sách có thể tới khoảng 1 triệu dòng). [Suy luận] Cần chỉ mục cho Tên, Mã và các cột "Dùng để tìm".
+- **Tìm kiếm (đã chốt):** mở ô thì hiện 20 mục đầu kèm "Đang hiện 20 / N"; cuộn tới cuối thì tự tải thêm 20 mục, đến hết; gõ chữ thì lọc trong toàn bộ danh sách (không chỉ 20 mục đang hiện). Danh sách có thể tới khoảng 1 triệu dòng. [Suy luận] Cần chỉ mục cho Tên, Mã và các cột "Dùng để tìm".
 - **Danh sách thiết bị** (bảng `equipment`) vẫn giữ riêng.
 - **12 khung** (`ban-mau/`):
   1. `NguonDuLieu_DuLieuChung`: tổng quan, mỗi Danh sách một nhóm (số mục, số nguồn, số cột, mã trùng + Xử lý, Xem mục / Cột / + Thêm nguồn), mỗi nguồn một dòng (ghép x/y cột, chiều đồng bộ, tự đồng bộ, lần gần nhất, Đồng bộ ngay, ⋯ gồm Kiểm tra kết nối / Sửa / Gỡ kết nối); nút So sánh nguồn · Lịch sử · Chờ duyệt · + Tạo danh sách.
@@ -131,8 +140,9 @@ Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh d�
   9. `NguonDuLieu_DLC_DongBo`: Đồng bộ ngay, xem trước.
   10. `NguonDuLieu_DLC_SoSanh`: So sánh nguồn (Cùng mã khác giá trị · Chỉ có ở A · Chỉ có ở B · Giống nhau).
   11. `NguonDuLieu_DLC_LichSu`: Lịch sử và khôi phục.
-  12. `NguonDuLieu_DLC_ChoDuyet`: Chờ duyệt ghi Sheet (Sửa / Xóa / Xung đột).
-- **Chưa làm:** bản điện thoại; nút "Dữ liệu chung" ở hàng nút các khung Nguồn dữ liệu cũ; màn duyệt ghi Sheet của Bảo trì (E4/J8) chưa gộp vào khung 12.
+  12. `NguonDuLieu_DLC_ChoDuyet`: **Chờ duyệt ghi Sheet dùng chung** cho Bảo trì và Dữ liệu chung (E4, J7, J8): tab Tất cả / Sửa / Xóa / Xung đột, lọc theo nhóm (Bảo trì · Dữ liệu chung), ô tích từng dòng, Duyệt ghi lên Sheet / Bỏ thay đổi. Dòng Bảo trì gồm sửa thiết bị, sửa lần bảo trì, **xóa lần bảo trì** (J7). Mở từ nút "Chờ duyệt" ở ô Dữ liệu chung và nút "Chờ duyệt ghi Sheet" ở ô Bảo trì.
+- **Nút "Dữ liệu chung"** có ở hàng nút số 4 của mọi khung Nguồn dữ liệu.
+- **Điện thoại:** không vẽ, theo quy định chung của Nguồn dữ liệu (mục Điện thoại bên dưới).
 - **Code:** hiện chưa có. `sheet_sources` (`migrations/0009_sheet_sources.sql`) chỉ nhận 3 loại `equipment`, `maintenance_log`, `repair_log`; đã có `column_map` và chế độ xem trước đồng bộ (`SyncPreview`, `src/server/sheet_sync/db.rs`) để dùng lại.
 
 #### Điện thoại
@@ -141,26 +151,28 @@ Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ b�
 
 ### Cài đặt ứng dụng (`/settings?tab=apps`) — đã chốt
 
-6 khung: `UngDung` (ô Bảo trì), `UngDung_SuaChua` (ô MAINTENANCE REQUIRED), `UngDung_LichTiec` (ô Lịch tiệc), `UngDung_HoSo` (ô Hồ sơ, ứng dụng đang tắt), `UngDung_NgoaiLe` (cửa sổ Ngoại lệ), `UngDung_XemThu` (Xem thử như… + chọn bộ phận).
+7 khung: `UngDung` (ô Bảo trì), `UngDung_SuaChua` (ô MAINTENANCE REQUIRED), `UngDung_LichTiec` (ô Lịch tiệc), `UngDung_HoSo` (ô Hồ sơ, ứng dụng đang tắt), `UngDung_NangLuong` (ô Năng Lượng: Tổng quan, 5 trang dữ liệu, Xuất file; không có dòng Thêm/Sửa vì app chỉ đọc), `UngDung_NgoaiLe` (cửa sổ Ngoại lệ), `UngDung_XemThu` (Xem thử như… + chọn bộ phận).
 
 - **Tiêu đề "Cài đặt ứng dụng"**, cùng hàng có "Xem thử như…". Tên mục trên menu Quản trị cũng đổi thành "Cài đặt ứng dụng".
-- **4 ô theo 4 ứng dụng chính:** Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ, mỗi ô ghi "Đang bật / Đang tắt" sau tên.
+- **5 ô theo 5 ứng dụng chính:** Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ · Năng Lượng, mỗi ô ghi "Đang bật / Đang tắt" sau tên.
 - **Hàng ứng dụng:** tên · Được dùng ☑ Người quản trị ☑ Người theo dõi · Bộ phận · công tắc bật/tắt cả ứng dụng. **Không có ô "Admin"**: Admin mặc định dùng và xem được hết. Ứng dụng tắt thì các dòng tính năng mờ đi. **QT13 (đã chốt):** ứng dụng tắt thì người khác không thấy; Admin vẫn thấy trên menu với nhãn "Đang tắt".
 - **MAINTENANCE REQUIRED — quyền tách riêng (QT14):** Tạo yêu cầu · Chi tiết · Nhận sửa · 7 dòng "Kết quả: …" (Hoạt động bình thường, Đang theo dõi, Chờ nhà thầu phản hồi, Thiếu vật tư, Cần bổ sung thông tin, Không nhận phiếu này, Đề xuất hủy) · Duyệt hủy thiết bị (Chỉ Admin). Cột Người theo dõi của 7 dòng Kết quả có ô tick: tick thì Người theo dõi **được giao phiếu** ghi được kết quả đó, kết quả luôn chờ Admin / Người quản trị duyệt. Khi tách quyền gộp cũ "Xử lý yêu cầu sửa chữa", mỗi dòng mới chép đúng vai trò, bộ phận, ngoại lệ của quyền cũ.
 - **Người chưa có bộ phận** không dùng được tính năng có giới hạn bộ phận; Admin vẫn dùng được hết (QT15). Code hiện cho người chưa có bộ phận lọt qua giới hạn này.
 - **Bảng tính năng:** Tính năng · Người quản trị · Người theo dõi · Bộ phận · Ngoại lệ N · Bật. Vai trò không được phép hiện "—". Tính năng chỉ Admin hiện chữ "Chỉ Admin", không có ô chọn.
 - **Đủ trang và form phụ:** trang chính in đậm, form phụ thụt vào có "└" ngay dưới trang chứa nó:
-  - Bảo trì: Tổng quan · Danh sách thiết bị (└ Thêm thiết bị, Chi tiết thiết bị, Sửa thiết bị, Ẩn thiết bị, Tải file CSV/Excel) · Kế hoạch năm · Lịch bảo trì tháng · Lịch sử bảo trì (└ Thêm lần bảo trì, Xóa lần bảo trì) · Lịch sử sửa chữa (└ Sửa chữa thiết bị) · Đồng bộ Google Sheet (chỉ Admin).
-  - MAINTENANCE REQUIRED: Tổng quan · MAINTENANCE REQUIRED (└ Tạo yêu cầu sửa chữa, Chi tiết yêu cầu sửa chữa, Xác nhận thông tin – nhận sửa, Kết quả: Hoạt động bình thường / Đang theo dõi / Chờ nhà thầu phản hồi / Thiếu vật tư / Không nhận phiếu này / Đề xuất hủy, Duyệt hủy thiết bị (chỉ Admin)).
-  - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng (└ Chi tiết tiệc, Xem phiếu BEO / layout, Xuất PDF, Màn hình sân khấu, Khớp BEO và Chọn phiếu BEO (chỉ Admin)) · Check thiết bị (└ Nhập thông số tiêu chuẩn).
-  - Hồ sơ: Tổng quan · Danh sách hồ sơ (└ Chi tiết hồ sơ, Thêm file / hồ sơ: Gia hạn, Thêm file / hồ sơ: Hạng mục mới) · Hướng dẫn vận hành.
+  - Bảo trì: Tổng quan · Danh sách thiết bị (└ Thêm thiết bị, Chi tiết thiết bị, Sửa thiết bị, Ẩn thiết bị) · Kế hoạch năm · Lịch bảo trì tháng · Lịch sử bảo trì (└ Thêm lần bảo trì, Xóa lần bảo trì) · Lịch sử sửa chữa (└ Sửa chữa thiết bị) · Xuất file (CSV/Excel) · Đồng bộ Google Sheet (chỉ Admin).
+  - MAINTENANCE REQUIRED: Tổng quan · MAINTENANCE REQUIRED (└ Tạo yêu cầu sửa chữa, Chi tiết yêu cầu sửa chữa, Nhận sửa, 7 dòng Kết quả: Hoạt động bình thường / Đang theo dõi / Chờ nhà thầu phản hồi / Thiếu vật tư / Cần bổ sung thông tin / Không nhận phiếu này / Đề xuất hủy, Duyệt hủy thiết bị (chỉ Admin)) · Xuất file (CSV/Excel).
+  - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng (└ Chi tiết tiệc, Xem phiếu BEO / layout, Mô phỏng sân khấu, Khớp BEO và Chọn phiếu BEO (chỉ Admin)) · Check thiết bị (└ Nhập thông số tiêu chuẩn) · Xuất file (CSV/Excel). Đã bỏ "Xuất PDF" (A6).
+  - Hồ sơ: Tổng quan · Danh sách hồ sơ (└ Chi tiết hồ sơ, Thêm file / hồ sơ: Gia hạn, Thêm file / hồ sơ: Hạng mục mới) · Hướng dẫn vận hành (└ Thêm hướng dẫn, E2) · Xuất file (CSV/Excel).
+  - Năng Lượng: Tổng quan · Nước thủy cục · Nước thải · Điện W Cafe · Điện · Chỉ số điện tòa nhà · Xuất file (CSV/Excel).
+- **Quyền Xuất file (E1, đã chốt):** mỗi ứng dụng (mỗi thẻ) có **một dòng quyền "Xuất file (CSV/Excel)" chung** cho mọi trang của ứng dụng đó. Quyền xuất đi kèm quyền xem: trang nào người dùng không được xem thì không hiện nút xuất ở trang đó. Nút **Xuất (Excel · CSV)** có ở mọi trang danh sách / dữ liệu (đã vẽ 16/12/2026): Bảo trì (5 trang), danh sách MAINTENANCE REQUIRED, Lịch tiệc tháng, Lịch tiệc tuần, Check thiết bị, Danh sách hồ sơ, 5 trang dữ liệu Năng Lượng; cả bản điện thoại. Trang Tổng quan, cửa sổ và form không có nút Xuất.
 - **Quét mail không nằm ở đây:** thuộc Nguồn dữ liệu (ô Lịch tiệc), không hiện cho tài khoản nào khác. Code đang có ứng dụng riêng "Quét mail" (`mail.scan`, `mail.refresh`): bỏ ứng dụng này khỏi danh sách ứng dụng và khỏi trang Tất cả ứng dụng; quét mail chỉ Admin dùng, ở Nguồn dữ liệu.
 - **Ngoại lệ:** cửa sổ Luôn hiện / Luôn ẩn cho từng người, bắt buộc ghi lý do (giống `settings_scope.rs`).
 - **Xem thử như…:** chọn một người, hiện danh sách tính năng người đó dùng được theo từng ứng dụng.
 
 Khi viết code (cần hỏi kỹ từng phần):
 - [Chưa xác minh] Code (`src/apps.rs`) đang phân quyền theo nhóm, ví dụ một quyền "Thêm, sửa, ẩn thiết bị". Tách ra từng form phụ là phần phải viết thêm.
-- Tên tự đặt cần xác nhận lại khi viết code: "Xác nhận thông tin, nhận sửa", "Duyệt hủy thiết bị", "Nhập thông số tiêu chuẩn".
+- Tên tự đặt cần xác nhận lại khi viết code: "Duyệt hủy thiết bị", "Nhập thông số tiêu chuẩn". ("Xác nhận thông tin, nhận sửa" đã đổi thành "Nhận sửa", A5.)
 
 ### Tài khoản của tôi (`/settings?tab=account`) — đã chốt
 
@@ -184,9 +196,12 @@ Mỗi khung là trang nền + cửa sổ. Bỏ chữ giải thích dài; chỉ g
 
 ### Điện thoại — đã chốt
 
-16 khung, bảng đổi thành thẻ, lọc 2 cột không nhãn, thanh dưới "QUẢN TRỊ" + các mục con:
-`MTaiKhoan`, `MTaiKhoan_DoiMatKhau`, `MTaiKhoan_NguoiThuong`, `MNguoiDung`, `MBoPhan`, `MNhatKyThayDoi`, `MUngDung` (mỗi tính năng là một khối: tên + công tắc, vai trò, bộ phận, ngoại lệ), và 9 cửa sổ mở toàn màn hình: `MNguoiDung_Them / _MatKhauTam / _Sua / _DatLai / _Khoa / _Xoa`, `MBoPhan_Them / _Sua / _Ngung`. Nguồn dữ liệu không có bản điện thoại.
+17 khung, bảng đổi thành thẻ, lọc 2 cột không nhãn, thanh dưới "QUẢN TRỊ" + các mục con:
+`MTaiKhoan`, `MTaiKhoan_DoiMatKhau`, `MTaiKhoan_NguoiThuong`, `MNguoiDung`, `MBoPhan`, `MNhatKyThayDoi`, `MUngDung` (mỗi tính năng là một khối: tên + công tắc, vai trò, bộ phận, ngoại lệ), `MUngDung_NangLuong` (ô Năng Lượng), và 9 cửa sổ mở toàn màn hình: `MNguoiDung_Them / _MatKhauTam / _Sua / _DatLai / _Khoa / _Xoa`, `MBoPhan_Them / _Sua / _Ngung`. Nguồn dữ liệu không có bản điện thoại.
 
 ## 3. Chưa vẽ
 
-- Không còn màn hình Quản trị nào chưa vẽ.
+Cập nhật 16/12/2026 (F10):
+- **Đã vẽ đủ** các màn hình Quản trị trên máy tính, gồm ô Năng Lượng của Cài đặt ứng dụng (A8) và Nguồn dữ liệu, Chờ duyệt ghi Sheet, cài đặt ô "Cần xử lý hôm nay" (G1, xem `tong-quan.md`).
+- Bản điện thoại ô Năng Lượng của Cài đặt ứng dụng: đã vẽ và chốt (`MUngDung_NangLuong`, kiểu như `MUngDung`: 7 khối Tổng quan, 5 trang dữ liệu, Xuất file). Nguồn dữ liệu không vẽ bản điện thoại (đã chốt). Hiện không còn màn hình Quản trị nào chưa vẽ.
+- **Chưa làm code:** Cài đặt ứng dụng tách quyền theo form phụ, quyền Xuất file, Dữ liệu chung, Chờ duyệt ghi Sheet, ô Nguồn dữ liệu của MAINTENANCE REQUIRED / Lịch tiệc / Hồ sơ / Năng Lượng theo bản vẽ, cài đặt ô "Cần xử lý hôm nay".

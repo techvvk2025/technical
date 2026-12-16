@@ -1,7 +1,7 @@
 # Giao diện màn hình chức năng Lịch tiệc (đã chốt)
 
 Tài liệu này ghi lại giao diện các màn hình chức năng của ứng dụng Lịch tiệc đã chốt trên bản vẽ (canvas).
-**Hiện mới chốt giao diện hiển thị.** Việc nối code làm ở bước sau. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
+**Giao diện đã chốt.** Code đã có các trang Lịch tháng, Lịch tuần, Chi tiết tiệc, Xem BEO / layout, Mô phỏng sân khấu (cũ, trước bản vẽ; TASK-153 chỉ tách file) và nền sáng chung (TASK-116). Phần theo bản vẽ mới (Tổng quan, Check thiết bị, sửa từng trang ở mục 4) chưa làm. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
 
 - Bản vẽ gốc nằm ở `docs/giao-dien/ban-mau/` (các file `.dc.html`, cần trình xem canvas mới hiển thị đúng).
 - Quy tắc chung giống `bao-tri.md` mục 1:
@@ -13,7 +13,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 
 ## 1. Chung
 
-- **Màu sắc:** Lịch tiệc dùng chung giao diện sáng với các ứng dụng khác. Giao diện tối trong code đã tắt; còn phải bỏ: file CSS riêng (`public/event-visual.css`), font Chakra Petch, chữ in hoa và hiệu ứng chữ "glitch" ở tiêu đề (vẫn còn trong code).
+- **Màu sắc:** Lịch tiệc dùng chung giao diện sáng với các ứng dụng khác. Giao diện tối trong code đã tắt; còn phải bỏ: file CSS riêng (`public/event-visual.css`), font Chakra Petch (I5: dùng **font chung Be Vietnam Pro** như mọi ứng dụng), chữ in hoa và hiệu ứng chữ "glitch" ở tiêu đề (vẫn còn trong code).
 - **Chữ:** đổi chữ in hoa ở nút và tiêu đề thành chữ thường (ví dụ "XEM PHIẾU BEO ›" → "Xem phiếu BEO ›").
 - **Màu buổi:** sáng màu vàng, chiều màu tím (viền trái thẻ, vạch trong ô lịch).
 - **Màu sảnh:** FELIX nền xanh, NORA nền tím.
@@ -49,12 +49,20 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 
 ### Lịch tiệc tuần (`/events/week`)
 
-- **Dòng tiêu đề:** "Lịch tiệc tuần" · ‹ Tuần 51 · 14/12 – 20/12/2026 › · Hôm nay · "18 phiếu".
+- **Dòng tiêu đề:** "Lịch tiệc tuần" · ‹ Tuần 51 · 14/12 – 20/12/2026 › · Hôm nay · "23 phiếu".
   - Code có 3 nút "◀ TUẦN TRƯỚC · HÔM NAY · TUẦN SAU ▶". Bản vẽ gộp lại như trên.
-- **Thứ tự các ngày:**
-  1. Khối **Hôm nay** đứng đầu, viền xanh.
-  2. Các ngày sắp tới, chỉ ngày có phiếu.
-  3. **Ngày đã qua** để cuối, thu gọn còn một dòng: ▸ ngày · số phiếu · Xem.
+- **Thứ tự các ngày (đã chốt):** xếp theo ngày, từ thứ 2 đến CN; chỉ hiện ngày có phiếu.
+  1. Ngày đã qua nằm **trên** hôm nay. Ví dụ hôm nay là thứ 4 thì thứ 2, thứ 3 ở trên.
+  2. Khối **Hôm nay** ở giữa, viền xanh, nền tiêu đề xanh nhạt.
+  3. Các ngày sắp tới nằm **dưới** hôm nay. Ngày mai là dòng ngay dưới khối Hôm nay.
+  - Mục đích: người dùng biết chính xác mục nào là hôm nay và ngày mai bấm vào đâu.
+  - Bỏ cách cũ gom "Ngày đã qua" xuống cuối trang.
+- **Thu gọn theo ngày (đã chốt):**
+  - Mở trang: chỉ khối **Hôm nay** mở sẵn. Mọi ngày khác (đã qua và sắp tới) thu gọn còn một dòng: ▸ ngày · số phiếu · Xem.
+  - Bấm dòng của một ngày thì ngày đó mở ra; bấm lại thì thu gọn.
+  - Ngày đang mở có ▾ ở đầu và "Thu gọn" ở cuối dòng tiêu đề. Khối Hôm nay cũng thu gọn được.
+  - Ngày đã qua và ngày sắp tới dùng cùng kiểu dòng thu gọn.
+  - Bản vẽ mẫu: hôm nay là Thứ 2, 14/12/2026 nên không có ngày đã qua phía trên.
 - **Mỗi ngày gồm:**
   - Tổng sân khấu / Tổng catwalk (số tấm, chia sáng/chiều);
   - hàng SÁNG và hàng CHIỀU, mỗi hàng 3 thẻ;
@@ -125,10 +133,10 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 
 Trang mới, mới vẽ mẫu. Sau này còn phải triển khai thêm.
 
-- **Đầu trang:** tiêu đề "Check thiết bị"; cùng hàng là ngày cần check: ‹ Thứ 4, 16/12/2026 ▾ › · Hôm nay.
+- **Đầu trang:** tiêu đề "Check thiết bị"; cùng hàng là ngày cần check: ‹ Thứ 2, 14/12/2026 ▾ › · Hôm nay.
 - **Bảng tính thiết bị:**
-  - Dòng: Sân khấu tấm 1,2×2,4 · Sân khấu tấm 1,2×1,2 · Catwalk tấm 1,2×2,4 · Loa full · Loa sub · Loa monitor · Xà đèn · Đèn beam · Đèn moving · Đèn lon.
-  - Cột: từng tiệc trong ngày, chia ca Sáng (vàng) / Chiều (tím), mỗi tiệc có sảnh, tên, loại sự kiện · Tổng sáng · Tổng chiều · Cần nhiều nhất · Có trong kho · Kết quả ("Đủ" hoặc "Thiếu N").
+  - Dòng: Sân khấu tấm 1,2×2,4 · Sân khấu tấm 1,2×1,2 · Catwalk tấm 1,2×2,4 · Loa full · Loa sub · Loa monitor · Sào đèn mặt · Sào đèn Top · Đèn beam · Đèn moving · Đèn lon.
+  - Cột: từng tiệc trong ngày, chia ca Sáng (vàng) / Chiều (tím), mỗi tiệc có sảnh, tên, loại sự kiện · Tổng sáng · Tổng chiều · Có trong kho · Kết quả chia 2 cột **☀ Sáng** và **☾ Chiều** ("Đủ" hoặc "Thiếu N"). Đã bỏ cột "Cần nhiều nhất" (C5, J12).
 - **Thông số tiêu chuẩn theo loại sự kiện:**
   - Bảng nhập số lượng loa, xà đèn, đèn cho mỗi loại sự kiện (mẫu: Tiệc cưới, Hội nghị, Gala, Sinh nhật / thôi nôi).
   - Nút: + Thêm loại sự kiện · Lưu.
@@ -137,12 +145,13 @@ Trang mới, mới vẽ mẫu. Sau này còn phải triển khai thêm.
   - Loại sự kiện của tiệc: cột "Loại hình sự kiện" của phiếu BEO, khớp với tên trong bảng thông số.
   - Thông số tiêu chuẩn: người có quyền "Nhập thông số tiêu chuẩn" (Cài đặt ứng dụng) nhập.
   - Tiệc chưa có BEO: tính theo thông số của loại mặc định.
-- [Suy luận] Cách tính trong bản mẫu, chưa chốt:
-  - số tấm sân khấu và catwalk lấy từ phiếu BEO của từng tiệc;
-  - thiết bị khác lấy theo thông số tiêu chuẩn của loại sự kiện;
-  - "Cần nhiều nhất" = số lớn hơn giữa tổng sáng và tổng chiều, đem so với số trong kho.
-- [Suy đoán] "xào đèn" trong yêu cầu được hiểu là "Xà đèn". Chưa xác nhận.
-- Chưa vẽ bản điện thoại.
+- **Cách tính kết quả (C5, J12 — đã chốt):** so **Tổng sáng** với số trong kho, và **Tổng chiều** với số trong kho, riêng từng buổi. Báo cáo cho biết hôm đó đủ hay thiếu theo từng buổi; có thể sáng đủ mà chiều thiếu.
+  - [Suy luận] Số tấm sân khấu và catwalk lấy từ phiếu BEO của từng tiệc; thiết bị khác lấy theo thông số tiêu chuẩn của loại sự kiện. Chưa chốt, hỏi khi viết code.
+- **Sào đèn (C6, J11 — đã chốt):** tách 2 loại, mỗi loại đếm theo sào:
+  - **Sào đèn mặt** = 6 đèn moving, tính là 1 sào.
+  - **Sào đèn Top** = 5 đèn moving + 6 đèn beam 380W, tính là 1 sào.
+  - Sào **đếm riêng**, không trừ vào số đèn moving / beam trong kho. Kho có 12 sào mỗi loại (số mẫu); dùng sào nào đếm sào đó.
+- **Điện thoại (G3, đã chốt):** không vẽ riêng; theo chuẩn điện thoại chung (bảng cuộn ngang, nút rộng hết chiều ngang).
 
 ## 3. Điện thoại
 

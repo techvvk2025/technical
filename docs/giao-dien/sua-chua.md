@@ -1,7 +1,7 @@
 # Giao diện màn hình chức năng Sửa chữa — "MAINTENANCE REQUIRED" (đã chốt)
 
 Tài liệu này ghi lại giao diện các màn hình chức năng của ứng dụng Sửa chữa đã được chốt trên bản vẽ (canvas).
-Đây là căn cứ để viết code giao diện sau này. **Hiện mới chốt giao diện hiển thị.** Việc nối code làm ở bước sau.
+Đây là căn cứ để viết code giao diện sau này. **Giao diện đã chốt.** Code đã có: tên MAINTENANCE REQUIRED trên menu và trang `/sua-chua` (TASK-117), tab "Chờ xử lý". Các khác biệt còn lại ghi ở mục 4, chưa làm.
 Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
 
 Bản vẽ gốc nằm ở `docs/giao-dien/ban-mau/`: các file `.dc.html` chép từ canvas, chỉ để tham khảo, cần trình xem canvas mới hiển thị đúng.
@@ -47,7 +47,7 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 | Đang sửa | Ghi kết quả (mở cửa sổ Kết quả sửa chữa) + ⋯ "Trả lại hàng đợi" (phiếu về tab Chờ xử lý) | Người nhận sửa, Admin | — |
 | Thiếu vật tư | **Thêm vật tư** (mở cửa sổ Thêm vật tư) | Người báo và người nhận sửa | "Thiếu vật tư, đề nghị bổ sung vật tư. Sau khi bổ sung vật tư đầy đủ, bộ phận sẽ tiến hành sửa chữa." + danh sách cần mua, ngày dự kiến |
 | Chờ nhà thầu | **Cập nhật nhà thầu** | Người báo và người nhận sửa | "Chờ nhà thầu phản hồi. Sau khi nhà thầu phản hồi, bộ phận sẽ tiến hành sửa chữa." |
-| Đang theo dõi | Ghi kết quả | Kỹ thuật | "Theo dõi đến dd/mm/yyyy, hết hạn tự chuyển Hoàn thành." |
+| Đang theo dõi | Ghi kết quả | Người có quyền "Kết quả: Đang theo dõi" (Cài đặt ứng dụng › MAINTENANCE REQUIRED, E5) | "Theo dõi đến dd/mm/yyyy, hết hạn tự chuyển Hoàn thành." |
 | Đề xuất hủy | Duyệt hủy | Admin | "Hư hỏng, không sửa được, đề xuất hủy. Chờ Admin duyệt." |
 
 - **Phân quyền (người dùng chốt; bộ phận kỹ thuật nhận sửa cho các bộ phận khác):**
@@ -93,17 +93,16 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
   3. Thiết bị trong danh sách: bảo trì gần nhất, sửa chữa gần nhất, link "Lịch sử sửa chữa của thiết bị này".
   4. Mô tả tình trạng.
   5. Hình ảnh tình trạng + Thêm ảnh tình trạng.
-  6. Ghi chú của kỹ thuật khi xác nhận.
-  7. Kết quả / phản hồi của kỹ thuật, kèm vật tư (Dự kiến có: dd/mm/yyyy).
-  8. Hình ảnh kết quả + Thêm ảnh kết quả.
-  9. Dòng thời gian.
+  6. Kết quả / phản hồi của kỹ thuật, kèm vật tư (Dự kiến có: dd/mm/yyyy).
+  7. Hình ảnh kết quả + Thêm ảnh kết quả.
+  8. Dòng thời gian (không còn bước "Xác nhận thông tin", A2).
 - **Nút cuối cửa sổ chỉ còn "Đóng"** (người dùng quyết, thay cho S5 của bản đánh giá). Mọi thao tác nằm ở nút chính trên thẻ phiếu trong danh sách.
 - **Đã bỏ** nút "Lưu ghi chú", "Trả lại hàng đợi", "Ghi kết quả" và ô Ghi chú / lý do trong cửa sổ này.
 - **Đã bỏ** mục "Liên kết ảnh trong Sheet cũ".
 
-### Kết quả sửa chữa (6 bản vẽ, mỗi bản chọn một kết quả)
+### Kết quả sửa chữa (7 bản vẽ, mỗi bản chọn một kết quả)
 
-Ô "Kết quả \*" có 6 lựa chọn, xếp lưới 2 cột:
+Ô "Kết quả \*" có 7 lựa chọn, xếp lưới 2 cột:
 
 | Lựa chọn | Tên trong code hiện tại | Các ô hiện thêm |
 |---|---|---|
@@ -127,7 +126,7 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 - danh sách MAINTENANCE REQUIRED;
 - Báo sửa chữa;
 - Chi tiết yêu cầu sửa chữa;
-- 6 bản Kết quả sửa chữa.
+- 7 bản Kết quả sửa chữa.
 
 Cách trình bày:
 - **Đầu trang và thanh dưới đáy** giống trang Tổng quan trên điện thoại. Thanh dưới có 2 tab: Tổng quan · MAINTENANCE REQUIRED.
@@ -137,7 +136,7 @@ Cách trình bày:
   - bảo trì gần nhất / sửa chữa gần nhất tách 2 dòng;
   - nút Đóng rộng hết chiều ngang.
 - **Kết quả:**
-  - 6 lựa chọn xếp 1 cột;
+  - 7 lựa chọn xếp 1 cột;
   - dòng vật tư thu nhỏ (Loại 88px · Tên co giãn · Số lượng 52px · ×);
   - 4 nút thời hạn theo dõi một hàng, ô ngày ở dòng dưới;
   - nút Hủy và Lưu kết quả rộng hết chiều ngang (Lưu rộng gấp đôi).
@@ -146,9 +145,9 @@ Cách trình bày:
 
 ## 4. Khác biệt với code hiện tại (cần hỏi kỹ trước khi viết code)
 
-- **Tên ứng dụng tạm "MAINTENANCE REQUIRED"**, menu bỏ "Tạo phiếu" (`src/components/nav.rs` hiện chưa có mục con cho Sửa chữa).
+- **Tên ứng dụng tạm "MAINTENANCE REQUIRED"**, menu bỏ "Tạo phiếu". Tên trên menu đã có (TASK-117); `src/components/nav.rs` vẫn chưa có mục con cho Sửa chữa (kiểm lại 16/12/2026).
 - **Bộ lọc mới:** Tháng/Quý và Năm cho danh sách.
-- **Tab "Chờ xử lý":** code đang gọi nhóm này là "Mới" (gồm Mới, Đã xác nhận, Cần bổ sung).
+- **Tab "Chờ xử lý":** code đã dùng tên "Chờ xử lý" (`src/sua_chua/giao_dien/danh_sach.rs`), khớp bản vẽ (F7).
 - **Form Báo sửa chữa:**
   - bỏ ô Khu vực;
   - ô "Vị trí cụ thể" đổi tên thành "Vị trí";
@@ -163,6 +162,6 @@ Cách trình bày:
 - **"Không nhận phiếu này"** và **"Trả lại hàng đợi"** đều đưa phiếu về tab Chờ xử lý; code đang cho "Không thực hiện" đóng phiếu.
 - **Kết quả sửa chữa:**
   - Thêm trạng thái **"Đang theo dõi"** và **thời hạn theo dõi**. Đã chốt: phiếu Đang theo dõi chỉ bộ phận kỹ thuật thấy, nên hết thời hạn thì **tự chuyển "Hoàn thành"** (như "Hoạt động bình thường"), không báo lại.
-  - "Hoạt động bình thường": bắt buộc ảnh kết quả và cách xử lý. Code hiện để không bắt buộc.
+  - "Hoạt động bình thường": ảnh kết quả **không bắt buộc** (S7, A4); cách xử lý bắt buộc.
   - Đổi tên "Chờ nhà thầu ngoài" thành "Chờ nhà thầu phản hồi", "Không thực hiện" thành "Không nhận phiếu này". Nhãn trạng thái ở `src/sua_chua/logic.rs` cũng phải đổi theo.
-  - Lựa chọn "Tiếp tục sửa" (code chỉ hiện khi phiếu đang chờ) chưa có trên bản vẽ.
+  - **Bỏ lựa chọn "Tiếp tục sửa"** (F9, người dùng chốt). Code đang có (`src/sua_chua/logic.rs`), phải bỏ khi viết code.
