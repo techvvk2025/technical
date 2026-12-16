@@ -1183,6 +1183,15 @@
       "w": 1280,
       "x": 42160,
       "y": 31000
+    },
+    "UngDung_NangLuong.dc.html": {
+      "expand": "fill",
+      "h": 640,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ứng dụng – Năng Lượng – máy tính",
+      "w": 1280,
+      "x": 20400,
+      "y": 32000
     }
   },
   "createdOnFiles": {
@@ -1326,6 +1335,7 @@
     "UngDung_SuaChua.dc.html",
     "UngDung_LichTiec.dc.html",
     "UngDung_HoSo.dc.html",
+    "UngDung_NangLuong.dc.html",
     "TaiKhoan.dc.html",
     "TaiKhoan_DoiMatKhau.dc.html",
     "TaiKhoan_NguoiThuong.dc.html",

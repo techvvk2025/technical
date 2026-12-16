@@ -142,7 +142,7 @@ Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ b�
 
 ### Cài đặt ứng dụng (`/settings?tab=apps`) — đã chốt
 
-6 khung: `UngDung` (ô Bảo trì), `UngDung_SuaChua` (ô MAINTENANCE REQUIRED), `UngDung_LichTiec` (ô Lịch tiệc), `UngDung_HoSo` (ô Hồ sơ, ứng dụng đang tắt), `UngDung_NgoaiLe` (cửa sổ Ngoại lệ), `UngDung_XemThu` (Xem thử như… + chọn bộ phận).
+7 khung: `UngDung` (ô Bảo trì), `UngDung_SuaChua` (ô MAINTENANCE REQUIRED), `UngDung_LichTiec` (ô Lịch tiệc), `UngDung_HoSo` (ô Hồ sơ, ứng dụng đang tắt), `UngDung_NangLuong` (ô Năng Lượng: Tổng quan, 5 trang dữ liệu, Xuất file; không có dòng Thêm/Sửa vì app chỉ đọc), `UngDung_NgoaiLe` (cửa sổ Ngoại lệ), `UngDung_XemThu` (Xem thử như… + chọn bộ phận).
 
 - **Tiêu đề "Cài đặt ứng dụng"**, cùng hàng có "Xem thử như…". Tên mục trên menu Quản trị cũng đổi thành "Cài đặt ứng dụng".
 - **4 ô theo 4 ứng dụng chính:** Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ, mỗi ô ghi "Đang bật / Đang tắt" sau tên.
