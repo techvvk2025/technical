@@ -3,15 +3,36 @@
 
 use leptos::prelude::*;
 
-use crate::api::maintenance_summary::maintenance_summary;
+use crate::api::maintenance_summary::{maintenance_summary, MaintenanceSummary};
+use crate::state::FeaturesContext;
 use crate::components::ui::{CardError, CardFrame, CardLoading, CardProgress, CardStat, CardStats};
 
 const TITLE: &str = "Bảo trì";
 
+pub type Data = Resource<Result<Option<MaintenanceSummary>, ServerFnError>>;
+
+/// Feature key that lets the user see this card (checked by `HomePage` and by the fetcher below).
+pub const FEATURE: &str = "maintenance.overview";
+
+/// Data handle of the card. Must be created in the `HomePage` body, never inside a `Suspend` (hydrate rule, TASK-157):
+/// a Resource built after an `.await` takes its shared-context id at a moment that differs between SSR and hydrate.
+/// The feature gate lives in the fetcher, so a card the user may not use never calls its server fn
+/// (over HTTP that call would be a 403 from `FEATURE_FNS`).
+pub fn resource(features: FeaturesContext) -> Data {
+    Resource::new(
+        || (),
+        move |_| async move {
+            match features.0.await {
+                Ok(list) if list.iter().any(|f| f == FEATURE) => maintenance_summary().await,
+                Ok(_) => Ok(None),
+                Err(e) => Err(e),
+            }
+        },
+    )
+}
+
 #[component]
-pub fn MaintenanceCard() -> impl IntoView {
-    // Resource at the component body (hydrate rule 3); only plain values are used after `.await`.
-    let data = Resource::new(|| (), |_| maintenance_summary());
+pub fn MaintenanceCard(data: Data) -> impl IntoView {
     let href = crate::apps::find("maintenance").map(|a| a.href).unwrap_or("/");
     view! {
         <Suspense fallback=move || view! { <CardFrame title=TITLE scope="\u{a0}" href=href><CardLoading /></CardFrame> }>
