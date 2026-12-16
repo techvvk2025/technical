@@ -59,7 +59,7 @@ Quy tắc:
 - Bên dưới 4 thẻ: ô **"Cần xử lý hôm nay"**.
   - Bảng 5 dòng: Ứng dụng · Việc · Hạn · Trạng thái.
   - Góc phải có nút **⚙ Cài đặt**.
-  - **Chỉ ADMIN** được cài đặt. Bấm ⚙ mở **trang riêng trong Quản trị** (đã chốt 16/12/2026, khung `CaiDat_CanXuLy`); trang không có mục trên menu, có link "‹ Về Trang chủ", nút Hủy / Lưu.
+  - **Chỉ ADMIN** được cài đặt. Bấm ⚙ mở **trang riêng trong Quản trị** (đã chốt 16/12/2026, khung máy tính `CaiDat_CanXuLy`, điện thoại `MCaiDat_CanXuLy`); trang không có mục trên menu, có link "‹ Về Trang chủ", nút Hủy / Lưu.
     - **Hiển thị:** Số dòng hiển thị (mặc định 5, sửa được) · Thứ tự (Theo hạn – trễ lâu nhất lên đầu / Theo ứng dụng).
     - **Ứng dụng và loại việc:** mỗi ứng dụng một công tắc "Đưa vào" và các ô tick loại việc:
       - Bảo trì: Trễ hạn · Đến hạn hôm nay
@@ -67,6 +67,7 @@ Quy tắc:
       - Lịch tiệc: Cần kiểm tra sân khấu · Chưa có BEO
       - Hồ sơ: Hết hạn · Sắp hết hạn
       - Năng Lượng: Số liệu bất thường (chỉ đưa vào khi có lỗi)
+    - Điện thoại: mỗi ứng dụng một thẻ (tên · công tắc · ô tick); nút Hủy / Lưu ở cuối trang; thanh QUẢN TRỊ dưới cùng không tô mục con nào.
   - **Ngay từ đầu** ô chỉ hiện việc mà tài khoản đó được xem (theo ứng dụng và bộ phận được phép); Admin cài đặt nội dung chung, rồi mỗi người chỉ thấy phần trong quyền của mình (T11 trong bản đánh giá: giữ ⚙ cho Admin).
 
 ### Điện thoại
@@ -146,7 +147,7 @@ Quy tắc:
   - Hồ sơ: Tổng quan · Danh sách hồ sơ · Hướng dẫn vận hành (đổi từ "Thêm hồ sơ") → đã chốt các màn hình, xem `ho-so.md`
 - Tab nhóm phiếu mới trong code đã là "Chờ xử lý" (`src/sua_chua/page.rs`), khớp bản vẽ. Nhãn trạng thái từng phiếu giữ Mới / Đã xác nhận / Cần bổ sung.
 - Một số ô số chưa kiểm tra được code có đủ dữ liệu để tính hay không: "Đang chờ vật tư, nhà thầu", "Cần kiểm tra sân khấu", "Theo loại" (Hồ sơ).
-- Phần cài đặt ô "Cần xử lý hôm nay" chưa có trong code (bản vẽ máy tính đã chốt: `CaiDat_CanXuLy`).
+- Phần cài đặt ô "Cần xử lý hôm nay" chưa có trong code (bản vẽ đã chốt: `CaiDat_CanXuLy`, `MCaiDat_CanXuLy`).
 
 ## 6. Việc tiếp theo
 
@@ -155,5 +156,5 @@ Quy tắc:
    ~~Lịch tiệc~~: đã chốt, xem `lich-tiec.md`.
    ~~Hồ sơ~~: đã chốt, xem `ho-so.md`.
    Quản trị: đang chốt từng màn hình, xem `quan-tri.md`.
-2. ~~Vẽ màn hình cài đặt ô "Cần xử lý hôm nay" (chỉ ADMIN)~~: bản máy tính đã chốt; bản điện thoại đang vẽ.
+2. ~~Vẽ màn hình cài đặt ô "Cần xử lý hôm nay" (chỉ ADMIN)~~: đã chốt máy tính và điện thoại.
 3. Sau khi chốt giao diện mới viết code, và mỗi phần code phải được duyệt trước.
