@@ -49,12 +49,20 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 
 ### Lịch tiệc tuần (`/events/week`)
 
-- **Dòng tiêu đề:** "Lịch tiệc tuần" · ‹ Tuần 51 · 14/12 – 20/12/2026 › · Hôm nay · "18 phiếu".
+- **Dòng tiêu đề:** "Lịch tiệc tuần" · ‹ Tuần 51 · 14/12 – 20/12/2026 › · Hôm nay · "23 phiếu".
   - Code có 3 nút "◀ TUẦN TRƯỚC · HÔM NAY · TUẦN SAU ▶". Bản vẽ gộp lại như trên.
-- **Thứ tự các ngày:**
-  1. Khối **Hôm nay** đứng đầu, viền xanh.
-  2. Các ngày sắp tới, chỉ ngày có phiếu.
-  3. **Ngày đã qua** để cuối, thu gọn còn một dòng: ▸ ngày · số phiếu · Xem.
+- **Thứ tự các ngày (đã chốt):** xếp theo ngày, từ thứ 2 đến CN; chỉ hiện ngày có phiếu.
+  1. Ngày đã qua nằm **trên** hôm nay. Ví dụ hôm nay là thứ 4 thì thứ 2, thứ 3 ở trên.
+  2. Khối **Hôm nay** ở giữa, viền xanh, nền tiêu đề xanh nhạt.
+  3. Các ngày sắp tới nằm **dưới** hôm nay. Ngày mai là dòng ngay dưới khối Hôm nay.
+  - Mục đích: người dùng biết chính xác mục nào là hôm nay và ngày mai bấm vào đâu.
+  - Bỏ cách cũ gom "Ngày đã qua" xuống cuối trang.
+- **Thu gọn theo ngày (đã chốt):**
+  - Mở trang: chỉ khối **Hôm nay** mở sẵn. Mọi ngày khác (đã qua và sắp tới) thu gọn còn một dòng: ▸ ngày · số phiếu · Xem.
+  - Bấm dòng của một ngày thì ngày đó mở ra; bấm lại thì thu gọn.
+  - Ngày đang mở có ▾ ở đầu và "Thu gọn" ở cuối dòng tiêu đề. Khối Hôm nay cũng thu gọn được.
+  - Ngày đã qua và ngày sắp tới dùng cùng kiểu dòng thu gọn.
+  - Bản vẽ mẫu: hôm nay là Thứ 2, 14/12/2026 nên không có ngày đã qua phía trên.
 - **Mỗi ngày gồm:**
   - Tổng sân khấu / Tổng catwalk (số tấm, chia sáng/chiều);
   - hàng SÁNG và hàng CHIỀU, mỗi hàng 3 thẻ;
