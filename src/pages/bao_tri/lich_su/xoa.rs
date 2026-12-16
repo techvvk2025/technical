@@ -5,7 +5,7 @@ use leptos::prelude::*;
 use crate::api::history::{delete_history_entry, HistoryItem};
 use crate::browser::scroll_into_view;
 use crate::components::toast::Toasts;
-use crate::components::ui::Dialog;
+use crate::components::ui::{Dialog, DialogActions};
 
 #[component]
 pub fn XoaLanBaoTri(item: HistoryItem, on_close: Callback<()>, on_deleted: Callback<()>) -> impl IntoView {
@@ -50,17 +50,18 @@ pub fn XoaLanBaoTri(item: HistoryItem, on_close: Callback<()>, on_deleted: Callb
                 >
                     {move || error.get()}
                 </p>
-                <div class="flex justify-end gap-2 pt-1">
+                <DialogActions>
                     <button
                         type="button"
-                        class="h-10 max-sm:flex-1 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink-3 hover:bg-ui-chip-soft"
+                        class="h-10 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink-3 hover:bg-ui-chip-soft"
                         on:click=move |_| on_close.run(())
                     >
                         "Hủy"
                     </button>
                     <button
                         type="button"
-                        class="h-10 max-sm:flex-1 rounded-[10px] bg-ui-danger px-5 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60"
+                        data-main=""
+                        class="h-10 rounded-[10px] bg-ui-danger px-5 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60"
                         disabled=move || pending.get()
                         on:click=move |_| {
                             error.set(None);
@@ -69,7 +70,7 @@ pub fn XoaLanBaoTri(item: HistoryItem, on_close: Callback<()>, on_deleted: Callb
                     >
                         {move || if pending.get() { "Đang xóa..." } else { "Xóa" }}
                     </button>
-                </div>
+                </DialogActions>
             </div>
         </Dialog>
     }
