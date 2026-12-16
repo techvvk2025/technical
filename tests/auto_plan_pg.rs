@@ -95,13 +95,15 @@ async fn auto_plan_against_postgres() {
     assert!(a4.device.last.is_none());
     assert!(a4.cells.iter().all(|c| c.is_empty()));
 
-    let stats = plan::stats(&items);
-    assert_eq!(stats.devices_with_frequency, 3);
-    assert_eq!(stats.no_history, 1);
-    assert_eq!(stats.devices_in_period, 2);
-    assert_eq!(stats.done, 3);
-    assert_eq!(stats.pending, 2);
-    assert_eq!(stats.overdue, 1);
+    // The numbers of the plan pages (jobs = device x month, like the overview): A0001 done T1 + overdue T7,
+    // A0003 done T10, T11 + upcoming T12, A0004 has no history.
+    let devices_again = plan::load_devices(&pool, "", "", from, to).await.unwrap();
+    let (counts, with_job) = maintenance_dashboard::server::plan_page::counts(&devices_again, &plan::month_ranges(2026), today);
+    assert_eq!(counts.plan, 5);
+    assert_eq!(counts.done, 3);
+    assert_eq!(counts.overdue, 1);
+    assert_eq!(counts.devices, 2);
+    assert_eq!(with_job.len(), 2);
 
     // Lọc theo nhóm và tìm kiếm
     let nuoc = plan::load_devices(&pool, "", "Nước", from, to).await.unwrap();

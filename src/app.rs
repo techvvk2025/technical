@@ -12,7 +12,7 @@ use crate::components::slow_hint::{RoutingMarker, SlowSpinner};
 use crate::pages::{
     change_password::ChangePasswordPage,
     history::HistoryPage, repairs::RepairsPage,
-    import_export::ImportExportPage, login::LoginPage, monthly::MonthlyPage,
+    import_export::ImportExportPage, login::LoginPage,
     settings::SettingsPage,
 };
 use crate::state::{AppState, AppsContext, FeaturesContext, UserContext};
@@ -88,7 +88,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/equipment") view=crate::pages::bao_tri::thiet_bi::ThietBiPage/>
                     <Route path=path!("/equipment/:id") view=crate::pages::bao_tri::chi_tiet::ChiTietThietBiPage/>
                     <Route path=path!("/maintenance/annual") view=crate::pages::bao_tri::ke_hoach_nam::KeHoachNamPage/>
-                    <Route path=path!("/maintenance/monthly") view=MonthlyPage/>
+                    <Route path=path!("/maintenance/monthly") view=crate::pages::bao_tri::lich_thang::LichThangPage/>
                     <Route path=path!("/maintenance/history") view=HistoryPage/>
                     <Route path=path!("/maintenance/repairs") view=RepairsPage/>
                     // Sửa chữa cơ sở đã thành thẻ chính riêng (/sua-chua); giữ đường dẫn cũ để liên kết cũ vẫn dùng được

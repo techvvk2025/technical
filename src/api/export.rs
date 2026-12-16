@@ -2,7 +2,6 @@ use serde::Deserialize;
 
 use crate::api::equipment::EquipmentFilter;
 use crate::api::history::HistoryFilter;
-use crate::api::monthly::MonthlyFilter;
 use crate::api::plan::PlanQuery;
 
 /// Các bộ dữ liệu có thể xuất: (mã dùng trong đường dẫn, tên hiển thị, mô tả).
@@ -82,15 +81,6 @@ pub fn equipment_query(f: &EquipmentFilter) -> String {
     ])
 }
 
-pub fn monthly_query(year: i32, month: i32, f: &MonthlyFilter) -> String {
-    build(&[
-        ("year", year.to_string()),
-        ("month", month.to_string()),
-        ("search", f.search.clone()),
-        ("group", f.group.clone()),
-    ])
-}
-
 /// Query of the annual plan download for the page's filters. A missing year stays out: the server then uses this year.
 pub fn annual_query(q: &PlanQuery) -> String {
     build(&[
@@ -101,7 +91,7 @@ pub fn annual_query(q: &PlanQuery) -> String {
 }
 
 /// Query of the monthly plan download. A missing year / month stays out: the server then uses this year / month.
-pub fn monthly_plan_query(q: &PlanQuery) -> String {
+pub fn monthly_query(q: &PlanQuery) -> String {
     build(&[
         ("year", q.nam.map(|y| y.to_string()).unwrap_or_default()),
         ("month", q.thang.map(|m| m.to_string()).unwrap_or_default()),
@@ -153,11 +143,6 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(equipment_query(&f), "search=Vino&group=NUOC&type_label=LOA%20FULL&sort=code&desc=true");
-
-        assert_eq!(
-            monthly_query(2026, 10, &MonthlyFilter::default()),
-            "year=2026&month=10"
-        );
     }
 
     #[test]
@@ -165,8 +150,8 @@ mod tests {
         assert_eq!(annual_query(&PlanQuery::default()), "");
         let q = PlanQuery { nam: Some(2025), thang: Some(11), type_label: "LOA FULL".into(), group: "ÂM THANH".into(), ..Default::default() };
         assert_eq!(annual_query(&q), "year=2025&group=%C3%82M%20THANH&type_label=LOA%20FULL");
-        assert_eq!(monthly_plan_query(&q), "year=2025&month=11&group=%C3%82M%20THANH&type_label=LOA%20FULL");
-        assert_eq!(monthly_plan_query(&PlanQuery::default()), "");
+        assert_eq!(monthly_query(&q), "year=2025&month=11&group=%C3%82M%20THANH&type_label=LOA%20FULL");
+        assert_eq!(monthly_query(&PlanQuery::default()), "");
     }
 
     #[test]
