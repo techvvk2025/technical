@@ -340,7 +340,7 @@
       "y": 33700
     },
     "MChiTietHoSo.dc.html": {
-      "h": 1170,
+      "h": 1290,
       "is_interactive": true,
       "title": "Hồ sơ – Chi tiết hồ sơ – điện thoại",
       "w": 390,
@@ -1253,6 +1253,14 @@
       "w": 1280,
       "x": 8160,
       "y": 27800
+    },
+    "MChiTietHoSo_Excel.dc.html": {
+      "h": 1290,
+      "is_interactive": true,
+      "title": "Hồ sơ – Chi tiết hồ sơ – xem file Excel – điện thoại",
+      "w": 390,
+      "x": 2350,
+      "y": 29700
     }
   },
   "createdOnFiles": {
@@ -1378,6 +1386,7 @@
     "ThemHoSo_HangMucMoi.dc.html",
     "MDanhSachHoSo.dc.html",
     "MChiTietHoSo.dc.html",
+    "MChiTietHoSo_Excel.dc.html",
     "MThemHoSo_GiaHan.dc.html",
     "MThemHoSo_HangMucMoi.dc.html",
     "HuongDanVanHanh.dc.html",

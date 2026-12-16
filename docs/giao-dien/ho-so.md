@@ -50,7 +50,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Dải báo lỗi (`notice`) khi file không mở được (G4, đã chốt, khung `ChiTietHoSo_Loi`):** dải đỏ ở đầu khung xem, khung xem để trống.
   - Dòng 1: "Không mở được file <tên file>". Dòng 2: "Lý do: …" (chữ trong bản vẽ chỉ là mẫu; câu chữ từng lỗi như lỗi tải, mất quyền Drive, định dạng lạ do người dùng quyết khi viết code).
   - Nút: Thử lại · Tải file ⬇.
-  - Bản điện thoại của 3 khung G4: chưa quyết vẽ riêng hay theo chuẩn chung.
+  - Điện thoại (đã chốt): chỉ vẽ riêng khung Excel `MChiTietHoSo_Excel` (bảng cuộn ngang, hàng tiêu đề đứng yên, nút ⤢, dãy sheet ở dưới). Xem Word và dải báo lỗi theo chuẩn điện thoại chung (giống khung xem PDF của `MChiTietHoSo`).
 
 ### Cửa sổ "Thêm file / hồ sơ"
 
