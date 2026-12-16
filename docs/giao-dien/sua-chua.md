@@ -69,13 +69,14 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 - **Thứ tự các ô:**
   1. Bộ phận yêu cầu / Người yêu cầu (chỉ xem).
   2. Hạng mục sửa chữa \*.
-  3. Thiết bị trong danh sách (ô chọn có gợi ý, không bắt buộc).
-  4. Đối tượng cần sửa.
-  5. **Vị trí \***.
-  6. Mô tả chi tiết tình trạng \*.
-  7. Số lượng \* / Đơn vị.
-  8. Mức độ yêu cầu (Cấp thiết · Kế hoạch tuần (mặc định) · Kế hoạch tháng).
-  9. Hình ảnh tình trạng (tối đa 4 ảnh).
+  3. **Tên hạng mục / Thiết bị** (ô chọn có gợi ý). Nếu hạng mục được đặt "bắt buộc chọn đúng" (ví dụ Thiết bị-CCDC-tài sản cố định) thì người báo phải chọn đúng một mục trong danh sách nguồn của hạng mục đó (D5).
+  4. **Vị trí \***.
+  5. Mô tả chi tiết tình trạng \*.
+  6. Số lượng \* / Đơn vị.
+  7. Mức độ yêu cầu (Cấp thiết · Kế hoạch tuần (mặc định) · Kế hoạch tháng).
+  8. Hình ảnh tình trạng: tối đa 4 ảnh. Màn hình **không ghi sẵn** chữ "Tối đa 4 ảnh"; chỉ báo giới hạn khi người dùng chọn quá 4 ảnh (D6, áp dụng cả form Báo sửa chữa và Kết quả sửa).
+- **Đã bỏ** ô "Đối tượng cần sửa" và dòng giải thích "Bàn, cửa… không có trong danh sách thì bỏ qua" (D5).
+- **Danh sách gợi ý của ô 3 lấy từ database** (đã chốt): theo "Nguồn dữ liệu" của hạng mục đã chọn (cài ở Quản trị › Nguồn dữ liệu › MAINTENANCE REQUIRED, thẻ Hạng mục sửa chữa). Code cần thêm vào bảng `repair_categories` (`migrations/0022_sua_chua_v2.sql`): cột nguồn danh sách (trống = không có) và cột "bắt buộc chọn đúng tên". Hiện bảng chỉ có tên, `requires_location`, thứ tự, đang dùng.
 - **Nút:** Hủy / Gửi yêu cầu.
 - **Tên form giữ "Báo sửa chữa".**
 - **Đã bỏ ô "Khu vực".** Ô "Vị trí cụ thể" đổi tên thành "Vị trí" (S3, chốt phương án a):

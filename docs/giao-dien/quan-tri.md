@@ -48,6 +48,8 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt cả 4 ô.
 
+- **Tính năng chung: đồng bộ nguồn vào database (đã chốt).** Mọi nguồn ngoài (Google Sheet…) được đồng bộ vào database; **ứng dụng chỉ đọc trên database**, không đọc thẳng Google Sheet khi người dùng thao tác. Áp dụng cho mọi danh sách dùng làm "Nguồn dữ liệu" của Hạng mục (xem `sua-chua.md`). Hiện code đã làm cách này cho Danh sách thiết bị (`src/server/sheet_sync/db.rs`, hàm `sync_equipment` → bảng `equipment`). Danh sách nguồn mới **không cần tạo bảng mới**: dùng **bảng dùng chung** ở ô Dữ liệu chung (xem dưới).
+
 #### Ô Bảo trì (đã chốt)
 
 3 khung: `NguonDuLieu_BaoTri` (bình thường), `NguonDuLieu_BaoTri_MoRong` (đã mở chi tiết lỗi và hướng dẫn), `NguonDuLieu_BaoTri_LoiHeThong` (lỗi khóa và lỗi hệ thống).
@@ -78,7 +80,7 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 - **Dòng thư mục ảnh:** tên · ID · "xếp theo năm-tháng / mã thiết bị" · nhãn "✔ Ghi được" · "Cùng lượt đồng bộ sheet" · Tải ảnh (số ảnh chờ) · Kiểm tra kết nối · "⋯".
 - **Chi tiết lỗi (ẩn sẵn):** "✖ N phiếu chưa ghi" (nội dung lỗi, nguyên nhân, ảnh hưởng, bảng phiếu chờ có "Mở phiếu", các bước sửa); "⚠ N ảnh chờ tải lên" (bảng ảnh chờ có "Xem ảnh", các bước sửa).
 - **Hướng dẫn cài đặt:** 6 bước, danh sách 22 cột (MÃ YÊU CẦU là cột khóa), lưu ý "sheet này khác sheet Lịch sử sửa chữa của Bảo trì".
-- **Danh mục** ngay dưới bảng: thẻ Hạng mục sửa chữa (nhãn "Bắt buộc vị trí", mục ngừng gạch ngang, "⋯", ô thêm + ô tích "Bắt buộc vị trí") . **Đã bỏ thẻ Khu vực** (S3: form Báo sửa chữa không còn ô Khu vực, ô Vị trí không gợi ý). Danh mục Hạng mục **giữ ở Nguồn dữ liệu** như code (QT8).
+- **Danh mục** ngay dưới bảng: thẻ Hạng mục sửa chữa dạng **bảng gọn**, mỗi hạng mục một dòng, ô nào cũng sửa được: **Tên hạng mục** (ô gõ, đổi tên được) · **Nguồn dữ liệu** (ô chọn: để trống / Danh sách thiết bị) · **Đúng tên** (ô tích, chỉ tích được khi có nguồn) · **Vị trí** (ô tích = bắt buộc vị trí) · "⋯". Mục ngừng hiện mờ, gạch ngang. Dòng cuối để thêm hạng mục mới (cùng các ô + nút Thêm). Mẫu: Âm thanh, Ánh sáng, Điện, Nước, Cơ sở vật chất, Thiết bị-CCDC-TSCĐ (nguồn Danh sách thiết bị, Đúng tên), Rèm (ngừng) — trùng danh sách trong form Báo sửa chữa (D5). **Đã bỏ thẻ Khu vực** (S3: form Báo sửa chữa không còn ô Khu vực, ô Vị trí không gợi ý). Danh mục Hạng mục **giữ ở Nguồn dữ liệu** như code (QT8).
 - **Phần mới so với code:** danh sách từng phiếu / ảnh đang chờ (code chỉ đếm), "Mở phiếu", "Xem ảnh", "Gỡ kết nối", nhãn khớp cột.
 
 #### Ô Lịch tiệc (đã chốt)
@@ -100,6 +102,38 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 - **Thư mục Drive gốc:** tên · ID · "Loại hồ sơ / Danh mục / file" · nhãn "✔ Đọc và ghi được" · thư mục cấp 1 · khớp tên hạng mục. Hướng dẫn có sơ đồ cây thư mục. Chi tiết "⚠ N hạng mục chưa khớp thư mục" (tên gần giống / 2 thư mục cùng tên / chưa có) có "Mở thư mục ↗".
 - **Cảnh báo hạn:** Sắp hết hạn khi còn ≤ [N] ngày · Lưu.
 - **Phần mới so với code:** liệt kê từng dòng STT lỗi, tìm thư mục tên gần giống, "Mở ô ↗" / "Mở thư mục ↗", lưu kết quả lần kiểm tra gần nhất.
+
+#### Ô Dữ liệu chung (đã chốt)
+
+Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh dữ liệu từ nhiều nguồn. Database gom mọi nguồn; khi lưu thì tách ra ghi về đúng nguồn gốc của từng dòng. Nút "Dữ liệu chung" thêm vào cuối hàng nút số 4 (sau Năng Lượng).
+
+- **4 khái niệm:** **Nguồn** (một Google Sheet + tab) · **Danh sách** (bảng chung, bộ cột do Admin đặt) · **Ghép cột** (cột Sheet → cột Danh sách, mỗi nguồn ghép riêng) · **Mục** (một dòng, luôn nhớ nguồn và mã). Một Danh sách gom được nhiều Nguồn.
+- **9 cột gốc** (mọi Danh sách đều có, không xóa được): ID Hạng mục · ID công ty (mã tài sản / ID khác nếu có) · Ngày · Dự án · Hạng mục · Loại · Tên hạng mục · Model/quy cách · Vị trí. Admin **thêm được cột riêng** (kiểu Chữ / Số / Ngày / Lựa chọn).
+  - **ID Hạng mục và ID công ty đều lấy từ nguồn.** ID Hạng mục là mã dùng để đồng bộ; app kiểm tra trùng mã.
+  - **Ngày:** lấy theo cột ngày mà Admin ghép từ nguồn (mỗi nguồn có thể khác).
+  - **Cột bắt buộc ghép:** ID Hạng mục và Tên hạng mục. Các cột khác được "Bỏ trống" (ghép ít hơn số cột của database). Cột Sheet không ghép thì bỏ qua, không bị ghi đè.
+- **Danh sách Vật tư:** 9 cột gốc + **Đơn vị tính** (Chữ) + **Số lượng** (Số).
+- **Chiều đồng bộ:** mỗi nguồn chọn **Chỉ đọc** (Sheet → database) hoặc **Hai chiều**.
+- **Thêm mục trong app:** người dùng **chọn nguồn để ghi vào** khi thêm (chỉ hiện nguồn Hai chiều).
+- **Mã trùng** (cùng ID Hạng mục ở 2 nguồn trong một Danh sách): báo lỗi để Admin chọn **Đồng bộ theo bản này / Sửa / Xóa**.
+- **Ghi ngược Sheet:** theo quy tắc E4: dòng mới chỉ thêm cuối Sheet; sửa / xóa phải Admin duyệt (ô tích từng dòng); trước khi ghi đọc lại dòng theo mã, Sheet đã bị sửa thì báo **xung đột** (Giữ bản app / Giữ bản Sheet), không ghi đè; ghi xong đọc lại để kiểm.
+- **Đồng bộ vào:** xem trước (thêm / sửa / ngừng / lỗi) rồi mới ghi; ghi một lượt, lỗi giữa chừng thì giữ dữ liệu cũ; dòng bị xóa trên Sheet thì đánh dấu "Ngừng", không xóa.
+- **Sao lưu:** mỗi thay đổi lưu bản cũ; khôi phục từng mục hoặc trả cả một lần đồng bộ về trước.
+- **Tìm kiếm:** gõ để lọc, mỗi lần hiện khoảng 20 kết quả (danh sách có thể tới khoảng 1 triệu dòng). [Suy luận] Cần chỉ mục cho Tên, Mã và các cột "Dùng để tìm".
+- **Danh sách thiết bị** (bảng `equipment`) vẫn giữ riêng.
+- **12 khung** (`ban-mau/`):
+  1. `NguonDuLieu_DuLieuChung`: tổng quan, mỗi Danh sách một nhóm (số mục, số nguồn, số cột, mã trùng + Xử lý, Xem mục / Cột / + Thêm nguồn), mỗi nguồn một dòng (ghép x/y cột, chiều đồng bộ, tự đồng bộ, lần gần nhất, Đồng bộ ngay, ⋯ gồm Kiểm tra kết nối / Sửa / Gỡ kết nối); nút So sánh nguồn · Lịch sử · Chờ duyệt · + Tạo danh sách.
+  2. `NguonDuLieu_DLC_TaoDanhSach`: Tạo danh sách / Cột (mẫu Vật tư).
+  3. `NguonDuLieu_DLC_ThemNguon1` · 4. `NguonDuLieu_DLC_ThemNguon2` · 5. `NguonDuLieu_DLC_ThemNguon3`: Thêm nguồn 3 bước (Chọn nguồn → Ghép cột → Xem trước).
+  6. `NguonDuLieu_DLC_XemMuc`: Xem mục (tìm, lọc, trạng thái Đang dùng / Trùng mã / Chờ ghi / Ngừng, Xuất, + Thêm mục).
+  7. `NguonDuLieu_DLC_ThemMuc`: Thêm mục, chọn nguồn (mẫu Vật tư).
+  8. `NguonDuLieu_DLC_XuLyTrung`: Xử lý mã trùng.
+  9. `NguonDuLieu_DLC_DongBo`: Đồng bộ ngay, xem trước.
+  10. `NguonDuLieu_DLC_SoSanh`: So sánh nguồn (Cùng mã khác giá trị · Chỉ có ở A · Chỉ có ở B · Giống nhau).
+  11. `NguonDuLieu_DLC_LichSu`: Lịch sử và khôi phục.
+  12. `NguonDuLieu_DLC_ChoDuyet`: Chờ duyệt ghi Sheet (Sửa / Xóa / Xung đột).
+- **Chưa làm:** bản điện thoại; nút "Dữ liệu chung" ở hàng nút các khung Nguồn dữ liệu cũ; màn duyệt ghi Sheet của Bảo trì (E4/J8) chưa gộp vào khung 12.
+- **Code:** hiện chưa có. `sheet_sources` (`migrations/0009_sheet_sources.sql`) chỉ nhận 3 loại `equipment`, `maintenance_log`, `repair_log`; đã có `column_map` và chế độ xem trước đồng bộ (`SyncPreview`, `src/server/sheet_sync/db.rs`) để dùng lại.
 
 #### Điện thoại
 
