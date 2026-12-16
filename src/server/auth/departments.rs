@@ -6,7 +6,7 @@
 //! - Chỉ Admin tạo/sửa/ngừng/xóa bộ phận, xếp người và đặt cờ trưởng. Xóa bộ phận chỉ khi không còn thành viên.
 //! - Trưởng bộ phận chỉ THÊM người CHƯA có bộ phận vào bộ phận của mình và GỠ thành viên (không phải trưởng) của mình.
 //!   Không đổi vai trò, không tạo tài khoản. Quyền trưởng được kiểm trong cơ sở dữ liệu ở mỗi lần gọi, không dựa vào bộ nhớ đệm phiên.
-//! - Người chưa có bộ phận giữ nguyên quyền theo vai trò như trước.
+//! - Người chưa có bộ phận xét theo vai trò, trừ tính năng có giới hạn bộ phận (bị chặn — QT15, `server::apps::evaluate`).
 
 use serde_json::{json, Value};
 use sqlx::types::Uuid;

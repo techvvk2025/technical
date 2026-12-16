@@ -56,7 +56,7 @@ async fn departments_and_exceptions_are_enforced_on_the_server() {
     let (boss, boss_tok) = user(&pool, "boss", "ADMIN").await;
     let (kt_user, kt_tok) = user(&pool, "nv_kt", "EDITOR").await;
     let (bep_user, bep_tok) = user(&pool, "nv_bep", "EDITOR").await;
-    let (_free_user, free_tok) = user(&pool, "chua_phan", "EDITOR").await;
+    let (free_user, free_tok) = user(&pool, "chua_phan", "EDITOR").await;
     let (viewer_user, viewer_tok) = user(&pool, "nguoi_xem", "VIEWER").await;
 
     let (kt, _) = dept::create(&pool, boss, input("Kỹ thuật", "KT")).await.unwrap();
@@ -84,14 +84,15 @@ async fn departments_and_exceptions_are_enforced_on_the_server() {
         assert_eq!(c.status("GET", page, t).await, 200);
     }
 
-    // 1. Chỉ Kỹ thuật: Bếp bị chặn cả trang lẫn hàm server; người chưa có bộ phận và Admin vẫn vào
+    // 1. Chỉ Kỹ thuật: Bếp và người chưa có bộ phận bị chặn cả trang lẫn hàm server (QT15); Admin vẫn vào
     feature_scope::set_feature_departments(&pool, boss, "maintenance.repairs", Some(vec![kt])).await.unwrap();
     assert_eq!(c.status("GET", page, &kt_tok).await, 200);
     assert_eq!(c.status("POST", api, &kt_tok).await, 200);
     assert_eq!(c.status("GET", page, &bep_tok).await, 303, "bộ phận Bếp không được vào trang");
     assert_eq!(c.status("POST", api, &bep_tok).await, 403, "hàm server cũng phải chặn, không chỉ ẩn menu");
     assert_eq!(c.status("GET", page, &viewer_tok).await, 303);
-    assert_eq!(c.status("GET", page, &free_tok).await, 200, "chưa có bộ phận: giữ quyền theo vai trò");
+    assert_eq!(c.status("GET", page, &free_tok).await, 303, "chưa có bộ phận: bị chặn khi tính năng giới hạn bộ phận");
+    assert_eq!(c.status("POST", api, &free_tok).await, 403, "hàm server cũng chặn người chưa có bộ phận");
     assert_eq!(c.status("GET", page, &boss_tok).await, 200, "Admin luôn vào được");
     // Chức năng khác không bị ảnh hưởng
     assert_eq!(c.status("GET", "/maintenance/annual", &bep_tok).await, 200);
@@ -105,6 +106,15 @@ async fn departments_and_exceptions_are_enforced_on_the_server() {
     assert_eq!(c.status("GET", page, &kt_tok).await, 303, "luôn ẩn thắng cả bộ phận được phép");
     assert_eq!(c.status("POST", api, &kt_tok).await, 403);
     assert_eq!(c.status("GET", page, &viewer_tok).await, 303, "ngoại lệ chỉ áp cho đúng một người");
+
+    // 2b. Người chưa có bộ phận: "luôn hiện" cứu được, gỡ thì bị chặn lại
+    feature_scope::set_override(&pool, boss, "maintenance.repairs", free_user, Some("SHOW"), "Chưa phân bộ phận").await.unwrap();
+    assert_eq!(c.status("GET", page, &free_tok).await, 200);
+    assert_eq!(c.status("POST", api, &free_tok).await, 200);
+    assert!(feature_scope::features_of_user(&pool, free_user).await.unwrap().unwrap().contains(&"maintenance.repairs".to_string()));
+    feature_scope::set_override(&pool, boss, "maintenance.repairs", free_user, None, "").await.unwrap();
+    assert_eq!(c.status("GET", page, &free_tok).await, 303);
+    assert!(!feature_scope::features_of_user(&pool, free_user).await.unwrap().unwrap().contains(&"maintenance.repairs".to_string()), "xem thử như: người chưa có bộ phận không có tính năng đang giới hạn");
 
     // 3. Xem thử như: cùng một luật với lớp chặn
     let bep_features = feature_scope::features_of_user(&pool, bep_user).await.unwrap().unwrap();
@@ -153,7 +163,7 @@ async fn departments_and_exceptions_are_enforced_on_the_server() {
     // 8. Danh sách rỗng: không bộ phận nào; mã bộ phận lạ bị từ chối
     feature_scope::set_feature_departments(&pool, boss, "maintenance.repairs", Some(vec![])).await.unwrap();
     assert_eq!(c.status("GET", page, &kt_tok).await, 303);
-    assert_eq!(c.status("GET", page, &free_tok).await, 200);
+    assert_eq!(c.status("GET", page, &free_tok).await, 303, "danh sách rỗng: người chưa có bộ phận cũng bị chặn");
     assert!(feature_scope::set_feature_departments(&pool, boss, "maintenance.repairs", Some(vec![Uuid::max()])).await.is_err());
     assert!(feature_scope::set_feature_departments(&pool, boss, "khong.co", None).await.is_err());
 
