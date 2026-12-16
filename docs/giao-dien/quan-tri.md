@@ -119,7 +119,7 @@ Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh d�
 - **Ghi ngược Sheet:** theo quy tắc E4: dòng mới chỉ thêm cuối Sheet; sửa / xóa phải Admin duyệt (ô tích từng dòng); trước khi ghi đọc lại dòng theo mã, Sheet đã bị sửa thì báo **xung đột** (Giữ bản app / Giữ bản Sheet), không ghi đè; ghi xong đọc lại để kiểm.
 - **Đồng bộ vào:** xem trước (thêm / sửa / ngừng / lỗi) rồi mới ghi; ghi một lượt, lỗi giữa chừng thì giữ dữ liệu cũ; dòng bị xóa trên Sheet thì đánh dấu "Ngừng", không xóa.
 - **Sao lưu:** mỗi thay đổi lưu bản cũ; khôi phục từng mục hoặc trả cả một lần đồng bộ về trước.
-- **Tìm kiếm:** gõ để lọc, mỗi lần hiện khoảng 20 kết quả (danh sách có thể tới khoảng 1 triệu dòng). [Suy luận] Cần chỉ mục cho Tên, Mã và các cột "Dùng để tìm".
+- **Tìm kiếm (đã chốt):** mở ô thì hiện 20 mục đầu kèm "Đang hiện 20 / N"; cuộn tới cuối thì tự tải thêm 20 mục, đến hết; gõ chữ thì lọc trong toàn bộ danh sách (không chỉ 20 mục đang hiện). Danh sách có thể tới khoảng 1 triệu dòng. [Suy luận] Cần chỉ mục cho Tên, Mã và các cột "Dùng để tìm".
 - **Danh sách thiết bị** (bảng `equipment`) vẫn giữ riêng.
 - **12 khung** (`ban-mau/`):
   1. `NguonDuLieu_DuLieuChung`: tổng quan, mỗi Danh sách một nhóm (số mục, số nguồn, số cột, mã trùng + Xử lý, Xem mục / Cột / + Thêm nguồn), mỗi nguồn một dòng (ghép x/y cột, chiều đồng bộ, tự đồng bộ, lần gần nhất, Đồng bộ ngay, ⋯ gồm Kiểm tra kết nối / Sửa / Gỡ kết nối); nút So sánh nguồn · Lịch sử · Chờ duyệt · + Tạo danh sách.
@@ -131,8 +131,9 @@ Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh d�
   9. `NguonDuLieu_DLC_DongBo`: Đồng bộ ngay, xem trước.
   10. `NguonDuLieu_DLC_SoSanh`: So sánh nguồn (Cùng mã khác giá trị · Chỉ có ở A · Chỉ có ở B · Giống nhau).
   11. `NguonDuLieu_DLC_LichSu`: Lịch sử và khôi phục.
-  12. `NguonDuLieu_DLC_ChoDuyet`: Chờ duyệt ghi Sheet (Sửa / Xóa / Xung đột).
-- **Chưa làm:** bản điện thoại; nút "Dữ liệu chung" ở hàng nút các khung Nguồn dữ liệu cũ; màn duyệt ghi Sheet của Bảo trì (E4/J8) chưa gộp vào khung 12.
+  12. `NguonDuLieu_DLC_ChoDuyet`: **Chờ duyệt ghi Sheet dùng chung** cho Bảo trì và Dữ liệu chung (E4, J7, J8): tab Tất cả / Sửa / Xóa / Xung đột, lọc theo nhóm (Bảo trì · Dữ liệu chung), ô tích từng dòng, Duyệt ghi lên Sheet / Bỏ thay đổi. Dòng Bảo trì gồm sửa thiết bị, sửa lần bảo trì, **xóa lần bảo trì** (J7). Mở từ nút "Chờ duyệt" ở ô Dữ liệu chung và nút "Chờ duyệt ghi Sheet" ở ô Bảo trì.
+- **Nút "Dữ liệu chung"** có ở hàng nút số 4 của mọi khung Nguồn dữ liệu.
+- **Điện thoại:** không vẽ, theo quy định chung của Nguồn dữ liệu (mục Điện thoại bên dưới).
 - **Code:** hiện chưa có. `sheet_sources` (`migrations/0009_sheet_sources.sql`) chỉ nhận 3 loại `equipment`, `maintenance_log`, `repair_log`; đã có `column_map` và chế độ xem trước đồng bộ (`SyncPreview`, `src/server/sheet_sync/db.rs`) để dùng lại.
 
 #### Điện thoại
