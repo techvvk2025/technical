@@ -1208,6 +1208,15 @@
       "w": 390,
       "x": 3660,
       "y": 7260
+    },
+    "CaiDat_CanXuLy.dc.html": {
+      "expand": "fill",
+      "h": 760,
+      "is_interactive": true,
+      "title": "Quản trị – Cài đặt ô Cần xử lý hôm nay (chỉ Admin) – máy tính",
+      "w": 1280,
+      "x": 60000,
+      "y": 31000
     }
   },
   "createdOnFiles": {
@@ -1397,7 +1406,8 @@
     "NangLuong_Dien.dc.html",
     "NguonDuLieu_NangLuong.dc.html",
     "NangLuong_ChiSoDienToaNha.dc.html",
-    "NguonDuLieu_NangLuong_MoRong.dc.html"
+    "NguonDuLieu_NangLuong_MoRong.dc.html",
+    "CaiDat_CanXuLy.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
