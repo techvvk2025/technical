@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 
 use super::text_fold::fold;
 
-/// One device the picker may return. Same shape as `api::history::DeviceOption` (code, name); kept here so other apps'
-/// forms can use the picker without depending on the history API.
+/// One device the picker may return (code, name). Lives here so the forms of other apps can use the picker without
+/// depending on one page's API; `api::history::history_device_options` returns it directly.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DeviceChoice {
     pub code: String,

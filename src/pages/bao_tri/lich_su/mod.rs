@@ -8,6 +8,8 @@
 
 mod bang;
 mod bo_loc;
+mod form_bao_tri;
+mod xoa;
 
 use leptos::prelude::*;
 
@@ -16,13 +18,14 @@ use crate::api::export::history_page_query;
 use crate::api::history::{history_device_options, history_filter_options, history_page, HistoryItem};
 use crate::api::plan::{PlanQuery, PlanStatus};
 use crate::components::equipment_table::ErrorNotice;
-use crate::components::history_forms::{AddHistoryModal, DeleteHistoryModal};
 use crate::components::ui::ExportButtons;
 use crate::pages::bao_tri::ke_hoach_chung::chon_nam::{ChonNam, ChonNamPlaceholder};
 use crate::pages::bao_tri::ke_hoach_chung::{go_to, use_plan_query};
 use crate::state::{FeaturesContext, UserContext};
 use bang::{BangLichSu, LichSuSkeleton};
 use bo_loc::{cleared, BoLocLichSu, BoLocLichSuPlaceholder};
+use form_bao_tri::{FormBaoTri, FormBaoTriDangTai};
+use xoa::XoaLanBaoTri;
 use leptos_router::hooks::use_navigate;
 
 /// Path of this page, used by every block that rewrites the URL.
@@ -149,21 +152,32 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                 })}
             </Transition>
             // Dialogs open by click only (never in the server HTML); read inside Suspense to keep the Console clean.
+            // The add form is built once, after the device list arrived (a plain component: no Resource, no inner
+            // Suspense), and only in the browser: `adding` is false in the server HTML.
             <Suspense fallback=|| ()>
                 {move || {
                     adding.get().then(|| {
-                        let list = devices.get().and_then(|r| r.ok()).unwrap_or_default();
-                        let today = data.get_untracked().and_then(|r| r.ok()).flatten().map(|d| d.today).unwrap_or_default();
                         view! {
-                            <AddHistoryModal
-                                devices=list
-                                today=today
-                                on_close=Callback::new(move |_| adding.set(false))
-                                on_saved=Callback::new(move |_| {
-                                    adding.set(false);
-                                    data.refetch();
-                                })
-                            />
+                            <Suspense fallback=move || view! { <FormBaoTriDangTai on_close=Callback::new(move |_| adding.set(false)) /> }>
+                                {Suspend::new(async move {
+                                    let loaded = devices.await;
+                                    let load_failed = loaded.is_err();
+                                    let list = loaded.unwrap_or_default();
+                                    let today = data.get_untracked().and_then(|r| r.ok()).flatten().map(|d| d.today);
+                                    view! {
+                                        <FormBaoTri
+                                            devices=list
+                                            load_failed=load_failed
+                                            today=today
+                                            on_close=Callback::new(move |_| adding.set(false))
+                                            on_saved=Callback::new(move |_| {
+                                                adding.set(false);
+                                                data.refetch();
+                                            })
+                                        />
+                                    }
+                                })}
+                            </Suspense>
                         }
                     })
                 }}
@@ -174,7 +188,7 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                         .get()
                         .map(|item| {
                             view! {
-                                <DeleteHistoryModal
+                                <XoaLanBaoTri
                                     item=item
                                     on_close=Callback::new(move |_| deleting.set(None))
                                     on_deleted=Callback::new(move |_| {

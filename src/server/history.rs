@@ -9,8 +9,9 @@ use sqlx::types::Uuid;
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
 use crate::api::history::{
-    DeviceOption, HistoryFilter, HistoryItem, HistoryRows, HistoryStats, ORIGINS, ORIGIN_FILE, ORIGIN_SHEET,
+    HistoryFilter, HistoryItem, HistoryRows, HistoryStats, ORIGINS, ORIGIN_FILE, ORIGIN_SHEET,
 };
+use crate::components::ui::DeviceChoice;
 use crate::server::auto_plan as plan;
 use crate::server::import::csv_util::{is_blank, read_rows};
 use crate::server::import::report::{count, issues_json, Issue, Severity, MAX_IMPORT_BYTES};
@@ -175,10 +176,10 @@ pub async fn list(pool: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate)
     Ok(HistoryRows { year, today: today.to_string(), items, total: stats.entries, page, page_size, stats })
 }
 
-pub async fn device_options(pool: &PgPool) -> Result<Vec<DeviceOption>, sqlx::Error> {
+pub async fn device_options(pool: &PgPool) -> Result<Vec<DeviceChoice>, sqlx::Error> {
     let rows: Vec<(String, String)> =
         sqlx::query_as("SELECT code, name FROM equipment WHERE deleted_at IS NULL ORDER BY code").fetch_all(pool).await?;
-    Ok(rows.into_iter().map(|(code, name)| DeviceOption { code, name }).collect())
+    Ok(rows.into_iter().map(|(code, name)| DeviceChoice { code, name }).collect())
 }
 
 // ---------------------------------------------------------------------------

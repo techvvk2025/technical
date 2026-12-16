@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::equipment::MutationResult;
 use crate::api::plan::{PlanOptions, PlanQuery};
+use crate::components::ui::DeviceChoice;
 
 /// Rows per page of the history page (D6).
 pub const HISTORY_PAGE_SIZE: i64 = 30;
@@ -128,12 +129,6 @@ pub struct HistoryPageData {
     pub can_edit: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct DeviceOption {
-    pub code: String,
-    pub name: String,
-}
-
 #[cfg(feature = "ssr")]
 fn db_error(e: sqlx::Error) -> ServerFnError {
     eprintln!("Lỗi database: {e}");
@@ -198,7 +193,7 @@ pub async fn history_filter_options() -> Result<PlanOptions, ServerFnError> {
 
 /// Danh sách ID + tên thiết bị đang quản lý, để chọn khi thêm một lần bảo trì. Chỉ người sửa được (EDITOR trở lên).
 #[server(prefix = "/api/maintenance")]
-pub async fn history_device_options() -> Result<Vec<DeviceOption>, ServerFnError> {
+pub async fn history_device_options() -> Result<Vec<DeviceChoice>, ServerFnError> {
     use crate::api::auth::require_editor;
     use crate::server::{db, history};
 

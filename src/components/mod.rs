@@ -6,7 +6,6 @@ pub mod equipment_table;
 pub mod export_links;
 pub mod form;
 pub mod format;
-pub mod history_forms;
 pub mod icons;
 pub mod import_panels;
 pub mod layout;
