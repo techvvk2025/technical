@@ -168,7 +168,7 @@ pub fn DevicePicker(
                 role="combobox"
                 autocomplete="off"
                 aria-autocomplete="list"
-                aria-expanded=move || if open.get() { "true" } else { "false" }
+                aria-expanded=move || if open.get() && !suggestions().is_empty() { "true" } else { "false" }
                 aria-controls=list_id_attr
                 aria-activedescendant=move || active.get().map(|i| format!("{active_id}-opt-{i}"))
                 aria-invalid=move || if invalid.is_some_and(|f| f.get()) { "true" } else { "false" }
@@ -183,12 +183,11 @@ pub fn DevicePicker(
             />
             <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ui-ink-3" aria-hidden="true">"▾"</span>
             {move || {
-                open.get().then(|| {
-                    let items = suggestions();
+                // No match: no list at all (spec a73afb3, B-03).
+                let items = suggestions();
+                (open.get() && !items.is_empty()).then(|| {
                     let prefix = opt_prefix.clone();
-                    let body = if items.is_empty() {
-                        view! { <li class="px-3 py-2 text-sm text-ui-muted">"Không có thiết bị khớp"</li> }.into_any()
-                    } else {
+                    let body = {
                         items
                             .into_iter()
                             .enumerate()
@@ -215,7 +214,6 @@ pub fn DevicePicker(
                                 }
                             })
                             .collect_view()
-                            .into_any()
                     };
                     view! {
                         <ul

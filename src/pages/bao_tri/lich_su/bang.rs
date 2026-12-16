@@ -1,4 +1,4 @@
-//! Table block of the history page: desktop table (10 columns), phone card list, the empty message and the page
+//! Table block of the history page: desktop table (10 columns), phone card list and the page
 //! buttons. A plain component: it gets the loaded page, reads no Resource and no URL while rendering.
 
 use leptos::prelude::*;
@@ -67,9 +67,8 @@ fn name_text(item: &HistoryItem) -> String {
 
 #[component]
 pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback<HistoryItem>) -> impl IntoView {
-    let HistoryPageData { year, items, total, page, page_size, can_edit, month, filter, .. } = data;
+    let HistoryPageData { items, total, page, page_size, can_edit, .. } = data;
     let empty = items.is_empty();
-    let filtered = month != 0 || !filter.type_label.is_empty() || !filter.group.is_empty();
     // Column widths in % (sum 100). The spec has Ngày 8 / Kỳ kế tiếp 8 / Xóa 3, too narrow for "dd/mm/yyyy" and the Xóa button.
     let content_width = if can_edit { "w-[19%]" } else { "w-[25%]" };
 
@@ -206,12 +205,6 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
         })
         .collect_view();
 
-    let message = if filtered {
-        "Không có lần bảo trì nào phù hợp với bộ lọc.".to_string()
-    } else {
-        format!("Chưa có lần bảo trì nào trong năm {}.", year)
-    };
-
     view! {
         <div class="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
             <div class="hidden overflow-x-auto px-1.5 pt-2 md:block">
@@ -236,14 +229,6 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
             <ul class="m-0 list-none overflow-hidden rounded-xl border border-ui-line bg-ui-surface p-0 md:hidden" class:hidden=empty>
                 {cards}
             </ul>
-            {empty
-                .then(|| {
-                    view! {
-                        <p class="m-0 rounded-xl border border-ui-line bg-ui-surface px-4 py-10 text-center text-sm text-ui-ink-3 md:rounded-none md:border-0 md:py-12">
-                            {message}
-                        </p>
-                    }
-                })}
             <PhanTrang total=total page=page page_size=page_size q=q path=PATH unit="dòng" />
         </div>
     }

@@ -125,9 +125,6 @@ pub fn FormBaoTri(
                     <span id="bt-thiet-bi-err" class="text-xs text-ui-late-ink" class:hidden=move || !device_bad.get()>
                         "Chỉ chọn được thiết bị có trong danh sách."
                     </span>
-                    <span class="text-xs text-ui-muted" class:hidden=move || device_bad.get()>
-                        "Gõ để tìm, chỉ chọn được thiết bị có trong danh sách."
-                    </span>
                 </div>
                 <label class=LABEL>
                     <span>"Tên thiết bị"</span>
