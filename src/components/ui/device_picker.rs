@@ -1,9 +1,11 @@
 //! Device picker for forms: a text box with a suggestion list that only returns a device of the given list.
-//! Typing filters by code or name (case-insensitive, accents kept); picking sets `chosen`; leaving the box with text
+//! Typing filters by code or name (ignoring case and accents, `text_fold::fold`); picking sets `chosen`; leaving the box with text
 //! that is not a device marks it `invalid`. It reads no Resource: the caller loads the list and passes it in.
 
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
+
+use super::text_fold::fold;
 
 /// One device the picker may return. Same shape as `api::history::DeviceOption` (code, name); kept here so other apps'
 /// forms can use the picker without depending on the history API.
@@ -15,18 +17,18 @@ pub struct DeviceChoice {
 
 pub const MAX_SUGGESTIONS: usize = 50;
 
-/// Suggestions for the typed text: code or name contains it (case-insensitive, accents kept); codes that start with
+/// Suggestions for the typed text: code or name contains it (ignoring case and accents); codes that start with
 /// the text first, then by code; at most `limit`. Empty text => the first `limit` devices.
 pub fn match_devices<'a>(list: &'a [DeviceChoice], text: &str, limit: usize) -> Vec<&'a DeviceChoice> {
-    let needle = text.trim().to_lowercase();
+    let needle = fold(text.trim());
     if needle.is_empty() {
         return list.iter().take(limit).collect();
     }
     let mut hits: Vec<(bool, String, &DeviceChoice)> = list
         .iter()
         .filter_map(|d| {
-            let code = d.code.to_lowercase();
-            if code.contains(&needle) || d.name.to_lowercase().contains(&needle) {
+            let code = fold(&d.code);
+            if code.contains(&needle) || fold(&d.name).contains(&needle) {
                 Some((!code.starts_with(&needle), code, d))
             } else {
                 None
@@ -277,10 +279,13 @@ mod tests {
     }
 
     #[test]
-    fn no_accent_folding() {
-        // D10: accents are kept, "am thanh" does not find "ÂM THANH".
-        let list = vec![dev("A0001", "ÂM THANH")];
-        assert!(match_devices(&list, "am thanh", 50).is_empty());
+    fn accent_insensitive() {
+        // D10 changed (Tuấn msg 20905): search ignores accents.
+        let list = vec![dev("A0001", "ÂM THANH"), dev("A0002", "Đèn LED"), dev("A0003", "Loa")];
+        assert_eq!(match_devices(&list, "am thanh", 50).len(), 1);
         assert_eq!(match_devices(&list, "âm thanh", 50).len(), 1);
+        assert_eq!(match_devices(&list, "den", 50)[0].code, "A0002");
+        assert_eq!(match_devices(&list, "đen", 50)[0].code, "A0002");
+        assert_eq!(match_devices(&list, "A\u{0302}m", 50)[0].code, "A0001"); // NFD input
     }
 }
