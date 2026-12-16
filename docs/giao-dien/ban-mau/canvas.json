@@ -1235,6 +1235,15 @@
       "w": 1280,
       "x": 5440,
       "y": 27800
+    },
+    "ChiTietHoSo_Word.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "title": "Hồ sơ – Chi tiết hồ sơ – xem file Word – máy tính",
+      "w": 1280,
+      "x": 6800,
+      "y": 27800
     }
   },
   "createdOnFiles": {
@@ -1354,6 +1363,7 @@
     "CheckThietBi.dc.html",
     "ChiTietHoSo.dc.html",
     "ChiTietHoSo_Excel.dc.html",
+    "ChiTietHoSo_Word.dc.html",
     "ThemHoSo_GiaHan.dc.html",
     "ThemHoSo_HangMucMoi.dc.html",
     "MDanhSachHoSo.dc.html",
