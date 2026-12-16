@@ -48,6 +48,8 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 Chia theo 4 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt cả 4 ô.
 
+- **Tính năng chung: đồng bộ nguồn vào database (đã chốt).** Mọi nguồn ngoài (Google Sheet…) được đồng bộ vào database; **ứng dụng chỉ đọc trên database**, không đọc thẳng Google Sheet khi người dùng thao tác. Áp dụng cho mọi danh sách dùng làm "Nguồn dữ liệu" của Hạng mục (xem `sua-chua.md`). Hiện code đã làm cách này cho Danh sách thiết bị (`src/server/sheet_sync/db.rs`, hàm `sync_equipment` → bảng `equipment`). Thêm một danh sách nguồn mới cần: bảng mới trong database + loại nguồn mới ở Nguồn dữ liệu để kết nối và đồng bộ. [Chưa vẽ] Màn hình cho loại nguồn mới.
+
 #### Ô Bảo trì (đã chốt)
 
 3 khung: `NguonDuLieu_BaoTri` (bình thường), `NguonDuLieu_BaoTri_MoRong` (đã mở chi tiết lỗi và hướng dẫn), `NguonDuLieu_BaoTri_LoiHeThong` (lỗi khóa và lỗi hệ thống).
@@ -78,7 +80,7 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 - **Dòng thư mục ảnh:** tên · ID · "xếp theo năm-tháng / mã thiết bị" · nhãn "✔ Ghi được" · "Cùng lượt đồng bộ sheet" · Tải ảnh (số ảnh chờ) · Kiểm tra kết nối · "⋯".
 - **Chi tiết lỗi (ẩn sẵn):** "✖ N phiếu chưa ghi" (nội dung lỗi, nguyên nhân, ảnh hưởng, bảng phiếu chờ có "Mở phiếu", các bước sửa); "⚠ N ảnh chờ tải lên" (bảng ảnh chờ có "Xem ảnh", các bước sửa).
 - **Hướng dẫn cài đặt:** 6 bước, danh sách 22 cột (MÃ YÊU CẦU là cột khóa), lưu ý "sheet này khác sheet Lịch sử sửa chữa của Bảo trì".
-- **Danh mục** ngay dưới bảng: thẻ Hạng mục sửa chữa (nhãn "Bắt buộc vị trí", mục ngừng gạch ngang, "⋯", ô thêm + ô tích "Bắt buộc vị trí") . **Đã bỏ thẻ Khu vực** (S3: form Báo sửa chữa không còn ô Khu vực, ô Vị trí không gợi ý). Danh mục Hạng mục **giữ ở Nguồn dữ liệu** như code (QT8).
+- **Danh mục** ngay dưới bảng: thẻ Hạng mục sửa chữa dạng **bảng gọn**, mỗi hạng mục một dòng, ô nào cũng sửa được: **Tên hạng mục** (ô gõ, đổi tên được) · **Nguồn dữ liệu** (ô chọn: để trống / Danh sách thiết bị) · **Đúng tên** (ô tích, chỉ tích được khi có nguồn) · **Vị trí** (ô tích = bắt buộc vị trí) · "⋯". Mục ngừng hiện mờ, gạch ngang. Dòng cuối để thêm hạng mục mới (cùng các ô + nút Thêm). Mẫu: Âm thanh, Ánh sáng, Điện, Nước, Cơ sở vật chất, Thiết bị-CCDC-TSCĐ (nguồn Danh sách thiết bị, Đúng tên), Rèm (ngừng) — trùng danh sách trong form Báo sửa chữa (D5). **Đã bỏ thẻ Khu vực** (S3: form Báo sửa chữa không còn ô Khu vực, ô Vị trí không gợi ý). Danh mục Hạng mục **giữ ở Nguồn dữ liệu** như code (QT8).
 - **Phần mới so với code:** danh sách từng phiếu / ảnh đang chờ (code chỉ đếm), "Mở phiếu", "Xem ảnh", "Gỡ kết nối", nhãn khớp cột.
 
 #### Ô Lịch tiệc (đã chốt)
