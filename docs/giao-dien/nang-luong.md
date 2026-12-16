@@ -1,13 +1,14 @@
 # Năng Lượng — ghi chú giao diện
 
-Trạng thái: **chỉ đang viết giao diện (bản mẫu trên canvas + tài liệu này). Chưa viết code ứng dụng.** Code viết riêng sau, khi người dùng đồng ý và xác nhận rõ cách tính.
+Trạng thái: **đã chốt giao diện (người dùng xác nhận 16/12/2026, msg 20945)** — được viết code. Chỉ còn chờ ghi chú G5: cách tính **Điều kiện kiểm tra** và **tên cột Chỉ số điện tòa nhà**; hai phần này chưa viết code.
 
 ## Đã chốt (15/12/2026)
 
 - Ứng dụng mới tên **Năng Lượng**.
 - Menu: mục NĂNG LƯỢNG đặt sau HỒ SƠ, trước QUẢN TRỊ.
-- 6 mục con: Tổng quan · Nước thủy cục · Nước thải · Điện W Cafe · Điện · Chỉ số điện tòa nhà.
-  - 5 mục sau ứng với 5 file Google Sheet cùng tên: NƯỚC THỦY CỤC, NƯỚC THẢI, ĐIỆN W CAFE, ĐIỆN, CHỈ SỐ ĐIỆN TÒA NHÀ.
+- 6 mục con: Tổng quan · Điện · Nước thủy cục · Điện W Cafe · Nước thải · Chỉ số điện tòa nhà.
+  - 5 mục sau ứng với 5 file Google Sheet cùng tên: ĐIỆN, NƯỚC THỦY CỤC, ĐIỆN W CAFE, NƯỚC THẢI, CHỈ SỐ ĐIỆN TÒA NHÀ.
+  - Thứ tự 5 trang (chốt 16/12/2026): Điện · Nước thủy cục · Điện W Cafe · Nước thải · Chỉ số điện tòa nhà. Dùng thứ tự này ở menu, Nguồn dữ liệu, Cài đặt ứng dụng, Xuất.
 - Trang chủ có thêm thẻ Năng Lượng (thành 5 thẻ). Nội dung thẻ: xem mục "Thẻ Năng Lượng ở Trang chủ (đã chốt)".
 
 ## Tên cột theo Google Sheet (người dùng gửi 15/12/2026)
@@ -33,14 +34,14 @@ Trạng thái: **chỉ đang viết giao diện (bản mẫu trên canvas + tài
 
 - Trang chủ điện thoại có thẻ Năng Lượng sau thẻ Hồ sơ (3 số + 2 dòng so sánh).
 - Khung `MobileNangLuong` (Tổng quan) theo kiểu Bảo trì điện thoại; thanh dưới có 6 mục.
-- Khung `MNangLuong_Dien` làm mẫu trang dữ liệu: mỗi ngày một thẻ (ngày · sự kiện · số line · Tổng Kw · Tổng tiền · bảng nhỏ Thấp điểm / Bình thường / Cao điểm · User nhập). Nước thủy cục, Nước thải, Điện W Cafe theo chuẩn điện thoại, không vẽ riêng.
+- Khung `MNangLuong_Dien` làm mẫu trang dữ liệu: mỗi ngày một thẻ (ngày · sự kiện · số line · Tổng Kw · Tổng tiền · bảng nhỏ Thấp điểm / Bình thường / Cao điểm · User nhập). Nước thủy cục, Điện W Cafe, Nước thải theo chuẩn điện thoại, không vẽ riêng.
 
-## Trang dữ liệu (Nước thủy cục, Nước thải, Điện W Cafe, Điện)
+## Trang dữ liệu (Điện, Nước thủy cục, Điện W Cafe, Nước thải)
 
 - Hàng tiêu đề: tên trang, ô chọn Tháng/Quý, ô chọn Năm, nút **Xuất (Excel · CSV)** (đổi 16/12/2026, theo quyền Xuất file của ô Năng Lượng). Không có form nhập.
 - Bỏ cột chỉ số cũ (CHỈ SỐ CỦ / CHỈ SỐ CŨ).
 - Mỗi ngày một dòng (đã xác nhận). Trong app dòng mới nhất nằm trên cùng; trong sheet dòng mới luôn ở dưới cùng.
-- Đã chốt khung: Tổng quan, Nước thủy cục, Nước thải, Điện W Cafe, Điện (khung rộng 2000px để thấy đủ 15 cột; trên màn hình nhỏ bảng cuộn ngang).
+- Đã chốt khung: Tổng quan, Điện, Nước thủy cục, Điện W Cafe, Nước thải (khung rộng 2000px để thấy đủ 15 cột; trên màn hình nhỏ bảng cuộn ngang).
 
 ## Biểu đồ (đã chốt 16/12/2026, áp dụng cho mọi biểu đồ số liệu tương tự)
 
@@ -70,16 +71,16 @@ Trạng thái: **chỉ đang viết giao diện (bản mẫu trên canvas + tài
 Khung: `NguonDuLieu_NangLuong.dc.html`.
 
 - Thêm thẻ **Năng Lượng** vào hàng thẻ Nguồn dữ liệu, sau Hồ sơ. Đã thêm vào cả 9 khung Nguồn dữ liệu cũ (4 khung chính + 5 khung mở rộng).
-- Kiểm tra file giống thẻ Bảo trì: mỗi file một nhóm (Nước thủy cục · Nước thải · Điện W Cafe · Điện · Chỉ số điện tòa nhà = chưa có nguồn). Mỗi dòng có ID, vùng đọc, hàng tiêu đề, nhãn kiểm tra cột, trạng thái, tự đồng bộ, lần gần nhất, nút Kiểm tra kết nối · Đồng bộ · ⋯.
+- Kiểm tra file giống thẻ Bảo trì: mỗi file một nhóm (Điện · Nước thủy cục · Điện W Cafe · Nước thải · Chỉ số điện tòa nhà = chưa có nguồn). Mỗi dòng có ID, vùng đọc, hàng tiêu đề, nhãn kiểm tra cột, trạng thái, tự đồng bộ, lần gần nhất, nút Kiểm tra kết nối · Đồng bộ · ⋯.
 - Không có dòng "Ghi lên sheet" (app chỉ đọc).
 - Khung mở rộng `NguonDuLieu_NangLuong_MoRong.dc.html`: lỗi từng dòng (Nước thủy cục), thiếu cột (Điện W Cafe), hướng dẫn cài đặt (Chỉ số điện tòa nhà; chia sẻ quyền Người xem). Lỗi mẫu là tạm.
-- Số cột bắt buộc vẽ tạm (không tính cột chỉ số cũ): Nước thủy cục 6 · Nước thải 4 · Điện W Cafe 9 · Điện 15.
+- Số cột bắt buộc vẽ tạm (không tính cột chỉ số cũ): Điện 15 · Nước thủy cục 6 · Điện W Cafe 9 · Nước thải 4.
 - Khung lỗi hệ thống: dòng "Ảnh hưởng" ghi riêng ảnh hưởng của từng nguồn (Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ · Năng Lượng 4 nguồn), không ghi chung chung.
 - **Điều kiện kiểm tra** nằm dưới cùng của thẻ Năng Lượng:
   1. Điều kiện 1 · Lịch tháng: dùng lịch tháng xác định ngày có sự kiện và tổng số line sảnh; kỳ chọn vượt quá dữ liệu lịch tháng thì bỏ qua điều kiện này.
   2. Điều kiện 2 · Trung bình theo loại ngày (Có sự kiện / Không sự kiện / Setup), loại ngày lấy từ sheet ĐIỆN.
   3. Điều kiện 3 · Đối chiếu Lịch tiệc (thêm 16/12/2026): so cột SỰ KIỆN và SỐ LINE SẢNH (sheet ĐIỆN) với Lịch tiệc cùng ngày. Lệch thì báo trong dòng "số liệu tiêu thụ bất thường" ở Tổng quan. Mỗi dòng có công tắc Kiểm tra và ô sửa được (câu điều kiện của SỰ KIỆN; số line lệch cho phép của SỐ LINE SẢNH, mặc định 0). Nội dung điều kiện do người dùng sửa sau.
-  4. Ngưỡng từng số đo (Điện · Điện W Cafe · Nước thủy cục · Nước thải): cao / thấp bất thường.
+  4. Ngưỡng từng số đo (Điện · Nước thủy cục · Điện W Cafe · Nước thải): cao / thấp bất thường.
 - **Chỉ là khung giao diện.** Số liệu, mức % và kiểu ô nhập là tạm. Cách tính do người dùng viết; code viết riêng sau khi người dùng xác nhận rõ cách tính.
 
 ## Trả lời thêm (15/12/2026)
