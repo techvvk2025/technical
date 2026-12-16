@@ -100,6 +100,16 @@ pub fn monthly_query(q: &PlanQuery) -> String {
     ])
 }
 
+/// Query of the history download from the page's URL filters. A missing year stays out: the server then uses this year.
+pub fn history_page_query(q: &PlanQuery) -> String {
+    build(&[
+        ("year", q.nam.map(|y| y.to_string()).unwrap_or_default()),
+        ("month", q.thang.map(|m| m.to_string()).unwrap_or_default()),
+        ("group", q.group.clone()),
+        ("type_label", q.type_label.clone()),
+    ])
+}
+
 pub fn history_query(year: i32, f: &HistoryFilter) -> String {
     build(&[
         ("year", year.to_string()),
@@ -152,6 +162,13 @@ mod tests {
         assert_eq!(annual_query(&q), "year=2025&group=%C3%82M%20THANH&type_label=LOA%20FULL");
         assert_eq!(monthly_query(&q), "year=2025&month=11&group=%C3%82M%20THANH&type_label=LOA%20FULL");
         assert_eq!(monthly_query(&PlanQuery::default()), "");
+    }
+
+    #[test]
+    fn history_page_query_follows_filters() {
+        assert_eq!(history_page_query(&PlanQuery::default()), "");
+        let q = PlanQuery { nam: Some(2025), thang: Some(11), type_label: "LOA FULL".into(), group: "ÂM THANH".into(), ..Default::default() };
+        assert_eq!(history_page_query(&q), "year=2025&month=11&group=%C3%82M%20THANH&type_label=LOA%20FULL");
     }
 
     #[test]

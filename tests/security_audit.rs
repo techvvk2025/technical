@@ -21,6 +21,8 @@ const USER: &[&str] = &[
     "maintenance_overview",
     "maintenance_summary",
     "list_history",
+    "history_page",
+    "history_filter_options",
     "list_repairs",
     "equipment_maintenance_log",
     "my_apps",

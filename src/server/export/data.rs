@@ -204,6 +204,7 @@ pub async fn history(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table
     let filter = HistoryFilter {
         month: p.month,
         group: p.group.clone(),
+        type_label: p.type_label.clone(),
         origin: p.status.clone(),
         search: p.search.clone(),
         page: 1,
@@ -231,6 +232,7 @@ pub async fn history(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table
                 i.code,
                 i.name,
                 i.group_name,
+                i.type_label,
                 i.form,
                 i.content,
                 i.performed_by,
@@ -251,6 +253,7 @@ pub async fn history(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table
             "ID THIẾT BỊ",
             "TÊN THIẾT BỊ",
             "NHÓM THIẾT BỊ",
+            "LOẠI THIẾT BỊ",
             "HÌNH THỨC",
             "NỘI DUNG BẢO TRÌ",
             "NGƯỜI THỰC HIỆN",
@@ -260,7 +263,7 @@ pub async fn history(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table
             "KỲ KẾ TIẾP",
         ]),
         rows: body,
-        widths: vec![14.0, 14.0, 40.0, 16.0, 14.0, 50.0, 22.0, 22.0, 30.0, 14.0, 14.0],
+        widths: vec![14.0, 14.0, 40.0, 16.0, 18.0, 14.0, 50.0, 22.0, 22.0, 30.0, 14.0, 14.0],
         centered_from: None,
     })
 }

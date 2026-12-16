@@ -190,6 +190,8 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("monthly_page", "maintenance.monthly_view"),
     ("monthly_filter_options", "maintenance.monthly_view"),
     ("list_history", "maintenance.history_view"),
+    ("history_page", "maintenance.history_view"),
+    ("history_filter_options", "maintenance.history_view"),
     ("history_device_options", "maintenance.history_edit"),
     ("add_history_entry", "maintenance.history_edit"),
     ("delete_history_entry", "maintenance.history_edit"),
