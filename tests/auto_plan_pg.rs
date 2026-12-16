@@ -95,13 +95,15 @@ async fn auto_plan_against_postgres() {
     assert!(a4.device.last.is_none());
     assert!(a4.cells.iter().all(|c| c.is_empty()));
 
-    let stats = plan::stats(&items);
-    assert_eq!(stats.devices_with_frequency, 3);
-    assert_eq!(stats.no_history, 1);
-    assert_eq!(stats.devices_in_period, 2);
-    assert_eq!(stats.done, 3);
-    assert_eq!(stats.pending, 2);
-    assert_eq!(stats.overdue, 1);
+    // The numbers of the plan pages (jobs = device x month, like the overview): A0001 done T1 + overdue T7,
+    // A0003 done T10, T11 + upcoming T12, A0004 has no history.
+    let devices_again = plan::load_devices(&pool, "", "", from, to).await.unwrap();
+    let (counts, with_job) = maintenance_dashboard::server::plan_page::counts(&devices_again, &plan::month_ranges(2026), today);
+    assert_eq!(counts.plan, 5);
+    assert_eq!(counts.done, 3);
+    assert_eq!(counts.overdue, 1);
+    assert_eq!(counts.devices, 2);
+    assert_eq!(with_job.len(), 2);
 
     // Lọc theo nhóm và tìm kiếm
     let nuoc = plan::load_devices(&pool, "", "Nước", from, to).await.unwrap();
@@ -139,4 +141,69 @@ async fn auto_plan_against_postgres() {
     let one = plan::load_one(&pool, "A0004", ff, ft).await.unwrap().unwrap();
     assert_eq!(one.last, Some(future));
     assert_eq!(one.dates, vec![future]);
+}
+
+/// TASK-124: filter by Loại (`equipment.type_label`) and the choices of the two plan pages.
+#[tokio::test]
+async fn plan_filters_by_type_against_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("Bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pool = PgPoolOptions::new().max_connections(4).connect(&url).await.expect("kết nối database thử");
+    sqlx::raw_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").execute(&pool).await.unwrap();
+    maintenance_dashboard::server::db::run_migrations(&pool).await.expect("chạy migration");
+
+    sqlx::query("INSERT INTO equipment_groups (name) VALUES ('ÂM THANH'), ('Nước')").execute(&pool).await.unwrap();
+    add_equipment(&pool, "ÂM THANH", "L0001", "Loa 1", "1 tháng", Some(1), false).await;
+    add_equipment(&pool, "ÂM THANH", "L0002", "Loa 2", "1 tháng", Some(1), false).await;
+    add_equipment(&pool, "Nước", "L0003", "Loa nước", "1 tháng", Some(1), false).await;
+    add_equipment(&pool, "Nước", "B0001", "Bơm", "1 tháng", Some(1), false).await;
+    add_equipment(&pool, "Nước", "H0001", "Loa đã ẩn", "1 tháng", Some(1), true).await;
+    add_equipment(&pool, "Nước", "N0001", "Không loại", "1 tháng", Some(1), false).await;
+    for (code, kind) in [("L0001", "LOA FULL"), ("L0002", "LOA FULL"), ("L0003", "LOA FULL"), ("B0001", "BƠM"), ("H0001", "LOA FULL")] {
+        sqlx::query("UPDATE equipment SET type_label = $1 WHERE code = $2").bind(kind).bind(code).execute(&pool).await.unwrap();
+    }
+    // A blank Loại is not a choice
+    sqlx::query("UPDATE equipment SET type_label = '  ' WHERE code = 'N0001'").execute(&pool).await.unwrap();
+    add_log(&pool, "L0001", d(2025, 3, 3), 1).await;
+
+    let (from, to) = plan::year_bounds(2026).unwrap();
+    let codes = |v: Vec<plan::Device>| v.into_iter().map(|x| x.code).collect::<Vec<_>>();
+    let all = plan::load_devices_by(&pool, "", "", "", from, to).await.unwrap();
+    assert_eq!(codes(all.clone()), vec!["B0001", "L0001", "L0002", "L0003", "N0001"], "hidden device never shows");
+    assert_eq!(all.iter().find(|x| x.code == "L0001").unwrap().type_label.as_deref(), Some("LOA FULL"));
+    let loa = plan::load_devices_by(&pool, "", "", "LOA FULL", from, to).await.unwrap();
+    assert_eq!(codes(loa), vec!["L0001", "L0002", "L0003"], "the hidden LOA FULL device and the NULL/blank ones stay out");
+    let loa_am = plan::load_devices_by(&pool, "", "ÂM THANH", "LOA FULL", from, to).await.unwrap();
+    assert_eq!(codes(loa_am), vec!["L0001", "L0002"]);
+    assert!(plan::load_devices_by(&pool, "", "", "KHONG-CO", from, to).await.unwrap().is_empty());
+    // Old signature = no Loại filter
+    assert_eq!(plan::load_devices(&pool, "", "", from, to).await.unwrap().len(), 5);
+    // load_one carries the Loại too
+    let one = plan::load_one(&pool, "b0001", from, to).await.unwrap().unwrap();
+    assert_eq!(one.type_label.as_deref(), Some("BƠM"));
+
+    // The two downloads follow the Loại filter and carry a "LOẠI THIẾT BỊ" column right after the group
+    use maintenance_dashboard::api::export::ExportParams;
+    use maintenance_dashboard::server::export::data;
+    let params = ExportParams { type_label: "LOA FULL".into(), group: "ÂM THANH".into(), ..Default::default() };
+    let annual = data::annual(&pool, 2026, &params).await.unwrap();
+    assert_eq!(annual.headers[3], "LOẠI THIẾT BỊ");
+    assert_eq!(annual.rows.iter().map(|r| r[0].as_str()).collect::<Vec<_>>(), vec!["L0001", "L0002"]);
+    assert_eq!(annual.rows[0][3], "LOA FULL");
+    assert_eq!(annual.rows[0].len(), annual.headers.len());
+    let monthly = data::monthly(&pool, 2025, 3, &ExportParams { type_label: "LOA FULL".into(), ..Default::default() }).await.unwrap();
+    assert_eq!(monthly.headers[2], "LOẠI THIẾT BỊ");
+    // Only L0001 has a job in 03/2025 (done on 03/03)
+    assert_eq!(monthly.rows.iter().map(|r| r[0].as_str()).collect::<Vec<_>>(), vec!["L0001"]);
+    assert_eq!(monthly.rows[0].len(), monthly.headers.len());
+
+    let today = d(2026, 12, 15);
+    let o = maintenance_dashboard::server::plan_page::options(&pool, today).await.unwrap();
+    assert!(o.groups.contains(&"ÂM THANH".to_string()) && o.groups.contains(&"Nước".to_string()));
+    assert_eq!(o.types, vec!["BƠM".to_string(), "LOA FULL".to_string()]);
+    assert_eq!((o.today_year, o.today_month), (2026, 12));
+    // Earliest year with data = 2025 (the log of L0001) .. next year
+    assert_eq!(o.years, vec![2025, 2026, 2027]);
 }

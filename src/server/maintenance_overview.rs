@@ -186,6 +186,7 @@ mod tests {
             code: code.into(),
             name: format!("Thiết bị {code}"),
             group_name: group.into(),
+            type_label: None,
             frequency_label: String::new(),
             frequency_months: freq,
             last,

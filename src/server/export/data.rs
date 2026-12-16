@@ -101,11 +101,11 @@ pub async fn annual(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table,
     check_year(year)?;
     let (from, to) = plan::year_bounds(year).ok_or_else(|| ExportError::Invalid("Năm không hợp lệ.".to_string()))?;
     let today = plan::today(pool).await?;
-    let devices = plan::load_devices(pool, &p.search, &p.group, from, to).await?;
+    let devices = plan::load_devices_by(pool, &p.search, &p.group, &p.type_label, from, to).await?;
     check_size(devices.len())?;
     let items = plan::compute(devices, &plan::month_ranges(year), today);
 
-    let mut head = headers(&["ID THIẾT BỊ", "TÊN THIẾT BỊ", "NHÓM THIẾT BỊ", "TẦN SUẤT BẢO TRÌ", "BẢO TRÌ GẦN NHẤT"]);
+    let mut head = headers(&["ID THIẾT BỊ", "TÊN THIẾT BỊ", "NHÓM THIẾT BỊ", "LOẠI THIẾT BỊ", "TẦN SUẤT BẢO TRÌ", "BẢO TRÌ GẦN NHẤT"]);
     for m in 1..=12 {
         head.push(format!("T{m}"));
     }
@@ -116,6 +116,7 @@ pub async fn annual(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table,
                 c.device.code,
                 c.device.name,
                 c.device.group_name,
+                text(c.device.type_label),
                 c.device.frequency_label,
                 c.device.last.map(plan::fmt_full).unwrap_or_default(),
             ];
@@ -124,7 +125,7 @@ pub async fn annual(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table,
         })
         .collect();
 
-    let mut widths = vec![14.0, 48.0, 16.0, 18.0, 18.0];
+    let mut widths = vec![14.0, 48.0, 16.0, 18.0, 18.0, 18.0];
     widths.extend(std::iter::repeat(7.0).take(12));
 
     Ok(Table {
@@ -136,7 +137,7 @@ pub async fn annual(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table,
         headers: head,
         rows: body,
         widths,
-        centered_from: Some(5),
+        centered_from: Some(6),
     })
 }
 
@@ -151,27 +152,27 @@ pub async fn monthly(pool: &PgPool, year: i32, month: i32, p: &ExportParams) -> 
         return Err(ExportError::Invalid("Tháng không có tuần nào.".to_string()));
     };
     let today = plan::today(pool).await?;
-    let devices = plan::load_devices(pool, &p.search, &p.group, first.start, last.end).await?;
+    let devices = plan::load_devices_by(pool, &p.search, &p.group, &p.type_label, first.start, last.end).await?;
     let items: Vec<plan::Computed> = plan::compute(devices, &plan::week_ranges(&info, year, month as u32), today)
         .into_iter()
         .filter(|c| c.cells.iter().any(|x| !x.is_empty()))
         .collect();
     check_size(items.len())?;
 
-    let mut head = headers(&["ID THIẾT BỊ", "NHÓM THIẾT BỊ", "TÊN THIẾT BỊ", "TẦN SUẤT BẢO TRÌ"]);
+    let mut head = headers(&["ID THIẾT BỊ", "NHÓM THIẾT BỊ", "LOẠI THIẾT BỊ", "TÊN THIẾT BỊ", "TẦN SUẤT BẢO TRÌ"]);
     for w in &info {
         head.push(format!("TUẦN {}", w.week));
     }
     let body = items
         .into_iter()
         .map(|c| {
-            let mut cells = vec![c.device.code, c.device.group_name, c.device.name, c.device.frequency_label];
+            let mut cells = vec![c.device.code, c.device.group_name, text(c.device.type_label), c.device.name, c.device.frequency_label];
             cells.extend(c.cells.iter().map(|x| x.text()));
             cells
         })
         .collect();
 
-    let mut widths = vec![14.0, 16.0, 48.0, 18.0];
+    let mut widths = vec![14.0, 16.0, 18.0, 48.0, 18.0];
     widths.extend(std::iter::repeat(10.0).take(info.len()));
 
     Ok(Table {
@@ -185,7 +186,7 @@ pub async fn monthly(pool: &PgPool, year: i32, month: i32, p: &ExportParams) -> 
         headers: head,
         rows: body,
         widths,
-        centered_from: Some(4),
+        centered_from: Some(5),
     })
 }
 

@@ -1,4 +1,3 @@
-pub mod annual;
 pub mod bao_tri;
 pub mod change_password;
 pub mod history;
@@ -7,7 +6,6 @@ pub mod import_export;
 pub mod login;
 pub mod mau_giao_dien;
 pub mod my_department;
-pub mod monthly;
 pub mod not_found;
 pub mod repairs;
 pub mod settings;

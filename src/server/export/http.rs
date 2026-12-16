@@ -95,8 +95,24 @@ async fn build(
     }
 }
 
-async fn respond(headers: HeaderMap, dataset: Dataset, p: ExportParams) -> Response {
+/// A link without a year (or month) means "this year" ("this month", monthly only): the plan pages leave them off when the
+/// URL has none. Lịch sử bảo trì keeps its own rule (month 0 = whole year, a missing year is an error).
+fn fill_period(dataset: Dataset, p: &mut ExportParams) {
+    use chrono::Datelike;
+    if matches!(dataset, Dataset::Annual | Dataset::Monthly) {
+        let today = crate::server::auto_plan::today_vn();
+        if p.year == 0 {
+            p.year = today.year();
+        }
+        if matches!(dataset, Dataset::Monthly) && p.month == 0 {
+            p.month = today.month() as i32;
+        }
+    }
+}
+
+async fn respond(headers: HeaderMap, dataset: Dataset, mut p: ExportParams) -> Response {
     let pool = db::pool();
+    fill_period(dataset, &mut p);
 
     // Lớp bảo vệ thứ hai: ngoài lớp đăng nhập chung của ứng dụng, tự kiểm tra phiên ở đây
     let user = match auth_http::session_token(&headers) {
