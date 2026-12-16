@@ -1,6 +1,5 @@
 pub mod bao_tri;
 pub mod change_password;
-pub mod history;
 pub mod hub;
 pub mod import_export;
 pub mod login;

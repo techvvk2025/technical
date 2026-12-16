@@ -26,15 +26,6 @@ pub fn origin_label(code: &str) -> &'static str {
     }
 }
 
-/// Viết trọn chuỗi class để Tailwind nhận ra.
-pub fn origin_badge_class(code: &str) -> &'static str {
-    match code {
-        ORIGIN_SHEET => "inline-flex items-center whitespace-nowrap rounded-full bg-cyan-400/15 px-2.5 py-1 text-xs text-cyan-300",
-        ORIGIN_FILE => "inline-flex items-center whitespace-nowrap rounded-full bg-violet-400/15 px-2.5 py-1 text-xs text-violet-300",
-        _ => "inline-flex items-center whitespace-nowrap rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs text-emerald-300",
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HistoryFilter {
     /// 0 = cả năm; 1..=12 = một tháng
@@ -147,21 +138,6 @@ pub struct DeviceOption {
 fn db_error(e: sqlx::Error) -> ServerFnError {
     eprintln!("Lỗi database: {e}");
     ServerFnError::new("Lỗi hệ thống, vui lòng thử lại sau.")
-}
-
-/// Danh sách các lần bảo trì đã thực hiện trong năm (hoặc một tháng của năm). Mọi vai trò đã đăng nhập đều xem được.
-#[server(prefix = "/api/maintenance")]
-pub async fn list_history(year: i32, filter: HistoryFilter) -> Result<HistoryRows, ServerFnError> {
-    use crate::api::auth::require_user;
-    use crate::server::{auto_plan, db, history};
-
-    require_user().await?;
-    if !(2000..=2100).contains(&year) || !(0..=12).contains(&filter.month) {
-        return Err(ServerFnError::new("Năm hoặc tháng không hợp lệ"));
-    }
-    let pool = db::pool();
-    let today = auto_plan::today(pool).await.map_err(db_error)?;
-    history::list(pool, year, &filter, today).await.map_err(db_error)
 }
 
 /// History page for the URL filters (`None` = the user may not see it). Called during SSR the HTTP guard does not run,
@@ -278,16 +254,6 @@ pub async fn delete_history_entry(id: String) -> Result<MutationResult, ServerFn
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn every_origin_has_label_and_distinct_badge() {
-        let mut classes = std::collections::HashSet::new();
-        for o in ORIGINS {
-            assert_ne!(origin_label(o), "Không rõ");
-            assert!(classes.insert(origin_badge_class(o)));
-        }
-        assert_eq!(origin_label("khác"), "Không rõ");
-    }
 
     #[test]
     fn page_count() {

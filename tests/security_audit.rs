@@ -20,7 +20,6 @@ const USER: &[&str] = &[
     "monthly_filter_options",
     "maintenance_overview",
     "maintenance_summary",
-    "list_history",
     "history_page",
     "history_filter_options",
     "list_repairs",

@@ -1,7 +1,6 @@
 use serde::Deserialize;
 
 use crate::api::equipment::EquipmentFilter;
-use crate::api::history::HistoryFilter;
 use crate::api::plan::PlanQuery;
 
 /// Các bộ dữ liệu có thể xuất: (mã dùng trong đường dẫn, tên hiển thị, mô tả).
@@ -110,16 +109,6 @@ pub fn history_page_query(q: &PlanQuery) -> String {
     ])
 }
 
-pub fn history_query(year: i32, f: &HistoryFilter) -> String {
-    build(&[
-        ("year", year.to_string()),
-        ("month", if f.month > 0 { f.month.to_string() } else { String::new() }),
-        ("status", f.origin.clone()),
-        ("search", f.search.clone()),
-        ("group", f.group.clone()),
-    ])
-}
-
 /// Đường dẫn tải xuống đầy đủ, ví dụ `/export/annual?format=xlsx&year=2027`.
 pub fn export_href(dataset: &str, format: &str, query: &str) -> String {
     if query.is_empty() {
@@ -169,13 +158,6 @@ mod tests {
         assert_eq!(history_page_query(&PlanQuery::default()), "");
         let q = PlanQuery { nam: Some(2025), thang: Some(11), type_label: "LOA FULL".into(), group: "ÂM THANH".into(), ..Default::default() };
         assert_eq!(history_page_query(&q), "year=2025&month=11&group=%C3%82M%20THANH&type_label=LOA%20FULL");
-    }
-
-    #[test]
-    fn history_query_omits_whole_year_month() {
-        assert_eq!(history_query(2026, &HistoryFilter::default()), "year=2026");
-        let f = HistoryFilter { month: 10, origin: "file".into(), ..Default::default() };
-        assert_eq!(history_query(2026, &f), "year=2026&month=10&status=file");
     }
 
     #[test]

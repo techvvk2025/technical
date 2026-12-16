@@ -2,8 +2,7 @@ use leptos::prelude::*;
 
 use super::icons::{Icon, IconKind};
 use crate::api::equipment::EquipmentFilter;
-use crate::api::history::HistoryFilter;
-use crate::api::export::{annual_query, equipment_query, export_href, history_query, monthly_query, DATASETS};
+use crate::api::export::{annual_query, equipment_query, export_href, history_page_query, monthly_query, DATASETS};
 use crate::api::monthly::current_month;
 use crate::api::plan::PlanQuery;
 use crate::state::{feature_visible, AppState, FeaturesContext, YEARS};
@@ -93,7 +92,11 @@ pub fn ExportPanel() -> impl IntoView {
             thang: Some(monthly_month() as u32),
             ..Default::default()
         }),
-        _ => history_query(year.get(), &HistoryFilter { month: exec_month(), ..Default::default() }),
+        _ => history_page_query(&PlanQuery {
+            nam: Some(year.get()),
+            thang: (exec_month() > 0).then(|| exec_month() as u32),
+            ..Default::default()
+        }),
     });
     let code = move || DATASETS[dataset.get().min(DATASETS.len() - 1)].0;
     let csv = Signal::derive(move || export_href(code(), "csv", &query.get()));
