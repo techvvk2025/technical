@@ -24,6 +24,14 @@ impl PlanCell {
         matches!(self, PlanCell::Empty)
     }
 
+    /// The `title` of the cell: the done dates, or the planned/overdue date. Empty for an empty cell.
+    pub fn tip(&self) -> &str {
+        match self {
+            PlanCell::Empty => "",
+            PlanCell::Done { tip, .. } | PlanCell::Due { tip, .. } => tip,
+        }
+    }
+
     /// Chữ hiện trong ô, cũng là nội dung ô khi xuất file: "dd/mm", "X" hoặc rỗng.
     pub fn text(&self) -> String {
         match self {
@@ -225,6 +233,27 @@ impl PlanQuery {
         }
     }
 
+    /// Values the server accepts from a client that did not go through `from_params` (a POSTed query):
+    /// out-of-range year/month/page and over-long texts fall back to the defaults.
+    pub fn normalized(self) -> Self {
+        let text = |v: String| {
+            let v = v.trim().to_string();
+            if v.chars().count() > MAX_FILTER_LEN {
+                String::new()
+            } else {
+                v
+            }
+        };
+        Self {
+            nam: self.nam.filter(|y| (YEAR_MIN..=YEAR_MAX).contains(y)),
+            thang: self.thang.filter(|m| (1..=12).contains(m)),
+            type_label: text(self.type_label),
+            group: text(self.group),
+            page: if (1..=MAX_PAGE).contains(&self.page) { self.page } else { 1 },
+            ..self
+        }
+    }
+
     /// "Xóa bộ lọc": Loại, Nhóm, nút trạng thái and page go away; year, month and the view mode stay.
     pub fn cleared(&self) -> Self {
         Self { nam: self.nam, thang: self.thang, calendar: self.calendar, ..Self::default() }
@@ -326,6 +355,22 @@ mod tests {
         assert_eq!(q(&[("nam", "abc"), ("ky", "q4"), ("trang", "-1"), ("trang_thai", "x"), ("xem", "bang")]), PlanQuery::default());
         // page 1 is the default and is not written
         assert_eq!(PlanQuery { page: 1, nam: Some(2026), ..Default::default() }.to_search(), "?nam=2026");
+    }
+
+    #[test]
+    fn normalized_drops_out_of_range_values() {
+        let bad = PlanQuery {
+            nam: Some(1999),
+            thang: Some(13),
+            type_label: "a".repeat(201),
+            group: "  Điện ".into(),
+            page: -4,
+            ..Default::default()
+        };
+        let n = bad.normalized();
+        assert_eq!((n.nam, n.thang, n.type_label.as_str(), n.group.as_str(), n.page), (None, None, "", "Điện", 1));
+        let ok = PlanQuery { nam: Some(2026), thang: Some(12), page: 7, ..Default::default() };
+        assert_eq!(ok.clone().normalized(), ok);
     }
 
     #[test]

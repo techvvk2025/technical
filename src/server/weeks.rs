@@ -56,17 +56,28 @@ pub fn weeks_in_month(year: i32, month: u32) -> Vec<WeekInfo> {
     weeks
 }
 
-/// Chuyển sang dạng gửi xuống trình duyệt: khoảng ngày và 7 ô ngày (đánh dấu ngày ngoài tháng).
-pub fn week_dto(w: &WeekInfo, month: u32) -> WeekDto {
+/// Chuyển sang dạng gửi xuống trình duyệt: khoảng ngày CẮT theo tháng ("01–06/12", "28–31/12") và 7 ô ngày
+/// (đánh dấu ngày ngoài tháng). `year` + `month` là tháng đang xem.
+pub fn week_dto(w: &WeekInfo, year: i32, month: u32) -> WeekDto {
     let mut days = Vec::with_capacity(7);
     let mut d = w.start;
     for _ in 0..7 {
         days.push(DayCell { day: d.day(), in_month: d.month() == month });
         d = d + Duration::days(1);
     }
+    // First and last day of the week that belong to the month (a week is never entirely outside its month's list).
+    let in_month = |x: &NaiveDate| x.year() == year && x.month() == month;
+    let (mut first, mut last) = (w.start, w.end);
+    while first < last && !in_month(&first) {
+        first += Duration::days(1);
+    }
+    while last > first && !in_month(&last) {
+        last -= Duration::days(1);
+    }
     WeekDto {
         week: w.week,
-        range: format!("{} – {}", w.start.format("%d/%m"), w.end.format("%d/%m")),
+        range: format!("{:02}–{:02}/{:02}", first.day(), last.day(), month),
+        range_short: format!("{:02}–{:02}", first.day(), last.day()),
         days,
     }
 }
@@ -141,11 +152,26 @@ mod tests {
 
     #[test]
     fn week_dto_marks_days_outside_month() {
-        let dto = week_dto(&weeks_of_month(2026, 10)[0], 10);
+        let dto = week_dto(&weeks_of_month(2026, 10)[0], 2026, 10);
         assert_eq!(dto.week, 40);
-        assert_eq!(dto.range, "28/09 – 04/10");
+        assert_eq!(dto.range, "01–04/10");
+        assert_eq!(dto.range_short, "01–04");
         assert_eq!((dto.days[0].day, dto.days[0].in_month), (28, false));
         assert_eq!((dto.days[3].day, dto.days[3].in_month), (1, true));
         assert_eq!(dto.days.len(), 7);
+    }
+
+    #[test]
+    fn week_dto_range_is_clipped_to_the_month() {
+        // December 2026: 49..53; the first week starts on 30/11, the last ends on 03/01
+        let weeks = weeks_in_month(2026, 12);
+        let ranges: Vec<String> = weeks.iter().map(|w| week_dto(w, 2026, 12).range).collect();
+        assert_eq!(ranges, vec!["01–06/12", "07–13/12", "14–20/12", "21–27/12", "28–31/12"]);
+        // January 2027 starts on a Friday: the first week is 01–03/01
+        let jan = weeks_in_month(2027, 1);
+        assert_eq!(week_dto(&jan[0], 2027, 1).range, "01–03/01");
+        assert_eq!(week_dto(&jan[0], 2027, 1).range_short, "01–03");
+        // A week fully inside the month keeps its Monday-Sunday span
+        assert_eq!(week_dto(&weeks[1], 2026, 12).range_short, "07–13");
     }
 }

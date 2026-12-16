@@ -182,6 +182,21 @@ async fn plan_filters_by_type_against_postgres() {
     let one = plan::load_one(&pool, "b0001", from, to).await.unwrap().unwrap();
     assert_eq!(one.type_label.as_deref(), Some("BƠM"));
 
+    // The two downloads follow the Loại filter and carry a "LOẠI THIẾT BỊ" column right after the group
+    use maintenance_dashboard::api::export::ExportParams;
+    use maintenance_dashboard::server::export::data;
+    let params = ExportParams { type_label: "LOA FULL".into(), group: "ÂM THANH".into(), ..Default::default() };
+    let annual = data::annual(&pool, 2026, &params).await.unwrap();
+    assert_eq!(annual.headers[3], "LOẠI THIẾT BỊ");
+    assert_eq!(annual.rows.iter().map(|r| r[0].as_str()).collect::<Vec<_>>(), vec!["L0001", "L0002"]);
+    assert_eq!(annual.rows[0][3], "LOA FULL");
+    assert_eq!(annual.rows[0].len(), annual.headers.len());
+    let monthly = data::monthly(&pool, 2025, 3, &ExportParams { type_label: "LOA FULL".into(), ..Default::default() }).await.unwrap();
+    assert_eq!(monthly.headers[2], "LOẠI THIẾT BỊ");
+    // Only L0001 has a job in 03/2025 (done on 03/03)
+    assert_eq!(monthly.rows.iter().map(|r| r[0].as_str()).collect::<Vec<_>>(), vec!["L0001"]);
+    assert_eq!(monthly.rows[0].len(), monthly.headers.len());
+
     let today = d(2026, 12, 15);
     let o = maintenance_dashboard::server::plan_page::options(&pool, today).await.unwrap();
     assert!(o.groups.contains(&"ÂM THANH".to_string()) && o.groups.contains(&"Nước".to_string()));

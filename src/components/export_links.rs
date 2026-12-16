@@ -1,11 +1,11 @@
 use leptos::prelude::*;
 
 use super::icons::{Icon, IconKind};
-use crate::api::annual::AnnualFilter;
 use crate::api::equipment::EquipmentFilter;
 use crate::api::history::HistoryFilter;
-use crate::api::export::{annual_query, equipment_query, export_href, history_query, monthly_query, DATASETS};
-use crate::api::monthly::{current_month, MonthlyFilter};
+use crate::api::export::{annual_plan_query, equipment_query, export_href, history_query, monthly_plan_query, DATASETS};
+use crate::api::monthly::current_month;
+use crate::api::plan::PlanQuery;
 use crate::state::{feature_visible, AppState, FeaturesContext, YEARS};
 
 /// Hai nút tải xuống. `large = false` là dạng gọn đặt cạnh tiêu đề trang.
@@ -87,8 +87,12 @@ pub fn ExportPanel() -> impl IntoView {
 
     let query = Signal::derive(move || match dataset.get() {
         0 => equipment_query(&EquipmentFilter::default()),
-        1 => annual_query(year.get(), &AnnualFilter::default()),
-        2 => monthly_query(year.get(), monthly_month(), &MonthlyFilter::default()),
+        1 => annual_plan_query(&PlanQuery { nam: Some(year.get()), ..Default::default() }),
+        2 => monthly_plan_query(&PlanQuery {
+            nam: Some(year.get()),
+            thang: Some(monthly_month() as u32),
+            ..Default::default()
+        }),
         _ => history_query(year.get(), &HistoryFilter { month: exec_month(), ..Default::default() }),
     });
     let code = move || DATASETS[dataset.get().min(DATASETS.len() - 1)].0;

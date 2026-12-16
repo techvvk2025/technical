@@ -2,13 +2,13 @@ use leptos::prelude::*;
 
 use super::format::fmt_int;
 use super::plan_cell::{PlanCellView, PlanLegend, PlanSummary};
-use crate::api::monthly::{CalendarData, CalendarWeek, MonthlyFilter, MonthlyGrid, MonthlyRow};
+use crate::api::monthly::{CalendarData, MonthlyFilter, MonthlyGrid, OldCalendarWeek, OldMonthlyRow};
 
 const WEEKDAYS: [&str; 7] = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
 #[component]
-fn MonthlyRowView(row: MonthlyRow) -> impl IntoView {
-    let MonthlyRow { code, name, group_name, frequency_label, cells, .. } = row;
+fn MonthlyRowView(row: OldMonthlyRow) -> impl IntoView {
+    let OldMonthlyRow { code, name, group_name, frequency_label, cells, .. } = row;
     let href = format!("/equipment/{code}");
     let name_title = name.clone();
 
@@ -125,7 +125,7 @@ pub fn CalendarBoard(data: CalendarData) -> impl IntoView {
     let cards = weeks
         .into_iter()
         .map(|cw| {
-            let CalendarWeek { week, entries } = cw;
+            let OldCalendarWeek { week, entries } = cw;
             let count = entries.len();
 
             let strip = week

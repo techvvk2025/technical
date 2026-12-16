@@ -57,6 +57,13 @@ pub fn page_of<T>(items: Vec<T>, page: i64) -> (Vec<T>, i64, i64) {
     (rows, total, page)
 }
 
+/// Is there any device with a frequency at all (no filter)? Picks the empty message of the pages.
+pub async fn any_device(pool: &PgPool) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM equipment WHERE deleted_at IS NULL AND frequency_months > 0)")
+        .fetch_one(pool)
+        .await
+}
+
 /// Choices of the filter boxes, the year list (earliest year with data .. next year) and today.
 pub async fn options(pool: &PgPool, today: NaiveDate) -> Result<PlanOptions, sqlx::Error> {
     // Independent queries: run them together so the page waits for one round trip to the database only.

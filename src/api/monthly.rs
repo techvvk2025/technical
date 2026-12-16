@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::api::plan::{PlanCell, PlanStats, StatusCounts};
+use crate::api::plan::{PlanCell, PlanCounts, PlanOptions, PlanQuery, PlanStats, StatusCounts};
 
 pub const DEFAULT_MONTHLY_PAGE_SIZE: i64 = 30;
 #[cfg(feature = "ssr")]
@@ -44,13 +44,15 @@ pub struct DayCell {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WeekDto {
     pub week: i16,
-    /// Ví dụ "28/09 – 04/10"
+    /// Khoảng ngày cắt theo tháng, ví dụ "01–06/12", "28–31/12".
     pub range: String,
+    /// Như `range` nhưng bỏ tháng ("01–06"), cho điện thoại.
+    pub range_short: String,
     pub days: Vec<DayCell>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct MonthlyRow {
+pub struct OldMonthlyRow {
     pub id: String,
     pub code: String,
     pub name: String,
@@ -65,7 +67,7 @@ pub struct MonthlyGrid {
     pub year: i32,
     pub month: i32,
     pub weeks: Vec<WeekDto>,
-    pub items: Vec<MonthlyRow>,
+    pub items: Vec<OldMonthlyRow>,
     /// Số thiết bị khớp bộ lọc.
     pub total: i64,
     pub page: i64,
@@ -81,7 +83,7 @@ impl MonthlyGrid {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct CalendarEntry {
+pub struct OldCalendarEntry {
     pub code: String,
     pub name: String,
     pub group_name: String,
@@ -90,16 +92,16 @@ pub struct CalendarEntry {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct CalendarWeek {
+pub struct OldCalendarWeek {
     pub week: WeekDto,
-    pub entries: Vec<CalendarEntry>,
+    pub entries: Vec<OldCalendarEntry>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CalendarData {
     pub year: i32,
     pub month: i32,
-    pub weeks: Vec<CalendarWeek>,
+    pub weeks: Vec<OldCalendarWeek>,
     /// Có nhiều dòng hơn mức hiển thị được không.
     pub truncated: bool,
 }
@@ -188,7 +190,7 @@ pub async fn list_monthly_grid(
         .into_iter()
         .skip(((page - 1) * page_size) as usize)
         .take(page_size as usize)
-        .map(|c| MonthlyRow {
+        .map(|c| OldMonthlyRow {
             id: c.device.id,
             code: c.device.code,
             name: c.device.name,
@@ -201,7 +203,7 @@ pub async fn list_monthly_grid(
     Ok(MonthlyGrid {
         year,
         month,
-        weeks: info.iter().map(|w| weeks::week_dto(w, month as u32)).collect(),
+        weeks: info.iter().map(|w| weeks::week_dto(w, year, month as u32)).collect(),
         items,
         total,
         page,
@@ -251,16 +253,180 @@ pub async fn month_calendar(
                     break;
                 }
                 count += 1;
-                entries.push(CalendarEntry {
+                entries.push(OldCalendarEntry {
                     code: c.device.code.clone(),
                     name: c.device.name.clone(),
                     group_name: c.device.group_name.clone(),
                     cell: cell.clone(),
                 });
             }
-            CalendarWeek { week: weeks::week_dto(w, month as u32), entries }
+            OldCalendarWeek { week: weeks::week_dto(w, year, month as u32), entries }
         })
         .collect();
 
     Ok(CalendarData { year, month, weeks: weeks_out, truncated })
+}
+
+// ---------------------------------------------------------------------------
+// TASK-124: one function per page load (table or calendar + numbers of the 4 pills), filters from the URL
+// ---------------------------------------------------------------------------
+
+/// One row of the monthly table: a device with one cell per week of the month.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MonthlyRow {
+    pub code: String,
+    pub name: String,
+    pub type_label: Option<String>,
+    pub group_name: String,
+    /// One cell per week (same order as `MonthlyPageData::weeks`).
+    pub cells: Vec<PlanCell>,
+}
+
+/// One device cell of the calendar view: "code . name", `tip` is the `title` of its plan cell.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CalendarEntry {
+    pub code: String,
+    pub name: String,
+    pub tip: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CalendarWeek {
+    pub week: WeekDto,
+    pub entries: Vec<CalendarEntry>,
+}
+
+/// The part of the page that depends on the view mode (`xem`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum MonthlyBody {
+    Table { rows: Vec<MonthlyRow>, total: i64, page: i64, page_size: i64 },
+    /// `truncated` = more than `CALENDAR_LIMIT` entries, the rest is not sent.
+    Calendar { weeks: Vec<CalendarWeek>, truncated: bool },
+}
+
+/// Everything the monthly page shows for one URL.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MonthlyPageData {
+    pub year: i32,
+    pub month: u32,
+    /// The filter the server used (year and month filled, page clamped).
+    pub filter: PlanQuery,
+    pub weeks: Vec<WeekDto>,
+    pub counts: PlanCounts,
+    pub body: MonthlyBody,
+    /// The database has at least one device with a frequency (picks the empty message).
+    pub any_device: bool,
+}
+
+/// Monthly plan page (table or calendar by `q.calendar`): one call gives the body and the numbers of the pills
+/// (`None` = the user may not see it).
+#[server(prefix = "/api/maintenance")]
+pub async fn monthly_page(q: PlanQuery) -> Result<Option<MonthlyPageData>, ServerFnError> {
+    use chrono::Datelike;
+
+    use crate::api::auth::{feature_allowed, require_user};
+    use crate::api::plan::PlanStatus;
+    use crate::server::auto_plan as plan;
+    use crate::server::{db, plan_page, weeks};
+
+    let user = require_user().await?;
+    // Called during SSR the HTTP guard does not run: check the feature here too.
+    if !feature_allowed(&user, "maintenance.monthly_view").await? {
+        return Ok(None);
+    }
+    let pool = db::pool();
+    let today = plan::today_vn();
+    let q = q.normalized();
+    let year = q.nam.unwrap_or(today.year());
+    let month = q.thang.unwrap_or(today.month());
+    let info = weeks::weeks_in_month(year, month);
+    let (Some(first), Some(last)) = (info.first(), info.last()) else {
+        return Err(ServerFnError::new("Tháng không có tuần nào"));
+    };
+    let month_range = plan::month_ranges(year)[(month - 1) as usize];
+    let devices = plan::load_devices_by(pool, "", &q.group, &q.type_label, first.start, last.end)
+        .await
+        .map_err(db_error)?;
+    let (counts, _) = plan_page::counts(&devices, &[month_range], today);
+    let any_device = if q.group.is_empty() && q.type_label.is_empty() {
+        !devices.is_empty()
+    } else {
+        plan_page::any_device(pool).await.map_err(db_error)?
+    };
+    let items = plan::compute(devices, &plan::week_ranges(&info, year, month), today);
+    let week_dtos: Vec<WeekDto> = info.iter().map(|w| weeks::week_dto(w, year, month)).collect();
+
+    let mut page = q.page;
+    let body = if q.calendar {
+        // Each week lists the devices whose cell of THAT week matches the pill.
+        let matches = |cell: &PlanCell| match q.status {
+            PlanStatus::All | PlanStatus::Plan => !cell.is_empty(),
+            PlanStatus::Overdue => matches!(cell, PlanCell::Due { overdue: true, .. }),
+            PlanStatus::Done => matches!(cell, PlanCell::Done { .. }),
+        };
+        let mut count = 0usize;
+        let mut truncated = false;
+        let weeks_out = week_dtos
+            .iter()
+            .enumerate()
+            .map(|(i, week)| {
+                let mut entries = Vec::new();
+                for c in &items {
+                    let cell = &c.cells[i];
+                    if !matches(cell) {
+                        continue;
+                    }
+                    if count >= CALENDAR_LIMIT {
+                        truncated = true;
+                        break;
+                    }
+                    count += 1;
+                    entries.push(CalendarEntry {
+                        code: c.device.code.clone(),
+                        name: c.device.name.clone(),
+                        tip: cell.tip().to_string(),
+                    });
+                }
+                CalendarWeek { week: week.clone(), entries }
+            })
+            .collect();
+        MonthlyBody::Calendar { weeks: weeks_out, truncated }
+    } else {
+        let kept: Vec<plan::Computed> = items.into_iter().filter(|c| plan_page::keep(c, q.status, true)).collect();
+        let (kept, total, clamped) = plan_page::page_of(kept, q.page);
+        page = clamped;
+        let rows = kept
+            .into_iter()
+            .map(|c| MonthlyRow {
+                code: c.device.code,
+                name: c.device.name,
+                type_label: c.device.type_label,
+                group_name: c.device.group_name,
+                cells: c.cells,
+            })
+            .collect();
+        MonthlyBody::Table { rows, total, page: clamped, page_size: crate::api::plan::PLAN_PAGE_SIZE }
+    };
+    Ok(Some(MonthlyPageData {
+        year,
+        month,
+        filter: PlanQuery { nam: Some(year), thang: Some(month), page, ..q },
+        weeks: week_dtos,
+        counts,
+        body,
+        any_device,
+    }))
+}
+
+/// Choices of the boxes of the monthly page (groups, types, years, today). Gated by the page's own feature (D9).
+#[server(prefix = "/api/maintenance")]
+pub async fn monthly_filter_options() -> Result<PlanOptions, ServerFnError> {
+    use crate::api::auth::{feature_allowed, require_user};
+    use crate::server::{auto_plan, db, plan_page};
+
+    let user = require_user().await?;
+    if !feature_allowed(&user, "maintenance.monthly_view").await? {
+        return Err(ServerFnError::new("Bạn không có quyền xem lịch bảo trì tháng"));
+    }
+    plan_page::options(db::pool(), auto_plan::today_vn()).await.map_err(db_error)
 }

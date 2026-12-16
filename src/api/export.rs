@@ -4,6 +4,7 @@ use crate::api::annual::AnnualFilter;
 use crate::api::equipment::EquipmentFilter;
 use crate::api::history::HistoryFilter;
 use crate::api::monthly::MonthlyFilter;
+use crate::api::plan::PlanQuery;
 
 /// Các bộ dữ liệu có thể xuất: (mã dùng trong đường dẫn, tên hiển thị, mô tả).
 pub const DATASETS: [(&str, &str, &str); 4] = [
@@ -99,6 +100,25 @@ pub fn monthly_query(year: i32, month: i32, f: &MonthlyFilter) -> String {
     ])
 }
 
+/// Query of the annual plan download for the page's filters. A missing year stays out: the server then uses this year.
+pub fn annual_plan_query(q: &PlanQuery) -> String {
+    build(&[
+        ("year", q.nam.map(|y| y.to_string()).unwrap_or_default()),
+        ("group", q.group.clone()),
+        ("type_label", q.type_label.clone()),
+    ])
+}
+
+/// Query of the monthly plan download. A missing year / month stays out: the server then uses this year / month.
+pub fn monthly_plan_query(q: &PlanQuery) -> String {
+    build(&[
+        ("year", q.nam.map(|y| y.to_string()).unwrap_or_default()),
+        ("month", q.thang.map(|m| m.to_string()).unwrap_or_default()),
+        ("group", q.group.clone()),
+        ("type_label", q.type_label.clone()),
+    ])
+}
+
 pub fn history_query(year: i32, f: &HistoryFilter) -> String {
     build(&[
         ("year", year.to_string()),
@@ -148,6 +168,15 @@ mod tests {
             monthly_query(2026, 10, &MonthlyFilter::default()),
             "year=2026&month=10"
         );
+    }
+
+    #[test]
+    fn plan_queries_follow_the_page_filters() {
+        assert_eq!(annual_plan_query(&PlanQuery::default()), "");
+        let q = PlanQuery { nam: Some(2025), thang: Some(11), type_label: "LOA FULL".into(), group: "ÂM THANH".into(), ..Default::default() };
+        assert_eq!(annual_plan_query(&q), "year=2025&group=%C3%82M%20THANH&type_label=LOA%20FULL");
+        assert_eq!(monthly_plan_query(&q), "year=2025&month=11&group=%C3%82M%20THANH&type_label=LOA%20FULL");
+        assert_eq!(monthly_plan_query(&PlanQuery::default()), "");
     }
 
     #[test]
