@@ -144,10 +144,14 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                             <p class="m-0 text-sm text-ui-ink-3">"Bạn không có quyền xem trang này."</p>
                         }
                         .into_any(),
-                        Err(e) => view! {
-                            <ErrorNotice title="Không tải được Lịch sử bảo trì." message=e.to_string() />
-                        }
-                        .into_any(),
+                        // Only an Admin sees the error frame; everyone else gets an empty area (Tuấn msg 20922).
+                        Err(e) => match user.0.await {
+                            Ok(Some(u)) if u.role == "ADMIN" => view! {
+                                <ErrorNotice title="Không tải được Lịch sử bảo trì." message=e.to_string() />
+                            }
+                            .into_any(),
+                            _ => ().into_any(),
+                        },
                     }
                 })}
             </Transition>

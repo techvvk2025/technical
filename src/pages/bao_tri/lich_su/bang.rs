@@ -229,7 +229,8 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
             <ul class="m-0 list-none overflow-hidden rounded-xl border border-ui-line bg-ui-surface p-0 md:hidden" class:hidden=empty>
                 {cards}
             </ul>
-            <PhanTrang total=total page=page page_size=page_size q=q path=PATH unit="dòng" />
+            // Empty table (no row for the filters): header only, no page line (Tuấn msg 20922).
+            {(!empty).then(|| view! { <PhanTrang total=total page=page page_size=page_size q=q path=PATH unit="dòng" /> })}
         </div>
     }
 }
