@@ -16,8 +16,8 @@ use crate::server::weeks;
 pub const LATE_ROWS_MAX: usize = 300;
 /// Upcoming rows sent; late rows shown before "Xem cả".
 pub const LIST_ROWS: usize = 5;
-/// Upcoming window: tomorrow ..= today + 7 days.
-pub const UPCOMING_DAYS: i64 = 7;
+/// Upcoming window: tomorrow ..= today + 6 (the 7 days are today..today+6; a job due today is already late).
+pub const UPCOMING_DAYS: i64 = 6;
 
 fn range_label(start: NaiveDate, end: NaiveDate) -> String {
     format!("{} – {}", auto_plan::fmt_short(start), auto_plan::fmt_short(end))
@@ -98,7 +98,7 @@ pub fn upcoming_months(today: NaiveDate) -> Vec<(NaiveDate, NaiveDate)> {
     out
 }
 
-/// Upcoming jobs with today < date <= today+7 over `upcoming_months`: (total, first `LIST_ROWS` by date asc, code asc).
+/// Upcoming jobs with today < date <= today+UPCOMING_DAYS over `upcoming_months`: (total, first `LIST_ROWS` by date asc, code asc).
 pub fn upcoming(devices: &[Device], today: NaiveDate) -> (i64, Vec<DueRow>) {
     let window = upcoming_months(today);
     let end = today + Duration::days(UPCOMING_DAYS);
@@ -322,21 +322,25 @@ mod tests {
         assert_eq!(upcoming_months(d(2026, 12, 28)), vec![(d(2026, 12, 1), d(2026, 12, 31)), (d(2027, 1, 1), d(2027, 1, 31))]);
         assert_eq!(upcoming_months(d(2026, 2, 25)), vec![(d(2026, 2, 1), d(2026, 2, 28)), (d(2026, 3, 1), d(2026, 3, 31))]);
         assert_eq!(upcoming_months(d(2026, 12, 31)), vec![(d(2027, 1, 1), d(2027, 1, 31))]);
+        // today+6 still inside this month -> only one month
+        assert_eq!(upcoming_months(d(2026, 12, 25)), vec![(d(2026, 12, 1), d(2026, 12, 31))]);
+        assert_eq!(upcoming_months(d(2026, 12, 26)), vec![(d(2026, 12, 1), d(2026, 12, 31)), (d(2027, 1, 1), d(2027, 1, 31))]);
+        assert_eq!(upcoming_months(d(2026, 2, 22)), vec![(d(2026, 2, 1), d(2026, 2, 28))]);
     }
 
     #[test]
     fn upcoming_window_edges() {
-        // due dates: tomorrow 16/12, today 15/12 (late), +7 = 22/12, +8 = 23/12, done-in-month device
+        // due dates: tomorrow 16/12, today 15/12 (late), +6 = 21/12, +7 = 22/12 (outside), done-in-month device
         let devices = vec![
             device("T1", "G", 1, Some(d(2026, 11, 16)), vec![]),
             device("T0", "G", 1, Some(d(2026, 11, 15)), vec![]),
+            device("P6", "G", 1, Some(d(2026, 11, 21)), vec![]),
             device("P7", "G", 1, Some(d(2026, 11, 22)), vec![]),
-            device("P8", "G", 1, Some(d(2026, 11, 23)), vec![]),
             device("DN", "G", 1, Some(d(2026, 12, 1)), vec![d(2026, 12, 1)]),
         ];
         let (total, rows) = upcoming(&devices, today());
         let codes: Vec<&str> = rows.iter().map(|r| r.code.as_str()).collect();
-        assert_eq!(codes, ["T1", "P7"]);
+        assert_eq!(codes, ["T1", "P6"]);
         assert_eq!(total, 2);
         assert_eq!(rows[0].due, "16/12");
     }
@@ -348,6 +352,7 @@ mod tests {
             device("A", "G", 1, Some(d(2026, 12, 3)), vec![]),  // due 03/01/2027 (inside, +6)
             device("B", "G", 1, Some(d(2026, 12, 5)), vec![]),  // due 05/01/2027 (> 04/01)
             device("C", "G", 1, Some(d(2026, 11, 29)), vec![]), // due 29/12/2026
+            device("D", "G", 1, Some(d(2026, 12, 4)), vec![]),  // due 04/01/2027 (+7, outside)
         ];
         let (total, rows) = upcoming(&devices, t);
         let got: Vec<(&str, &str)> = rows.iter().map(|r| (r.code.as_str(), r.due.as_str())).collect();
