@@ -6,7 +6,6 @@
 //! The blocks below are plain components.
 
 mod bang;
-mod chon_nam;
 
 use leptos::prelude::*;
 
@@ -14,11 +13,11 @@ use crate::api::annual::{annual_filter_options, annual_page};
 use crate::api::export::annual_query;
 use crate::components::equipment_table::ErrorNotice;
 use crate::components::ui::ExportButtons;
+use crate::pages::bao_tri::ke_hoach_chung::chon_nam::{ChonNam, ChonNamPlaceholder};
 use crate::pages::bao_tri::ke_hoach_chung::bo_loc::{BoLocKeHoach, BoLocPlaceholder};
 use crate::pages::bao_tri::ke_hoach_chung::nut_trang_thai::NutTrangThai;
 use crate::pages::bao_tri::ke_hoach_chung::use_plan_query;
 use bang::{BangKeHoachNam, KeHoachSkeleton};
-use chon_nam::{ChonNam, ChonNamPlaceholder};
 
 /// Path of this page, used by every block that rewrites the URL.
 pub(crate) const PATH: &str = "/maintenance/annual";
@@ -50,7 +49,7 @@ pub fn KeHoachNamPage() -> impl IntoView {
                     <Suspense fallback=|| view! { <ChonNamPlaceholder /> }>
                         {Suspend::new(async move {
                             match options.await {
-                                Ok(o) => view! { <ChonNam years=o.years today_year=o.today_year q=q /> }.into_any(),
+                                Ok(o) => view! { <ChonNam years=o.years today_year=o.today_year q=q path=PATH /> }.into_any(),
                                 Err(_) => view! { <ChonNamPlaceholder /> }.into_any(),
                             }
                         })}
