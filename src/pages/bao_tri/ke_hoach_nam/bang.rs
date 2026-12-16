@@ -11,6 +11,7 @@ use crate::pages::bao_tri::ke_hoach_chung::phan_trang::PhanTrang;
 use crate::pages::bao_tri::ke_hoach_chung::PlanQueryHandle;
 
 const CHIP: &str = "inline-block max-w-[120px] truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px align-middle text-[11px] text-ui-ink-2";
+const CHIP_TABLE: &str = "block w-fit max-w-full truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px text-[11px] text-ui-ink-2";
 const NO_HISTORY: &str = "ml-1.5 inline-block whitespace-nowrap rounded-full bg-[#fde2da] px-1.5 py-px align-middle text-[10px] text-[#9a3412]";
 const TH: &str = "border-b border-ui-line-soft px-2 py-1 text-left text-xs font-semibold leading-[1.35] text-ui-muted";
 const TD: &str = "border-b border-ui-line-soft px-2 py-1 align-middle leading-[1.35]";
@@ -28,10 +29,11 @@ pub fn KeHoachSkeleton() -> impl IntoView {
     }
 }
 
-fn type_chip(row: &AnnualRow) -> Option<impl IntoView> {
+/// `class` differs by layout: in the fixed-width table column the chip fills the cell (then cuts with "…").
+fn type_chip(row: &AnnualRow, class: &'static str) -> Option<impl IntoView> {
     let label = row.type_label.clone().filter(|t| !t.trim().is_empty())?;
     let title = label.clone();
-    Some(view! { <span class=CHIP title=title>{label}</span> })
+    Some(view! { <span class=class title=title>{label}</span> })
 }
 
 #[component]
@@ -49,7 +51,7 @@ pub fn BangKeHoachNam(data: AnnualPageData, q: PlanQueryHandle) -> impl IntoView
     let table_rows = rows
         .iter()
         .map(|row| {
-            let chip = type_chip(row);
+            let chip = type_chip(row, CHIP_TABLE);
             let group = row.group_name.clone();
             let group_title = group.clone();
             let cells = row
@@ -69,9 +71,9 @@ pub fn BangKeHoachNam(data: AnnualPageData, q: PlanQueryHandle) -> impl IntoView
                         <span class="[overflow-wrap:anywhere]">{row.name.clone()}</span>
                         {row.last_done.is_none().then(|| view! { <span class=NO_HISTORY>"Chưa bảo trì"</span> })}
                     </td>
-                    <td class=TD>{chip}</td>
-                    <td class=TD>
-                        <span class="block max-w-[140px] truncate" title=group_title>{group}</span>
+                    <td class=format!("{TD} overflow-hidden")>{chip}</td>
+                    <td class=format!("{TD} overflow-hidden")>
+                        <span class="block truncate" title=group_title>{group}</span>
                     </td>
                     <td class=format!("{TD} whitespace-nowrap text-xs text-ui-ink-3")>
                         {row.last_done.clone().unwrap_or_else(|| "—".to_string())}
@@ -85,7 +87,7 @@ pub fn BangKeHoachNam(data: AnnualPageData, q: PlanQueryHandle) -> impl IntoView
     let cards = rows
         .iter()
         .map(|row| {
-            let chip = type_chip(row);
+            let chip = type_chip(row, CHIP);
             let group = row.group_name.clone();
             let group_title = group.clone();
             let last = match &row.last_done {
@@ -128,7 +130,7 @@ pub fn BangKeHoachNam(data: AnnualPageData, q: PlanQueryHandle) -> impl IntoView
     view! {
         <div class="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
             <div class="hidden overflow-x-auto px-1.5 pt-2 md:block">
-                <table class="w-full min-w-[960px] border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
+                <table class="w-full min-w-[960px] table-fixed border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
                     <thead>
                         <tr>
                             <th scope="col" class=format!("{TH} w-[7%]")>"ID"</th>
