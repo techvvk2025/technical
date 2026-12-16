@@ -19,6 +19,8 @@ pub fn DateInput(
     #[prop(optional)] required: bool,
     #[prop(optional)] disabled: bool,
     #[prop(optional)] invalid: Option<RwSignal<bool>>,
+    /// Latest day the calendar lets the user pick (ISO). "" = no limit. Typed dates are still checked by the form.
+    #[prop(optional, into)] max: String,
 ) -> impl IntoView {
     let initial_text = parse_iso(&value.get_untracked()).map(|d| d.dmy()).unwrap_or_default();
     let text = RwSignal::new(initial_text.clone());
@@ -123,6 +125,7 @@ pub fn DateInput(
                     node_ref=picker_ref
                     tabindex="-1"
                     aria-hidden="true"
+                    max=(!max.is_empty()).then_some(max)
                     class="pointer-events-none absolute bottom-0 right-0 h-px w-px opacity-0"
                     prop:value=move || value.get()
                     on:change=on_pick

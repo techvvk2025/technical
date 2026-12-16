@@ -70,6 +70,7 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
     let export_query = Signal::derive(move || history_page_query(&q.get()));
     let on_delete = Callback::new(move |item: HistoryItem| deleting.set(Some(item)));
     let navigate = use_navigate();
+    let navigate_after_delete = use_navigate();
     let clear_phone = move |_| go_to(&navigate, PATH, &cleared(&q.get_untracked()));
 
     view! {
@@ -191,13 +192,27 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                     deleting
                         .get()
                         .map(|item| {
+                            let navigate_after_delete = navigate_after_delete.clone();
                             view! {
                                 <XoaLanBaoTri
                                     item=item
                                     on_close=Callback::new(move |_| deleting.set(None))
                                     on_deleted=Callback::new(move |_| {
                                         deleting.set(None);
-                                        data.refetch();
+                                        // The last row of the last page went away: the server shows the previous page, so
+                                        // put that page on the URL too (changing the URL refetches by itself).
+                                        let last_row_of_page = data
+                                            .get_untracked()
+                                            .and_then(|r| r.ok())
+                                            .flatten()
+                                            .is_some_and(|d| d.items.len() == 1 && d.page > 1);
+                                        let mut f = q.get_untracked();
+                                        if last_row_of_page && f.page > 1 {
+                                            f.page -= 1;
+                                            go_to(&navigate_after_delete, PATH, &f);
+                                        } else {
+                                            data.refetch();
+                                        }
                                     })
                                 />
                             }

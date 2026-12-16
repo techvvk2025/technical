@@ -112,7 +112,12 @@ pub fn DevicePicker(
                 }));
             }
             "Enter" if open.get_untracked() => {
-                if let Some(d) = active.get_untracked().and_then(|i| list.get(i).cloned()) {
+                let pick = active
+                    .get_untracked()
+                    .and_then(|i| list.get(i).cloned())
+                    // Nothing highlighted but the text is exactly one device code: take that device.
+                    .or_else(|| devices.with_value(|all| exact_code(all, &text.get_untracked()).cloned()));
+                if let Some(d) = pick {
                     ev.prevent_default();
                     choose(d);
                 }
