@@ -1,5 +1,6 @@
 //! Date box: type `dd/mm/yyyy` or pick from the browser calendar. The form value is `yyyy-mm-dd`
 //! (the same text `<input type="date">` gives), so forms and server functions need no change.
+//! SSR HTML carries the initial value (RV-2-01): a plain form post before WASM loads keeps the date.
 
 use leptos::html;
 use leptos::prelude::*;
@@ -19,7 +20,8 @@ pub fn DateInput(
     #[prop(optional)] disabled: bool,
     #[prop(optional)] invalid: Option<RwSignal<bool>>,
 ) -> impl IntoView {
-    let text = RwSignal::new(parse_iso(&value.get_untracked()).map(|d| d.dmy()).unwrap_or_default());
+    let initial_text = parse_iso(&value.get_untracked()).map(|d| d.dmy()).unwrap_or_default();
+    let text = RwSignal::new(initial_text.clone());
     let bad = RwSignal::new(false);
     let text_ref = NodeRef::<html::Input>::new();
     let picker_ref = NodeRef::<html::Input>::new();
@@ -97,6 +99,7 @@ pub fn DateInput(
                     required=required
                     disabled=disabled
                     class=input_class
+                    value=initial_text
                     prop:value=move || text.get()
                     aria-invalid=move || if bad.get() { "true" } else { "false" }
                     aria-describedby=move || if bad.get() { described_by.clone() } else { String::new() }
@@ -126,7 +129,7 @@ pub fn DateInput(
                 />
             </div>
             // Plain form posts read this hidden ISO value; the visible text box has no `name` so it never sends raw typing.
-            {(!name.is_empty()).then(|| view! { <input type="hidden" name=name prop:value=move || value.get() /> })}
+            {(!name.is_empty()).then(|| view! { <input type="hidden" name=name value=move || value.get() prop:value=move || value.get() /> })}
             <Show when=move || bad.get()>
                 <p id=err_id.clone() class="mt-1 text-xs text-ui-danger">{ERROR_TEXT}</p>
             </Show>

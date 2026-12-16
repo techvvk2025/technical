@@ -3,6 +3,7 @@
 pub mod card_frame;
 pub mod date_input;
 pub mod day;
+pub mod device_picker;
 pub mod dialog;
 pub mod export_buttons;
 pub mod filter_box;
@@ -13,6 +14,7 @@ pub mod stat_tile;
 
 pub use card_frame::{CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats};
 pub use date_input::DateInput;
+pub use device_picker::{DeviceChoice, DevicePicker};
 pub use dialog::Dialog;
 pub use export_buttons::ExportButtons;
 pub use filter_box::{FilterBox, FilterBoxPlaceholder};
