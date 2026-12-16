@@ -29,11 +29,19 @@ pub fn HomePage() -> impl IntoView {
         }
     });
 
+    // The card Resources are created here, at the page body and before any `.await` (hydrate rule, TASK-157):
+    // a Resource built inside the `Suspend` below would take its id when the data arrives, which can differ between SSR and hydrate.
+    let maintenance = card_bao_tri::resource(features);
+    let repairs = card_sua_chua::resource(features);
+    let events = card_lich_tiec::resource(features);
+    let records = card_ho_so::resource(features);
+
     view! {
         <AppShell>
             // Spacing per Main.dc.html (desktop 28/32/40) and Mobile.dc.html (16)
             <main class="flex flex-1 flex-col gap-6 p-4 md:px-8 md:pb-10 md:pt-7">
-                // The list of cards depends on a Resource (`features`), so it is built inside Suspense (hydrate rule).
+                // The list of cards depends on a Resource (`features`), so it is built inside Suspense. The cards only receive
+                // ready-made Resource handles: no Resource may be created after the `.await` below.
                 <Suspense fallback=|| view! { <div class="min-h-[164px]" aria-busy="true"></div> }>
                     // Direct `Suspend` (not `move || Suspend`): the closure form re-ran the children 3 times in SSR,
                     // so every card's Resource fetched 3 times per page view.
@@ -44,10 +52,10 @@ pub fn HomePage() -> impl IntoView {
                                 view! {
                                     // auto-fit: a hidden card leaves no gap (T9); a phone (< 440px) gets one column
                                     <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3 md:gap-4">
-                                        {has("maintenance.overview").then(|| view! { <MaintenanceCard /> })}
-                                        {has("suachua.view").then(|| view! { <RepairsCard /> })}
-                                        {has("events.week").then(|| view! { <EventsCard /> })}
-                                        {has("hoso.view").then(|| view! { <RecordsCard /> })}
+                                        {has(card_bao_tri::FEATURE).then(|| view! { <MaintenanceCard data=maintenance /> })}
+                                        {has(card_sua_chua::FEATURE).then(|| view! { <RepairsCard data=repairs /> })}
+                                        {has(card_lich_tiec::FEATURE).then(|| view! { <EventsCard data=events /> })}
+                                        {has(card_ho_so::FEATURE).then(|| view! { <RecordsCard data=records /> })}
                                     </div>
                                 }
                                 .into_any()

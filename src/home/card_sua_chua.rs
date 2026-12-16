@@ -6,14 +6,36 @@ use leptos::prelude::*;
 
 use crate::components::format::fmt_int;
 use crate::components::ui::{CardError, CardFrame, CardLoading, CardNote, CardStat, CardStats};
-use crate::sua_chua::api::suachua_summary;
+use crate::sua_chua::api::{suachua_summary, RepairSummary};
+use crate::state::FeaturesContext;
 
 /// Scope text (top right), also shown while loading and on error.
 const SCOPE: &str = "Đang mở";
 
+pub type Data = Resource<Result<Option<RepairSummary>, ServerFnError>>;
+
+/// Feature key that lets the user see this card (checked by `HomePage` and by the fetcher below).
+pub const FEATURE: &str = "suachua.view";
+
+/// Data handle of the card. Must be created in the `HomePage` body, never inside a `Suspend` (hydrate rule, TASK-157):
+/// a Resource built after an `.await` takes its shared-context id at a moment that differs between SSR and hydrate.
+/// The feature gate lives in the fetcher, so a card the user may not use never calls its server fn
+/// (over HTTP that call would be a 403 from `FEATURE_FNS`).
+pub fn resource(features: FeaturesContext) -> Data {
+    Resource::new(
+        || (),
+        move |_| async move {
+            match features.0.await {
+                Ok(list) if list.iter().any(|f| f == FEATURE) => suachua_summary().await,
+                Ok(_) => Ok(None),
+                Err(e) => Err(e),
+            }
+        },
+    )
+}
+
 #[component]
-pub fn RepairsCard() -> impl IntoView {
-    let data = Resource::new(|| (), |_| suachua_summary());
+pub fn RepairsCard(data: Data) -> impl IntoView {
     let href = crate::apps::find("suachua").map(|a| a.href).unwrap_or("/");
     let title = crate::apps::SUACHUA_NAME;
     view! {
