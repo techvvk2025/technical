@@ -11,10 +11,40 @@ pub struct AssigneeOption {
 use crate::api::equipment::MutationResult;
 
 pub const ROLES: [&str; 3] = ["ADMIN", "EDITOR", "VIEWER"];
-pub const AUDIT_ENTITIES: [&str; 7] =
-    ["equipment", "user", "import_log", "annual_plan", "sheet_source", "app", "maintenance_log"];
+/// Entity filter keys (E3): (filter key, label). One key may cover several `entity_type` values, see `audit_entity_types`.
+pub const AUDIT_ENTITY_FILTERS: [(&str, &str); 11] = [
+    ("equipment", "Thiết bị"),
+    ("account", "Tài khoản"),
+    ("department", "Bộ phận"),
+    ("app", "Ứng dụng"),
+    ("sheet_source", "Nguồn Google Sheet"),
+    ("common_data", "Dữ liệu chung"),
+    ("maintenance_log", "Lịch sử bảo trì"),
+    ("repair", "Sửa chữa"),
+    ("event", "Lịch tiệc"),
+    ("hoso", "Hồ sơ"),
+    ("energy", "Năng Lượng"),
+];
+
+/// `maintenance_history.entity_type` values behind a filter key (empty = unknown key).
+pub fn audit_entity_types(key: &str) -> &'static [&'static str] {
+    match key {
+        "equipment" => &["equipment"],
+        "account" => &["user"],
+        "department" => &["department"],
+        "app" => &["app"],
+        "sheet_source" => &["sheet_source"],
+        "common_data" => &["common_data"],
+        "maintenance_log" => &["maintenance_log"],
+        "repair" => &["facility_repair", "facility_repair_settings", "repair_log"],
+        "event" => &["event"],
+        "hoso" => &["hoso"],
+        "energy" => &["energy"],
+        _ => &[],
+    }
+}
 pub const AUDIT_ACTIONS: [&str; 4] = ["CREATE", "UPDATE", "DELETE", "IMPORT"];
-pub const DEFAULT_AUDIT_PAGE_SIZE: i64 = 50;
+pub const DEFAULT_AUDIT_PAGE_SIZE: i64 = 20;
 
 pub fn role_label(role: &str) -> &'static str {
     match role {
@@ -43,6 +73,12 @@ pub fn entity_label(entity: &str) -> &'static str {
         "sheet_source" => "Nguồn Google Sheet",
         "app" => "Ứng dụng",
         "maintenance_log" => "Lịch sử bảo trì",
+        "department" => "Bộ phận",
+        "facility_repair" | "facility_repair_settings" | "repair_log" => "Sửa chữa",
+        "common_data" => "Dữ liệu chung",
+        "event" => "Lịch tiệc",
+        "hoso" => "Hồ sơ",
+        "energy" => "Năng Lượng",
         _ => "Khác",
     }
 }
@@ -59,10 +95,10 @@ pub fn action_label(action: &str) -> &'static str {
 
 pub fn action_badge_class(action: &str) -> &'static str {
     match action {
-        "CREATE" => "inline-flex items-center whitespace-nowrap rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs font-medium text-emerald-300",
-        "UPDATE" => "inline-flex items-center whitespace-nowrap rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-medium text-amber-300",
-        "DELETE" => "inline-flex items-center whitespace-nowrap rounded-full bg-rose-400/15 px-2.5 py-1 text-xs font-medium text-rose-300",
-        _ => "inline-flex items-center whitespace-nowrap rounded-full bg-blue-400/15 px-2.5 py-1 text-xs font-medium text-blue-300",
+        "CREATE" => "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#e5f2ea] px-2 text-xs font-semibold text-[#1d5e37]",
+        "UPDATE" => "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#fff1d6] px-2 text-xs font-semibold text-[#8a4b00]",
+        "DELETE" => "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#fde2da] px-2 text-xs font-semibold text-[#9a3412]",
+        _ => "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#e6eef7] px-2 text-xs font-semibold text-[#1e4f86]",
     }
 }
 
@@ -216,7 +252,7 @@ enum AuditUser {
 struct ParsedAudit {
     search: String,
     user: AuditUser,
-    entity: Option<String>,
+    entity: Option<Vec<String>>,
     action: Option<String>,
     from: Option<chrono::NaiveDate>,
     to: Option<chrono::NaiveDate>,
@@ -242,7 +278,9 @@ fn parse_audit_filter(f: &AuditFilter) -> Result<ParsedAudit, String> {
     };
     let entity = match f.entity.trim() {
         "" => None,
-        e if AUDIT_ENTITIES.contains(&e) => Some(e.to_string()),
+        e if !audit_entity_types(e).is_empty() => {
+            Some(audit_entity_types(e).iter().map(|t| t.to_string()).collect())
+        }
         _ => return Err("Loại đối tượng không hợp lệ.".to_string()),
     };
     let action = match f.action.trim() {
@@ -258,13 +296,73 @@ fn parse_audit_filter(f: &AuditFilter) -> Result<ParsedAudit, String> {
         }
     }
     Ok(ParsedAudit {
-        search: crate::server::import::text::clean(&f.search),
+        search: crate::components::ui::text_fold::fold(&crate::server::import::text::clean(&f.search)),
         user,
         entity,
         action,
         from,
         to,
     })
+}
+
+#[cfg(feature = "ssr")]
+fn fold_pairs() -> &'static (String, String) {
+    static PAIRS: std::sync::LazyLock<(String, String)> =
+        std::sync::LazyLock::new(crate::components::ui::text_fold::sql_translate_pairs);
+    &PAIRS
+}
+
+/// Flatten a JSON snapshot into `key: value` lines (non-objects keep their JSON text).
+#[cfg(feature = "ssr")]
+fn flat_lines(v: &serde_json::Value, only: Option<&[String]>) -> String {
+    use serde_json::Value;
+    match v {
+        Value::Object(map) => map
+            .iter()
+            .filter(|(k, _)| only.map_or(true, |keys| keys.contains(k)))
+            .map(|(k, val)| {
+                let text = match val {
+                    Value::String(t) => t.clone(),
+                    Value::Null => "—".to_string(),
+                    other => other.to_string(),
+                };
+                format!("{k}: {text}")
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+        other => other.to_string(),
+    }
+}
+
+/// Before/after text for the detail box. UPDATE rows list only the keys whose value changed
+/// (plus the anchor keys `code` and `username`); other rows list everything.
+#[cfg(feature = "ssr")]
+fn detail_lines(
+    before: Option<&serde_json::Value>,
+    after: Option<&serde_json::Value>,
+    action: &str,
+) -> (String, String) {
+    use serde_json::Value;
+    if action == "UPDATE" {
+        if let (Some(Value::Object(b)), Some(Value::Object(a))) = (before, after) {
+            let mut keys: Vec<String> = Vec::new();
+            for k in b.keys().chain(a.keys()) {
+                let changed = b.get(k) != a.get(k);
+                let anchor = k == "code" || k == "username";
+                if (changed || anchor) && !keys.contains(k) {
+                    keys.push(k.clone());
+                }
+            }
+            return (
+                flat_lines(before.unwrap(), Some(&keys)),
+                flat_lines(after.unwrap(), Some(&keys)),
+            );
+        }
+    }
+    (
+        before.map(|v| flat_lines(v, None)).unwrap_or_default(),
+        after.map(|v| flat_lines(v, None)).unwrap_or_default(),
+    )
 }
 
 #[cfg(feature = "ssr")]
@@ -280,7 +378,7 @@ fn push_audit_filters(qb: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>, p: &Parse
         }
     }
     if let Some(entity) = &p.entity {
-        qb.push(" AND h.entity_type = ").push_bind(entity.clone());
+        qb.push(" AND h.entity_type = ANY(").push_bind(entity.clone()).push(")");
     }
     if let Some(action) = &p.action {
         qb.push(" AND h.action = ").push_bind(action.clone());
@@ -293,7 +391,14 @@ fn push_audit_filters(qb: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>, p: &Parse
     }
     if !p.search.is_empty() {
         let pattern = format!("%{}%", crate::api::equipment::escape_like(&p.search));
-        qb.push(" AND coalesce(h.summary, '') ILIKE ").push_bind(pattern);
+        let (from_chars, to_chars) = fold_pairs();
+        qb.push(" AND translate(lower(coalesce(h.summary, '')), ")
+            .push_bind(from_chars.clone())
+            .push(", ")
+            .push_bind(to_chars.clone())
+            .push(") LIKE ")
+            .push_bind(pattern)
+            .push(" ESCAPE '\\'");
     }
 }
 
@@ -563,15 +668,23 @@ pub async fn list_audit_log(filter: AuditFilter) -> Result<AuditPage, ServerFnEr
     let page = filter.page.clamp(1, total_pages);
 
     let mut qb = QueryBuilder::<Postgres>::new(
-        "SELECT to_char(h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI:SS'), \
-                u.full_name, h.entity_type, h.action, h.summary, h.before_data::text, h.after_data::text \
+        "SELECT to_char(h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), \
+                u.full_name, h.entity_type, h.action, h.summary, h.before_data, h.after_data \
          FROM maintenance_history h LEFT JOIN users u ON u.id = h.user_id",
     );
     push_audit_filters(&mut qb, &parsed);
     qb.push(" ORDER BY h.created_at DESC, h.id LIMIT ").push_bind(page_size);
     qb.push(" OFFSET ").push_bind((page - 1) * page_size);
 
-    type Row = (String, Option<String>, String, String, Option<String>, Option<String>, Option<String>);
+    type Row = (
+        String,
+        Option<String>,
+        String,
+        String,
+        Option<String>,
+        Option<serde_json::Value>,
+        Option<serde_json::Value>,
+    );
     let rows: Vec<Row> = qb
         .build_query_as::<Row>()
         .fetch_all(pool)
@@ -580,14 +693,17 @@ pub async fn list_audit_log(filter: AuditFilter) -> Result<AuditPage, ServerFnEr
 
     let items = rows
         .into_iter()
-        .map(|(time, who, entity, action, summary, before, after)| AuditItem {
+        .map(|(time, who, entity, action, summary, before, after)| {
+            let (before, after) = detail_lines(before.as_ref(), after.as_ref(), &action);
+            AuditItem {
             time,
             who: who.unwrap_or_else(|| SYSTEM_NAME.to_string()),
             entity,
             action,
             summary: summary.unwrap_or_default(),
-            before: clip(before.unwrap_or_default()),
-            after: clip(after.unwrap_or_default()),
+            before: clip(before),
+            after: clip(after),
+            }
         })
         .collect();
 
@@ -703,9 +819,19 @@ mod tests {
         for role in ROLES {
             assert_ne!(role_label(role), "Không rõ", "{role}");
         }
-        for entity in AUDIT_ENTITIES {
-            assert_ne!(entity_label(entity), "Khác", "{entity}");
+        for (key, label) in AUDIT_ENTITY_FILTERS {
+            let types = audit_entity_types(key);
+            assert!(!types.is_empty(), "{key}");
+            for t in types {
+                assert_ne!(entity_label(t), "Khác", "{t}");
+            }
+            assert_eq!(entity_label(types[0]), label, "{key}");
         }
+        assert_eq!(entity_label("department"), "Bộ phận");
+        assert_eq!(entity_label("facility_repair_settings"), "Sửa chữa");
+        assert_eq!(entity_label("annual_plan"), "Kế hoạch năm");
+        assert_eq!(entity_label("import_log"), "Nhập dữ liệu");
+        assert_eq!(audit_entity_types("repair").len(), 3);
         for action in AUDIT_ACTIONS {
             assert_ne!(action_label(action), "Khác", "{action}");
         }
@@ -739,7 +865,7 @@ mod tests {
     #[test]
     fn audit_filter_is_validated() {
         let ok = parse_audit_filter(&AuditFilter {
-            entity: "user".into(),
+            entity: "account".into(),
             action: "UPDATE".into(),
             from: "2026-10-01".into(),
             to: "2026-10-31".into(),
@@ -750,6 +876,7 @@ mod tests {
 
         let bad = |f: AuditFilter| parse_audit_filter(&f).is_err();
         assert!(bad(AuditFilter { entity: "bang_la".into(), ..Default::default() }));
+        assert!(bad(AuditFilter { entity: "annual_plan".into(), ..Default::default() }));
         assert!(bad(AuditFilter { action: "XOA_HET".into(), ..Default::default() }));
         assert!(bad(AuditFilter { from: "01/10/2026".into(), ..Default::default() }));
         assert!(bad(AuditFilter { user_id: "không-phải-uuid".into(), ..Default::default() }));
@@ -768,5 +895,19 @@ mod tests {
         let clipped = clip("x".repeat(3000));
         assert_eq!(clipped.chars().count(), 1501);
         assert!(clipped.ends_with('…'));
+    }
+
+    #[cfg(feature = "ssr")]
+    #[test]
+    fn detail_lines_lists_changed_keys() {
+        use serde_json::json;
+        let b = json!({"code":"A1","location":"Tầng 3","name":"X"});
+        let a = json!({"code":"A1","location":"Tầng 4","name":"X"});
+        let (bt, at) = detail_lines(Some(&b), Some(&a), "UPDATE");
+        assert_eq!(bt, "code: A1\nlocation: Tầng 3");
+        assert_eq!(at, "code: A1\nlocation: Tầng 4");
+        let (bt, at) = detail_lines(None, Some(&json!({"name":"X","note":null})), "CREATE");
+        assert_eq!(bt, "");
+        assert_eq!(at, "name: X\nnote: —");
     }
 }

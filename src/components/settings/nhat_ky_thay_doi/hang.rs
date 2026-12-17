@@ -1,7 +1,35 @@
-//! Một dòng nhật ký thay đổi.
+//! Một dòng nhật ký thay đổi (bảng máy tính).
 
 use leptos::prelude::*;
 use crate::api::settings::{action_badge_class, action_label, entity_label, AuditItem};
+
+/// "Xem chi tiết" block shared by the table row and the phone card.
+pub(super) fn detail_view(before: String, after: String) -> Option<impl IntoView> {
+    if before.is_empty() && after.is_empty() {
+        return None;
+    }
+    let before_text = if before.is_empty() { "—".to_string() } else { before };
+    let after_text = if after.is_empty() { "—".to_string() } else { after };
+    Some(view! {
+        <details class="group mt-1">
+            <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-xs text-ui-ink-3 hover:underline">
+                <span class="group-open:hidden">"▸"</span>
+                <span class="hidden group-open:inline">"▾"</span>
+                "Xem chi tiết"
+            </summary>
+            <div class="mt-2 grid gap-2 md:grid-cols-2">
+                <div>
+                    <p class="mb-1 text-[11px] text-ui-muted">"Trước"</p>
+                    <pre class="whitespace-pre-wrap break-all rounded-lg border border-ui-line bg-ui-bg p-2 text-[11px] text-ui-ink-3">{before_text}</pre>
+                </div>
+                <div>
+                    <p class="mb-1 text-[11px] text-ui-muted">"Sau"</p>
+                    <pre class="whitespace-pre-wrap break-all rounded-lg border border-ui-line bg-ui-bg p-2 text-[11px] text-ui-ink-3">{after_text}</pre>
+                </div>
+            </div>
+        </details>
+    })
+}
 
 #[component]
 pub(super) fn AuditRow(item: AuditItem) -> impl IntoView {
@@ -9,37 +37,16 @@ pub(super) fn AuditRow(item: AuditItem) -> impl IntoView {
     let badge_class = action_badge_class(&action);
     let badge_text = action_label(&action);
     let entity_text = entity_label(&entity);
-    let has_details = !before.is_empty() || !after.is_empty();
-
-    let details = has_details.then(|| {
-        let before_text = if before.is_empty() { "—".to_string() } else { before };
-        let after_text = if after.is_empty() { "—".to_string() } else { after };
-        view! {
-            <details class="mt-1">
-                <summary class="cursor-pointer text-[11px] text-cyan-300 hover:text-cyan-200">"Xem chi tiết"</summary>
-                <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                    <div>
-                        <p class="mb-1 text-[11px] text-slate-500">"Trước"</p>
-                        <pre class="whitespace-pre-wrap break-all rounded-lg bg-slate-950/60 p-2 text-[11px] text-slate-300">{before_text}</pre>
-                    </div>
-                    <div>
-                        <p class="mb-1 text-[11px] text-slate-500">"Sau"</p>
-                        <pre class="whitespace-pre-wrap break-all rounded-lg bg-slate-950/60 p-2 text-[11px] text-slate-300">{after_text}</pre>
-                    </div>
-                </div>
-            </details>
-        }
-    });
 
     view! {
-        <tr class="border-t border-white/5 align-top">
-            <td class="whitespace-nowrap px-3 py-3 text-xs text-slate-400">{time}</td>
-            <td class="whitespace-nowrap px-3 py-3 text-xs text-slate-200">{who}</td>
-            <td class="whitespace-nowrap px-3 py-3 text-xs text-slate-300">{entity_text}</td>
-            <td class="px-3 py-3"><span class=badge_class>{badge_text}</span></td>
-            <td class="px-3 py-3">
-                <p class="text-sm text-slate-100">{summary}</p>
-                {details}
+        <tr class="border-t border-ui-line align-top">
+            <td class="whitespace-nowrap px-2 py-2 text-xs text-ui-muted">{time}</td>
+            <td class="whitespace-nowrap px-2 py-2 text-xs text-ui-ink-3">{who}</td>
+            <td class="whitespace-nowrap px-2 py-2 text-xs text-ui-ink-3">{entity_text}</td>
+            <td class="px-2 py-2"><span class=badge_class>{badge_text}</span></td>
+            <td class="px-2 py-2">
+                <p class="text-sm text-ui-ink">{summary}</p>
+                {detail_view(before, after)}
             </td>
         </tr>
     }

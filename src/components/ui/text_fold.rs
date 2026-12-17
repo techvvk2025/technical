@@ -36,6 +36,24 @@ pub fn fold(s: &str) -> String {
     s.chars().filter_map(fold_char).collect()
 }
 
+/// Character lists for SQL `translate(lower(text), FROM, TO)`: every accented form (lower and upper case) maps to its
+/// base letter, so the database folds like `fold` without depending on its locale.
+pub fn sql_translate_pairs() -> (String, String) {
+    let mut from = String::new();
+    let mut to = String::new();
+    for (base, forms) in GROUPS {
+        for c in forms.chars() {
+            for variant in std::iter::once(c).chain(c.to_uppercase()) {
+                if !from.contains(variant) {
+                    from.push(variant);
+                    to.push(base);
+                }
+            }
+        }
+    }
+    (from, to)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,5 +81,23 @@ mod tests {
         assert_eq!(fold("A0004 amply"), "a0004 amply");
         assert_eq!(fold(""), "");
         assert_eq!(fold("Đ"), "d");
+    }
+
+    #[test]
+    fn sql_translate_lists_match() {
+        let (from, to) = sql_translate_pairs();
+        assert_eq!(from.chars().count(), to.chars().count());
+        let map = |c: char| from.chars().position(|f| f == c).map(|i| to.chars().nth(i).unwrap());
+        assert_eq!(map('Đ'), Some('d'));
+        assert_eq!(map('ệ'), Some('e'));
+        // Mimic translate(lower(..)) in Rust.
+        let sim: String = "Thêm THIẾT BỊ Đèn"
+            .chars()
+            .map(|c| {
+                let l = c.to_lowercase().next().unwrap();
+                map(c).or_else(|| map(l)).unwrap_or(l)
+            })
+            .collect();
+        assert_eq!(sim, "them thiet bi den");
     }
 }

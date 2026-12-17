@@ -1,8 +1,12 @@
-//! Bảng nhật ký thay đổi.
+//! Bảng nhật ký thay đổi (máy tính) + danh sách thẻ (điện thoại) + chân phân trang.
 
 use leptos::prelude::*;
 use crate::api::settings::{AuditFilter, AuditPage};
 use super::hang::AuditRow;
+use super::the::TheNhatKy;
+
+const PAGER_BTN: &str = "whitespace-nowrap rounded-md px-2 py-1 text-[13px] text-ui-ink-3 enabled:hover:bg-ui-bg disabled:opacity-40";
+const TH: &str = "border-b border-ui-line px-2 py-1.5 text-left text-xs font-semibold text-ui-muted";
 
 #[component]
 pub(super) fn AuditTable(data: AuditPage, filter: RwSignal<AuditFilter>) -> impl IntoView {
@@ -14,51 +18,48 @@ pub(super) fn AuditTable(data: AuditPage, filter: RwSignal<AuditFilter>) -> impl
     let at_first = page <= 1;
     let at_last = page >= total_pages;
 
+    let cards = items.iter().cloned().map(|item| view! { <TheNhatKy item=item /> }).collect_view();
     let rows = items.into_iter().map(|item| view! { <AuditRow item=item /> }).collect_view();
 
     view! {
-        <div class="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60">
-            <div class="sticky-head overflow-auto md:max-h-[calc(100dvh-11rem)]">
-                <table class="w-full min-w-[52rem] text-sm">
-                    <thead class="bg-white/[0.03] text-xs uppercase tracking-wide text-slate-400">
-                        <tr>
-                            <th class="px-3 py-3 text-left font-medium">"Thời gian"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Người thực hiện"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Đối tượng"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Hành động"</th>
-                            <th class="px-3 py-3 text-left font-medium">"Nội dung"</th>
-                        </tr>
-                    </thead>
-                    <tbody>{rows}</tbody>
-                </table>
-            </div>
-            {empty.then(|| view! {
-                <div class="px-4 py-14 text-center">
-                    <p class="text-sm text-slate-300">"Không có bản ghi nào phù hợp với bộ lọc."</p>
-                </div>
-            })}
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-3 text-xs text-slate-400">
-                <p>{format!("Hiển thị {first}–{last} trên {total} bản ghi")}</p>
+        <section class="hidden overflow-hidden rounded-xl border border-ui-line bg-ui-surface md:block">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr>
+                        <th class=TH>"Thời gian"</th>
+                        <th class=TH>"Người thực hiện"</th>
+                        <th class=TH>"Đối tượng"</th>
+                        <th class=TH>"Hành động"</th>
+                        <th class=TH>"Nội dung"</th>
+                    </tr>
+                </thead>
+                <tbody>{rows}</tbody>
+            </table>
+        </section>
+        <div class="flex flex-col gap-2 md:hidden">{cards}</div>
+        {(!empty).then(|| view! {
+            <div class="flex items-center justify-between gap-2 px-2.5 py-2 text-[13px] text-ui-ink-3">
+                <span>{format!("{first}–{last} / {total}")}</span>
                 <div class="flex items-center gap-2">
                     <button
                         type="button"
-                        class="rounded-full border border-white/10 px-3 py-1.5 transition enabled:hover:bg-white/5 enabled:hover:text-white disabled:opacity-40"
+                        class=PAGER_BTN
                         disabled=at_first
                         on:click=move |_| filter.update(|f| f.page = (page - 1).max(1))
                     >
-                        "Trước"
+                        "‹ Trước"
                     </button>
-                    <span class="px-1">{format!("Trang {page} / {total_pages}")}</span>
+                    <span class="hidden md:inline">{format!("Trang {page} / {total_pages}")}</span>
                     <button
                         type="button"
-                        class="rounded-full border border-white/10 px-3 py-1.5 transition enabled:hover:bg-white/5 enabled:hover:text-white disabled:opacity-40"
+                        class=PAGER_BTN
                         disabled=at_last
                         on:click=move |_| filter.update(|f| f.page = page + 1)
                     >
-                        "Sau"
+                        "Sau ›"
                     </button>
                 </div>
             </div>
-        </div>
+        })}
     }
 }
