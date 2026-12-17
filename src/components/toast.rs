@@ -60,7 +60,7 @@ pub fn ToastHost() -> impl IntoView {
                     view! {
                         <div class=class role="status">
                             <Icon kind=kind class="mt-0.5 size-4 shrink-0" />
-                            <p>{t.text}</p>
+                            <p class="min-w-0 break-words [overflow-wrap:anywhere]">{t.text}</p>
                         </div>
                     }
                 }

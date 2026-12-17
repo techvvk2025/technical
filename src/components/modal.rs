@@ -1,6 +1,7 @@
 use leptos::prelude::*;
 
 use super::icons::{Icon, IconKind};
+use super::ui::close_on_escape;
 
 /// Hộp thoại. Bên ngoài tự quyết định lúc nào hiển thị bằng cách chỉ dựng component này khi cần
 /// (`{move || open.get().then(|| view! { <Modal ...> })}`), nên mỗi lần mở là một form mới tinh.
@@ -12,6 +13,7 @@ pub fn Modal(
     #[prop(optional)] wide: bool,
     children: Children,
 ) -> impl IntoView {
+    close_on_escape(on_close);
     let width = if wide { "max-w-3xl" } else { "max-w-lg" };
     view! {
         <div class="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true">
