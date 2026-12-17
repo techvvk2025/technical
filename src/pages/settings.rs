@@ -10,7 +10,7 @@ use crate::components::settings_departments::DepartmentsPanel;
 use crate::components::settings::nhat_ky_thay_doi::AuditPanel;
 use crate::components::settings::tai_khoan::TaiKhoanCuaToi;
 use crate::components::nav::settings_tab_key;
-use crate::components::settings_sources::DataSourcesPanel;
+use crate::components::settings::nguon_du_lieu::DataSourcesPanel;
 use crate::state::UserContext;
 
 #[component]
@@ -47,6 +47,8 @@ pub fn SettingsPage() -> impl IntoView {
 fn AdminSettings(user: CurrentUser) -> impl IntoView {
     let query = use_query_map();
     let warning = Resource::new(|| (), |_| db_schema_warning());
+    // Chỉ đổi khi `?tab=` đổi: các tham số con (như `?o=` của Nguồn dữ liệu) không dựng lại cả tab
+    let tab_key = Memo::new(move |_| settings_tab_key(query.get().get("tab").as_deref()));
     view! {
         <Suspense fallback=|| ()>
             {move || warning.get().and_then(|r| r.ok()).flatten().map(|msg| view! {
@@ -56,8 +58,7 @@ fn AdminSettings(user: CurrentUser) -> impl IntoView {
             })}
         </Suspense>
         {move || {
-            let tab = query.get().get("tab");
-            match settings_tab_key(tab.as_deref()) {
+            match tab_key.get() {
                 "account" => view! { <TaiKhoanCuaToi user=user.clone() /> }.into_any(),
                 "audit" => view! { <AuditPanel /> }.into_any(),
                 "sources" => view! { <DataSourcesPanel /> }.into_any(),

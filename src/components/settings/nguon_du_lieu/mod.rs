@@ -1,0 +1,136 @@
+//! Quản trị › Nguồn dữ liệu (chỉ Admin): hàng nút ứng dụng (chọn bằng `?o=`) + nội dung từng ô.
+//! Ô Bảo trì dùng 3 nhóm nguồn Google Sheet; các ô khác tạm dùng panel của từng gói (xem TASK-146/147/149).
+//! Mỗi lượt xem gọi `list_sheet_sources` và `sheet_account_info` một lần, dùng chung cho hàng nút và các ô.
+
+mod chung;
+mod form_nguon;
+mod hang_nguon;
+mod hang_nut;
+mod huong_dan;
+mod ket_qua_kiem_tra;
+mod menu_nguon;
+mod nhom_nguon;
+mod o_bao_tri;
+mod o_lich_tiec;
+mod xoa_nguon;
+
+use leptos::prelude::*;
+use leptos_router::hooks::use_location;
+use crate::api::sheet_sources::{list_sheet_sources, sheet_account_info, SheetSourceItem};
+use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
+use crate::components::sheet_sync_modal::SheetSyncModal;
+use crate::ho_so::api::hoso_settings_get;
+use crate::ho_so::ui::HoSoSourcePanel;
+use crate::sua_chua::api::suachua_settings_get;
+use crate::sua_chua::ui::SuaChuaSourcePanel;
+use self::chung::{AppTab, o_from_search};
+use self::form_nguon::{FormTarget, SourceFormModal};
+use self::hang_nut::HangNutApp;
+use self::o_bao_tri::OBaoTri;
+use self::o_lich_tiec::{KhungMail, OLichTiec};
+use self::xoa_nguon::DeleteSourceModal;
+
+#[component]
+pub fn DataSourcesPanel() -> impl IntoView {
+    let refresh = RwSignal::new(0u32);
+    let list = Resource::new(move || refresh.get(), |_| list_sheet_sources());
+    let account = Resource::new(|| (), |_| sheet_account_info());
+    // Hai Resource dưới chỉ để tính chấm màu của nút MR / Hồ sơ
+    let mr = Resource::new(|| (), |_| suachua_settings_get());
+    let hoso = Resource::new(|| (), |_| hoso_settings_get());
+    let form_open = RwSignal::new(None::<FormTarget>);
+    let delete_target = RwSignal::new(None::<SheetSourceItem>);
+    // Nguồn đang mở hộp thoại đồng bộ
+    let sync_target = RwSignal::new(None::<SheetSourceItem>);
+    let on_changed = Callback::new(move |_: ()| refresh.update(|n| *n += 1));
+    // Đọc từ vị trí của router (không dùng use_query_map: memo của nó bị hủy khi khung 404 thay thế, xem app_header.rs)
+    let search = use_location().search;
+    let current = Signal::derive(move || o_from_search(&search.get()));
+
+    view! {
+        <HangNutApp current=current list=list mr=mr hoso=hoso />
+
+        {move || match current.get() {
+            // Panel của gói đóng kín có Resource + Transition riêng: dựng thẳng, không bọc trong Transition của trang này
+            AppTab::Mr => view! { <SuaChuaSourcePanel /> }.into_any(),
+            AppTab::HoSo => view! { <HoSoSourcePanel /> }.into_any(),
+            tab => view! {
+                <Transition fallback=|| view! { <TableSkeleton /> }>
+                    {move || Suspend::new(async move {
+                        let items = list.await;
+                        let acc = account.await;
+                        match items {
+                            Ok(items) => {
+                                let email = acc.ok().and_then(|a| a.service_account_email);
+                                if tab == AppTab::LichTiec {
+                                    view! {
+                                        <OLichTiec
+                                            items=items
+                                            email=email
+                                            form_open=form_open
+                                            delete_target=delete_target
+                                            sync_target=sync_target
+                                            on_changed=on_changed
+                                        />
+                                    }
+                                    .into_any()
+                                } else {
+                                    view! {
+                                        <OBaoTri
+                                            items=items
+                                            email=email
+                                            form_open=form_open
+                                            delete_target=delete_target
+                                            sync_target=sync_target
+                                            on_changed=on_changed
+                                        />
+                                    }
+                                    .into_any()
+                                }
+                            }
+                            Err(e) => view! { <ErrorNotice title="Không tải được danh sách nguồn." message=e.to_string() /> }.into_any(),
+                        }
+                    })}
+                </Transition>
+                {(tab == AppTab::LichTiec).then(|| view! { <KhungMail /> })}
+            }
+            .into_any(),
+        }}
+
+        {move || {
+            form_open.get().map(|target| view! {
+                <SourceFormModal
+                    target=target
+                    on_close=Callback::new(move |_| form_open.set(None))
+                    on_saved=Callback::new(move |_| {
+                        form_open.set(None);
+                        on_changed.run(());
+                    })
+                />
+            })
+        }}
+        {move || {
+            sync_target.get().map(|item| view! {
+                <SheetSyncModal
+                    source_id=item.id.clone()
+                    kind=item.kind.clone()
+                    label=item.label.clone()
+                    on_close=Callback::new(move |_| sync_target.set(None))
+                    on_done=on_changed
+                />
+            })
+        }}
+        {move || {
+            delete_target.get().map(|item| view! {
+                <DeleteSourceModal
+                    item=item
+                    on_close=Callback::new(move |_| delete_target.set(None))
+                    on_done=Callback::new(move |_| {
+                        delete_target.set(None);
+                        on_changed.run(());
+                    })
+                />
+            })
+        }}
+    }
+}

@@ -18,7 +18,6 @@ pub mod settings_apps;
 pub mod settings_departments;
 pub mod settings_scope;
 pub mod slow_hint;
-pub mod settings_sources;
 pub mod sheet_sync_modal;
 pub mod toast;
 pub mod ui;
