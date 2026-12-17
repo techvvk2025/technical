@@ -14,6 +14,8 @@ use sqlx::{PgPool, Postgres, Transaction};
 use crate::server::sheets::{request_token, SheetError, TokenFail};
 
 pub const DEFAULT_TOKEN_URI: &str = "https://oauth2.googleapis.com/token";
+/// A key file larger than this is not a service account key (real ones are ~2.3 KB).
+pub const MAX_KEY_BYTES: usize = 64 * 1024;
 const READONLY_SCOPE: &str = "https://www.googleapis.com/auth/spreadsheets.readonly";
 /// Max one "connected" write per key per this long (errors are always written).
 const OK_WRITE_EVERY: Duration = Duration::from_secs(300);
@@ -104,6 +106,8 @@ pub enum KeyJsonError {
     MissingPrivateKey,
     MissingClientEmail,
     BadPrivateKey,
+    BadTokenUri,
+    TooLarge,
 }
 
 impl KeyJsonError {
@@ -111,15 +115,50 @@ impl KeyJsonError {
         match self {
             KeyJsonError::NotJson => "Nội dung không phải JSON hợp lệ.",
             KeyJsonError::NotServiceAccount => "Đây không phải khóa Service Account (thiếu \"type\": \"service_account\").",
-            KeyJsonError::MissingPrivateKey => "Khóa thiếu private_key.",
+            KeyJsonError::MissingPrivateKey => "Khóa thiếu private_key. Có thể chưa chép hết nội dung file — chép lại toàn bộ rồi dán lại.",
             KeyJsonError::MissingClientEmail => "Khóa thiếu client_email.",
             KeyJsonError::BadPrivateKey => "private_key không đọc được (không đúng định dạng khóa RSA).",
+            KeyJsonError::BadTokenUri => "token_uri không phải địa chỉ token của Google (https://oauth2.googleapis.com/token).",
+            KeyJsonError::TooLarge => "Nội dung quá lớn, không phải file khóa.",
+        }
+    }
+
+    /// The same reason as a lower-case fragment, for the sentence "Chưa dùng được khóa này: <reason>" shown by the
+    /// reading preview (mockup `NguonDuLieu_KhoaGoogle_Dan`).
+    pub fn reason(self) -> &'static str {
+        match self {
+            KeyJsonError::NotJson => "nội dung không phải JSON hợp lệ.",
+            KeyJsonError::NotServiceAccount => "đây không phải khóa Service Account (thiếu \"type\": \"service_account\").",
+            KeyJsonError::MissingPrivateKey => "thiếu phần private_key. Có thể chưa chép hết nội dung file — chép lại toàn bộ rồi dán lại.",
+            KeyJsonError::MissingClientEmail => "thiếu phần client_email.",
+            KeyJsonError::BadPrivateKey => "private_key không đọc được (không đúng định dạng khóa RSA).",
+            KeyJsonError::BadTokenUri => "token_uri không phải địa chỉ token của Google (https://oauth2.googleapis.com/token).",
+            KeyJsonError::TooLarge => "nội dung quá lớn, không phải file khóa.",
         }
     }
 }
 
+/// Only Google's own token endpoints are accepted (RV-1-01 TASK-215): otherwise an Admin could make the server POST a
+/// signed token request to any URL. `GOOGLE_TOKEN_URI_ALLOW_PREFIX` is for tests only (local fake token server).
+pub fn token_uri_allowed(uri: &str) -> bool {
+    if let Ok(prefix) = std::env::var("GOOGLE_TOKEN_URI_ALLOW_PREFIX") {
+        if !prefix.trim().is_empty() && uri.starts_with(prefix.trim()) {
+            return true;
+        }
+    }
+    let Ok(url) = reqwest::Url::parse(uri) else { return false };
+    url.scheme() == "https"
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none()
+        && url.host_str().is_some_and(|h| h == "accounts.google.com" || h.ends_with(".googleapis.com"))
+}
+
 /// Structure check only (no network, no PEM check). The checks come in a fixed order so the user gets the first real problem.
 pub fn parse_key_json(raw: &str) -> Result<ParsedKey, KeyJsonError> {
+    if raw.len() > MAX_KEY_BYTES {
+        return Err(KeyJsonError::TooLarge);
+    }
     let v: serde_json::Value = serde_json::from_str(raw.trim()).map_err(|_| KeyJsonError::NotJson)?;
     let obj = v.as_object().ok_or(KeyJsonError::NotJson)?;
     let text = |k: &str| obj.get(k).and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty());
@@ -128,11 +167,11 @@ pub fn parse_key_json(raw: &str) -> Result<ParsedKey, KeyJsonError> {
     }
     let private_key = text("private_key").ok_or(KeyJsonError::MissingPrivateKey)?;
     let client_email = text("client_email").ok_or(KeyJsonError::MissingClientEmail)?;
-    Ok(ParsedKey {
-        client_email: client_email.to_string(),
-        private_key: private_key.to_string(),
-        token_uri: text("token_uri").unwrap_or(DEFAULT_TOKEN_URI).to_string(),
-    })
+    let token_uri = text("token_uri").unwrap_or(DEFAULT_TOKEN_URI);
+    if !token_uri_allowed(token_uri) {
+        return Err(KeyJsonError::BadTokenUri);
+    }
+    Ok(ParsedKey { client_email: client_email.to_string(), private_key: private_key.to_string(), token_uri: token_uri.to_string() })
 }
 
 /// `parse_key_json` plus a check that the private key is a readable RSA PEM.
@@ -403,9 +442,9 @@ async fn email_taken(pool: &PgPool, email: &str, except: Option<Uuid>) -> Result
 
 /// Read a key without saving it: returns its email, or the Vietnamese reason it is not usable.
 pub async fn preview(pool: &PgPool, raw: &str, replacing: Option<Uuid>) -> Result<String, String> {
-    let k = parse_and_check(raw).map_err(|e| e.message().to_string())?;
+    let k = parse_and_check(raw).map_err(|e| e.reason().to_string())?;
     if let Some(name) = email_taken(pool, &k.client_email, replacing).await.map_err(db_err)? {
-        return Err(format!("Email {} đã có trong danh sách khóa (khóa \"{name}\").", k.client_email));
+        return Err(format!("email {} đã có trong danh sách khóa (khóa \"{name}\").", k.client_email));
     }
     Ok(k.client_email)
 }

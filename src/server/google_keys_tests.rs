@@ -90,6 +90,8 @@ async fn fresh_pool() -> Option<PgPool> {
     crate::server::db::run_migrations(&pool).await.expect("chạy migration");
     std::env::remove_var("GOOGLE_SA_KEY_JSON");
     std::env::remove_var("GOOGLE_SA_KEY_FILE");
+    // The fake token server is on localhost; real runs only accept Google's own token addresses.
+    std::env::set_var("GOOGLE_TOKEN_URI_ALLOW_PREFIX", "http://127.0.0.1");
     clear_for_test();
     load_all(&pool).await.unwrap();
     Some(pool)
@@ -125,8 +127,29 @@ fn parse_key_json_cases() {
 }
 
 #[test]
+fn token_uri_only_google() {
+    for ok in [DEFAULT_TOKEN_URI, "https://accounts.google.com/o/oauth2/token", "https://oauth2.googleapis.com/token"] {
+        assert!(token_uri_allowed(ok), "{ok}");
+    }
+    for bad in [
+        "http://oauth2.googleapis.com/token",
+        "https://evil.example/token",
+        "https://oauth2.googleapis.com.evil.example/token",
+        "https://user:pw@oauth2.googleapis.com/token",
+        "https://oauth2.googleapis.com:8443/token",
+        "not a url",
+        "",
+    ] {
+        assert!(!token_uri_allowed(bad), "{bad}");
+    }
+    let bad = r#"{"type":"service_account","private_key":"x","client_email":"a@b","token_uri":"https://evil.example/token"}"#;
+    assert_eq!(parse_key_json(bad), Err(KeyJsonError::BadTokenUri));
+    assert_eq!(parse_key_json(&" ".repeat(MAX_KEY_BYTES + 1)), Err(KeyJsonError::TooLarge));
+}
+
+#[test]
 fn bad_pem_is_reported_and_good_pem_passes() {
-    assert_eq!(parse_and_check(&key_json("a@b", "http://x")).map(|_| ()), if pem().is_some() { Ok(()) } else { Err(KeyJsonError::BadPrivateKey) });
+    assert_eq!(parse_and_check(&key_json("a@b", DEFAULT_TOKEN_URI)).map(|_| ()), if pem().is_some() { Ok(()) } else { Err(KeyJsonError::BadPrivateKey) });
     let bad = r#"{"type":"service_account","private_key":"-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----","client_email":"a@b"}"#;
     assert_eq!(parse_and_check(bad), Err(KeyJsonError::BadPrivateKey));
 }
@@ -312,6 +335,7 @@ async fn add_refused_by_google_saves_nothing() {
         (r#"{"type":"user"}"#, "Service Account"),
         (r#"{"type":"service_account","client_email":"a@b"}"#, "private_key"),
         (r#"{"type":"service_account","private_key":"x"}"#, "client_email"),
+        (r#"{"type":"service_account","private_key":"x","client_email":"a@b","token_uri":"https://evil.example/token"}"#, "token_uri"),
     ] {
         let e = preview(&pool, raw, None).await.unwrap_err();
         assert!(e.contains(want), "{raw}: {e}");

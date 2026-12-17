@@ -170,7 +170,7 @@ pub fn user_message(e: &SheetError, sheet_id: &str, range: &str, sa_email: Optio
         ),
         SheetError::NotFound => format!("Không tìm thấy sheet có ID {sheet_id}. Kiểm tra lại link hoặc ID."),
         SheetError::BadRange => format!("Tên tab hoặc vùng đọc không đúng: {range}"),
-        SheetError::BadKey => "Khóa Service Account (GOOGLE_SA_KEY_JSON) thiếu hoặc sai.".to_string(),
+        SheetError::BadKey => "Chưa có khóa Service Account dùng được. Admin vào Quản trị › Nguồn dữ liệu › Cài đặt để thêm hoặc thay khóa.".to_string(),
         SheetError::Network => "Không kết nối được Google. Thử lại sau.".to_string(),
         SheetError::Empty => format!("Sheet không có dữ liệu trong vùng {range}"),
         SheetError::ApiDisabled => {
@@ -440,7 +440,7 @@ mod tests {
         assert!(m.contains("chưa đọc được email"));
         assert!(user_message(&SheetError::NotFound, ID, "A:Z", None).contains(ID));
         assert!(user_message(&SheetError::BadRange, ID, "Tab!A:Z", None).contains("Tên tab hoặc vùng đọc không đúng"));
-        assert!(user_message(&SheetError::BadKey, ID, "A:Z", None).contains("GOOGLE_SA_KEY_JSON"));
+        assert!(user_message(&SheetError::BadKey, ID, "A:Z", None).contains("Nguồn dữ liệu › Cài đặt"));
         assert!(user_message(&SheetError::Network, ID, "A:Z", None).contains("Không kết nối được Google"));
         assert!(user_message(&SheetError::Empty, ID, "A:Z", None).contains("Sheet không có dữ liệu trong vùng A:Z"));
     }
