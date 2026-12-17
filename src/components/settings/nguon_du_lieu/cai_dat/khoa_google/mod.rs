@@ -75,9 +75,8 @@ pub(super) fn KhoaGoogle(
                                 "Chưa có khóa nào. Bấm \"+ Thêm khóa\" để thêm khóa Service Account."
                             </p>
                         });
-                        view! {
-                            {empty}
-                            <div class="hidden min-[1180px]:block">
+                        let filled = (!list.is_empty()).then(move || view! {
+                            <div class="hidden min-[1240px]:block overflow-x-auto">
                                 <table class="w-full border-collapse" data-testid="bang-khoa">
                                     <thead>
                                         <tr>
@@ -92,9 +91,9 @@ pub(super) fn KhoaGoogle(
                                     <tbody>{rows}</tbody>
                                 </table>
                             </div>
-                            <div class="flex flex-col gap-2 min-[1180px]:hidden">{cards}</div>
-                        }
-                        .into_any()
+                            <div class="flex flex-col gap-2 min-[1240px]:hidden">{cards}</div>
+                        });
+                        view! { {empty} {filled} }.into_any()
                     }
                     // Only an Admin reaches this tab, so the error is shown (J4)
                     Err(_) => view! { <ErrorNotice title="Không tải được danh sách khóa." message=LOAD_ERROR_TEXT.to_string() /> }.into_any(),

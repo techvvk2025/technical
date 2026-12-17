@@ -34,7 +34,7 @@ pub(super) fn TheKhoa(
                 <span class="flex items-center gap-1.5">
                     <b class="text-[15px]">{item.name.clone()}</b>
                     {item.is_default.then(|| view! {
-                        <span class="inline-flex h-5 items-center rounded-full bg-ui-accent-2 px-[7px] text-[11px] font-semibold text-ui-surface">"Mặc định"</span>
+                        <span class="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full bg-ui-accent-2 px-[7px] text-[11px] font-semibold text-ui-surface">"Mặc định"</span>
                     })}
                 </span>
                 <span class=format!("inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2 text-[11px] font-bold {pill}")>{text}</span>
