@@ -5,6 +5,7 @@
 
 use maintenance_dashboard::server::auth::password::{verify_password, UNSET_PASSWORD_HASH};
 use maintenance_dashboard::server::auth::users::{self, Role};
+use maintenance_dashboard::server::auth::first_password::{self, SetupOutcome};
 use maintenance_dashboard::server::auth::{admin, session, throttle};
 use maintenance_dashboard::server::db;
 use sqlx::postgres::PgPoolOptions;
@@ -148,23 +149,146 @@ async fn concurrent_first_password_has_one_winner() {
     }
 }
 
-/// AC-06: failed first-password attempts share the login throttle (per name, then per IP).
+const NOT_ALLOWED: &str = "Sai tên đăng nhập hoặc mật khẩu.";
+
+async fn go(pool: &PgPool, name: &str, pw: &str, ip: &str) -> SetupOutcome {
+    first_password::attempt(pool, name, pw, pw, ip).await.unwrap()
+}
+
+fn refused(o: &SetupOutcome) -> &str {
+    match o {
+        SetupOutcome::Refused(m) => m,
+        SetupOutcome::Done(_) => panic!("expected Refused"),
+    }
+}
+
+async fn count(pool: &PgPool, sql: &str) -> i64 {
+    sqlx::query_scalar(sql).fetch_one(pool).await.unwrap()
+}
+
+/// TC-01 / AC-01: 10 parallel attempts -> one winner, who can log in at once; losers only hit `#setup`.
 #[tokio::test]
-async fn failed_setups_feed_the_login_throttle() {
+async fn parallel_setups_do_not_lock_the_winner() {
     let Some(pool) = fresh_pool().await else { return };
-    users::create_user(&pool, None, "khoa_thu", "Thử khóa", Role::Viewer).await.unwrap();
-    users::set_first_password(&pool, "khoa_thu", SECRET_A).await.unwrap().unwrap();
-    for i in 0..throttle::MAX_FAILURES_PER_USER {
-        assert_eq!(throttle::check(&pool, "khoa_thu", "10.0.0.1").await.unwrap(), throttle::Decision::Allowed, "try {i}");
-        // what the server function does when set_first_password returns None
-        assert!(users::set_first_password(&pool, "khoa_thu", SECRET_B).await.unwrap().is_none());
-        throttle::record(&pool, "khoa_thu", "10.0.0.1", false).await.unwrap();
+    users::create_user(&pool, None, "dua", "Đua tay", Role::Viewer).await.unwrap();
+    let mut tasks = Vec::new();
+    for i in 0..10 {
+        let p = pool.clone();
+        tasks.push(tokio::spawn(async move {
+            let pw = format!("Zq9-dac-biet-{i:02}-7733");
+            (pw.clone(), first_password::attempt(&p, "dua", &pw, &pw, "10.0.0.1").await.unwrap())
+        }));
     }
-    assert!(matches!(throttle::check(&pool, "khoa_thu", "10.0.0.2").await.unwrap(), throttle::Decision::Locked { .. }));
-    // another name from a different IP is unaffected; the offending IP is blocked after 30 failures
-    assert_eq!(throttle::check(&pool, "nguoi_khac", "10.0.0.2").await.unwrap(), throttle::Decision::Allowed);
-    for i in 0..throttle::MAX_FAILURES_PER_IP {
-        throttle::record(&pool, &format!("ten_{i}"), "10.0.0.9", false).await.unwrap();
+    let mut winners = Vec::new();
+    for t in tasks {
+        let (pw, out) = t.await.unwrap();
+        match out {
+            SetupOutcome::Done(_) => winners.push(pw),
+            SetupOutcome::Refused(m) => assert_eq!(m, NOT_ALLOWED),
+        }
     }
-    assert!(matches!(throttle::check(&pool, "nguoi_khac", "10.0.0.9").await.unwrap(), throttle::Decision::Locked { .. }));
+    assert_eq!(winners.len(), 1);
+    assert_eq!(throttle::check(&pool, "dua", "10.0.0.1").await.unwrap(), throttle::Decision::Allowed);
+    assert!(verify_password(&winners[0], &hash_of(&pool, "dua").await));
+    assert!(users::authenticate(&pool, "dua", &winners[0]).await.unwrap().is_some());
+    assert_eq!(count(&pool, "SELECT count(*) FROM login_attempts WHERE username='dua' AND NOT success").await, 0);
+    assert_eq!(count(&pool, "SELECT count(*) FROM login_attempts WHERE username='#setup'").await, 9);
+}
+
+/// TC-02 / AC-02, AC-06: wrong-state attempts never lock the name and never hash.
+#[tokio::test]
+async fn failed_setups_never_lock_a_name() {
+    let Some(pool) = fresh_pool().await else { return };
+    users::create_user(&pool, None, "da_dat", "Đã đặt", Role::Viewer).await.unwrap();
+    users::set_first_password(&pool, "da_dat", SECRET_A).await.unwrap().unwrap();
+    let before = hash_of(&pool, "da_dat").await;
+    let started = std::time::Instant::now();
+    for _ in 0..10 {
+        assert_eq!(refused(&go(&pool, "da_dat", SECRET_B, "10.0.0.2").await), NOT_ALLOWED);
+    }
+    for _ in 0..5 {
+        assert_eq!(refused(&go(&pool, "khong_ton_tai", SECRET_B, "10.0.0.2").await), NOT_ALLOWED);
+    }
+    // 15 refusals without a single Argon2 hash (one hash alone takes tens of ms)
+    assert!(started.elapsed().as_millis() < 1500, "{:?}", started.elapsed());
+    assert_eq!(hash_of(&pool, "da_dat").await, before);
+    assert_eq!(throttle::check(&pool, "da_dat", "10.0.0.3").await.unwrap(), throttle::Decision::Allowed);
+    assert!(users::authenticate(&pool, "da_dat", SECRET_A).await.unwrap().is_some());
+    assert_eq!(count(&pool, "SELECT count(*) FROM login_attempts WHERE username <> '#setup'").await, 0);
+}
+
+/// TC-03 / AC-03: the 31st failure from one IP blocks that IP only.
+#[tokio::test]
+async fn setup_failures_block_the_ip_only() {
+    let Some(pool) = fresh_pool().await else { return };
+    users::create_user(&pool, None, "moi", "Mới", Role::Viewer).await.unwrap();
+    for _ in 0..throttle::MAX_FAILURES_PER_IP {
+        throttle::record_ip_failure(&pool, "10.0.0.9").await.unwrap();
+    }
+    let out = go(&pool, "moi", SECRET_A, "10.0.0.9").await;
+    assert!(refused(&out).contains("phút"), "{}", refused(&out));
+    assert!(users::is_unset(&pool, "moi").await.unwrap());
+    assert!(matches!(go(&pool, "moi", SECRET_A, "10.0.0.8").await, SetupOutcome::Done(_)));
+}
+
+/// TC-04 / AC-04: oversized input -> refused, nothing written.
+#[tokio::test]
+async fn oversized_input_writes_nothing() {
+    let Some(pool) = fresh_pool().await else { return };
+    users::create_user(&pool, None, "dai", "Dài", Role::Viewer).await.unwrap();
+    let started = std::time::Instant::now();
+    for _ in 0..10 {
+        assert_eq!(refused(&go(&pool, &"a".repeat(200), SECRET_A, "10.0.0.4").await), NOT_ALLOWED);
+        assert_eq!(refused(&go(&pool, "dai", &"p".repeat(600), "10.0.0.4").await), NOT_ALLOWED);
+    }
+    assert!(started.elapsed().as_millis() < 1500, "{:?}", started.elapsed());
+    assert_eq!(count(&pool, "SELECT count(*) FROM login_attempts").await, 0);
+    assert!(users::is_unset(&pool, "dai").await.unwrap());
+}
+
+/// TC-05 / AC-05: a name locked through /login cannot be set.
+#[tokio::test]
+async fn name_locked_by_login_cannot_be_set() {
+    let Some(pool) = fresh_pool().await else { return };
+    users::create_user(&pool, None, "bi_khoa", "Bị khóa", Role::Viewer).await.unwrap();
+    for _ in 0..throttle::MAX_FAILURES_PER_USER {
+        throttle::record(&pool, "bi_khoa", "10.0.0.5", false).await.unwrap();
+    }
+    let out = go(&pool, "bi_khoa", SECRET_A, "10.0.0.6").await;
+    assert!(refused(&out).contains("phút"), "{}", refused(&out));
+    assert!(users::is_unset(&pool, "bi_khoa").await.unwrap());
+}
+
+/// TC-06 / AC-06: the cheap pre-check.
+#[tokio::test]
+async fn first_password_pending_cases() {
+    let Some(pool) = fresh_pool().await else { return };
+    let boss: Uuid = sqlx::query_scalar(
+        "INSERT INTO users (username, full_name, password_hash, role) VALUES ('boss', 'Boss', 'x', 'ADMIN') RETURNING id",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    users::create_user(&pool, Some(boss), "cho", "Chờ", Role::Viewer).await.unwrap();
+    users::create_user(&pool, Some(boss), "khoa02", "Khóa", Role::Viewer).await.unwrap();
+    sqlx::query("UPDATE users SET is_active = FALSE WHERE username = 'khoa02'").execute(&pool).await.unwrap();
+    let xoa = users::create_user(&pool, Some(boss), "xoa02", "Xóa", Role::Viewer).await.unwrap();
+    admin::delete(&pool, boss, xoa, "xoa02").await.unwrap();
+    assert!(users::first_password_pending(&pool, "cho").await.unwrap());
+    for name in ["boss", "khong_co", "khoa02", "xoa02"] {
+        assert!(!users::first_password_pending(&pool, name).await.unwrap(), "{name}");
+    }
+}
+
+/// TC-08 / AC-08: `#setup` rows never show up as a locked account.
+#[tokio::test]
+async fn setup_marker_does_not_lock_any_account() {
+    let Some(pool) = fresh_pool().await else { return };
+    users::create_user(&pool, None, "binh_thuong", "Bình thường", Role::Viewer).await.unwrap();
+    for i in 0..5 {
+        throttle::record_ip_failure(&pool, &format!("10.1.0.{i}")).await.unwrap();
+    }
+    let locked = throttle::locked_usernames(&pool).await.unwrap();
+    assert!(!locked.contains_key("binh_thuong"));
+    assert!(users::is_unset(&pool, "binh_thuong").await.unwrap());
 }

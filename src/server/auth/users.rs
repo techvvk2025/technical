@@ -178,6 +178,11 @@ pub async fn is_unset(pool: &PgPool, username: &str) -> Result<bool, sqlx::Error
     Ok(unset.unwrap_or(false))
 }
 
+/// Cheap pre-check before hashing: is this account still waiting for its first password?
+pub async fn first_password_pending(pool: &PgPool, username: &str) -> Result<bool, sqlx::Error> {
+    is_unset(pool, username).await
+}
+
 /// Người dùng tự đặt mật khẩu lần đầu. Chỉ thành công khi tài khoản đang hoạt động, chưa xóa và CÒN chưa đặt;
 /// UPDATE có điều kiện nên hai người đặt đồng thời thì chỉ một người thắng. `Ok(None)` = không đặt được
 /// (đã có mật khẩu, không tồn tại, bị khóa, đã xóa) — các trường hợp không được phân biệt.
@@ -188,6 +193,10 @@ pub async fn set_first_password(
     new_password: &str,
 ) -> Result<Option<AuthUser>, UserError> {
     let username = username.trim().to_lowercase();
+    // Cheap check first: never spend an Argon2 hash on an account that cannot be set
+    if !first_password_pending(pool, &username).await? {
+        return Ok(None);
+    }
     // Băm trước khi mở transaction: Argon2 cố ý chạy chậm
     let hash = hash_password(new_password).map_err(UserError::Invalid)?;
 

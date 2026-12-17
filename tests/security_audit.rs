@@ -203,10 +203,19 @@ fn every_server_function_is_classified_and_guarded() {
     assert!(body_of("db_schema_warning").contains("require_admin().await"), "db_schema_warning chỉ được lộ cho Admin");
     assert!(body_of("login").contains("throttle::check"), "login phải kiểm tra khóa tạm");
     assert!(body_of("login").contains("throttle::record"), "login phải ghi lần thử");
-    // Public like `login` (the user has no session yet), so every path must go through the same throttle
-    assert!(body_of("setup_first_password").contains("throttle::check"), "setup_first_password phải kiểm tra khóa tạm");
-    assert!(body_of("setup_first_password").contains("throttle::record(pool, &attempted, &ip, false)"), "setup_first_password phải ghi lần thử sai");
+    // Public like `login` (no session yet): the body delegates to `first_password::attempt`, which owns the throttle
+    assert!(body_of("setup_first_password").contains("first_password::attempt"), "setup_first_password phải đi qua first_password::attempt");
     assert!(!body_of("setup_first_password").contains("println!") && !body_of("setup_first_password").contains("eprintln!"), "setup_first_password không được log");
+    let fp = std::fs::read_to_string("src/server/auth/first_password.rs").expect("đọc first_password.rs");
+    assert!(fp.contains("throttle::check"), "first_password::attempt phải kiểm tra khóa tạm");
+    assert!(fp.contains("throttle::record_ip_failure"), "lần đặt thất bại phải chỉ tính theo IP");
+    assert!(!fp.contains("throttle::record(pool, &attempted, ip, false)"), "lần đặt thất bại không được tính theo tên");
+    assert!(!fp.contains("println!") && !fp.contains("eprintln!") && !fp.contains("tracing::"), "first_password không được log");
+    let us = std::fs::read_to_string("src/server/auth/users.rs").expect("đọc users.rs");
+    let sfp = us.split("pub async fn set_first_password").nth(1).expect("phải có set_first_password");
+    let sfp = sfp.split("pub async fn find_user_id").next().unwrap();
+    let (pending, hash) = (sfp.find("first_password_pending"), sfp.find("hash_password("));
+    assert!(pending.is_some() && hash.is_some() && pending < hash, "set_first_password phải kiểm first_password_pending trước khi băm");
     assert!(
         body_of("change_password").contains("throttle::check"),
         "change_password phải giới hạn số lần sai"

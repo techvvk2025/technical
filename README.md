@@ -207,7 +207,7 @@ Biến đã đặt sẵn trong terminal/hệ điều hành **thắng** giá tr�
 4. Tạo người khác: **QUẢN TRỊ → Người dùng → Thêm tài khoản** → nhập tên đăng nhập, họ tên, vai trò → **Tạo tài khoản**. Admin **không** nhập mật khẩu. Người đó mở trang đăng nhập, gõ tên đăng nhập, bấm **Đăng nhập** rồi tự **đặt mật khẩu lần đầu** (nhập hai lần) và vào luôn app. Bảng Người dùng hiện nhãn **"Chưa đặt mật khẩu"** cho tới khi họ đặt.
    - **Đặt lại mật khẩu** (menu ⋯ của người dùng) = đưa tài khoản về "chưa đặt" và đăng xuất mọi thiết bị; người dùng tự đặt lại ở lần đăng nhập tới.
    - Áp cho mọi vai trò tạo trong app (kể cả Admin). Tài khoản cũ còn mật khẩu tạm chưa đổi vẫn đăng nhập bằng mật khẩu tạm đó và bị đưa tới trang Đổi mật khẩu.
-   - ⚠ Không có mã kích hoạt (Tuấn chọn, 2026-12-17): **ai biết tên đăng nhập của tài khoản "chưa đặt mật khẩu" có thể đặt mật khẩu trước người đó.** Giảm nhẹ: đặt thử sai bị giới hạn như đăng nhập (5 lần/tên, 30 lần/IP trong 15 phút), việc đặt được ghi nhật ký, Admin thấy nhãn "Chưa đặt mật khẩu" và đặt lại được bất cứ lúc nào. Khuyến nghị: chỉ tạo tài khoản khi người dùng sẵn sàng đăng nhập ngay.
+   - ⚠ Không có mã kích hoạt (Tuấn chọn, 2026-12-17): **ai biết tên đăng nhập của tài khoản "chưa đặt mật khẩu" có thể đặt mật khẩu trước người đó.** Giảm nhẹ: đặt thử sai bị giới hạn theo địa chỉ IP (30 lần trong 15 phút, tính chung với đăng nhập sai); tên đã bị khóa vì đăng nhập sai thì không đặt được, việc đặt được ghi nhật ký, Admin thấy nhãn "Chưa đặt mật khẩu" và đặt lại được bất cứ lúc nào. Khuyến nghị: chỉ tạo tài khoản khi người dùng sẵn sàng đăng nhập ngay.
 5. Có thể tạo hàng loạt bằng dòng lệnh ([B6](#b6-quản-lý-tài-khoản-bằng-dòng-lệnh)).
 
 ### A9. Database tự tạo bảng (migration) và luật khi thêm bảng
