@@ -64,6 +64,8 @@ pub(super) fn ChonBoPhan(
 }
 
 /// The pop-up box (pure, no Resource).
+/// Below 768px it is pinned to the bottom of the viewport, above the bottom nav (a fixed box with `top: auto` would
+/// sit at its in-flow position, off screen for rows lower on the page).
 #[component]
 fn Hop(
     departments: Vec<DepartmentItem>,
@@ -116,7 +118,7 @@ fn Hop(
     view! {
         <div class="fixed inset-0 z-20" on:click=move |_| on_close.run(())></div>
         <div
-            class=format!("absolute {side} top-full z-30 mt-1 w-56 max-md:fixed max-md:inset-x-3 max-md:top-auto max-md:w-auto rounded-xl border border-ui-line bg-ui-surface p-3 text-left text-ui-ink shadow-[0_8px_24px_rgba(0,0,0,0.15)]")
+            class=format!("absolute {side} top-full z-30 mt-1 w-56 max-md:fixed max-md:inset-x-3 max-md:top-auto max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] max-md:mt-0 max-md:max-h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom)-1.5rem)] max-md:overflow-y-auto max-md:w-auto rounded-xl border border-ui-line bg-ui-surface p-3 text-left text-ui-ink shadow-[0_8px_24px_rgba(0,0,0,0.15)]")
             role="dialog"
             aria-label="Chọn bộ phận"
         >
