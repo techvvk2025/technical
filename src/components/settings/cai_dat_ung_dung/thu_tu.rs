@@ -1,0 +1,274 @@
+//! Display table of the "Cài đặt ứng dụng" tab: order, shown names and level (page / sub-form) of every feature key,
+//! hidden rows, and the four app tabs. Pure data and functions (no Leptos) so they are unit tested.
+//! A feature key that exists in the data but not in `ORDER` is appended at the end of its app (page level, server
+//! name), so keys added later by other tasks are never lost; add them here to place them.
+
+use crate::api::apps::FeatureAdminItem;
+use crate::api::departments::DepartmentItem;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Row {
+    pub key: &'static str,
+    pub label: &'static str,
+    /// true = sub-form shown indented under the page above it.
+    pub sub: bool,
+}
+
+const fn page(key: &'static str, label: &'static str) -> Row {
+    Row { key, label, sub: false }
+}
+const fn sub(key: &'static str, label: &'static str) -> Row {
+    Row { key, label, sub: true }
+}
+
+pub const ORDER: &[(&str, &[Row])] = &[
+    (
+        "maintenance",
+        &[
+            page("maintenance.overview", "Tổng quan"),
+            page("maintenance.equipment_view", "Danh sách thiết bị"),
+            sub("maintenance.equipment_edit", "Thêm, sửa, ẩn thiết bị"),
+            page("maintenance.annual_view", "Kế hoạch năm"),
+            page("maintenance.monthly_view", "Lịch bảo trì tháng"),
+            page("maintenance.history_view", "Lịch sử bảo trì"),
+            sub("maintenance.history_edit", "Thêm, xóa lần bảo trì"),
+            page("maintenance.repairs", "Lịch sử sửa chữa"),
+            sub("maintenance.repairs_edit", "Sửa chữa thiết bị"),
+            page("maintenance.export", "Xuất file (CSV/Excel)"),
+            page("maintenance.sheet_sync", "Đồng bộ Google Sheet"),
+        ],
+    ),
+    (
+        "suachua",
+        &[
+            page("suachua.view", "MAINTENANCE REQUIRED"),
+            sub("suachua.report", "Tạo yêu cầu sửa chữa"),
+            sub("suachua.handle", "Nhận sửa và ghi kết quả"),
+            sub("suachua.approve", "Duyệt hủy thiết bị"),
+        ],
+    ),
+    (
+        "events",
+        &[
+            page("events.week", "Lịch tuần và Lịch tháng"),
+            sub("events.detail", "Chi tiết tiệc"),
+            sub("events.stage", "Mô phỏng sân khấu"),
+            sub("events.match", "Khớp BEO và Chọn phiếu BEO"),
+        ],
+    ),
+    ("hoso", &[page("hoso.view", "Danh sách hồ sơ"), sub("hoso.add", "Thêm file / hồ sơ")]),
+];
+
+/// Keys that exist in the data but are not shown in the table (still stored; only the row is hidden).
+pub const HIDDEN: &[&str] = &["maintenance.import", "events.pdf", "events.sync", "hoso.settings", "suachua.settings"];
+
+/// The four app tabs: (value of `o` in the URL, app key). The first one is the default.
+pub const TABS: [(&str, &str); 4] = [("bao-tri", "maintenance"), ("mr", "suachua"), ("lich-tiec", "events"), ("ho-so", "hoso")];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AppTab {
+    BaoTri,
+    Mr,
+    LichTiec,
+    HoSo,
+}
+
+impl AppTab {
+    pub const ALL: [AppTab; 4] = [AppTab::BaoTri, AppTab::Mr, AppTab::LichTiec, AppTab::HoSo];
+
+    fn index(self) -> usize {
+        match self {
+            AppTab::BaoTri => 0,
+            AppTab::Mr => 1,
+            AppTab::LichTiec => 2,
+            AppTab::HoSo => 3,
+        }
+    }
+    /// Value of `o` in the URL.
+    pub fn slug(self) -> &'static str {
+        TABS[self.index()].0
+    }
+    pub fn app_key(self) -> &'static str {
+        TABS[self.index()].1
+    }
+    /// Name shown on the tab and in the app row (the server name of an app differs, e.g. "Bảo trì thiết bị").
+    pub fn label(self) -> &'static str {
+        match self {
+            AppTab::BaoTri => "Bảo trì",
+            AppTab::Mr => "MAINTENANCE REQUIRED",
+            AppTab::LichTiec => "Lịch tiệc",
+            AppTab::HoSo => "Hồ sơ",
+        }
+    }
+    pub fn href(self) -> String {
+        format!("/settings?tab=apps&o={}", self.slug())
+    }
+}
+
+/// Reads the selected tab from a query string such as `?tab=apps&o=ho-so`. Missing or unknown value = first tab.
+pub fn o_from_search(search: &str) -> AppTab {
+    let value = search
+        .trim_start_matches('?')
+        .split('&')
+        .find_map(|p| p.strip_prefix("o="))
+        .unwrap_or("");
+    AppTab::ALL.into_iter().find(|t| t.slug() == value).unwrap_or(AppTab::BaoTri)
+}
+
+/// One displayed feature line.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Line {
+    pub label: String,
+    pub sub: bool,
+    pub item: FeatureAdminItem,
+}
+
+/// Lines of one app in display order: `ORDER` first (only keys present in `features`), hidden keys dropped,
+/// unknown keys appended at the end as page-level lines.
+pub fn rows_for(app: &str, features: &[FeatureAdminItem]) -> Vec<Line> {
+    let order: &[Row] = ORDER.iter().find(|(a, _)| *a == app).map(|(_, r)| *r).unwrap_or(&[]);
+    let mut lines: Vec<Line> = order
+        .iter()
+        .filter(|r| !HIDDEN.contains(&r.key))
+        .filter_map(|r| {
+            features
+                .iter()
+                .find(|f| f.key == r.key)
+                .map(|f| Line { label: r.label.to_string(), sub: r.sub, item: f.clone() })
+        })
+        .collect();
+    for f in features {
+        if HIDDEN.contains(&f.key.as_str()) || order.iter().any(|r| r.key == f.key) {
+            continue;
+        }
+        lines.push(Line { label: f.name.clone(), sub: false, item: f.clone() });
+    }
+    lines
+}
+
+/// Text of a department button for a group of lists (`None` = all departments).
+/// Same list everywhere: all → "Tất cả", otherwise the department names; different lists → "Khác nhau".
+pub fn dept_summary(lists: &[Option<Vec<String>>], departments: &[DepartmentItem]) -> String {
+    let Some(first) = lists.first() else {
+        return "Tất cả".to_string();
+    };
+    let norm = |l: &Option<Vec<String>>| {
+        l.as_ref().map(|v| {
+            let mut v = v.clone();
+            v.sort();
+            v.dedup();
+            v
+        })
+    };
+    let first_n = norm(first);
+    if lists.iter().any(|l| norm(l) != first_n) {
+        return "Khác nhau".to_string();
+    }
+    match first_n {
+        None => "Tất cả".to_string(),
+        Some(ids) => {
+            let names: Vec<&str> = departments.iter().filter(|d| ids.contains(&d.id)).map(|d| d.name.as_str()).collect();
+            if names.is_empty() {
+                "Không bộ phận".to_string()
+            } else {
+                names.join(", ")
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn feat(key: &str, name: &str) -> FeatureAdminItem {
+        FeatureAdminItem {
+            key: key.into(),
+            name: name.into(),
+            description: String::new(),
+            min_role: "VIEWER".into(),
+            enabled: true,
+            allowed_roles: vec![],
+            departments: None,
+        }
+    }
+    fn dept(id: &str, name: &str) -> DepartmentItem {
+        DepartmentItem {
+            id: id.into(),
+            name: name.into(),
+            code: String::new(),
+            description: String::new(),
+            color: "#000000".into(),
+            is_active: true,
+            members: 0,
+            heads: vec![],
+        }
+    }
+
+    #[test]
+    fn rows_follow_order_and_hide() {
+        // Data comes in a different order and has hidden + unknown keys
+        let data = vec![
+            feat("maintenance.sheet_sync", "x"),
+            feat("maintenance.import", "x"),
+            feat("maintenance.equipment_edit", "x"),
+            feat("maintenance.overview", "x"),
+            feat("maintenance.equipment_view", "x"),
+        ];
+        let rows = rows_for("maintenance", &data);
+        let keys: Vec<&str> = rows.iter().map(|l| l.item.key.as_str()).collect();
+        assert_eq!(
+            keys,
+            ["maintenance.overview", "maintenance.equipment_view", "maintenance.equipment_edit", "maintenance.sheet_sync"]
+        );
+        assert!(rows[2].sub && !rows[1].sub);
+        assert_eq!(rows[2].label, "Thêm, sửa, ẩn thiết bị");
+    }
+
+    #[test]
+    fn repairs_edit_only_when_present() {
+        let without = rows_for("maintenance", &[feat("maintenance.repairs", "x")]);
+        assert_eq!(without.len(), 1);
+        let with = rows_for("maintenance", &[feat("maintenance.repairs_edit", "x"), feat("maintenance.repairs", "x")]);
+        assert_eq!(with.iter().map(|l| l.item.key.as_str()).collect::<Vec<_>>(), ["maintenance.repairs", "maintenance.repairs_edit"]);
+    }
+
+    #[test]
+    fn unknown_key_goes_last_with_server_name() {
+        let rows = rows_for("hoso", &[feat("hoso.new_thing", "Tính năng mới"), feat("hoso.view", "x"), feat("hoso.settings", "x")]);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].item.key, "hoso.view");
+        assert_eq!(rows[1].label, "Tính năng mới");
+        assert!(!rows[1].sub);
+    }
+
+    #[test]
+    fn events_pdf_and_sync_hidden() {
+        let rows = rows_for("events", &[feat("events.pdf", "x"), feat("events.sync", "x"), feat("events.week", "x")]);
+        assert_eq!(rows.len(), 1);
+    }
+
+    #[test]
+    fn o_from_search_cases() {
+        assert_eq!(o_from_search("?tab=apps&o=ho-so"), AppTab::HoSo);
+        assert_eq!(o_from_search("?o=mr&tab=apps"), AppTab::Mr);
+        assert_eq!(o_from_search("?tab=apps&o=lich-tiec"), AppTab::LichTiec);
+        assert_eq!(o_from_search("?tab=apps&o=bao-tri"), AppTab::BaoTri);
+        assert_eq!(o_from_search("?tab=apps"), AppTab::BaoTri);
+        assert_eq!(o_from_search(""), AppTab::BaoTri);
+        assert_eq!(o_from_search("?tab=apps&o=la"), AppTab::BaoTri);
+        assert_eq!(AppTab::HoSo.href(), "/settings?tab=apps&o=ho-so");
+        assert_eq!(AppTab::Mr.app_key(), "suachua");
+    }
+
+    #[test]
+    fn summary_cases() {
+        let ds = vec![dept("a", "Kỹ thuật"), dept("b", "Buồng phòng")];
+        assert_eq!(dept_summary(&[], &ds), "Tất cả");
+        assert_eq!(dept_summary(&[None, None], &ds), "Tất cả");
+        assert_eq!(dept_summary(&[Some(vec!["b".into(), "a".into()]), Some(vec!["a".into(), "b".into()])], &ds), "Kỹ thuật, Buồng phòng");
+        assert_eq!(dept_summary(&[None, Some(vec!["a".into()])], &ds), "Khác nhau");
+        assert_eq!(dept_summary(&[Some(vec!["a".into()])], &ds), "Kỹ thuật");
+        assert_eq!(dept_summary(&[Some(vec![])], &ds), "Không bộ phận");
+    }
+}
