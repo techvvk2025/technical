@@ -100,14 +100,20 @@ App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ l
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
 | `maintenance.overview` | Tổng quan | Người theo dõi trở lên | `/bao-tri/tong-quan`, `/dashboard` (chuyển hướng) | `dashboard_data` |
-| `maintenance.equipment_view` | Xem thiết bị | Người theo dõi trở lên | `/equipment/*` | `list_equipment`, `equipment_filter_options`, `get_equipment_detail`, `equipment_maintenance_log` |
-| `maintenance.equipment_edit` | Thêm, sửa, ẩn thiết bị | Người quản trị trở lên | — | `create_equipment`, `update_equipment`, `hide_equipment` |
+| `maintenance.equipment_view` | Danh sách thiết bị | Người theo dõi trở lên | `/equipment` | `list_equipment`, `equipment_filter_options` |
+| `maintenance.equipment_add` | Thêm thiết bị | Người quản trị trở lên | — | `create_equipment` |
+| `maintenance.equipment_detail` | Chi tiết thiết bị | Người theo dõi trở lên | `/equipment/:id` | `get_equipment_detail`, `equipment_maintenance_log` |
+| `maintenance.equipment_update` | Sửa thiết bị | Người quản trị trở lên | — | `update_equipment` |
+| `maintenance.equipment_hide` | Ẩn thiết bị | Người quản trị trở lên | — | `hide_equipment` |
+| `maintenance.equipment_edit` | (đã tách, không còn dùng) | Người quản trị trở lên | — | — |
 | `maintenance.annual_view` | Xem kế hoạch năm | Người theo dõi trở lên | `/maintenance/annual` | `list_annual_plan`, `annual_status_counts` |
 | `maintenance.monthly_view` | Xem lịch tháng | Người theo dõi trở lên | `/maintenance/monthly` | `monthly_status_counts`, `list_monthly_grid`, `month_calendar` |
 | `maintenance.history_view` | Xem lịch sử bảo trì | Người theo dõi trở lên | `/maintenance/history` | `list_history` |
-| `maintenance.history_edit` | Thêm, xóa lịch sử bảo trì | Người quản trị trở lên | — | `history_device_options`, `add_history_entry`, `delete_history_entry` |
+| `maintenance.history_add` | Thêm lần bảo trì | Người quản trị trở lên | — | `history_device_options`, `add_history_entry` |
+| `maintenance.history_delete` | Xóa lần bảo trì | Người quản trị trở lên | — | `delete_history_entry` |
+| `maintenance.history_edit` | (đã tách, không còn dùng) | Người quản trị trở lên | — | — |
 | `maintenance.repairs` | Xem lịch sử sửa chữa | Người theo dõi trở lên | `/maintenance/repairs` | `list_repairs` |
-| `maintenance.export` | Tải file CSV/Excel | Người theo dõi trở lên | `/export/*` | — |
+| `maintenance.export` | Xuất file (CSV/Excel) | Người theo dõi trở lên | `/export/*` | — |
 | `maintenance.import` | Nhập dữ liệu CSV | Chỉ quản trị viên | — | `preview_import`, `commit_import`, `list_imports` |
 | `maintenance.sheet_sync` | Đồng bộ Google Sheet | Chỉ quản trị viên | — | `preview_sheet_sync`, `commit_sheet_sync` |
 
@@ -406,7 +412,7 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 ## 9e. Tính năng bị tắt thì ẩn; trang chủ theo quyền
 
 - `my_features()` (`api/apps.rs`, mọi tài khoản đăng nhập) trả khóa các tính năng tài khoản được dùng, tính bằng `server::apps::allowed_feature_keys` (app bật + đúng vai trò VÀ tính năng bật + đúng vai trò; ADMIN luôn thấy tất cả). Chỉ đọc bộ nhớ đệm cài đặt nên không tốn truy vấn. Client giữ trong `state::FeaturesContext`; `feature_visible`, `app_has_feature`, `nav_item_visible` quyết định hiện/ẩn. Đang tải hoặc lỗi thì coi là hiện (quyền thật vẫn do server chặn từng hàm và từng trang).
-- Đã ẩn theo tính năng: mục menu con của BẢO TRÌ (`nav_item_visible`; Nhập / Xuất hiện khi còn `export` hoặc `import`), mục chính của app khi app hết tính năng nào dùng được (BẢO TRÌ trỏ vào mục con đầu tiên còn dùng được), nút Thêm/Xóa lịch sử (`history_edit`), nút Thêm/Sửa/Ẩn thiết bị (`equipment_edit`), nút tải CSV/Excel (`export`), phần nhập file (`import`, và chỉ quản trị viên). Không còn khung giải thích "Chỉ quản trị viên được nhập dữ liệu" hay dải vàng "Ứng dụng đang tắt".
+- Đã ẩn theo tính năng: mục menu con của BẢO TRÌ (`nav_item_visible`; Nhập / Xuất hiện khi còn `export` hoặc `import`), mục chính của app khi app hết tính năng nào dùng được (BẢO TRÌ trỏ vào mục con đầu tiên còn dùng được), nút Thêm lần bảo trì (`history_add`) và cột Xóa (`history_delete`), nút Thêm thiết bị (`equipment_add`), Sửa (`equipment_update`), Ẩn (`equipment_hide`), nút tải CSV/Excel (`export`), phần nhập file (`import`, và chỉ quản trị viên). Không còn khung giải thích "Chỉ quản trị viên được nhập dữ liệu" hay dải vàng "Ứng dụng đang tắt".
 - Trang chủ `/` (`src/home/blocks.rs`): khối theo tính năng (đã bỏ hàng lối tắt theo yêu cầu 12/12/2026): 6 thẻ chi tiết (`DetailCards`: tổng thiết bị; cần bảo trì trong năm; cần bảo trì trong tháng; công việc đã hoàn thành / chưa hoàn thành / quá hạn kèm nhóm, dữ liệu `DashboardData.month_groups`), biểu đồ tuần, sắp đến hạn (5 dòng), quá hạn, theo nhóm = `maintenance.overview`; lịch tiệc 7 ngày (`upcoming_banquet`) = `events.week`; lịch tiệc THÁNG (`MonthCard`, `load_banquet_month`) = `events.week`; hoạt động gần đây (`home_recent_activity`) = mọi tài khoản đăng nhập. Khối của tính năng bị tắt không được dựng và không gọi dữ liệu. 6 ô "SẮP CÓ" cũ đã bỏ. Trang `/dashboard` giữ nguyên.
 - Test: `server::apps::tests::viewer_features_follow_switches_and_roles`, `tests/security_audit.rs` thêm `my_features`, `home_recent_activity`; `tests/app_isolation.rs` thêm `upcoming_banquet`.
 
@@ -480,3 +486,5 @@ Cập nhật theo lần chạy gần nhất; xem lịch sử commit để biết
 - Lịch và danh sách theo ngày: mục **HÔM NAY luôn hiện đầu tiên**; Lịch tuần thu gọn các ngày đã qua (bấm mới mở).
 - Bảng nhiều dòng: cố định dòng tiêu đề khi cuộn (lớp `sticky-head` trong `style/tailwind.css`, khung cuộn cao tối đa theo màn hình từ cỡ `md` trở lên). Trên điện thoại chưa cố định theo chiều dọc vì bảng đã cuộn ngang (chưa kiểm tra trên điện thoại thật).
 - Lịch Tuần: `BeoWeek.today` (giờ Việt Nam) cho biết ngày nào đã qua; ngày nhỏ hơn hôm nay thu gọn, tuần đã qua hoàn toàn thì mọi ngày là dòng thu gọn.
+
+> **TASK-151 (khoá đã tách):** `equipment_edit` và `history_edit` giữ trong danh mục (luật migration chỉ-THÊM) nhưng không còn hàm/route nào dùng; migration `0028_feature_split_maintenance.sql` chép cài đặt + ngoại lệ của khoá cũ sang khoá mới một lần. Khoá không có dòng trong "Cài đặt ứng dụng" (`UNMANAGED_FEATURES`/`UNMANAGED_APPS` trong `src/apps.rs`: Nhập CSV, Xuất PDF, Đồng bộ lịch tiệc, cài đặt Hồ sơ/MR, app Quét mail) dùng mặc định của code: công tắc/vai trò/ngoại lệ lưu trong database bị bỏ qua, giới hạn bộ phận vẫn áp. Task nào đưa dòng đó trở lại giao diện (189: Xuất PDF) phải gỡ khoá khỏi danh sách này.
