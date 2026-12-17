@@ -15,7 +15,6 @@ pub mod nav;
 pub mod page;
 pub mod plan_cell;
 pub mod settings;
-pub mod settings_departments;
 pub mod slow_hint;
 pub mod sheet_sync_modal;
 pub mod toast;
