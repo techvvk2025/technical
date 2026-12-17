@@ -32,7 +32,8 @@ pub fn SettingsPage() -> impl IntoView {
                             view! { <TaiKhoanCuaToi user=u /> }.into_any()
                         }
                     }
-                    // Role unknown: a generic sentence only, no internal detail
+                    // Role unknown (cannot be an Admin): a generic sentence only, no internal detail. Same
+                    // `ErrorNotice` colours, readable inside `.theme-warm`.
                     _ => view! {
                         <div class="rounded-2xl border border-rose-400/30 bg-rose-400/10 p-5 text-sm text-rose-200">
                             "Không tải được thông tin tài khoản. Hãy tải lại trang."
