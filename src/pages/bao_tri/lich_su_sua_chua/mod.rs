@@ -15,8 +15,7 @@ use leptos_router::hooks::use_navigate;
 use crate::api::export::repair_page_query;
 use crate::api::plan::{PlanQuery, PlanStatus};
 use crate::api::repair_history::{repair_filter_options, repair_page};
-use crate::components::equipment_table::ErrorNotice;
-use crate::components::ui::ExportButtons;
+use crate::components::ui::{errors_visible, ExportButtons, LoadError};
 use crate::pages::bao_tri::ke_hoach_chung::chon_nam::{ChonNam, ChonNamPlaceholder};
 use crate::pages::bao_tri::ke_hoach_chung::{go_to, use_plan_query};
 use crate::state::UserContext;
@@ -97,13 +96,10 @@ pub fn LichSuSuaChuaPage() -> impl IntoView {
                         }
                         .into_any(),
                         // Only an Admin sees the error frame; everyone else gets an empty area (Tuấn msg 20922).
-                        Err(e) => match user.0.await {
-                            Ok(Some(u)) if u.role == "ADMIN" => view! {
-                                <ErrorNotice title="Không tải được Lịch sử sửa chữa." message=e.to_string() />
-                            }
-                            .into_any(),
-                            _ => ().into_any(),
-                        },
+                        Err(e) => {
+                            let show = errors_visible(user).await;
+                            view! { <LoadError show=show title="Không tải được Lịch sử sửa chữa." message=e.to_string() /> }.into_any()
+                        }
                     }
                 })}
             </Transition>
