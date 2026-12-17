@@ -1,13 +1,15 @@
 //! Cửa sổ "Sửa" tài khoản.
 
 use leptos::prelude::*;
-use crate::components::form::TextField;
-use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
+use crate::components::ui::{Dialog, DialogActions};
 use crate::api::settings::{update_account, AccountItem};
 use crate::api::departments::{create_department, list_departments, set_account_department};
 use crate::api::validate::check_full_name;
-use super::chung::{CANCEL_CLASS, ERROR_CLASS, LABEL_CLASS, NETWORK_ERROR, SELECT_CLASS, SUBMIT_CLASS, role_options};
+use super::chung::{
+    dept_options, role_options, BODY_CLASS, CANCEL_CLASS, ERROR_CLASS, INPUT_CLASS, INPUT_RO_CLASS, LABEL_CLASS, NETWORK_ERROR,
+    NEW_DEPT, NEW_DEPT_COLOR, SUBMIT_CLASS,
+};
 
 #[component]
 pub(super) fn EditAccountModal(item: AccountItem, on_close: Callback<()>, on_saved: Callback<()>) -> impl IntoView {
@@ -20,7 +22,7 @@ pub(super) fn EditAccountModal(item: AccountItem, on_close: Callback<()>, on_sav
     let role = RwSignal::new(item.role.clone());
     let error = RwSignal::new(None::<String>);
 
-    // Bộ phận: "" = chưa phân, "__new__" = tạo bộ phận mới ngay trong hộp này
+    // Bộ phận: "" = chưa phân, NEW_DEPT = tạo bộ phận mới ngay trong cửa sổ này
     let old_dept = item.department_id.clone();
     let old_head = item.is_head;
     let old_name = item.full_name.clone();
@@ -47,8 +49,8 @@ pub(super) fn EditAccountModal(item: AccountItem, on_close: Callback<()>, on_sav
                 message = r.message;
             }
             let mut dept_id = dept.clone();
-            if dept == "__new__" {
-                let r = create_department(new_name, new_code, String::new(), "#38bdf8".to_string()).await?;
+            if dept == NEW_DEPT {
+                let r = create_department(new_name, new_code, String::new(), NEW_DEPT_COLOR.to_string()).await?;
                 if !r.ok {
                     return Ok(r);
                 }
@@ -83,7 +85,7 @@ pub(super) fn EditAccountModal(item: AccountItem, on_close: Callback<()>, on_sav
             error.set(Some(m));
             return;
         }
-        if dept.get() == "__new__" && (new_dept_name.get().trim().is_empty() || new_dept_code.get().trim().is_empty()) {
+        if dept.get() == NEW_DEPT && (new_dept_name.get().trim().is_empty() || new_dept_code.get().trim().is_empty()) {
             error.set(Some("Nhập tên và mã ngắn cho bộ phận mới.".to_string()));
             return;
         }
@@ -94,28 +96,33 @@ pub(super) fn EditAccountModal(item: AccountItem, on_close: Callback<()>, on_sav
     let options = role_options(role);
 
     view! {
-        <Modal title="Sửa tài khoản" on_close=on_close>
-            <form class="space-y-4" on:submit=on_submit>
-                <p class="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-slate-300">
-                    "Tên đăng nhập: " <span class="font-mono text-white">{username}</span>
-                </p>
-                <TextField label="Họ tên" value=full_name />
-                <label class="block">
-                    <span class=LABEL_CLASS>"Vai trò"</span>
-                    <select
-                        class=SELECT_CLASS
-                        disabled=is_me
-                        on:change=move |ev| role.set(event_target_value(&ev))
-                    >
+        <Dialog title="Sửa tài khoản" on_close=on_close>
+            <form class=BODY_CLASS on:submit=on_submit>
+                <label class=LABEL_CLASS>
+                    "Tên đăng nhập"
+                    <input type="text" class=INPUT_RO_CLASS readonly prop:value=username />
+                </label>
+                <label class=LABEL_CLASS>
+                    "Họ tên"
+                    <input
+                        type="text"
+                        autocomplete="off"
+                        class=INPUT_CLASS
+                        prop:value=move || full_name.get()
+                        on:input=move |ev| full_name.set(event_target_value(&ev))
+                    />
+                </label>
+                <label class=LABEL_CLASS>
+                    "Vai trò"
+                    <select class=INPUT_CLASS disabled=is_me on:change=move |ev| role.set(event_target_value(&ev))>
                         {options}
                     </select>
                 </label>
-                {is_me.then(|| view! {
-                    <p class="text-xs text-slate-500">"Bạn không thể tự đổi vai trò của chính mình."</p>
-                })}
-                <label class="block">
-                    <span class=LABEL_CLASS>"Bộ phận"</span>
-                    <Transition fallback=|| view! { <p class="text-xs text-slate-500">"Đang tải bộ phận…"</p> }>
+                <label class=LABEL_CLASS>
+                    "Bộ phận"
+                    <Transition fallback=|| view! {
+                        <select disabled class=INPUT_CLASS><option>"…"</option></select>
+                    }>
                         {
                             let current_dept = current_dept.clone();
                             move || {
@@ -123,63 +130,68 @@ pub(super) fn EditAccountModal(item: AccountItem, on_close: Callback<()>, on_sav
                                 departments.get().map(move |r| match r {
                                     Ok(list) => view! {
                                         <select
-                                            class=SELECT_CLASS
+                                            class=INPUT_CLASS
                                             prop:value=move || dept.get()
                                             on:change=move |ev| dept.set(event_target_value(&ev))
                                         >
-                                            {list.into_iter().filter(|d| d.is_active || d.id == current_dept).map(|d| {
-                                                let id = d.id.clone();
-                                                let label = if d.is_active { d.name.clone() } else { format!("{} (ngừng)", d.name) };
-                                                view! { <option class="bg-slate-900" value=id.clone() selected=move || dept.get() == id>{label}</option> }
-                                            }).collect_view()}
-                                            <option class="bg-slate-900" value="" selected=move || dept.get().is_empty()>"— Chưa phân bộ phận —"</option>
-                                            <option class="bg-slate-900" value="__new__">"+ Thêm bộ phận mới…"</option>
+                                            {dept_options(list, &current_dept, dept)}
                                         </select>
                                     }.into_any(),
-                                    Err(_) => view! { <p class="text-xs text-rose-300">"Không tải được danh sách bộ phận."</p> }.into_any(),
+                                    Err(_) => view! { <span class="text-[13px] text-ui-late-ink">"Không tải được danh sách bộ phận."</span> }.into_any(),
                                 })
                             }
                         }
                     </Transition>
                 </label>
-                {move || (dept.get() == "__new__").then(|| view! {
-                    <div class="grid gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:grid-cols-2">
-                        <TextField label="Tên bộ phận mới" value=new_dept_name />
-                        <TextField label="Mã ngắn (VD KT)" value=new_dept_code />
+                {move || (dept.get() == NEW_DEPT).then(|| view! {
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class=LABEL_CLASS>
+                            "Tên bộ phận mới"
+                            <input
+                                type="text"
+                                autocomplete="off"
+                                class=INPUT_CLASS
+                                prop:value=move || new_dept_name.get()
+                                on:input=move |ev| new_dept_name.set(event_target_value(&ev))
+                            />
+                        </label>
+                        <label class=LABEL_CLASS>
+                            "Mã ngắn"
+                            <input
+                                type="text"
+                                autocomplete="off"
+                                class=INPUT_CLASS
+                                prop:value=move || new_dept_code.get()
+                                on:input=move |ev| new_dept_code.set(event_target_value(&ev))
+                            />
+                        </label>
                     </div>
                 })}
                 {move || (!dept.get().is_empty()).then(|| {
                     let can_head = role.get() != "VIEWER";
                     view! {
-                        <label class="flex items-start gap-2 text-sm text-slate-200">
+                        <label class="flex items-center gap-2 text-sm text-ui-ink" title=(!can_head).then_some("Chỉ Người quản trị trở lên")>
                             <input
                                 type="checkbox"
-                                class="mt-1 size-4 accent-cyan-400"
+                                class="size-[18px] accent-ui-accent-2"
                                 disabled=!can_head
                                 prop:checked=move || is_head.get() && can_head
                                 on:change=move |ev| is_head.set(event_target_checked(&ev))
                             />
-                            <span>
-                                "Là trưởng bộ phận "
-                                <span class="text-xs text-slate-400">"(chỉ hiện khi đã chọn bộ phận; Người quản trị trở lên)"</span>
-                                {(!can_head).then(|| view! { <span class="block text-xs text-amber-300">"Nâng vai trò lên Người quản trị trước khi đặt làm trưởng."</span> })}
-                            </span>
+                            "Trưởng bộ phận"
                         </label>
                     }
                 })}
-                <p class="text-xs text-slate-500">
-                    "Đổi vai trò sẽ đăng xuất người này khỏi mọi thiết bị để quyền mới có hiệu lực ngay."
-                </p>
                 <p class=ERROR_CLASS class:hidden=move || error.get().is_none() role="alert">
                     {move || error.get()}
                 </p>
-                <div class="flex justify-end gap-2 pt-2">
+                <DialogActions>
                     <button type="button" class=CANCEL_CLASS on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="submit" class=SUBMIT_CLASS disabled=move || pending.get()>
-                        {move || if pending.get() { "Đang lưu..." } else { "Lưu thay đổi" }}
+                    <button type="submit" data-main="" class=SUBMIT_CLASS disabled=move || pending.get()>
+                        {move || if pending.get() { "Đang lưu…" } else { "Lưu thay đổi" }}
                     </button>
-                </div>
+                </DialogActions>
             </form>
-        </Modal>
+        </Dialog>
     }
 }

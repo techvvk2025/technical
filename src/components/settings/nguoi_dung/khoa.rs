@@ -1,10 +1,10 @@
 //! Cửa sổ "Khoá / Mở khoá" tài khoản.
 
 use leptos::prelude::*;
-use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
+use crate::components::ui::{Dialog, DialogActions};
 use crate::api::settings::{set_account_active, AccountItem};
-use super::chung::{CANCEL_CLASS, DANGER_CLASS, ERROR_CLASS, NETWORK_ERROR, SUBMIT_CLASS};
+use super::chung::{ThePerson, BODY_CLASS, CANCEL_CLASS, DANGER_CLASS, ERROR_CLASS, NETWORK_ERROR, SUBMIT_CLASS};
 
 #[component]
 pub(super) fn ToggleActiveModal(item: AccountItem, on_close: Callback<()>, on_done: Callback<()>) -> impl IntoView {
@@ -32,32 +32,33 @@ pub(super) fn ToggleActiveModal(item: AccountItem, on_close: Callback<()>, on_do
         None => {}
     });
 
+    let note = if lock {
+        "Đăng xuất khỏi mọi thiết bị, không đăng nhập được đến khi mở khóa. Dữ liệu vẫn giữ."
+    } else {
+        "Đăng nhập lại được bằng mật khẩu hiện có."
+    };
+
     view! {
-        <Modal title=title on_close=on_close>
-            <p class="text-sm leading-relaxed text-slate-300">
-                {if lock {
-                    "Người này sẽ bị đăng xuất khỏi mọi thiết bị và không đăng nhập được cho đến khi bạn mở khóa. Dữ liệu và lịch sử của họ vẫn được giữ nguyên."
-                } else {
-                    "Người này sẽ đăng nhập được trở lại bằng mật khẩu hiện có."
-                }}
-            </p>
-            <p class="mt-2 text-sm text-slate-400">
-                {item.full_name.clone()} " (" <span class="font-mono">{item.username.clone()}</span> ")"
-            </p>
-            <p class=format!("mt-4 {ERROR_CLASS}") class:hidden=move || error.get().is_none() role="alert">
-                {move || error.get()}
-            </p>
-            <div class="mt-6 flex justify-end gap-2">
-                <button type="button" class=CANCEL_CLASS on:click=move |_| on_close.run(())>"Hủy"</button>
-                <button
-                    type="button"
-                    class=button_class
-                    disabled=move || pending.get()
-                    on:click=move |_| { action.dispatch(()); }
-                >
-                    {move || if pending.get() { "Đang xử lý..." } else { button_text }}
-                </button>
+        <Dialog title=title on_close=on_close narrow=true>
+            <div class=BODY_CLASS>
+                <ThePerson full_name=item.full_name.clone() username=item.username.clone() />
+                <p class="m-0 text-sm text-ui-ink-2">{note}</p>
+                <p class=ERROR_CLASS class:hidden=move || error.get().is_none() role="alert">
+                    {move || error.get()}
+                </p>
+                <DialogActions>
+                    <button type="button" class=CANCEL_CLASS on:click=move |_| on_close.run(())>"Hủy"</button>
+                    <button
+                        type="button"
+                        data-main=""
+                        class=button_class
+                        disabled=move || pending.get()
+                        on:click=move |_| { action.dispatch(()); }
+                    >
+                        {move || if pending.get() { "Đang xử lý…" } else { button_text }}
+                    </button>
+                </DialogActions>
             </div>
-        </Modal>
+        </Dialog>
     }
 }

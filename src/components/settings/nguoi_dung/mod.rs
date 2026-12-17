@@ -28,7 +28,7 @@ use self::dat_lai::ResetPasswordModal;
 use self::khoa::ToggleActiveModal;
 use self::xoa::DeleteAccountModal;
 use self::hang::AccountRow;
-use self::bo_loc::{chip_counts, dept_from_search, filtered, StatusChip};
+use self::bo_loc::{chip_counts, dept_from_search, filtered, settle_dept, StatusChip};
 use self::dau_trang::DauTrangNguoiDung;
 use self::nut_loc::NutLocTrangThai;
 use self::the_dien_thoai::TheTaiKhoan;
@@ -71,10 +71,28 @@ pub fn AccountsPanel() -> impl IntoView {
                 menu_open.set(None);
             }
         });
+        // The menu is placed from the button when it opens; a resized window would leave it in the wrong place
+        let resize = window_event_listener(leptos::ev::resize, move |_| {
+            if menu_open.get_untracked().is_some() {
+                menu_open.set(None);
+            }
+        });
         on_cleanup(move || {
             click.remove();
             scroll.remove();
+            resize.remove();
         });
+    });
+
+    // The department of the filter lost its last account (deleted or moved): back to "all departments" (RV-1-01 TASK-139)
+    Effect::new(move |_| {
+        if let Some(Ok(list)) = accounts.get() {
+            let current = dept.get_untracked();
+            let settled = settle_dept(&list, &current);
+            if settled != current {
+                dept.set(settled);
+            }
+        }
     });
 
     let create_open = RwSignal::new(false);
@@ -82,8 +100,8 @@ pub fn AccountsPanel() -> impl IntoView {
     let resetting = RwSignal::new(None::<AccountItem>);
     let toggling = RwSignal::new(None::<AccountItem>);
     let deleting = RwSignal::new(None::<AccountItem>);
-    // Mật khẩu tạm vừa tạo: (tên đăng nhập, mật khẩu). Hiện một lần rồi bị xóa khỏi bộ nhớ.
-    let credential = RwSignal::new(None::<(String, String)>);
+    // Mật khẩu tạm vừa tạo: (họ tên, tên đăng nhập, mật khẩu). Hiện một lần rồi bị xóa khỏi bộ nhớ.
+    let credential = RwSignal::new(None::<(String, String, String)>);
 
     let on_edit = Callback::new(move |item: AccountItem| editing.set(Some(item)));
     let on_reset = Callback::new(move |item: AccountItem| resetting.set(Some(item)));
@@ -168,80 +186,93 @@ pub fn AccountsPanel() -> impl IntoView {
             }}
         </Transition>
 
-        {move || {
-            create_open.get().then(|| view! {
-                <CreateAccountModal
-                    on_close=Callback::new(move |_| create_open.set(false))
-                    on_created=Callback::new(move |(username, password): (String, String)| {
-                        create_open.set(false);
-                        credential.set(Some((username, password)));
-                        refresh.update(|n| *n += 1);
-                    })
-                />
-            })
-        }}
+        <Suspense fallback=|| ()>
+            {move || {
+                create_open.get().then(|| view! {
+                    <CreateAccountModal
+                        on_close=Callback::new(move |_| create_open.set(false))
+                        on_created=Callback::new(move |cred: (String, String, String)| {
+                            create_open.set(false);
+                            credential.set(Some(cred));
+                            refresh.update(|n| *n += 1);
+                        })
+                    />
+                })
+            }}
+        </Suspense>
 
-        {move || {
-            editing.get().map(|item| view! {
-                <EditAccountModal
-                    item=item
-                    on_close=Callback::new(move |_| editing.set(None))
-                    on_saved=Callback::new(move |_| {
-                        editing.set(None);
-                        refresh.update(|n| *n += 1);
-                    })
-                />
-            })
-        }}
+        <Suspense fallback=|| ()>
+            {move || {
+                editing.get().map(|item| view! {
+                    <EditAccountModal
+                        item=item
+                        on_close=Callback::new(move |_| editing.set(None))
+                        on_saved=Callback::new(move |_| {
+                            editing.set(None);
+                            refresh.update(|n| *n += 1);
+                        })
+                    />
+                })
+            }}
+        </Suspense>
 
-        {move || {
-            resetting.get().map(|item| view! {
-                <ResetPasswordModal
-                    item=item
-                    on_close=Callback::new(move |_| resetting.set(None))
-                    on_done=Callback::new(move |(username, password): (String, String)| {
-                        resetting.set(None);
-                        credential.set(Some((username, password)));
-                        refresh.update(|n| *n += 1);
-                    })
-                />
-            })
-        }}
+        <Suspense fallback=|| ()>
+            {move || {
+                resetting.get().map(|item| view! {
+                    <ResetPasswordModal
+                        item=item
+                        on_close=Callback::new(move |_| resetting.set(None))
+                        on_done=Callback::new(move |cred: (String, String, String)| {
+                            resetting.set(None);
+                            credential.set(Some(cred));
+                            refresh.update(|n| *n += 1);
+                        })
+                    />
+                })
+            }}
+        </Suspense>
 
-        {move || {
-            toggling.get().map(|item| view! {
-                <ToggleActiveModal
-                    item=item
-                    on_close=Callback::new(move |_| toggling.set(None))
-                    on_done=Callback::new(move |_| {
-                        toggling.set(None);
-                        refresh.update(|n| *n += 1);
-                    })
-                />
-            })
-        }}
+        <Suspense fallback=|| ()>
+            {move || {
+                toggling.get().map(|item| view! {
+                    <ToggleActiveModal
+                        item=item
+                        on_close=Callback::new(move |_| toggling.set(None))
+                        on_done=Callback::new(move |_| {
+                            toggling.set(None);
+                            refresh.update(|n| *n += 1);
+                        })
+                    />
+                })
+            }}
+        </Suspense>
 
-        {move || {
-            deleting.get().map(|item| view! {
-                <DeleteAccountModal
-                    item=item
-                    on_close=Callback::new(move |_| deleting.set(None))
-                    on_done=Callback::new(move |_| {
-                        deleting.set(None);
-                        refresh.update(|n| *n += 1);
-                    })
-                />
-            })
-        }}
+        <Suspense fallback=|| ()>
+            {move || {
+                deleting.get().map(|item| view! {
+                    <DeleteAccountModal
+                        item=item
+                        on_close=Callback::new(move |_| deleting.set(None))
+                        on_done=Callback::new(move |_| {
+                            deleting.set(None);
+                            refresh.update(|n| *n += 1);
+                        })
+                    />
+                })
+            }}
+        </Suspense>
 
-        {move || {
-            credential.get().map(|(username, password)| view! {
-                <CredentialModal
-                    username=username
-                    password=password
-                    on_close=Callback::new(move |_| credential.set(None))
-                />
-            })
-        }}
+        <Suspense fallback=|| ()>
+            {move || {
+                credential.get().map(|(full_name, username, password)| view! {
+                    <CredentialModal
+                        full_name=full_name
+                        username=username
+                        password=password
+                        on_close=Callback::new(move |_| credential.set(None))
+                    />
+                })
+            }}
+        </Suspense>
     }
 }

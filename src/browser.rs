@@ -116,3 +116,51 @@ pub fn top_bar_bottom() -> f64 {
     }
     0.0
 }
+
+/// Copies `text` to the system clipboard and reports the outcome through `done(true|false)`.
+/// `false` when the browser has no clipboard API (plain http, old browser) or refuses the write. Nothing is logged.
+/// The Clipboard bindings of web-sys are unstable, so the call goes through `Reflect`. Server side: `done(false)`.
+pub fn copy_text(text: &str, done: impl FnOnce(bool) + 'static) {
+    #[cfg(feature = "hydrate")]
+    {
+        use leptos::wasm_bindgen::{JsCast, JsValue};
+        use web_sys::js_sys::{Function, Promise, Reflect};
+
+        let write = || -> Option<Promise> {
+            let navigator = Reflect::get(&window(), &JsValue::from_str("navigator")).ok()?;
+            let clipboard = Reflect::get(&navigator, &JsValue::from_str("clipboard")).ok()?;
+            if clipboard.is_undefined() || clipboard.is_null() {
+                return None;
+            }
+            let write_text: Function = Reflect::get(&clipboard, &JsValue::from_str("writeText")).ok()?.dyn_into().ok()?;
+            write_text.call1(&clipboard, &JsValue::from_str(text)).ok()?.dyn_into::<Promise>().ok()
+        };
+        match write() {
+            Some(promise) => leptos::task::spawn_local(async move {
+                done(wasm_bindgen_futures::JsFuture::from(promise).await.is_ok());
+            }),
+            None => done(false),
+        }
+    }
+    #[cfg(not(feature = "hydrate"))]
+    {
+        let _ = text;
+        done(false);
+    }
+}
+
+/// Selects the whole text of the first element matching `selector` (so the user can copy by hand).
+pub fn select_text(selector: &str) {
+    #[cfg(feature = "hydrate")]
+    {
+        if let Ok(Some(el)) = leptos::prelude::document().query_selector(selector) {
+            if let Ok(Some(selection)) = window().get_selection() {
+                let _ = selection.select_all_children(&el);
+            }
+        }
+    }
+    #[cfg(not(feature = "hydrate"))]
+    {
+        let _ = selector;
+    }
+}

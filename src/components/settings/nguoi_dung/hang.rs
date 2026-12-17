@@ -34,7 +34,7 @@ pub(super) fn AccountRow(
     let login_text = if last_login.is_empty() { "Chưa đăng nhập".to_string() } else { last_login };
 
     view! {
-        <tr class="border-t border-ui-line-soft transition hover:bg-ui-chip-soft">
+        <tr class="group border-t border-ui-line-soft transition hover:bg-ui-chip-soft">
             <td class="whitespace-nowrap px-2 py-1.5 text-[13px]">
                 <span class="inline-flex items-center gap-1">
                     <b>{full_name}</b>
@@ -56,7 +56,7 @@ pub(super) fn AccountRow(
                     {must_change_password.then(|| warn_pill("Chờ đổi mật khẩu".to_string()))}
                 </span>
             </td>
-            <td class="sticky right-0 whitespace-nowrap bg-ui-surface px-2 py-1.5 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]">
+            <td class="sticky right-0 whitespace-nowrap bg-ui-surface px-2 transition group-hover:bg-ui-chip-soft py-1.5 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]">
                 <div class="flex justify-end gap-1">
                     <button
                         type="button"
