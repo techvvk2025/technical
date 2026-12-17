@@ -87,9 +87,10 @@ pub fn target_of(kind: &str) -> Option<SyncTarget> {
     }
 }
 
-/// JSON stored in `sheet_sources.header_match`, or `None` = leave the stored value alone.
+/// JSON stored in `sheet_sources.header_match`, or `None` = this run read the sheet but has no header report.
 /// A header report is stored as is; the `unreadable` marker only when the sheet really could not be read;
-/// a run that has no header report (Banquet, no header row) must not overwrite an earlier report (RV-1-02).
+/// a run that has no header report (Banquet, no header row) must not overwrite an earlier report (RV-1-02),
+/// but it does clear a stale `unreadable` marker (QA-2-01): see the CASE in `save`.
 fn header_json(run: RunKind, report: &RunReport) -> Option<serde_json::Value> {
     let mut v = match &report.header {
         Some(h) => serde_json::to_value(h).unwrap_or_else(|_| serde_json::json!({})),
@@ -140,7 +141,8 @@ pub async fn save(
     let streak_ok = streak.unwrap_or(true);
     let touch_streak = streak.is_some();
     let updated = sqlx::query(
-        "UPDATE sheet_sources SET header_match = COALESCE($2, header_match), \
+        "UPDATE sheet_sources SET header_match = CASE WHEN $2::jsonb IS NOT NULL THEN $2::jsonb \
+                WHEN header_match ->> 'unreadable' = 'true' THEN NULL ELSE header_match END, \
                 fail_since = CASE WHEN NOT $3 THEN fail_since WHEN $4 THEN NULL WHEN fail_streak = 0 THEN now() ELSE fail_since END, \
                 fail_streak = CASE WHEN NOT $3 THEN fail_streak WHEN $4 THEN 0 ELSE fail_streak + 1 END \
          WHERE id = $1",

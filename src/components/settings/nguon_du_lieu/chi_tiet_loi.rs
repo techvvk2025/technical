@@ -31,9 +31,8 @@ fn title_of<'a>(header: &'a Option<HeaderReport>, letter: &str) -> &'a str {
 #[component]
 pub(super) fn ChiTietLoi(item: SheetSourceItem, on_changed: Callback<()>, on_close: Callback<()>) -> impl IntoView {
     let toasts = expect_context::<crate::components::toast::Toasts>();
-    let version = RwSignal::new(0u32);
     let id = item.id.clone();
-    let data = Resource::new(move || version.get(), move |_| {
+    let data = Resource::new(|| (), move |_| {
         let id = id.clone();
         async move { sheet_source_issues(id).await }
     });
@@ -44,8 +43,8 @@ pub(super) fn ChiTietLoi(item: SheetSourceItem, on_changed: Callback<()>, on_clo
     });
     Effect::new(move |_| match recheck.value().get() {
         Some(Ok(r)) => {
+            // The list refresh rebuilds this panel, which loads the new problems once (no separate refetch).
             toasts.push(r.ok, r.message.clone());
-            version.update(|v| *v += 1);
             on_changed.run(());
         }
         Some(Err(_)) => toasts.push(false, NETWORK_ERROR),
@@ -214,6 +213,8 @@ fn row_level_block(item: &SheetSourceItem, d: &SourceIssues, rows: Vec<StoredIss
         parts.push(format!("{warns} cảnh báo"));
     }
     let head = format!("⚠ {} · lần đồng bộ {}", parts.join(", "), d.sync.run_at);
+    // The server keeps at most 200 rows per run (whole-source line included).
+    let capped = d.sync.issues.len() >= 200;
     let impact = (errors > 0).then(|| format!("{errors} dòng lỗi không được lưu; các dòng khác lưu bình thường."));
     let sheet_id = item.sheet_id.clone();
     let gid = d.sheet_gid;
@@ -249,6 +250,7 @@ fn row_level_block(item: &SheetSourceItem, d: &SourceIssues, rows: Vec<StoredIss
         <div class="mt-4" data-testid="loi-tung-dong">
             <p class="mb-1.5 font-semibold text-slate-300">{head}</p>
             {impact.map(|t| view! { <p class="mb-1.5 text-slate-400">{t}</p> })}
+            {capped.then(|| view! { <p class="mb-1.5 text-amber-300" data-testid="loi-bi-cat">"Hiển thị 200 dòng đầu; sheet còn lỗi khác chưa hiện. Sửa các lỗi này rồi đồng bộ lại để thấy phần còn lại."</p> })}
             <div class="overflow-x-auto rounded-xl border border-white/10">
                 <table class="min-w-full text-left">
                     <thead class="text-slate-400">

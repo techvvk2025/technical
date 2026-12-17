@@ -273,3 +273,23 @@ async fn run_without_header_keeps_earlier_report() {
     assert!(d.header.is_none());
     assert_eq!(d.header_run, "sync");
 }
+
+#[tokio::test]
+async fn unreadable_marker_clears_when_sheet_reads_again() {
+    use maintenance_dashboard::server::import::report::IssueCode;
+    let Some(pool) = fresh_pool().await else { return };
+    for (kind, n) in [("banquet", 4u8), ("maintenance_log", 5u8)] {
+        let src = insert_source(&pool, kind, n).await;
+        let unread = RunReport::refusal("403", IssueCode::Unreadable, None);
+        assert!(source_issues::save(&pool, src.id, kind, RunKind::Sync, false, None, &unread).await.unwrap());
+        assert!(source_issues::summaries(&pool).await.unwrap()[&src.id].unreadable, "{kind}: marker set after a 403");
+        // Sheet readable again, run refused for its content (no header report): marker goes away.
+        let refused = RunReport::refusal("Không có dòng hợp lệ", IssueCode::Other, None);
+        assert!(source_issues::save(&pool, src.id, kind, RunKind::Sync, false, None, &refused).await.unwrap());
+        assert!(!source_issues::summaries(&pool).await.unwrap()[&src.id].unreadable, "{kind}: marker cleared");
+        // Unreadable again, then a clean successful run (no issues, no header): cleared too.
+        assert!(source_issues::save(&pool, src.id, kind, RunKind::Sync, false, None, &unread).await.unwrap());
+        assert!(source_issues::save(&pool, src.id, kind, RunKind::Check, false, None, &RunReport::default()).await.unwrap());
+        assert!(!source_issues::summaries(&pool).await.unwrap()[&src.id].unreadable, "{kind}: cleared by a successful run");
+    }
+}
