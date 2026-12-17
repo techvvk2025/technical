@@ -47,7 +47,7 @@ fn AddMemberModal(on_close: Callback<()>, on_done: Callback<()>) -> impl IntoVie
                             {list.into_iter().map(|c| view! { <option class="bg-slate-900" value=c.id.clone()>{format!("{} ({}) · {}", c.full_name, c.username, c.role)}</option> }).collect_view()}
                         </select>
                     }.into_any(),
-                    Err(_) => view! { <p class="text-sm text-rose-300">"Không tải được danh sách."</p> }.into_any(),
+                    Err(_) => view! { <p class="text-sm text-rose-300">"Không tải được danh sách. Hãy đóng cửa sổ và thử lại."</p> }.into_any(),
                 })}
             </Transition>
             <p class=format!("mt-4 {ERROR_CLASS}") class:hidden=move || error.get().is_none() role="alert">{move || error.get()}</p>

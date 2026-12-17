@@ -27,6 +27,7 @@ use crate::ho_so::api::hoso_settings_get;
 use crate::ho_so::ui::HoSoSourcePanel;
 use crate::sua_chua::api::suachua_settings_get;
 use crate::sua_chua::ui::SuaChuaSourcePanel;
+use crate::components::ssr_once::reactive_view;
 use self::cai_dat::{CaiDatPanel, KeysCtx};
 use self::chung::{AppTab, CheckResults, OpenDetails, OpenGuides, o_from_search, share_for};
 use self::form_nguon::{FormTarget, SourceFormModal};
@@ -64,7 +65,7 @@ pub fn DataSourcesPanel() -> impl IntoView {
     view! {
         <HangNutApp current=current list=list mr=mr hoso=hoso keys=keys />
 
-        {move || match current.get() {
+        {reactive_view(move || match current.get() {
             // Panel của gói đóng kín có Resource + Transition riêng: dựng thẳng, không bọc trong Transition của trang này
             AppTab::Mr => view! { <SuaChuaSourcePanel /> }.into_any(),
             AppTab::HoSo => view! { <HoSoSourcePanel /> }.into_any(),
@@ -118,7 +119,7 @@ pub fn DataSourcesPanel() -> impl IntoView {
                 {(tab == AppTab::LichTiec).then(|| view! { <KhungMail /> })}
             }
             .into_any(),
-        }}
+        })}
 
         {move || {
             form_open.get().map(|target| view! {

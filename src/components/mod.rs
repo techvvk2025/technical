@@ -16,6 +16,7 @@ pub mod page;
 pub mod plan_cell;
 pub mod settings;
 pub mod slow_hint;
+pub mod ssr_once;
 pub mod sheet_sync_modal;
 pub mod toast;
 pub mod ui;
