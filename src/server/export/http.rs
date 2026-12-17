@@ -14,6 +14,7 @@ enum Dataset {
     Annual,
     Monthly,
     History,
+    Repairs,
 }
 impl Dataset {
     /// Mã bộ dữ liệu (khớp với `DATASETS` và bảng export_logs).
@@ -23,6 +24,7 @@ impl Dataset {
             Dataset::Annual => "annual",
             Dataset::Monthly => "monthly",
             Dataset::History => "history",
+            Dataset::Repairs => "repairs",
         }
     }
 }
@@ -40,6 +42,10 @@ pub async fn monthly(headers: HeaderMap, Query(p): Query<ExportParams>) -> Respo
 
 pub async fn history(headers: HeaderMap, Query(p): Query<ExportParams>) -> Response {
     respond(headers, Dataset::History, p).await
+}
+
+pub async fn repairs(headers: HeaderMap, Query(p): Query<ExportParams>) -> Response {
+    respond(headers, Dataset::Repairs, p).await
 }
 
 fn text_error(status: StatusCode, message: &str) -> Response {
@@ -92,6 +98,15 @@ async fn build(
             };
             Ok((table, name))
         }
+        Dataset::Repairs => {
+            let table = data::repairs(pool, p.year, p).await?;
+            let name = if p.month > 0 {
+                format!("lich-su-sua-chua-{}-{:02}", p.year, p.month)
+            } else {
+                format!("lich-su-sua-chua-{}", p.year)
+            };
+            Ok((table, name))
+        }
     }
 }
 
@@ -99,7 +114,7 @@ async fn build(
 /// URL has none. Lịch sử bảo trì: a missing year = this year, month 0 = whole year.
 fn fill_period(dataset: Dataset, p: &mut ExportParams) {
     use chrono::Datelike;
-    if matches!(dataset, Dataset::Annual | Dataset::Monthly | Dataset::History) {
+    if matches!(dataset, Dataset::Annual | Dataset::Monthly | Dataset::History | Dataset::Repairs) {
         let today = crate::server::auto_plan::today_vn();
         if p.year == 0 {
             p.year = today.year();

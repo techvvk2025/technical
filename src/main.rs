@@ -123,6 +123,7 @@ async fn main() {
         .route("/export/annual", get(export::annual))
         .route("/export/monthly", get(export::monthly))
         .route("/export/history", get(export::history))
+        .route("/export/repairs", get(export::repairs))
         .route(
             "/events/{id}/pdf",
             get(maintenance_dashboard::event_visual::http::pdf_handler).with_state(pool.clone()),

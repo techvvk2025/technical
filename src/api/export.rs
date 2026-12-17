@@ -4,7 +4,7 @@ use crate::api::equipment::EquipmentFilter;
 use crate::api::plan::PlanQuery;
 
 /// Các bộ dữ liệu có thể xuất: (mã dùng trong đường dẫn, tên hiển thị, mô tả).
-pub const DATASETS: [(&str, &str, &str); 4] = [
+pub const DATASETS: [(&str, &str, &str); 5] = [
     (
         "equipment",
         "Danh sách thiết bị",
@@ -24,6 +24,11 @@ pub const DATASETS: [(&str, &str, &str); 4] = [
         "history",
         "Lịch sử bảo trì",
         "Từng lần bảo trì đã thực hiện: ngày, thiết bị, hình thức, nội dung, người thực hiện, nguồn dữ liệu.",
+    ),
+    (
+        "repairs",
+        "Lịch sử sửa chữa",
+        "Từng lần sửa chữa: ngày ghi nhận, thiết bị, loại, nhóm, tình trạng, nguyên nhân, phương án, sau sửa chữa, người nhập.",
     ),
 ];
 
@@ -109,6 +114,11 @@ pub fn history_page_query(q: &PlanQuery) -> String {
     ])
 }
 
+/// Query of the repair history download from the page's URL filters (same keys as the history download).
+pub fn repair_page_query(q: &PlanQuery) -> String {
+    history_page_query(q)
+}
+
 /// Đường dẫn tải xuống đầy đủ, ví dụ `/export/annual?format=xlsx&year=2027`.
 pub fn export_href(dataset: &str, format: &str, query: &str) -> String {
     if query.is_empty() {
@@ -158,6 +168,13 @@ mod tests {
         assert_eq!(history_page_query(&PlanQuery::default()), "");
         let q = PlanQuery { nam: Some(2025), thang: Some(11), type_label: "LOA FULL".into(), group: "ÂM THANH".into(), ..Default::default() };
         assert_eq!(history_page_query(&q), "year=2025&month=11&group=%C3%82M%20THANH&type_label=LOA%20FULL");
+    }
+
+    #[test]
+    fn repair_page_query_follows_filters() {
+        assert_eq!(repair_page_query(&PlanQuery::default()), "");
+        let q = PlanQuery { nam: Some(2026), thang: Some(3), type_label: "LOA FULL".into(), group: "ÂM THANH".into(), ..Default::default() };
+        assert_eq!(repair_page_query(&q), "year=2026&month=3&group=%C3%82M%20THANH&type_label=LOA%20FULL");
     }
 
     #[test]

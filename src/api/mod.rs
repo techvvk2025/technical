@@ -12,6 +12,7 @@ pub mod maintenance_summary;
 pub mod monthly;
 pub mod period;
 pub mod plan;
+pub mod repair_history;
 pub mod settings;
 pub mod sheet_sources;
 pub mod sheet_sync;

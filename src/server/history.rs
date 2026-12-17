@@ -49,7 +49,7 @@ const FROM_SQL: &str = " FROM maintenance_log_entries l \
     LEFT JOIN equipment e ON upper(e.code) = upper(l.equipment_code) AND e.deleted_at IS NULL \
     LEFT JOIN equipment_groups g ON g.id = e.group_id";
 
-fn period(year: i32, month: i32) -> Option<(NaiveDate, NaiveDate)> {
+pub(crate) fn period(year: i32, month: i32) -> Option<(NaiveDate, NaiveDate)> {
     if month == 0 {
         return plan::year_bounds(year);
     }
