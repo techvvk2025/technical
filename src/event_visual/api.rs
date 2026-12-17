@@ -347,6 +347,81 @@ pub async fn refresh_mail() -> Result<ScanReport, ServerFnError> {
     crate::event_visual::server::mail::scan(String::new(), Some(3)).await
 }
 
+/// Cấu hình hộp thư cho giao diện. Không có trường mật khẩu: chỉ cờ `has_password`.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct MailSettingsView {
+    pub host: String,
+    pub port: u32,
+    /// `ssl` | `starttls` | `none`
+    pub tls: String,
+    pub user: String,
+    pub subject_prefix: String,
+    pub initial_days: i64,
+    pub accept_invalid_certs: bool,
+    pub has_password: bool,
+    /// Đã có dòng cấu hình trong database.
+    pub configured: bool,
+    /// `None` = chưa kiểm tra kể từ lần lưu cuối.
+    pub last_check_ok: Option<bool>,
+    /// `dd/mm/yyyy HH:MM` giờ Việt Nam; rỗng nếu chưa kiểm tra.
+    pub last_check_label: String,
+    pub last_check_message: String,
+}
+
+/// Dữ liệu Admin gửi lên khi lưu. `password` rỗng = giữ mật khẩu cũ.
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
+pub struct MailSettingsInput {
+    pub host: String,
+    pub port: u32,
+    pub tls: String,
+    pub user: String,
+    pub subject_prefix: String,
+    pub initial_days: i64,
+    pub accept_invalid_certs: bool,
+    pub password: String,
+}
+
+// Không derive Debug: struct này mang mật khẩu, không được lọt vào log.
+impl std::fmt::Debug for MailSettingsInput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MailSettingsInput").field("host", &self.host).field("user", &self.user).finish_non_exhaustive()
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct MailActionResult {
+    pub ok: bool,
+    pub message: String,
+}
+
+/// Đọc cấu hình hộp thư (chỉ Admin). Không bao giờ trả mật khẩu.
+#[server]
+pub async fn mail_settings_get() -> Result<MailSettingsView, ServerFnError> {
+    crate::api::auth::require_admin().await?;
+    crate::event_visual::server::mail_settings::view(&crate::event_visual::server::pool())
+        .await
+        .map_err(crate::event_visual::server::mail_settings::db_err)
+}
+
+/// Lưu cấu hình hộp thư (chỉ Admin). Mật khẩu để trống = giữ mật khẩu cũ.
+#[server]
+pub async fn mail_settings_save(input: MailSettingsInput) -> Result<MailActionResult, ServerFnError> {
+    let admin = crate::api::auth::require_admin().await?;
+    let r = crate::event_visual::server::mail_settings::save(&crate::event_visual::server::pool(), Some(admin.id), &input).await;
+    Ok(match r {
+        Ok(()) => MailActionResult { ok: true, message: "Đã lưu cấu hình mail".into() },
+        Err(message) => MailActionResult { ok: false, message },
+    })
+}
+
+/// Kiểm tra kết nối hộp thư (chỉ Admin): đăng nhập + STAT, không đọc/xóa mail.
+#[server]
+pub async fn mail_settings_check() -> Result<MailActionResult, ServerFnError> {
+    crate::api::auth::require_admin().await?;
+    let (ok, message) = crate::event_visual::server::mail::check_connection().await;
+    Ok(MailActionResult { ok, message })
+}
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
 pub struct DimsDto {
     /// mét
