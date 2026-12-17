@@ -1647,6 +1647,24 @@
       "w": 1280,
       "x": 4080,
       "y": 38200
+    },
+    "ToolHoTro_TaoForm.dc.html": {
+      "expand": "fill",
+      "h": 2320,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Mã QR thiết bị: Tạo form (lưu Google Sheet) – máy tính",
+      "w": 1280,
+      "x": 5440,
+      "y": 38200
+    },
+    "ToolHoTro_TaoForm_Database.dc.html": {
+      "expand": "fill",
+      "h": 2160,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Mã QR thiết bị: Tạo form (lưu Database) – máy tính",
+      "w": 1280,
+      "x": 6800,
+      "y": 38200
     }
   },
   "createdOnFiles": {
@@ -1885,7 +1903,9 @@
     "ToolHoTro_TaoMau.dc.html",
     "ToolHoTro_TaoMau_Database.dc.html",
     "ToolHoTro_TaoMau_ChuaChonDangNhap.dc.html",
-    "ToolHoTro_TaoMau_CanhBaoDangNhap.dc.html"
+    "ToolHoTro_TaoMau_CanhBaoDangNhap.dc.html",
+    "ToolHoTro_TaoForm.dc.html",
+    "ToolHoTro_TaoForm_Database.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"

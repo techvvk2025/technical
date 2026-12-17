@@ -55,3 +55,5 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
 - `ToolHoTro_TaoMau_Database`: tạo mẫu, nguồn Database.
 - `ToolHoTro_TaoMau_ChuaChonDangNhap`: form tự tạo chưa chọn đăng nhập, Lưu mẫu bị khóa.
 - `ToolHoTro_TaoMau_CanhBaoDangNhap`: hộp cảnh báo khi chọn Không cần đăng nhập.
+- `ToolHoTro_TaoForm`: tạo form tự tạo, lưu Google Sheet (tần suất ghi, giữ tạm).
+- `ToolHoTro_TaoForm_Database`: tạo form tự tạo, lưu Database (ghi ngay).
