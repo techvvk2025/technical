@@ -27,11 +27,15 @@ pub const ORDER: &[(&str, &[Row])] = &[
         &[
             page("maintenance.overview", "Tổng quan"),
             page("maintenance.equipment_view", "Danh sách thiết bị"),
-            sub("maintenance.equipment_edit", "Thêm, sửa, ẩn thiết bị"),
+            sub("maintenance.equipment_add", "Thêm thiết bị"),
+            sub("maintenance.equipment_detail", "Chi tiết thiết bị"),
+            sub("maintenance.equipment_update", "Sửa thiết bị"),
+            sub("maintenance.equipment_hide", "Ẩn thiết bị"),
             page("maintenance.annual_view", "Kế hoạch năm"),
             page("maintenance.monthly_view", "Lịch bảo trì tháng"),
             page("maintenance.history_view", "Lịch sử bảo trì"),
-            sub("maintenance.history_edit", "Thêm, xóa lần bảo trì"),
+            sub("maintenance.history_add", "Thêm lần bảo trì"),
+            sub("maintenance.history_delete", "Xóa lần bảo trì"),
             page("maintenance.repairs", "Lịch sử sửa chữa"),
             sub("maintenance.repairs_edit", "Sửa chữa thiết bị"),
             page("maintenance.export", "Xuất file (CSV/Excel)"),
@@ -60,7 +64,17 @@ pub const ORDER: &[(&str, &[Row])] = &[
 ];
 
 /// Keys that exist in the data but are not shown in the table (still stored; only the row is hidden).
-pub const HIDDEN: &[&str] = &["maintenance.import", "events.pdf", "events.sync", "hoso.settings", "suachua.settings"];
+/// The five first are also `apps::UNMANAGED_FEATURES` (the server ignores their stored switch). The last two are the
+/// merged keys of TASK-151: kept in the data, no function uses them any more.
+pub const HIDDEN: &[&str] = &[
+    "maintenance.import",
+    "events.pdf",
+    "events.sync",
+    "hoso.settings",
+    "suachua.settings",
+    "maintenance.equipment_edit",
+    "maintenance.history_edit",
+];
 
 /// Apps that never appear (mail scanning lives under Nguồn dữ liệu).
 pub const HIDDEN_APPS: &[&str] = &["mail"];
@@ -149,6 +163,12 @@ pub fn rows_for(app: &str, features: &[FeatureAdminItem]) -> Vec<Line> {
     lines
 }
 
+/// The displayed lines of one app that the person may use (`keys` = `preview_features_of`). Hidden keys never count, so
+/// the total of the preview equals the sum of the lines it lists (QA-1-02, TASK-150).
+pub fn allowed_lines(app: &str, features: &[FeatureAdminItem], keys: &[String]) -> Vec<Line> {
+    rows_for(app, features).into_iter().filter(|l| keys.contains(&l.item.key)).collect()
+}
+
 /// Text of a department button for a group of lists (`None` = all departments).
 /// Same list everywhere: all → "Tất cả", otherwise the department names; different lists → "Khác nhau".
 pub fn dept_summary(lists: &[Option<Vec<String>>], departments: &[DepartmentItem]) -> String {
@@ -215,6 +235,13 @@ mod tests {
             feat("maintenance.sheet_sync", "x"),
             feat("maintenance.import", "x"),
             feat("maintenance.equipment_edit", "x"),
+            feat("maintenance.history_edit", "x"),
+            feat("maintenance.equipment_hide", "x"),
+            feat("maintenance.equipment_update", "x"),
+            feat("maintenance.equipment_detail", "x"),
+            feat("maintenance.equipment_add", "x"),
+            feat("maintenance.history_delete", "x"),
+            feat("maintenance.history_add", "x"),
             feat("maintenance.overview", "x"),
             feat("maintenance.equipment_view", "x"),
         ];
@@ -222,10 +249,29 @@ mod tests {
         let keys: Vec<&str> = rows.iter().map(|l| l.item.key.as_str()).collect();
         assert_eq!(
             keys,
-            ["maintenance.overview", "maintenance.equipment_view", "maintenance.equipment_edit", "maintenance.sheet_sync"]
+            [
+                "maintenance.overview",
+                "maintenance.equipment_view",
+                "maintenance.equipment_add",
+                "maintenance.equipment_detail",
+                "maintenance.equipment_update",
+                "maintenance.equipment_hide",
+                "maintenance.history_add",
+                "maintenance.history_delete",
+                "maintenance.sheet_sync",
+            ]
         );
         assert!(rows[2].sub && !rows[1].sub);
-        assert_eq!(rows[2].label, "Thêm, sửa, ẩn thiết bị");
+        assert_eq!(rows[2].label, "Thêm thiết bị");
+        assert_eq!(rows[6].label, "Thêm lần bảo trì");
+    }
+
+    #[test]
+    fn allowed_lines_skip_hidden_keys() {
+        let data = vec![feat("events.week", "x"), feat("events.pdf", "x"), feat("events.detail", "x")];
+        let keys: Vec<String> = ["events.week", "events.pdf"].iter().map(|k| k.to_string()).collect();
+        let lines = allowed_lines("events", &data, &keys);
+        assert_eq!(lines.iter().map(|l| l.item.key.as_str()).collect::<Vec<_>>(), ["events.week"], "events.pdf is hidden");
     }
 
     #[test]

@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 
 use super::chung::{ScopeData, SMALL_BUTTON_CLASS};
-use super::thu_tu::{rows_for, AppTab, HIDDEN_APPS};
+use super::thu_tu::{allowed_lines, AppTab, HIDDEN_APPS};
 use crate::api::apps::AppAdminItem;
 use crate::api::settings::role_label;
 
@@ -22,6 +22,9 @@ pub(super) fn XemThu(
     };
     let dept = if account.department_name.is_empty() { "Chưa có bộ phận".to_string() } else { account.department_name.clone() };
     let is_admin = account.role == "ADMIN";
+    // One pass: each group lists only displayed lines the person may use; the total is the sum of those lines (never counts
+    // hidden keys, so it always matches the groups).
+    let mut total = 0usize;
     let groups = AppTab::ALL
         .into_iter()
         .filter_map(|tab| apps.iter().find(|a| a.key == tab.app_key()).map(|a| (tab, a)))
@@ -36,9 +39,10 @@ pub(super) fn XemThu(
                 }
                 .into_any();
             }
-            let lines: Vec<_> = rows_for(&app.key, &app.features)
+            let shown = allowed_lines(&app.key, &app.features, &keys);
+            total += shown.len();
+            let lines: Vec<_> = shown
                 .into_iter()
-                .filter(|l| keys.contains(&l.item.key))
                 .map(|l| {
                     let shown = scope
                         .overrides
@@ -66,7 +70,7 @@ pub(super) fn XemThu(
                         account.full_name,
                         role_label(&account.role),
                         dept,
-                        keys.len()
+                        total
                     )}
                 </p>
                 <button type="button" class=SMALL_BUTTON_CLASS on:click=move |_| person.set(String::new())>"Đóng ✕"</button>

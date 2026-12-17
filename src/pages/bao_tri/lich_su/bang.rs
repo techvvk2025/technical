@@ -67,10 +67,10 @@ fn name_text(item: &HistoryItem) -> String {
 
 #[component]
 pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback<HistoryItem>) -> impl IntoView {
-    let HistoryPageData { items, total, page, page_size, can_edit, .. } = data;
+    let HistoryPageData { items, total, page, page_size, can_delete, .. } = data;
     let empty = items.is_empty();
     // Column widths in % (sum 100). The spec has Ngày 8 / Kỳ kế tiếp 8 / Xóa 3, too narrow for "dd/mm/yyyy" and the Xóa button.
-    let content_width = if can_edit { "w-[17%]" } else { "w-[23%]" };
+    let content_width = if can_delete { "w-[17%]" } else { "w-[23%]" };
 
     let table_rows = items
         .iter()
@@ -87,7 +87,7 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
             let who = dash(&item.performed_by);
             let content = dash(&item.content);
             let next_class = if item.next_overdue && !item.next_due.is_empty() { "text-ui-late-ink" } else { "text-ui-ink-2" };
-            let action = can_edit.then(|| {
+            let action = can_delete.then(|| {
                 let cell = if item.deletable {
                     let target = item.clone();
                     view! {
@@ -151,7 +151,7 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
                 let title = g.clone();
                 view! { <span class="max-w-[160px] truncate text-xs text-ui-muted" title=title>{g}</span> }
             });
-            let action = if item.deletable && can_edit {
+            let action = if item.deletable && can_delete {
                 let target = item.clone();
                 view! {
                     <button type="button" class=DELETE_CARD on:click=move |_| on_delete.run(target.clone())>
@@ -159,7 +159,7 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
                     </button>
                 }
                 .into_any()
-            } else if can_edit {
+            } else if can_delete {
                 view! { <span class=SHEET_NOTE title=SHEET_TITLE>"Sheet"</span> }.into_any()
             } else {
                 ().into_any()
@@ -220,7 +220,7 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
                             <th scope="col" class=format!("{TH} {content_width}")>"Nội dung"</th>
                             <th scope="col" class=format!("{TH} w-[11%]")>"Người thực hiện"</th>
                             <th scope="col" class=format!("{TH} w-[10%]")>"Kỳ kế tiếp"</th>
-                            {can_edit.then(|| view! { <th scope="col" class=format!("{TH} w-[6%]")><span class="sr-only">"Xóa"</span></th> })}
+                            {can_delete.then(|| view! { <th scope="col" class=format!("{TH} w-[6%]")><span class="sr-only">"Xóa"</span></th> })}
                         </tr>
                     </thead>
                     <tbody>{table_rows}</tbody>

@@ -45,7 +45,12 @@ impl Actions {
                     self.toasts.push(r.ok, r.message);
                     self.on_changed.run(());
                 }
-                Err(_) => self.toasts.push(false, NETWORK_ERROR),
+                Err(_) => {
+                    self.toasts.push(false, NETWORK_ERROR);
+                    // A bulk call (app row) may have saved some keys before the network dropped: reload so the table
+                    // shows the real state (RV-1-03, TASK-150).
+                    self.on_changed.run(());
+                }
             }
             busy.set(false);
         });

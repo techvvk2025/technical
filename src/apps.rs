@@ -137,19 +137,25 @@ pub fn roles_at_least(min: &str) -> Vec<&'static str> {
 
 pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "maintenance.overview", name: "Tổng quan", description: "Số liệu tổng quan bảo trì.", min_role: "VIEWER" },
-    FeatureDef { key: "maintenance.equipment_view", name: "Xem thiết bị", description: "Danh sách, bộ lọc, chi tiết thiết bị và lịch sử bảo trì từ sheet.", min_role: "VIEWER" },
-    FeatureDef { key: "maintenance.equipment_edit", name: "Thêm, sửa, ẩn thiết bị", description: "Tạo mới, chỉnh sửa và ẩn thiết bị.", min_role: "EDITOR" },
-    FeatureDef { key: "maintenance.annual_view", name: "Xem kế hoạch năm", description: "Trang kế hoạch bảo trì theo năm, tự tính từ tần suất và lịch sử bảo trì (tắt là chặn cả trang).", min_role: "VIEWER" },
-    FeatureDef { key: "maintenance.monthly_view", name: "Xem lịch tháng", description: "Lưới lịch tháng và lịch theo tháng, tự tính từ tần suất và lịch sử bảo trì (tắt là chặn cả trang).", min_role: "VIEWER" },
-    FeatureDef { key: "maintenance.history_view", name: "Xem lịch sử bảo trì", description: "Trang lịch sử các lần bảo trì đã thực hiện, từ Google Sheet, file nhập và nhập tay (tắt là chặn cả trang).", min_role: "VIEWER" },
-    FeatureDef { key: "maintenance.history_edit", name: "Thêm, xóa lịch sử bảo trì", description: "Thêm tay một lần bảo trì, xóa dòng nhập tay hoặc từ file (dòng từ Google Sheet không xóa được).", min_role: "EDITOR" },
-    FeatureDef { key: "maintenance.repairs", name: "Xem lịch sử sửa chữa", description: "Trang Lịch sử sửa chữa: sheet, nhập tay và phiếu MAINTENANCE REQUIRED đã hoàn thành.", min_role: "VIEWER" },
+    FeatureDef { key: "maintenance.equipment_view", name: "Danh sách thiết bị", description: "Danh sách và bộ lọc thiết bị (chi tiết thiết bị có khoá riêng).", min_role: "VIEWER" },
+    FeatureDef { key: "maintenance.equipment_add", name: "Thêm thiết bị", description: "Tạo thiết bị mới.", min_role: "EDITOR" },
+    FeatureDef { key: "maintenance.equipment_detail", name: "Chi tiết thiết bị", description: "Trang chi tiết một thiết bị: thông tin, kế hoạch, lịch sử bảo trì và lịch sử thay đổi (tắt là chặn cả trang chi tiết).", min_role: "VIEWER" },
+    FeatureDef { key: "maintenance.equipment_update", name: "Sửa thiết bị", description: "Chỉnh sửa thông tin thiết bị.", min_role: "EDITOR" },
+    FeatureDef { key: "maintenance.equipment_hide", name: "Ẩn thiết bị", description: "Ẩn thiết bị khỏi danh sách.", min_role: "EDITOR" },
+    FeatureDef { key: "maintenance.equipment_edit", name: "Thêm, sửa, ẩn thiết bị", description: "Đã tách thành Thêm / Sửa / Ẩn thiết bị, không còn hàm nào dùng (giữ lại để không mất dữ liệu cũ).", min_role: "EDITOR" },
+    FeatureDef { key: "maintenance.annual_view", name: "Kế hoạch năm", description: "Trang kế hoạch bảo trì theo năm, tự tính từ tần suất và lịch sử bảo trì (tắt là chặn cả trang).", min_role: "VIEWER" },
+    FeatureDef { key: "maintenance.monthly_view", name: "Lịch bảo trì tháng", description: "Lưới lịch tháng và lịch theo tháng, tự tính từ tần suất và lịch sử bảo trì (tắt là chặn cả trang).", min_role: "VIEWER" },
+    FeatureDef { key: "maintenance.history_view", name: "Lịch sử bảo trì", description: "Trang lịch sử các lần bảo trì đã thực hiện, từ Google Sheet, file nhập và nhập tay (tắt là chặn cả trang).", min_role: "VIEWER" },
+    FeatureDef { key: "maintenance.history_add", name: "Thêm lần bảo trì", description: "Thêm tay một lần bảo trì.", min_role: "EDITOR" },
+    FeatureDef { key: "maintenance.history_delete", name: "Xóa lần bảo trì", description: "Xóa dòng nhập tay hoặc từ file (dòng từ Google Sheet không xóa được).", min_role: "EDITOR" },
+    FeatureDef { key: "maintenance.history_edit", name: "Thêm, xóa lịch sử bảo trì", description: "Đã tách thành Thêm / Xóa lần bảo trì, không còn hàm nào dùng (giữ lại để không mất dữ liệu cũ).", min_role: "EDITOR" },
+    FeatureDef { key: "maintenance.repairs", name: "Lịch sử sửa chữa", description: "Trang Lịch sử sửa chữa: sheet, nhập tay và phiếu MAINTENANCE REQUIRED đã hoàn thành.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.view", name: "Xem yêu cầu sửa chữa", description: "Danh sách và chi tiết yêu cầu sửa chữa, ảnh đính kèm (người xem thường chỉ thấy yêu cầu của mình và của bộ phận mình; kỹ thuật thấy tất cả). Tắt là chặn cả trang.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.report", name: "Báo sửa chữa", description: "Gửi yêu cầu sửa kèm ảnh, tìm thiết bị, ghi chú và thêm ảnh cho yêu cầu của mình.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.handle", name: "Xử lý yêu cầu sửa chữa", description: "Xác nhận thông tin, nhận sửa, ghi kết quả (thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy), trả lại hàng đợi.", min_role: "EDITOR" },
     FeatureDef { key: "suachua.approve", name: "Duyệt hủy thiết bị", description: "Duyệt hoặc từ chối đề xuất hủy; duyệt thì thiết bị chuyển sang Ngưng sử dụng.", min_role: "ADMIN" },
     FeatureDef { key: "suachua.settings", name: "Cài đặt Sửa chữa", description: "Google Sheet, thư mục Drive, chu kỳ đồng bộ, danh sách hạng mục và khu vực.", min_role: "ADMIN" },
-    FeatureDef { key: "maintenance.export", name: "Tải file CSV/Excel", description: "Tải dữ liệu thiết bị, kế hoạch, lịch tháng, lịch sử bảo trì, lịch sử sửa chữa.", min_role: "VIEWER" },
+    FeatureDef { key: "maintenance.export", name: "Xuất file (CSV/Excel)", description: "Tải dữ liệu thiết bị, kế hoạch, lịch tháng, lịch sử bảo trì, lịch sử sửa chữa.", min_role: "VIEWER" },
     FeatureDef { key: "maintenance.import", name: "Nhập dữ liệu CSV", description: "Nhập lịch sử bảo trì từ file CSV (dự phòng): xem trước, lưu và xem nhật ký nhập.", min_role: "ADMIN" },
     FeatureDef { key: "maintenance.sheet_sync", name: "Đồng bộ Google Sheet", description: "Đồng bộ thiết bị, lịch sử bảo trì, sửa chữa từ Google Sheet.", min_role: "ADMIN" },
     FeatureDef { key: "events.week", name: "Lịch tháng và Lịch tuần", description: "Xem Lịch Tiệc: Lịch Tháng (từ Google Sheet) và Lịch Tuần (phiếu BEO từ mail).", min_role: "VIEWER" },
@@ -164,6 +170,16 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "mail.scan", name: "Quét mail theo ngày", description: "Quét hộp thư từ một ngày bắt đầu.", min_role: "ADMIN" },
     FeatureDef { key: "mail.refresh", name: "Làm mới kết quả quét", description: "Quét lại để làm mới.", min_role: "ADMIN" },
 ];
+
+/// Feature keys with no row in "Cài đặt ứng dụng" (TASK-150 hides them). The server ignores their stored on/off switch,
+/// roles and per-person exceptions and uses the code defaults, so nobody stays locked by a value the Admin can no longer
+/// edit (review TASK-150, RV-1-02). Department limits still apply (the app row can still set and clear them).
+/// A task that shows one of these rows again (189: events.pdf) must remove it from here.
+pub const UNMANAGED_FEATURES: &[&str] =
+    &["maintenance.import", "events.pdf", "events.sync", "hoso.settings", "suachua.settings", "mail.scan", "mail.refresh"];
+
+/// Apps with no tab in "Cài đặt ứng dụng": the stored switch and roles are ignored, the code defaults apply.
+pub const UNMANAGED_APPS: &[&str] = &["mail"];
 
 pub fn find_feature(key: &str) -> Option<&'static FeatureDef> {
     FEATURES.iter().find(|f| f.key == key)
@@ -180,20 +196,20 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("maintenance_summary", "maintenance.overview"),
     ("list_equipment", "maintenance.equipment_view"),
     ("equipment_filter_options", "maintenance.equipment_view"),
-    ("get_equipment_detail", "maintenance.equipment_view"),
-    ("equipment_maintenance_log", "maintenance.equipment_view"),
-    ("create_equipment", "maintenance.equipment_edit"),
-    ("update_equipment", "maintenance.equipment_edit"),
-    ("hide_equipment", "maintenance.equipment_edit"),
+    ("get_equipment_detail", "maintenance.equipment_detail"),
+    ("equipment_maintenance_log", "maintenance.equipment_detail"),
+    ("create_equipment", "maintenance.equipment_add"),
+    ("update_equipment", "maintenance.equipment_update"),
+    ("hide_equipment", "maintenance.equipment_hide"),
     ("annual_page", "maintenance.annual_view"),
     ("annual_filter_options", "maintenance.annual_view"),
     ("monthly_page", "maintenance.monthly_view"),
     ("monthly_filter_options", "maintenance.monthly_view"),
     ("history_page", "maintenance.history_view"),
     ("history_filter_options", "maintenance.history_view"),
-    ("history_device_options", "maintenance.history_edit"),
-    ("add_history_entry", "maintenance.history_edit"),
-    ("delete_history_entry", "maintenance.history_edit"),
+    ("history_device_options", "maintenance.history_add"),
+    ("add_history_entry", "maintenance.history_add"),
+    ("delete_history_entry", "maintenance.history_delete"),
     ("repair_page", "maintenance.repairs"),
     ("repair_filter_options", "maintenance.repairs"),
     ("preview_import", "maintenance.import"),
@@ -266,6 +282,7 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/events", false, Some("events.week")),
     ("/bao-tri/tong-quan", false, Some("maintenance.overview")),
     ("/dashboard", false, Some("maintenance.overview")),
+    ("/equipment/:id", false, Some("maintenance.equipment_detail")),
     ("/equipment", true, Some("maintenance.equipment_view")),
     ("/maintenance/annual", false, Some("maintenance.annual_view")),
     ("/maintenance/monthly", false, Some("maintenance.monthly_view")),
@@ -404,7 +421,8 @@ mod tests {
         assert_eq!(feature_for_path("/events/12/xem-layout"), Some("events.pdf"));
         assert_eq!(feature_for_path("/events/admin"), None);
         assert_eq!(feature_for_path("/equipment"), Some("maintenance.equipment_view"));
-        assert_eq!(feature_for_path("/equipment/A0001"), Some("maintenance.equipment_view"));
+        assert_eq!(feature_for_path("/equipment/A0001"), Some("maintenance.equipment_detail"));
+        assert_eq!(feature_for_path("/equipment/T0001/"), Some("maintenance.equipment_detail"));
         assert_eq!(feature_for_path("/export/annual"), Some("maintenance.export"));
         assert_eq!(feature_for_path("/maintenance/annual"), Some("maintenance.annual_view"));
         assert_eq!(feature_for_path("/bao-tri/tong-quan"), Some("maintenance.overview"));
@@ -412,7 +430,12 @@ mod tests {
         assert_eq!(feature_for_path("/overview"), None);
         assert_eq!(feature_for_path("/import-export"), None);
         assert_eq!(feature_for_path("/settings"), None);
-        assert_eq!(feature_for_path("/api/maintenance/add_history_entry18446744073709551615"), Some("maintenance.history_edit"));
+        assert_eq!(feature_for_path("/api/maintenance/add_history_entry18446744073709551615"), Some("maintenance.history_add"));
+        assert_eq!(feature_for_path("/api/maintenance/delete_history_entry77"), Some("maintenance.history_delete"));
+        assert_eq!(feature_for_path("/api/maintenance/create_equipment77"), Some("maintenance.equipment_add"));
+        assert_eq!(feature_for_path("/api/maintenance/update_equipment77"), Some("maintenance.equipment_update"));
+        assert_eq!(feature_for_path("/api/maintenance/hide_equipment77"), Some("maintenance.equipment_hide"));
+        assert_eq!(feature_for_path("/api/maintenance/get_equipment_detail77"), Some("maintenance.equipment_detail"));
         assert_eq!(feature_for_path("/api/mail/scan_mail77"), Some("mail.scan"));
         assert_eq!(feature_for_path("/api/GetCurrentUser77"), None);
         assert_eq!(feature_for_path("/api/maintenance/khong_co77"), None);
@@ -448,6 +471,36 @@ mod tests {
                 let sample = pat.replace(":id", "1");
                 assert_eq!(app_for_path(&sample), Some(f.app()), "luật {pat}: tính năng và app không cùng nhóm");
             }
+        }
+    }
+
+    #[test]
+    fn split_keys_replace_the_merged_ones_in_every_function() {
+        // The merged keys are kept in FEATURES (insert-only data rule) but no function or route may use them any more.
+        for old in ["maintenance.equipment_edit", "maintenance.history_edit"] {
+            assert!(find_feature(old).is_some());
+            assert!(!FEATURE_FNS.iter().any(|(_, k)| *k == old), "{old} still gates a function");
+            assert!(!FEATURE_ROUTES.iter().any(|(_, _, k)| *k == Some(old)), "{old} still gates a page");
+        }
+        for new in [
+            "maintenance.equipment_add",
+            "maintenance.equipment_detail",
+            "maintenance.equipment_update",
+            "maintenance.equipment_hide",
+            "maintenance.history_add",
+            "maintenance.history_delete",
+        ] {
+            assert!(FEATURE_FNS.iter().any(|(_, k)| *k == new) || FEATURE_ROUTES.iter().any(|(_, _, k)| *k == Some(new)), "{new} gates nothing");
+        }
+    }
+
+    #[test]
+    fn unmanaged_keys_exist() {
+        for k in UNMANAGED_FEATURES {
+            assert!(find_feature(k).is_some(), "{k}");
+        }
+        for a in UNMANAGED_APPS {
+            assert!(find(a).is_some(), "{a}");
         }
     }
 

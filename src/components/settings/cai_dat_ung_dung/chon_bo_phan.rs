@@ -110,7 +110,7 @@ fn Hop(
     view! {
         <div class="fixed inset-0 z-20" on:click=move |_| on_close.run(())></div>
         <div
-            class="absolute left-0 top-full z-30 mt-1 w-56 rounded-xl border border-ui-line bg-ui-surface p-3 text-left text-ui-ink shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
+            class="absolute left-0 top-full z-30 mt-1 w-56 max-md:fixed max-md:inset-x-3 max-md:top-auto max-md:w-auto rounded-xl border border-ui-line bg-ui-surface p-3 text-left text-ui-ink shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
             role="dialog"
             aria-label="Chọn bộ phận"
         >
@@ -128,6 +128,10 @@ fn Hop(
                 "Tất cả bộ phận"
             </label>
             <div class="mt-1 flex max-h-56 flex-col overflow-y-auto">{boxes}</div>
+            // QT15 reminder: only while the list is limited (the box starts from, and keeps, the stored value)
+            <p class="m-0 mt-1 text-xs text-ui-muted" class:hidden=move || all.get() data-testid="dept-qt15-note">
+                "Người chưa có bộ phận không dùng được tính năng giới hạn bộ phận."
+            </p>
             <p class="mt-1 text-xs text-ui-late-ink" class:hidden=move || !error.get() role="alert">
                 "Chọn ít nhất một bộ phận."
             </p>

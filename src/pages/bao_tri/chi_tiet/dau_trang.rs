@@ -1,4 +1,5 @@
-//! Device page header: ID, name, Group + Type labels on the left; "Sửa" and "Ẩn thiết bị" on the right (editors only).
+//! Device page header: ID, name, Group + Type labels on the left; "Sửa" and "Ẩn thiết bị" on the right, each only when the
+//! user holds its own feature key.
 
 use leptos::prelude::*;
 
@@ -11,7 +12,8 @@ pub fn DauTrang(
     name: String,
     group_name: String,
     type_label: Option<String>,
-    can_edit: bool,
+    can_update: bool,
+    can_hide: bool,
     on_edit: Callback<()>,
     on_hide: Callback<()>,
 ) -> impl IntoView {
@@ -28,24 +30,34 @@ pub fn DauTrang(
                     {type_chip}
                 </div>
             </div>
-            {can_edit
+            {(can_update || can_hide)
                 .then(|| {
                     view! {
                         <div class="flex w-full gap-2 md:w-auto">
-                            <button
-                                type="button"
-                                class="h-[38px] flex-1 rounded-[10px] border border-ui-line-strong bg-ui-surface px-3.5 text-sm font-semibold text-ui-ink md:flex-none"
-                                on:click=move |_| on_edit.run(())
-                            >
-                                "Sửa"
-                            </button>
-                            <button
-                                type="button"
-                                class="h-[38px] flex-1 rounded-[10px] border border-[#f0c9b8] bg-ui-surface px-3.5 text-sm font-semibold text-ui-late-ink md:flex-none"
-                                on:click=move |_| on_hide.run(())
-                            >
-                                "Ẩn thiết bị"
-                            </button>
+                            {can_update
+                                .then(|| {
+                                    view! {
+                                        <button
+                                            type="button"
+                                            class="h-[38px] flex-1 rounded-[10px] border border-ui-line-strong bg-ui-surface px-3.5 text-sm font-semibold text-ui-ink md:flex-none"
+                                            on:click=move |_| on_edit.run(())
+                                        >
+                                            "Sửa"
+                                        </button>
+                                    }
+                                })}
+                            {can_hide
+                                .then(|| {
+                                    view! {
+                                        <button
+                                            type="button"
+                                            class="h-[38px] flex-1 rounded-[10px] border border-[#f0c9b8] bg-ui-surface px-3.5 text-sm font-semibold text-ui-late-ink md:flex-none"
+                                            on:click=move |_| on_hide.run(())
+                                        >
+                                            "Ẩn thiết bị"
+                                        </button>
+                                    }
+                                })}
                         </div>
                     }
                 })}

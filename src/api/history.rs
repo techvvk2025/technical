@@ -125,8 +125,10 @@ pub struct HistoryPageData {
     pub total: i64,
     pub page: i64,
     pub page_size: i64,
-    /// The user may add / delete (role EDITOR+ and feature `maintenance.history_edit`). Display only; writes check again.
-    pub can_edit: bool,
+    /// The user may add (role EDITOR+ and feature `maintenance.history_add`). Display only; writes check again.
+    pub can_add: bool,
+    /// The user may delete (role EDITOR+ and feature `maintenance.history_delete`). Display only; writes check again.
+    pub can_delete: bool,
 }
 
 #[cfg(feature = "ssr")]
@@ -163,7 +165,8 @@ pub async fn history_page(q: PlanQuery) -> Result<Option<HistoryPageData>, Serve
         page_size: HISTORY_PAGE_SIZE,
     };
     let rows = history::list(db::pool(), year, &filter, today).await.map_err(db_error)?;
-    let can_edit = user.role.can_edit() && feature_allowed(&user, "maintenance.history_edit").await?;
+    let can_add = user.role.can_edit() && feature_allowed(&user, "maintenance.history_add").await?;
+    let can_delete = user.role.can_edit() && feature_allowed(&user, "maintenance.history_delete").await?;
     Ok(Some(HistoryPageData {
         year,
         month,
@@ -173,7 +176,8 @@ pub async fn history_page(q: PlanQuery) -> Result<Option<HistoryPageData>, Serve
         total: rows.total,
         page: rows.page,
         page_size: rows.page_size,
-        can_edit,
+        can_add,
+        can_delete,
     }))
 }
 

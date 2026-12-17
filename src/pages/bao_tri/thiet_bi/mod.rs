@@ -58,13 +58,26 @@ pub(crate) fn cleared(f: &EquipmentFilter) -> EquipmentFilter {
     EquipmentFilter { sort: f.sort.clone(), desc: f.desc, ..EquipmentFilter::default() }
 }
 
-/// Only decides whether the Add/Edit/Hide buttons show; the server checks the permission on every write.
-pub(crate) fn can_edit_equipment(
+/// Which write buttons of the equipment pages show. Only decides the display; the server checks the permission on every
+/// write. Each button follows its own feature key (TASK-151): Add, Edit and Hide are separate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub(crate) struct EquipmentPerms {
+    pub add: bool,
+    pub update: bool,
+    pub hide: bool,
+}
+
+pub(crate) fn equipment_perms(
     user: &Result<Option<CurrentUser>, ServerFnError>,
     features: &Result<Vec<String>, ServerFnError>,
-) -> bool {
+) -> EquipmentPerms {
     let is_editor = matches!(user, Ok(Some(u)) if u.can_edit());
-    is_editor && matches!(features, Ok(list) if list.iter().any(|k| k == "maintenance.equipment_edit"))
+    let has = |key: &str| is_editor && matches!(features, Ok(list) if list.iter().any(|k| k == key));
+    EquipmentPerms {
+        add: has("maintenance.equipment_add"),
+        update: has("maintenance.equipment_update"),
+        hide: has("maintenance.equipment_hide"),
+    }
 }
 
 #[component]
@@ -105,7 +118,8 @@ pub fn ThietBiPage() -> impl IntoView {
                         {Suspend::new(async move {
                             let u = user.0.await;
                             let f = features.0.await;
-                            can_edit_equipment(&u, &f)
+                            equipment_perms(&u, &f)
+                                .add
                                 .then(|| {
                                     view! {
                                         <button
@@ -174,5 +188,38 @@ pub fn ThietBiPage() -> impl IntoView {
                 }}
             </Suspense>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn user(role: &str) -> Result<Option<CurrentUser>, ServerFnError> {
+        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false }))
+    }
+
+    fn features(keys: &[&str]) -> Result<Vec<String>, ServerFnError> {
+        Ok(keys.iter().map(|k| k.to_string()).collect())
+    }
+
+    #[test]
+    fn each_button_follows_its_own_key() {
+        let all = features(&["maintenance.equipment_add", "maintenance.equipment_update", "maintenance.equipment_hide"]);
+        assert_eq!(equipment_perms(&user("EDITOR"), &all), EquipmentPerms { add: true, update: true, hide: true });
+        let no_hide = features(&["maintenance.equipment_add", "maintenance.equipment_update"]);
+        assert_eq!(equipment_perms(&user("EDITOR"), &no_hide), EquipmentPerms { add: true, update: true, hide: false });
+        let update_only = features(&["maintenance.equipment_update"]);
+        assert_eq!(equipment_perms(&user("ADMIN"), &update_only), EquipmentPerms { add: false, update: true, hide: false });
+    }
+
+    #[test]
+    fn viewer_logged_out_and_old_key_get_nothing() {
+        let all = features(&["maintenance.equipment_add", "maintenance.equipment_update", "maintenance.equipment_hide"]);
+        assert_eq!(equipment_perms(&user("VIEWER"), &all), EquipmentPerms::default());
+        assert_eq!(equipment_perms(&Ok(None), &all), EquipmentPerms::default());
+        let old = features(&["maintenance.equipment_edit"]);
+        assert_eq!(equipment_perms(&user("EDITOR"), &old), EquipmentPerms::default());
+        assert_eq!(equipment_perms(&user("EDITOR"), &Err(ServerFnError::new("x"))), EquipmentPerms::default());
     }
 }
