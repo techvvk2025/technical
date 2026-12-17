@@ -8,7 +8,7 @@ use crate::api::history::add_history_entry;
 use crate::browser::scroll_into_view;
 use crate::components::toast::Toasts;
 use crate::components::ui::day::parse_iso;
-use crate::components::ui::{DateInput, DeviceChoice, DevicePicker, Dialog, DialogActions};
+use crate::components::ui::{DateInput, DeviceChoice, DevicePicker, Dialog, DialogActions, DialogSize};
 
 const LABEL: &str = "flex flex-col gap-1 text-[13px] text-ui-ink-3";
 const INPUT: &str = "h-10 w-full rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink";
@@ -37,7 +37,7 @@ pub(super) fn check_form(has_device: bool, date: &str, today: Option<&str>) -> O
 #[component]
 pub fn FormBaoTriDangTai(on_close: Callback<()>) -> impl IntoView {
     view! {
-        <Dialog title="Bảo trì thiết bị" on_close=on_close>
+        <Dialog title="Bảo trì thiết bị" size=DialogSize::Medium on_close=on_close>
             <div class="flex flex-col gap-3 px-5 pb-5 pt-4">
                 <label class=LABEL>
                     <span>"Thiết bị (ID)"</span>
@@ -117,7 +117,7 @@ pub fn FormBaoTri(
     };
 
     view! {
-        <Dialog title="Bảo trì thiết bị" on_close=on_close>
+        <Dialog title="Bảo trì thiết bị" size=DialogSize::Medium on_close=on_close>
             <form class="flex flex-col gap-3 px-5 pb-5 pt-4" on:submit=on_submit novalidate=true>
                 <div class=LABEL>
                     <label for="bt-thiet-bi">"Thiết bị (ID)"</label>
