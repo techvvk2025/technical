@@ -10,7 +10,8 @@ mod tre_han;
 use leptos::prelude::*;
 
 use crate::api::maintenance_overview::{maintenance_overview, MaintenanceOverview};
-use crate::components::ui::{use_period_query, PeriodSelect};
+use crate::components::ui::{errors_visible, use_period_query, LoadError, PeriodSelect};
+use crate::state::UserContext;
 use bieu_do_hoan_thanh::CompletionChart;
 use o_so::StatRow;
 use sap_den_han::UpcomingList;
@@ -21,6 +22,7 @@ use tre_han::LateList;
 pub fn TongQuanPage() -> impl IntoView {
     // Copy handle on the router's search signal (no Memo, see knowledge: Memo of a component read late panics).
     let query = use_period_query();
+    let user = expect_context::<UserContext>();
     // One Resource at the component body; source = period on the URL => refetch on change, no page reload.
     let data = Resource::new(move || query.get(), |q| maintenance_overview(q.ky.map(|k| k.param()), q.nam));
     view! {
@@ -37,7 +39,10 @@ pub fn TongQuanPage() -> impl IntoView {
                     match data.await {
                         Ok(Some(d)) => view! { <OverviewBody d=d /> }.into_any(),
                         Ok(None) => view! { <p class="text-sm text-ui-muted">"Bạn không có quyền xem trang này."</p> }.into_any(),
-                        Err(_) => view! { <p class="text-sm text-ui-muted">"Không tải được số liệu."</p> }.into_any(),
+                        Err(e) => {
+                            let show = errors_visible(user).await;
+                            view! { <LoadError show=show title="Không tải được số liệu." message=e.to_string() /> }.into_any()
+                        }
                     }
                 })}
             </Transition>

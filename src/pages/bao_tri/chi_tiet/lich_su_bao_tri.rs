@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 
 use crate::api::sheet_sync::MaintenanceLogItem;
-use crate::components::equipment_table::ErrorNotice;
+use crate::components::ui::LoadError;
 
 const TH: &str = "px-3 py-1.5 text-left text-xs font-semibold text-ui-muted";
 
@@ -38,7 +38,7 @@ fn Frame(children: Children) -> impl IntoView {
 /// Plain component: it gets the loaded log (the Resource lives in the page body, see `chi_tiet/mod.rs`; creating
 /// it here, inside the page's `Suspend`, made hydration fail now and then).
 #[component]
-pub fn LichSuBaoTri(log: Result<Vec<MaintenanceLogItem>, ServerFnError>) -> impl IntoView {
+pub fn LichSuBaoTri(log: Result<Vec<MaintenanceLogItem>, ServerFnError>, show_errors: bool) -> impl IntoView {
     match log {
         Ok(items) if items.is_empty() => view! {
             <Frame>
@@ -49,7 +49,7 @@ pub fn LichSuBaoTri(log: Result<Vec<MaintenanceLogItem>, ServerFnError>) -> impl
         Ok(items) => view! { <Frame><Entries items=items /></Frame> }.into_any(),
         Err(e) => view! {
             <Frame>
-                <ErrorNotice title="Không tải được lịch sử bảo trì." message=e.to_string() />
+                <LoadError show=show_errors title="Không tải được lịch sử bảo trì." message=e.to_string() />
             </Frame>
         }
         .into_any(),

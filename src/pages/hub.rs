@@ -7,7 +7,8 @@ use leptos_router::hooks::use_query_map;
 use crate::api::apps::AppCard;
 use crate::browser::hard_navigate;
 use crate::components::app_header::AppShell;
-use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
+use crate::components::equipment_table::TableSkeleton;
+use crate::components::ui::{sees_errors, LoadError};
 use crate::state::{AppsContext, UserContext};
 
 #[component]
@@ -54,12 +55,15 @@ pub fn HubPage() -> impl IntoView {
                     {move || {
                         apps.0.get().map(|r| match r {
                             Ok(list) => view! { <AppGrid list=list /> }.into_any(),
-                            Err(e) => view! {
-                                <div class="mt-6">
-                                    <ErrorNotice title="Không tải được danh sách ứng dụng." message=e.to_string() />
-                                </div>
+                            Err(e) => {
+                                let show = user.0.get().is_some_and(|u| sees_errors(&u));
+                                view! {
+                                    <div class="mt-6">
+                                        <LoadError show=show title="Không tải được danh sách ứng dụng." message=e.to_string() />
+                                    </div>
+                                }
+                                .into_any()
                             }
-                            .into_any(),
                         })
                     }}
                 </Suspense>
