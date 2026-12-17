@@ -1,7 +1,7 @@
 //! Pure filter rules of the Người dùng tab: search text, role, department and the status buttons (with their counts).
 //! No signals here, so the rules are unit tested and behave the same on the server and in the browser.
 
-use crate::api::settings::AccountItem;
+use crate::api::settings::{AccountItem, ROLES};
 use crate::components::ui::text_fold::fold;
 
 /// Query value of `?bo_phan=` that selects the accounts without a department (link from the Bộ phận tab).
@@ -115,16 +115,52 @@ pub(super) fn filtered(
         .collect()
 }
 
-/// (id, name) of the departments that have at least one account, sorted by folded name.
-pub(super) fn dept_options(list: &[AccountItem]) -> Vec<(String, String)> {
+/// Roles (in `ROLES` order) of the accounts that pass the other filters: search, department and status button.
+/// The role box itself is not applied to its own list.
+pub(super) fn role_facets(list: &[AccountItem], text_folded: &str, dept: &DeptFilter, chip: StatusChip) -> Vec<&'static str> {
+    ROLES
+        .iter()
+        .copied()
+        .filter(|code| {
+            list.iter()
+                .any(|a| a.role == *code && base_match(a, text_folded, "", dept) && in_chip(a, chip))
+        })
+        .collect()
+}
+
+/// Departments of the accounts that pass the other filters (search, role, status button): (id, name) sorted by
+/// folded name, and whether some of those accounts have no department. The department box is not applied to itself.
+pub(super) fn dept_facets(
+    list: &[AccountItem],
+    text_folded: &str,
+    role: &str,
+    chip: StatusChip,
+) -> (Vec<(String, String)>, bool) {
     let mut out: Vec<(String, String)> = Vec::new();
-    for a in list {
-        if !a.department_id.is_empty() && !out.iter().any(|(id, _)| *id == a.department_id) {
+    let mut has_unassigned = false;
+    for a in list.iter().filter(|a| base_match(a, text_folded, role, &DeptFilter::All) && in_chip(a, chip)) {
+        if a.department_id.is_empty() {
+            has_unassigned = true;
+        } else if !out.iter().any(|(id, _)| *id == a.department_id) {
             out.push((a.department_id.clone(), a.department_name.clone()));
         }
     }
     out.sort_by_key(|(_, name)| fold(name));
-    out
+    (out, has_unassigned)
+}
+
+/// The chosen department stays in the box even when no account passes the other filters any more.
+pub(super) fn keep_selected_dept(list: &[AccountItem], opts: &mut Vec<(String, String)>, dept: &DeptFilter) {
+    if let DeptFilter::Id(id) = dept {
+        if !opts.iter().any(|(o, _)| o == id) {
+            let name = list
+                .iter()
+                .find(|a| &a.department_id == id)
+                .map(|a| a.department_name.clone())
+                .unwrap_or_else(|| id.clone());
+            opts.push((id.clone(), name));
+        }
+    }
 }
 
 /// A department filter whose department no longer has any account (the last one was deleted or moved) goes back to
@@ -249,10 +285,62 @@ mod tests {
     }
 
     #[test]
-    fn tc05_dept_options_unique_sorted() {
-        let opts = dept_options(&sample());
+    fn tc05_dept_facets_unique_sorted() {
+        let (opts, unassigned) = dept_facets(&sample(), "", "", StatusChip::All);
         let names: Vec<_> = opts.iter().map(|(_, n)| n.as_str()).collect();
         assert_eq!(names, ["Bếp", "Buồng phòng", "Kỹ thuật"]);
+        assert!(unassigned);
+    }
+
+    /// A: EDITOR/Bếp, B: VIEWER/Kỹ thuật, C: ADMIN/no department (AC-01..03 of TASK-214)
+    fn abc() -> Vec<AccountItem> {
+        vec![
+            acc("A", "a", "EDITOR", ("d-bep", "Bếp"), true, false, "x"),
+            acc("B", "b", "VIEWER", ("d-kt", "Kỹ thuật"), true, false, "x"),
+            acc("C", "c", "ADMIN", ("", ""), true, false, "x"),
+        ]
+    }
+
+    #[test]
+    fn tc01_role_facets_follow_department() {
+        let l = abc();
+        assert_eq!(role_facets(&l, "", &DeptFilter::All, StatusChip::All), ["ADMIN", "EDITOR", "VIEWER"]);
+        assert_eq!(role_facets(&l, "", &DeptFilter::Id("d-bep".into()), StatusChip::All), ["EDITOR"]);
+        assert_eq!(role_facets(&l, "", &DeptFilter::Unassigned, StatusChip::All), ["ADMIN"]);
+    }
+
+    #[test]
+    fn tc01_dept_facets_follow_role() {
+        let l = abc();
+        let (o, u) = dept_facets(&l, "", "VIEWER", StatusChip::All);
+        assert_eq!(o, [("d-kt".to_string(), "Kỹ thuật".to_string())]);
+        assert!(!u);
+        let (o, u) = dept_facets(&l, "", "ADMIN", StatusChip::All);
+        assert!(o.is_empty());
+        assert!(u);
+    }
+
+    #[test]
+    fn tc01_chip_and_text_narrow_both_boxes() {
+        let mut l = abc();
+        l[1].is_active = false; // only B locked
+        assert_eq!(role_facets(&l, "", &DeptFilter::All, StatusChip::Locked), ["VIEWER"]);
+        let (o, u) = dept_facets(&l, "", "", StatusChip::Locked);
+        assert_eq!(o.len(), 1);
+        assert!(!u);
+        // text "a" matches the full name / user name of A only
+        assert_eq!(role_facets(&l, "a", &DeptFilter::All, StatusChip::All), ["EDITOR"]);
+        // the role box ignores itself: chip "All" with department Kỹ thuật still lists VIEWER only
+        assert_eq!(role_facets(&l, "", &DeptFilter::Id("d-kt".into()), StatusChip::All), ["VIEWER"]);
+    }
+
+    #[test]
+    fn keep_selected_dept_appends_missing() {
+        let l = abc();
+        let (mut o, _) = dept_facets(&l, "", "VIEWER", StatusChip::All);
+        keep_selected_dept(&l, &mut o, &DeptFilter::Id("d-bep".into()));
+        assert_eq!(o.len(), 2);
+        assert_eq!(o[1].1, "Bếp");
     }
 
     #[test]

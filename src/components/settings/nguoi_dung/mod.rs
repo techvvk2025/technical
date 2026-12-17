@@ -122,7 +122,7 @@ pub fn AccountsPanel() -> impl IntoView {
         unlock_action.dispatch(item.id.clone());
     });
     view! {
-        <DauTrangNguoiDung accounts=accounts text=text role=role dept=dept on_create=Callback::new(move |_| create_open.set(true)) />
+        <DauTrangNguoiDung accounts=accounts text=text role=role dept=dept chip=chip on_create=Callback::new(move |_| create_open.set(true)) />
 
         <Transition fallback=|| view! { <div class="mb-2 h-10"></div> }>
             {move || {
