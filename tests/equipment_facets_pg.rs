@@ -8,7 +8,7 @@ use maintenance_dashboard::server::equipment;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 
-async fn device(pool: &PgPool, code: &str, name: &str, group: &str, ty: Option<&str>, loc: Option<&str>, freq: &str, months: i32, hidden: bool) {
+async fn device(pool: &PgPool, code: &str, name: &str, group: &str, ty: Option<&str>, loc: Option<&str>, freq: &str, months: Option<i32>, hidden: bool) {
     sqlx::query(
         "INSERT INTO equipment (code, name, group_id, type_label, location, frequency_label, frequency_months, deleted_at) \
          VALUES ($1, $2, (SELECT id FROM equipment_groups WHERE name = $3), $4, $5, $6, $7, CASE WHEN $8 THEN now() END)",
@@ -51,11 +51,14 @@ async fn equipment_facets_against_postgres() {
         .await
         .unwrap();
 
-    device(&pool, "A1", "Máy lạnh", "Điện", Some("Điện lạnh"), Some("P1"), "6 tháng", 6, false).await;
-    device(&pool, "A2", "Bơm chìm", "Điện", Some("Bơm"), Some("P2"), "3 tháng", 3, false).await;
-    device(&pool, "A3", "Đèn sảnh", "Ánh sáng", Some("Đèn"), Some("P1"), "1 năm", 12, false).await;
-    device(&pool, "A4", "Van", "Nước", None, None, "6 tháng", 6, false).await;
-    device(&pool, "A5", "Cũ", "Ẩn", Some("Cũ"), Some("P9"), "1 năm", 12, true).await;
+    device(&pool, "A1", "Máy lạnh", "Điện", Some("Điện lạnh"), Some("P1"), "6 tháng", Some(6), false).await;
+    device(&pool, "A2", "Bơm chìm", "Điện", Some("Bơm"), Some("P2"), "3 tháng", Some(3), false).await;
+    device(&pool, "A3", "Đèn sảnh", "Ánh sáng", Some("Đèn"), Some("P1"), "1 năm", Some(12), false).await;
+    device(&pool, "A4", "Van", "Nước", None, None, "6 tháng", Some(6), false).await;
+    device(&pool, "A5", "Cũ", "Ẩn", Some("Cũ"), Some("P9"), "1 năm", Some(12), true).await;
+
+    // Valid "no number of months" frequency (sheet sync writes it for an empty cell): NULL months, NULL type/location
+    device(&pool, "A6", "Chưa rõ", "Nước", None, None, "Chưa đặt", None, false).await;
 
     let f = |g: &str, t: &str, l: &str, q: &str, search: &str| EquipmentFilter {
         group: g.into(),
@@ -73,7 +76,7 @@ async fn equipment_facets_against_postgres() {
     assert_eq!(srt(r.groups), want);
     assert_eq!(srt(r.types), srt(s(&["Bơm", "Điện lạnh", "Đèn"])));
     assert_eq!(r.locations, s(&["P1", "P2"]));
-    assert_eq!(r.frequencies, s(&["3 tháng", "6 tháng", "1 năm"]));
+    assert_eq!(r.frequencies, s(&["3 tháng", "6 tháng", "1 năm", "Chưa đặt"]));
 
     // (1) type = Điện lạnh: groups/locations/frequencies shrink, the type box does not filter itself
     let r = equipment::list(&pool, &f("", "Điện lạnh", "", "", "")).await.unwrap().facets;
@@ -99,9 +102,12 @@ async fn equipment_facets_against_postgres() {
     // 'Nước' has no type: type box empty when group = Nước
     let r = equipment::list(&pool, &f("Nước", "", "", "", "")).await.unwrap().facets;
     assert!(r.types.is_empty() && r.locations.is_empty());
-    assert_eq!(r.frequencies, s(&["6 tháng"]));
+    assert_eq!(r.frequencies, s(&["6 tháng", "Chưa đặt"]));
 
     // table result unchanged by facets: paging/total same as before
     let all = equipment::list(&pool, &EquipmentFilter::default()).await.unwrap();
-    assert_eq!(all.total, 4);
+    assert_eq!(all.total, 5);
+    // total/paging come from the same statement as the facets: filtered totals agree with the rows
+    let nuoc = equipment::list(&pool, &f("Nước", "", "", "", "")).await.unwrap();
+    assert_eq!((nuoc.total, nuoc.items.len()), (2, 2));
 }

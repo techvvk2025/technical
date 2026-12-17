@@ -378,11 +378,8 @@ pub async fn list(pool: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRo
 
     let page_size = filter.page_size.clamp(10, 100);
 
-    let mut count_qb = QueryBuilder::<Postgres>::new("SELECT count(*)");
-    count_qb.push(FROM_CLAUSE);
-    push_filters(&mut count_qb, filter);
-    // The box values do not depend on the page: run them together with the count (one round trip)
-    let (total, facets) = tokio::try_join!(count_qb.build_query_scalar::<i64>().fetch_one(pool), facets(pool, filter))?;
+    // Total + the four box lists in ONE statement (one connection, one round trip), then the page rows
+    let (total, facets) = facets_and_total(pool, filter).await?;
 
     // Trang vượt quá số trang hiện có (ví dụ sau khi lọc) thì lùi về trang cuối
     let total_pages = ((total + page_size - 1) / page_size).max(1);
@@ -427,9 +424,9 @@ pub async fn list(pool: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRo
 
 /// Values of each filter box that still have rows: DISTINCT over the rows matching the OTHER boxes (never the box
 /// itself), before paging. Same WHERE as the table (`push_filters_except`). The four lists come from ONE statement
-/// (UNION ALL of four branches, tagged 0..3): one connection, so the page query is count + facets = 2 in flight and
-/// never waits for a free pooled connection (QA TASK-211 round 1).
-async fn facets(pool: &PgPool, f: &EquipmentFilter) -> Result<FilterOptions, sqlx::Error> {
+/// (UNION ALL of four branches tagged 0..3, plus the row count as tag 4): one connection per call, so concurrent
+/// calls never wait for a free pooled connection (QA TASK-211 rounds 1-2).
+async fn facets_and_total(pool: &PgPool, f: &EquipmentFilter) -> Result<(i64, FilterOptions), sqlx::Error> {
     use sqlx::{Postgres, QueryBuilder};
 
     // (tag, select list, extra WHERE tail, GROUP BY / sort key). Third column = order key (frequency: months).
@@ -457,19 +454,27 @@ async fn facets(pool: &PgPool, f: &EquipmentFilter) -> Result<FilterOptions, sql
         push_filters_except(&mut qb, f, Some(*facet));
         qb.push(*tail).push(")");
     }
-    qb.push(" ORDER BY 1, 3, 2");
-    let rows: Vec<(i32, String, i64)> = qb.build_query_as().fetch_all(pool).await?;
+    // Fifth branch: the row count under the full filter (tag 4, value in the third column)
+    qb.push(" UNION ALL (SELECT 4, ''::text, count(*)::bigint");
+    qb.push(FROM_CLAUSE);
+    push_filters(&mut qb, f);
+    qb.push(")");
+    // `min(frequency_months)` is NULL for "Chưa đặt" / "Không áp dụng": NULLs last, like `filter_options`
+    qb.push(" ORDER BY 1, 3 ASC NULLS LAST, 2");
+    let rows: Vec<(i32, String, Option<i64>)> = qb.build_query_as().fetch_all(pool).await?;
 
     let mut out = FilterOptions { groups: vec![], types: vec![], locations: vec![], frequencies: vec![] };
-    for (tag, val, _) in rows {
+    let mut total = 0;
+    for (tag, val, ord) in rows {
         match tag {
+            4 => total = ord.unwrap_or(0),
             0 => out.groups.push(val),
             1 => out.types.push(val),
             2 => out.locations.push(val),
             _ => out.frequencies.push(val),
         }
     }
-    Ok(out)
+    Ok((total, out))
 }
 
 /// Các giá trị có thể chọn trong ô lọc (và danh sách nhóm, Loại cho form thêm/sửa).
