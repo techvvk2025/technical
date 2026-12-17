@@ -318,12 +318,12 @@ pub fn pick_gid(sheets: &[(Option<i64>, Option<String>)], range: &str) -> Option
 }
 
 /// gid of the tab behind `range` (Sheets API `spreadsheets.get`, metadata only; same read-only scope).
-pub async fn tab_gid(sheet_id: &str, range: &str) -> Result<Option<i64>, SheetError> {
+pub async fn tab_gid(app: GoogleApp, sheet_id: &str, range: &str) -> Result<Option<i64>, SheetError> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(20))
         .build()
         .map_err(|_| SheetError::Network)?;
-    let token = access_token(&client).await?;
+    let token = access_token(&client, app).await?;
     let base = std::env::var("GOOGLE_SHEETS_API_BASE")
         .ok()
         .filter(|s| !s.trim().is_empty())
