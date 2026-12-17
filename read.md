@@ -426,7 +426,7 @@ cargo test --features ssr --lib --bins --tests -- --test-threads=1
 cargo check --lib --no-default-features --features hydrate --target wasm32-unknown-unknown
 ```
 
-Không dùng `cargo test --features ssr` trần: nó biên dịch cả `examples/import.rs` (gọi module nhập Kế hoạch năm/Lịch tuần đã xóa) và lỗi. `--test-threads=1` vì các test database dùng chung một database.
+`--test-threads=1` vì các test database dùng chung một database.
 
 **CẢNH BÁO:** **mọi** test trong `tests/*_pg.rs` và `src/sua_chua/server/tests.rs` (và một số test trong `src/event_visual/server/events.rs`) chạy `DROP SCHEMA public CASCADE` trên `TEST_DATABASE_URL`. Chỉ trỏ vào database thử, **không bao giờ** vào Neon của bản web hay branch đang có dữ liệu. Không đặt `TEST_DATABASE_URL` thì các test này tự bỏ qua (và báo pass).
 

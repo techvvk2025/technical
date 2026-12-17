@@ -339,7 +339,6 @@ cargo check --lib --no-default-features --features hydrate --target wasm32-unkno
 cargo leptos build --release
 ```
 
-- **Đừng** dùng `cargo test --features ssr` (không có `--lib --bins --tests`): lệnh đó biên dịch cả `examples/import.rs` đang lỗi (công cụ nhập Excel cũ đã bỏ).
 - `--test-threads=1`: các test database dùng chung một database, chạy song song sẽ báo lỗi giả.
 - Test cần database chỉ chạy khi có `TEST_DATABASE_URL`; không đặt thì tự bỏ qua (vẫn báo đạt). Muốn chạy: tạo một database thử riêng (vd `tech_test`, hoặc một branch Neon riêng tên `test`), rồi chỉ trong cửa sổ đó:
   Windows `$env:TEST_DATABASE_URL = "postgres://postgres:<mật-khẩu>@localhost:5432/tech_test"`; macOS `export TEST_DATABASE_URL=postgres://localhost/tech_test`. Biến mất khi đóng cửa sổ (an toàn).
@@ -360,7 +359,6 @@ cargo run --features ssr --example users -- bulk
 
 - `create`/`reset` in ra mật khẩu tạm; người dùng phải đổi khi đăng nhập. `unlock` mở khoá đăng nhập tạm thời. `bulk` đọc `data/users.csv` và ghi `data/mat_khau_tam.csv` (thư mục `data/` bị `.gitignore` chặn; file mật khẩu tạm không được đưa lên GitHub).
 - ⚠ Lệnh tác động vào database trong `DATABASE_URL` của `.env`. Muốn sửa tài khoản trên **bản web**, tạm đặt `DATABASE_URL` = chuỗi Neon của branch web, làm xong đổi lại ngay.
-- `examples/import.rs` (nhập Kế hoạch năm/Lịch tuần cũ) **không dùng được nữa**.
 
 ### B7. Gửi thay đổi lên GitHub
 
@@ -878,7 +876,6 @@ Cách dùng: tìm **bước** bạn đang làm (A khởi tạo, B máy mình, C 
 | "Address already in use" / cổng 3000 hoặc 3001 đang bận (câu lỗi chính xác có thể khác) | Đã có một `cargo leptos watch` khác đang chạy | Windows: `netstat -ano \| findstr :3000`; macOS: `lsof -i :3000` | Quay lại cửa sổ đang chạy và **Ctrl+C**; đóng cửa sổ cũ. ⚠ Không dùng lệnh tắt hàng loạt (`killall`, `pkill`, `taskkill /IM`) |
 | Hết dung lượng ổ đĩa khi build | Thư mục `target\` có thể 3–11 GB | Xem dung lượng ổ | `cargo clean` hoặc xoá thư mục `target` |
 | Máy treo hoặc tiến trình bị tắt khi build | Thiếu RAM | — | Windows: `$env:CARGO_BUILD_JOBS = "1"; $env:CARGO_INCREMENTAL = "0"` rồi build lại; macOS: `CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 cargo leptos watch` |
-| `cargo test --features ssr` báo lỗi ở `examples/import.rs` | Lệnh test sai (biên dịch cả công cụ nhập cũ) | — | Dùng đúng lệnh ở [B5](#b5-chạy-kiểm-thử-test) |
 | Test báo lỗi lạ khi chạy song song | Test database dùng chung một database | — | Thêm `-- --test-threads=1` |
 | Đăng nhập xong lại bị đẩy về `/login` trên máy mình | `COOKIE_SECURE=true` khi chạy bằng http (một số trình duyệt bỏ cookie) — có thể | Xem `.env` | Đặt `COOKIE_SECURE=false`, chạy lại |
 | Trang trên máy không đổi sau khi sửa | `cargo leptos watch` chưa build xong hoặc có lỗi đỏ | Xem terminal | Đợi `listening on`, sửa lỗi nếu có, rồi F5 |
