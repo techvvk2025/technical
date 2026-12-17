@@ -5,7 +5,7 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::api::plan::{PlanCell, PlanCounts, PlanOptions, PlanQuery};
+use crate::api::plan::{PlanCell, PlanCounts, PlanFacets, PlanOptions, PlanQuery};
 
 #[cfg(feature = "ssr")]
 fn db_error(e: sqlx::Error) -> ServerFnError {
@@ -42,6 +42,8 @@ pub struct AnnualPageData {
     pub page_size: i64,
     /// The database has at least one device with a frequency (picks the empty message).
     pub any_device: bool,
+    /// Values left in the Nhóm / Loại boxes (conditional filter).
+    pub facets: PlanFacets,
 }
 
 /// Annual plan page: one call gives the rows of the page and the numbers of the pills (`None` = the user may not see it).
@@ -65,19 +67,19 @@ pub async fn annual_page(q: PlanQuery) -> Result<Option<AnnualPageData>, ServerF
     let Some((from, to)) = plan::year_bounds(year) else {
         return Err(ServerFnError::new("Năm không hợp lệ"));
     };
-    let devices = plan::load_devices_by(pool, "", &q.group, &q.type_label, from, to).await.map_err(db_error)?;
+    // One query for every device of the year (Nhóm/Loại are applied in memory) so the boxes can list what is left.
+    let all_devices = plan::load_devices_by(pool, "", "", "", from, to).await.map_err(db_error)?;
     let months = plan::month_ranges(year);
+    // Every loaded device has a frequency, so "any device" does not depend on the Nhóm/Loại filter.
+    let any_device = !all_devices.is_empty();
+    let all = plan::compute(all_devices, &months, today);
+    let facets = plan_page::facets(&all, &q, false);
+    let in_box: Vec<plan::Computed> =
+        all.into_iter().filter(|c| plan_page::matches_box(&c.device, &q.group, &q.type_label)).collect();
+    let devices: Vec<plan::Device> = in_box.iter().map(|c| c.device.clone()).collect();
     let (mut counts, _) = plan_page::counts(&devices, &months, today);
     counts.devices = devices.len() as i64;
-    let any_device = if q.group.is_empty() && q.type_label.is_empty() {
-        !devices.is_empty()
-    } else {
-        plan_page::any_device(pool).await.map_err(db_error)?
-    };
-    let kept: Vec<plan::Computed> = plan::compute(devices, &months, today)
-        .into_iter()
-        .filter(|c| plan_page::keep(c, q.status, false))
-        .collect();
+    let kept: Vec<plan::Computed> = in_box.into_iter().filter(|c| plan_page::keep(c, q.status, false)).collect();
     let (kept, total, page) = plan_page::page_of(kept, q.page);
     let rows = kept
         .into_iter()
@@ -100,6 +102,7 @@ pub async fn annual_page(q: PlanQuery) -> Result<Option<AnnualPageData>, ServerF
         page,
         page_size: crate::api::plan::PLAN_PAGE_SIZE,
         any_device,
+        facets,
     }))
 }
 

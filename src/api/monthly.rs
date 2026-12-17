@@ -6,7 +6,7 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::api::plan::{PlanCell, PlanCounts, PlanOptions, PlanQuery};
+use crate::api::plan::{PlanCell, PlanCounts, PlanFacets, PlanOptions, PlanQuery};
 
 #[cfg(feature = "ssr")]
 const CALENDAR_LIMIT: usize = 400;
@@ -89,6 +89,8 @@ pub struct MonthlyPageData {
     pub body: MonthlyBody,
     /// The database has at least one device with a frequency (picks the empty message).
     pub any_device: bool,
+    /// Values left in the Nhóm / Loại boxes (conditional filter).
+    pub facets: PlanFacets,
 }
 
 /// Monthly plan page (table or calendar by `q.calendar`): one call gives the body and the numbers of the pills
@@ -121,16 +123,17 @@ pub async fn monthly_page(q: PlanQuery) -> Result<Option<MonthlyPageData>, Serve
         return Err(ServerFnError::new("Tháng không có tuần nào"));
     };
     let month_range = plan::month_ranges(year)[(month - 1) as usize];
-    let devices = plan::load_devices_by(pool, "", &q.group, &q.type_label, first.start, last.end)
-        .await
-        .map_err(db_error)?;
+    // One query for every device of the month (Nhóm/Loại are applied in memory) so the boxes can list what is left.
+    let all_devices = plan::load_devices_by(pool, "", "", "", first.start, last.end).await.map_err(db_error)?;
+    // Every loaded device has a frequency, so "any device" does not depend on the Nhóm/Loại filter.
+    let any_device = !all_devices.is_empty();
+    let all = plan::compute(all_devices, &plan::week_ranges(&info, year, month), today);
+    // "Has a job" = one non-empty week cell, the same test as the calendar `matches` below for every pill.
+    let facets = plan_page::facets(&all, &q, true);
+    let items: Vec<plan::Computed> =
+        all.into_iter().filter(|c| plan_page::matches_box(&c.device, &q.group, &q.type_label)).collect();
+    let devices: Vec<plan::Device> = items.iter().map(|c| c.device.clone()).collect();
     let (counts, _) = plan_page::counts(&devices, &[month_range], today);
-    let any_device = if q.group.is_empty() && q.type_label.is_empty() {
-        !devices.is_empty()
-    } else {
-        plan_page::any_device(pool).await.map_err(db_error)?
-    };
-    let items = plan::compute(devices, &plan::week_ranges(&info, year, month), today);
     let week_dtos: Vec<WeekDto> = info.iter().map(|w| weeks::week_dto(w, year, month)).collect();
 
     let mut page = q.page;
@@ -193,6 +196,7 @@ pub async fn monthly_page(q: PlanQuery) -> Result<Option<MonthlyPageData>, Serve
         counts,
         body,
         any_device,
+        facets,
     }))
 }
 

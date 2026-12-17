@@ -87,6 +87,14 @@ pub const Q_VIEW: &str = "xem";
 pub const Q_PAGE: &str = "trang";
 
 pub const PLAN_PAGE_SIZE: i64 = 30;
+
+/// Values of the Nhóm / Loại boxes that still have a row (conditional filter, see knowledge "bộ lọc có điều kiện").
+/// Computed on the server in the same call as the page data.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PlanFacets {
+    pub groups: Vec<String>,
+    pub types: Vec<String>,
+}
 const MAX_FILTER_LEN: usize = 200;
 const MAX_PAGE: i64 = 100_000;
 
