@@ -1,5 +1,6 @@
 pub mod app_header;
 pub mod auth_shell;
+pub mod dat_mat_khau_lan_dau;
 pub mod cards;
 pub mod charts;
 pub mod equipment_table;

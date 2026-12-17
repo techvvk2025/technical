@@ -22,6 +22,7 @@ pub(super) fn AccountRow(
         full_name,
         role,
         must_change_password,
+        password_unset,
         is_active,
         last_login,
         is_me,
@@ -53,7 +54,11 @@ pub(super) fn AccountRow(
             <td class="whitespace-nowrap px-2 py-1.5 text-xs">
                 <span class="inline-flex items-center gap-1">
                     {login_text}
-                    {must_change_password.then(|| warn_pill("Chờ đổi mật khẩu".to_string()))}
+                    {if password_unset {
+                        Some(warn_pill("Chưa đặt mật khẩu".to_string()))
+                    } else {
+                        must_change_password.then(|| warn_pill("Chờ đổi mật khẩu".to_string()))
+                    }}
                 </span>
             </td>
             <td class="sticky right-0 whitespace-nowrap bg-ui-surface px-2 transition group-hover:bg-ui-chip-soft py-1.5 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]">

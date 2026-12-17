@@ -204,7 +204,10 @@ Biến đã đặt sẵn trong terminal/hệ điều hành **thắng** giá tr�
 1. Lần chạy đầu với database **trống**, app tạo ADMIN từ `ADMIN_USERNAME` / `ADMIN_PASSWORD` (không bắt đổi mật khẩu lần đầu).
 2. Tên và mật khẩu phải đúng quy tắc ở bảng [A7](#a7-file-env-và-các-biến-môi-trường). Sai thì app **không khởi động** và in "Không thể khởi tạo ADMIN: …" (xem [E1](#e1-lỗi-khi-khởi-tạo-bước-a)).
 3. Đã có người dùng thì hai biến này **không còn tác dụng**. Muốn đổi mật khẩu: **QUẢN TRỊ → Tài khoản của tôi**, hoặc lệnh `reset` ở [B6](#b6-quản-lý-tài-khoản-bằng-dòng-lệnh). Sau khi đăng nhập được, nên xoá `ADMIN_PASSWORD` khỏi Render (tuỳ chọn).
-4. Tạo người khác: **QUẢN TRỊ → Người dùng → Thêm tài khoản** → nhập tên đăng nhập, họ tên, vai trò → **Tạo tài khoản**. App hiện **"Mật khẩu tạm"** đúng **một lần** (chép lại rồi bấm **Tôi đã ghi lại**). Người đó đăng nhập lần đầu sẽ bị đưa tới trang **Đổi mật khẩu**.
+4. Tạo người khác: **QUẢN TRỊ → Người dùng → Thêm tài khoản** → nhập tên đăng nhập, họ tên, vai trò → **Tạo tài khoản**. Admin **không** nhập mật khẩu. Người đó mở trang đăng nhập, gõ tên đăng nhập, bấm **Đăng nhập** rồi tự **đặt mật khẩu lần đầu** (nhập hai lần) và vào luôn app. Bảng Người dùng hiện nhãn **"Chưa đặt mật khẩu"** cho tới khi họ đặt.
+   - **Đặt lại mật khẩu** (menu ⋯ của người dùng) = đưa tài khoản về "chưa đặt" và đăng xuất mọi thiết bị; người dùng tự đặt lại ở lần đăng nhập tới.
+   - Áp cho mọi vai trò tạo trong app (kể cả Admin). Tài khoản cũ còn mật khẩu tạm chưa đổi vẫn đăng nhập bằng mật khẩu tạm đó và bị đưa tới trang Đổi mật khẩu.
+   - ⚠ Không có mã kích hoạt (Tuấn chọn, 2026-12-17): **ai biết tên đăng nhập của tài khoản "chưa đặt mật khẩu" có thể đặt mật khẩu trước người đó.** Giảm nhẹ: đặt thử sai bị giới hạn như đăng nhập (5 lần/tên, 30 lần/IP trong 15 phút), việc đặt được ghi nhật ký, Admin thấy nhãn "Chưa đặt mật khẩu" và đặt lại được bất cứ lúc nào. Khuyến nghị: chỉ tạo tài khoản khi người dùng sẵn sàng đăng nhập ngay.
 5. Có thể tạo hàng loạt bằng dòng lệnh ([B6](#b6-quản-lý-tài-khoản-bằng-dòng-lệnh)).
 
 ### A9. Database tự tạo bảng (migration) và luật khi thêm bảng
@@ -357,7 +360,7 @@ cargo run --features ssr --example users -- unlock --username <tên>
 cargo run --features ssr --example users -- bulk
 ```
 
-- `create`/`reset` in ra mật khẩu tạm; người dùng phải đổi khi đăng nhập. `unlock` mở khoá đăng nhập tạm thời. `bulk` đọc `data/users.csv` và ghi `data/mat_khau_tam.csv` (thư mục `data/` bị `.gitignore` chặn; file mật khẩu tạm không được đưa lên GitHub).
+- `create` và `bulk` tạo tài khoản **chưa có mật khẩu**: người dùng tự đặt ở lần đăng nhập đầu trên trang `/login` (xem A8). `reset` vẫn in ra mật khẩu tạm (dùng khi cần cấp cứu, người dùng phải đổi khi đăng nhập). `unlock` mở khoá đăng nhập tạm thời. `bulk` đọc `data/users.csv` (thư mục `data/` bị `.gitignore` chặn).
 - ⚠ Lệnh tác động vào database trong `DATABASE_URL` của `.env`. Muốn sửa tài khoản trên **bản web**, tạm đặt `DATABASE_URL` = chuỗi Neon của branch web, làm xong đổi lại ngay.
 
 ### B7. Gửi thay đổi lên GitHub
@@ -486,7 +489,7 @@ Thứ tự xét quyền khi một người mở một ứng dụng hoặc một 
 
 Công tắc chỉ **thu hẹp** quyền, không cấp quá mức tối thiểu có trong code. Chi tiết kỹ thuật: `read.md`.
 
-Đăng nhập: sai 5 lần với một tên (hoặc 30 lần từ một IP) trong 15 phút thì bị khoá tạm, thông báo "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau … phút."; phiên đăng nhập 7 ngày; mật khẩu tạm bắt đổi ở lần đầu. Phần Lịch tiệc dùng chung tài khoản, cookie `md_session`, bảng `users` và `sessions` với phần Bảo trì.
+Đăng nhập: sai 5 lần với một tên (hoặc 30 lần từ một IP) trong 15 phút thì bị khoá tạm, thông báo "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau … phút."; phiên đăng nhập 7 ngày; tài khoản mới (hoặc vừa được đặt lại) tự đặt mật khẩu ở lần đăng nhập đầu. Phần Lịch tiệc dùng chung tài khoản, cookie `md_session`, bảng `users` và `sessions` với phần Bảo trì.
 
 ### D2. Khung chung: thanh trên, menu, đổi ứng dụng, điện thoại
 

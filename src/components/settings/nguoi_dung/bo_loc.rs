@@ -31,7 +31,7 @@ impl StatusChip {
         match self {
             StatusChip::Active => "Hoạt động",
             StatusChip::Locked => "Đã khóa",
-            StatusChip::MustChange => "Chờ đổi mật khẩu",
+            StatusChip::MustChange => "Chưa đặt mật khẩu",
             StatusChip::NeverLoggedIn => "Chưa từng đăng nhập",
             StatusChip::All => "Tổng tài khoản",
         }
@@ -68,7 +68,8 @@ pub(super) fn in_chip(a: &AccountItem, chip: StatusChip) -> bool {
     match chip {
         StatusChip::Active => a.is_active,
         StatusChip::Locked => !a.is_active,
-        StatusChip::MustChange => a.is_active && a.must_change_password,
+        // No password yet (new / reset by Admin) or still on an old temporary password
+        StatusChip::MustChange => a.is_active && (a.password_unset || a.must_change_password),
         StatusChip::NeverLoggedIn => a.is_active && a.last_login.is_empty(),
         StatusChip::All => true,
     }
@@ -159,7 +160,8 @@ mod tests {
             username: user.to_string(),
             full_name: name.to_string(),
             role: role.to_string(),
-            must_change_password: must,
+            must_change_password: false,
+            password_unset: must,
             is_active: active,
             last_login: login.to_string(),
             created: String::new(),
@@ -173,7 +175,7 @@ mod tests {
         }
     }
 
-    /// Seven accounts like the mock: one locked, one waiting to change the password (never logged in).
+    /// Seven accounts like the mock: one locked, one without a password yet (never logged in).
     fn sample() -> Vec<AccountItem> {
         let kt = ("d-kt", "Kỹ thuật");
         let bp = ("d-bp", "Buồng phòng");
@@ -190,6 +192,15 @@ mod tests {
             acc("Trần Văn Phòng", "phongtv", "VIEWER", bp, true, false, "10/12/2026 09:00"),
             acc("Vũ Mới Tạo", "moivt", "VIEWER", none, true, true, ""),
         ]
+    }
+
+    #[test]
+    fn old_temporary_password_counts_as_not_set() {
+        let mut l = sample();
+        l[1].must_change_password = true; // hapt still on an old temporary password
+        assert_eq!(chip_counts(&l, "", "", &DeptFilter::All)[2], 2);
+        l[1].is_active = false; // locked accounts are not counted
+        assert_eq!(chip_counts(&l, "", "", &DeptFilter::All)[2], 1);
     }
 
     #[test]

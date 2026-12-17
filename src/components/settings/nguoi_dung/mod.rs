@@ -6,7 +6,6 @@ mod dat_lai;
 mod dau_trang;
 mod hang;
 mod khoa;
-mod mat_khau_tam;
 mod menu_thao_tac;
 mod nhan;
 mod nut_loc;
@@ -21,7 +20,6 @@ use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::toast::Toasts;
 use crate::api::settings::{list_accounts, AccountItem, unlock_account_login};
 use self::chung::NETWORK_ERROR;
-use self::mat_khau_tam::CredentialModal;
 use self::them::CreateAccountModal;
 use self::sua::EditAccountModal;
 use self::dat_lai::ResetPasswordModal;
@@ -100,8 +98,6 @@ pub fn AccountsPanel() -> impl IntoView {
     let resetting = RwSignal::new(None::<AccountItem>);
     let toggling = RwSignal::new(None::<AccountItem>);
     let deleting = RwSignal::new(None::<AccountItem>);
-    // Mật khẩu tạm vừa tạo: (họ tên, tên đăng nhập, mật khẩu). Hiện một lần rồi bị xóa khỏi bộ nhớ.
-    let credential = RwSignal::new(None::<(String, String, String)>);
 
     let on_edit = Callback::new(move |item: AccountItem| editing.set(Some(item)));
     let on_reset = Callback::new(move |item: AccountItem| resetting.set(Some(item)));
@@ -191,11 +187,7 @@ pub fn AccountsPanel() -> impl IntoView {
                 create_open.get().then(|| view! {
                     <CreateAccountModal
                         on_close=Callback::new(move |_| create_open.set(false))
-                        on_created=Callback::new(move |cred: (String, String, String)| {
-                            create_open.set(false);
-                            credential.set(Some(cred));
-                            refresh.update(|n| *n += 1);
-                        })
+                        refresh=refresh
                     />
                 })
             }}
@@ -222,11 +214,7 @@ pub fn AccountsPanel() -> impl IntoView {
                     <ResetPasswordModal
                         item=item
                         on_close=Callback::new(move |_| resetting.set(None))
-                        on_done=Callback::new(move |cred: (String, String, String)| {
-                            resetting.set(None);
-                            credential.set(Some(cred));
-                            refresh.update(|n| *n += 1);
-                        })
+                        refresh=refresh
                     />
                 })
             }}
@@ -257,19 +245,6 @@ pub fn AccountsPanel() -> impl IntoView {
                             deleting.set(None);
                             refresh.update(|n| *n += 1);
                         })
-                    />
-                })
-            }}
-        </Suspense>
-
-        <Suspense fallback=|| ()>
-            {move || {
-                credential.get().map(|(full_name, username, password)| view! {
-                    <CredentialModal
-                        full_name=full_name
-                        username=username
-                        password=password
-                        on_close=Callback::new(move |_| credential.set(None))
                     />
                 })
             }}

@@ -22,6 +22,7 @@ pub(super) fn TheTaiKhoan(
         full_name,
         role,
         must_change_password,
+        password_unset,
         is_active,
         last_login,
         is_me,
@@ -33,7 +34,7 @@ pub(super) fn TheTaiKhoan(
     } = item;
     let login_text = if last_login.is_empty() { "Chưa đăng nhập".to_string() } else { last_login };
     // Line 3 only when the account has something special to say
-    let has_flags = !is_active || lock_minutes > 0 || must_change_password;
+    let has_flags = !is_active || lock_minutes > 0 || password_unset || must_change_password;
 
     view! {
         <article class="flex flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface px-3 py-2.5">
@@ -64,7 +65,11 @@ pub(super) fn TheTaiKhoan(
                 <div class="flex flex-wrap items-center gap-1.5">
                     {(!is_active).then(|| status_pill(false))}
                     {(lock_minutes > 0).then(|| warn_pill(format!("Khóa đăng nhập {lock_minutes} phút")))}
-                    {must_change_password.then(|| warn_pill("Chờ đổi mật khẩu".to_string()))}
+                    {if password_unset {
+                        Some(warn_pill("Chưa đặt mật khẩu".to_string()))
+                    } else {
+                        must_change_password.then(|| warn_pill("Chờ đổi mật khẩu".to_string()))
+                    }}
                 </div>
             })}
             <span class="text-xs text-ui-muted">{format!("Đăng nhập gần nhất: {login_text}")}</span>
