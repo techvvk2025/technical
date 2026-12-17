@@ -54,11 +54,12 @@ pub fn Dialog(
     }
 }
 
-/// Button row of a dialog: phone = full width, the main button (`data-main`) twice the others (G2); desktop = right-aligned.
+/// Button row of a dialog: phone = full width in a 1 : 2 grid (cancel, then the main button marked `data-main`) (G2);
+/// desktop = right-aligned flex row. Expects exactly two buttons: secondary first, main last.
 #[component]
 pub fn DialogActions(children: Children) -> impl IntoView {
     view! {
-        <div class="flex gap-2 pt-1 md:justify-end [&>*]:min-w-0 [&>*]:flex-1 [&>[data-main]]:flex-[2] md:[&>*]:flex-none">
+        <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2 pt-1 md:flex md:justify-end">
             {children()}
         </div>
     }
