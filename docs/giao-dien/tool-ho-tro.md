@@ -40,7 +40,13 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
   - **Quét khi chưa đăng nhập:** chỉ thấy form Không cần, kèm nút "Đăng nhập để thấy thêm". Đăng nhập xong vào thẳng danh sách form của mã.
 - **Lưu lịch sử,** không đưa số ra trang chủ:
   - lịch sử quét: ai quét, lúc nào, mã nào, mẫu nào;
-  - lịch sử tạo / sửa / xóa mẫu và form;
+  - lịch sử tạo / sửa / xóa mẫu và form (lịch sử tạo tool):
+    - **mỗi lần Lưu mẫu / Lưu form ghi 1 bản** (bản 1, bản 2…) gồm toàn bộ cài đặt lúc đó;
+    - bấm vào một bản để **xem chi tiết cài đặt**, so được chỗ khác nhau giữa 2 bản;
+    - **Tạo bản sao:** mở Tạo mẫu / Tạo form đã điền sẵn cài đặt của bản đó, tên thêm "(bản sao)", lưu thành mẫu / form mới; bản cũ giữ nguyên;
+    - **Khôi phục:** đưa mẫu / form về đúng cài đặt của bản đó rồi sửa tiếp. Lần khôi phục cũng được ghi thành một bản mới;
+    - **mẫu / form đã xóa vẫn còn trong lịch sử:** xem, Tạo bản sao hay Khôi phục đều được;
+    - dùng lại xong vẫn phải theo quy tắc chung: kiểm tra lại, xem mẫu và đồng ý rồi mới lưu;
   - lịch sử in tem, tải ảnh QR.
 
 ## Khung đã vẽ (đã chốt 17/12/2026)
