@@ -77,26 +77,6 @@ fn notes_for(kind: &str) -> &'static [&'static str] {
     }
 }
 
-/// Chép chữ vào bộ nhớ tạm của trình duyệt. Chỉ chạy ở trình duyệt (sự kiện bấm).
-#[cfg(feature = "hydrate")]
-fn copy_to_clipboard(text: &str) {
-    use wasm_bindgen::{JsCast, JsValue};
-    use web_sys::js_sys::{Function, Reflect};
-    let Some(window) = web_sys::window() else { return };
-    let get = |obj: &JsValue, key: &str| Reflect::get(obj, &JsValue::from_str(key)).ok();
-    let Some(navigator) = get(window.as_ref(), "navigator") else { return };
-    let Some(clipboard) = get(&navigator, "clipboard") else { return };
-    if clipboard.is_undefined() || clipboard.is_null() {
-        return;
-    }
-    if let Some(f) = get(&clipboard, "writeText").and_then(|f| f.dyn_into::<Function>().ok()) {
-        let _ = f.call1(&clipboard, &JsValue::from_str(text));
-    }
-}
-
-#[cfg(not(feature = "hydrate"))]
-fn copy_to_clipboard(_text: &str) {}
-
 #[component]
 fn EmailChep(email: String) -> impl IntoView {
     let copied = RwSignal::new(false);
@@ -108,7 +88,7 @@ fn EmailChep(email: String) -> impl IntoView {
                 type="button"
                 class="h-8 rounded-lg border border-white/10 px-3 text-xs text-slate-200 transition hover:bg-white/5 hover:text-white"
                 on:click=move |_| {
-                    copy_to_clipboard(&text);
+                    crate::browser::copy_text(&text, |_| {});
                     copied.set(true);
                 }
             >

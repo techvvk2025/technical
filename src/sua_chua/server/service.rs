@@ -115,7 +115,7 @@ pub async fn settings_view() -> Result<SettingsView, ServerFnError> {
         next_sync_at: if s.interval_minutes.is_some() { vn(next) } else { None },
         dirty,
         pending_photos,
-        sa_email: crate::server::sheets::service_account_email(),
+        sa_email: crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua),
         categories: repo::categories(p, true).await.map_err(db_error)?,
         areas: repo::areas(p).await.map_err(db_error)?,
     })
@@ -146,7 +146,7 @@ pub async fn check_connection() -> Result<Vec<CheckLine>, ServerFnError> {
     let s = store::load(p).await.map_err(db_error)?;
     let line = |level: &str, text: String| CheckLine { level: level.to_string(), text };
     let mut out = Vec::new();
-    let sa = crate::server::sheets::service_account_email();
+    let sa = crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua);
     let g = match google::Google::connect().await {
         Ok(g) => g,
         Err(e) => {

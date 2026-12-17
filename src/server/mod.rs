@@ -7,6 +7,7 @@ pub mod equipment;
 pub mod equipment_changes;
 pub mod export;
 pub mod feature_scope;
+pub mod google_keys;
 pub mod history;
 pub mod import;
 pub mod maintenance_overview;

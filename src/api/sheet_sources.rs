@@ -139,7 +139,10 @@ impl SheetCheckResult {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SheetAccountData {
+    /// Email of the key used by the Maintenance app (kept for the current screen).
     pub service_account_email: Option<String>,
+    /// Email per app: (app code, email of the key that app uses now).
+    pub emails: Vec<(String, Option<String>)>,
     pub env_sheet_id: Option<String>,
     pub env_sheet_range: Option<String>,
 }
@@ -355,25 +358,25 @@ pub async fn test_sheet_source(
 ) -> Result<SheetCheckResult, ServerFnError> {
     use crate::api::auth::require_admin;
     use crate::server::sheet_sources::{self, clean_input};
-    use crate::server::sheets::{self, SheetError};
+    use crate::server::sheets::{self, GoogleApp, SheetError};
     use crate::server::db;
 
     if require_admin().await.is_err() {
         return Ok(SheetCheckResult::failure(DENIED));
     }
     let pool = db::pool();
-    let (saved_id, saved_kind, sheet_id, range, header_row) = if let Some(id) = id.as_deref().filter(|s| !s.trim().is_empty()) {
+    let (saved_id, saved_kind, sheet_id, range, header_row, app) = if let Some(id) = id.as_deref().filter(|s| !s.trim().is_empty()) {
         let uid = match parse_id(id) {
             Ok(v) => v,
             Err(m) => return Ok(SheetCheckResult::failure(m)),
         };
         match sheet_sources::get(pool, uid).await.map_err(db_error)? {
-            Some(r) => (Some(uid), r.kind, r.sheet_id, r.sheet_range, r.header_row),
+            Some(r) => (Some(uid), r.kind.clone(), r.sheet_id, r.sheet_range, r.header_row, GoogleApp::from_source_kind(&r.kind)),
             None => return Ok(SheetCheckResult::failure("Không tìm thấy nguồn")),
         }
     } else if let Some(input) = input {
         match clean_input(&input) {
-            Ok(c) => (None, String::new(), c.sheet_id, c.sheet_range, c.header_row),
+            Ok(c) => (None, String::new(), c.sheet_id, c.sheet_range, c.header_row, GoogleApp::from_source_kind(&c.kind)),
             Err(m) => return Ok(SheetCheckResult::failure(m)),
         }
     } else {
@@ -385,7 +388,7 @@ pub async fn test_sheet_source(
     let limited = probe != range;
     // TASK-182: what the check found, stored for "Chi tiết lỗi" (only for a saved source).
     let mut report = crate::server::source_issues::RunReport::default();
-    let result = match sheets::fetch_values(&sheet_id, &probe).await {
+    let result = match sheets::fetch_values(app, &sheet_id, &probe).await {
         Ok(rows) if rows.iter().all(|r| r.iter().all(|c| c.trim().is_empty())) => {
             let m = sheets::user_message(&SheetError::Empty, &sheet_id, &range, None);
             report = crate::server::source_issues::RunReport::refusal(&m, crate::server::import::report::IssueCode::Unreadable, None);
@@ -427,7 +430,7 @@ pub async fn test_sheet_source(
             }
         }
         Err(e) => {
-            let m = sheets::user_message(&e, &sheet_id, &range, sheets::service_account_email().as_deref());
+            let m = sheets::user_message(&e, &sheet_id, &range, sheets::service_account_email(app).as_deref());
             report = crate::server::source_issues::RunReport::refusal(&m, crate::server::import::report::IssueCode::Unreadable, None);
             SheetCheckResult::failure(m)
         }
@@ -465,7 +468,11 @@ pub async fn sheet_account_info() -> Result<SheetAccountData, ServerFnError> {
     require_admin().await?;
     let env = |k: &str| std::env::var(k).ok().filter(|s| !s.trim().is_empty());
     Ok(SheetAccountData {
-        service_account_email: crate::server::sheets::service_account_email(),
+        service_account_email: crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::Maintenance),
+        emails: crate::server::sheets::GoogleApp::ALL
+            .into_iter()
+            .map(|a| (a.as_str().to_string(), crate::server::sheets::service_account_email(a)))
+            .collect(),
         env_sheet_id: env("GOOGLE_SHEET_ID"),
         env_sheet_range: env("GOOGLE_SHEET_RANGE"),
     })

@@ -18,7 +18,7 @@ use crate::api::sheet_sync::{
 use crate::server::import::report::{count, issue_dtos, Issue, Severity};
 use crate::server::import::text::key;
 use crate::server::sheet_sources::{self, SheetSourceRow};
-use crate::server::sheets::{self, SheetError};
+use crate::server::sheets::{self, GoogleApp, SheetError};
 use crate::server::sync_lock::{self, SyncTarget};
 
 #[derive(Debug)]
@@ -171,7 +171,7 @@ async fn run_rows_inner(
 }
 
 pub(crate) async fn fetch(src: &SheetSourceRow) -> Result<Vec<Vec<String>>, SyncError> {
-    match sheets::fetch_values(&src.sheet_id, &src.sheet_range).await {
+    match sheets::fetch_values(GoogleApp::from_source_kind(&src.kind), &src.sheet_id, &src.sheet_range).await {
         Ok(rows) if rows.iter().all(|r| r.iter().all(|c| c.trim().is_empty())) => Err(SyncError::Blocked(
             sheets::user_message(&SheetError::Empty, &src.sheet_id, &src.sheet_range, None),
         )),
@@ -180,7 +180,7 @@ pub(crate) async fn fetch(src: &SheetSourceRow) -> Result<Vec<Vec<String>>, Sync
             &e,
             &src.sheet_id,
             &src.sheet_range,
-            sheets::service_account_email().as_deref(),
+            sheets::service_account_email(GoogleApp::from_source_kind(&src.kind)).as_deref(),
         ))),
     }
 }

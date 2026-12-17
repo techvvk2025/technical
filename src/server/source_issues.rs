@@ -259,7 +259,7 @@ pub async fn ensure_gid(pool: &PgPool, src: &SheetSourceRow, force: bool) {
         }
         tried.insert(src.id, now);
     }
-    match crate::server::sheets::tab_gid(&src.sheet_id, &src.sheet_range).await {
+    match crate::server::sheets::tab_gid(crate::server::sheets::GoogleApp::from_source_kind(&src.kind), &src.sheet_id, &src.sheet_range).await {
         Ok(Some(gid)) => {
             if let Err(e) = sqlx::query("UPDATE sheet_sources SET sheet_gid = $2 WHERE id = $1 AND sheet_gid IS NULL")
                 .bind(src.id)

@@ -45,7 +45,7 @@ impl GErr {
             GErr::BadRange => "Tên tab không đúng. Kiểm tra lại tên tab trong Cài đặt.".to_string(),
             GErr::TabMissing { wanted, tabs } if tabs.is_empty() => format!("Không thấy tab “{wanted}” (file chưa có tab nào đọc được)."),
             GErr::TabMissing { wanted, tabs } => format!("Không thấy tab “{wanted}” trong file. Các tab hiện có: {}. Chép đúng tên tab vào Cài đặt.", tabs.iter().map(|t| format!("“{t}”")).collect::<Vec<_>>().join(", ")),
-            GErr::NoKey => "Máy chủ chưa có khóa Service Account hợp lệ (GOOGLE_SA_KEY_JSON hoặc GOOGLE_SA_KEY_FILE).".to_string(),
+            GErr::NoKey => "Chưa có khóa Service Account dùng được. Admin vào Quản trị › Nguồn dữ liệu › Cài đặt để thêm hoặc thay khóa.".to_string(),
             GErr::Network => "Không kết nối được Google. Sẽ tự thử lại.".to_string(),
             GErr::RateLimited => "Google đang giới hạn tần suất gọi. Sẽ tự thử lại.".to_string(),
             GErr::Other(_, s) => format!("Google trả lỗi {s}. Sẽ tự thử lại."),
@@ -77,7 +77,8 @@ fn cut(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
 }
 
-static TOKEN: Mutex<Option<(String, Instant)>> = Mutex::new(None);
+/// Cached token with the (key id, key version) it was issued for; a different key drops it.
+static TOKEN: Mutex<Option<(String, Instant, Option<(sqlx::types::Uuid, i32)>)>> = Mutex::new(None);
 
 pub struct Google {
     client: reqwest::Client,
@@ -121,16 +122,17 @@ fn enc(s: &str) -> String {
 impl Google {
     pub async fn connect() -> Result<Google, GErr> {
         let client = reqwest::Client::builder().timeout(Duration::from_secs(60)).build().map_err(|_| GErr::Network)?;
-        let cached = TOKEN.lock().ok().and_then(|g| g.as_ref().filter(|(_, at)| at.elapsed() < Duration::from_secs(3000)).map(|(t, _)| t.clone()));
+        let stamp = crate::server::google_keys::key_stamp(crate::server::sheets::GoogleApp::SuaChua);
+        let cached = TOKEN.lock().ok().and_then(|g| g.as_ref().filter(|(_, at, st)| at.elapsed() < Duration::from_secs(3000) && *st == stamp).map(|(t, _, _)| t.clone()));
         let token = match cached {
             Some(t) => t,
             None => {
-                let t = crate::server::sheets::access_token_scoped(&client, SCOPES).await.map_err(|e| match e {
+                let t = crate::server::sheets::access_token_scoped(&client, crate::server::sheets::GoogleApp::SuaChua, SCOPES).await.map_err(|e| match e {
                     crate::server::sheets::SheetError::Network => GErr::Network,
                     _ => GErr::NoKey,
                 })?;
                 if let Ok(mut g) = TOKEN.lock() {
-                    *g = Some((t.clone(), Instant::now()));
+                    *g = Some((t.clone(), Instant::now(), stamp));
                 }
                 t
             }
@@ -354,7 +356,7 @@ mod tests {
     fn messages_never_leak_secrets_and_say_what_to_do() {
         let m = GErr::NotShared(Api::Sheets).message(Some("sa@proj.iam.gserviceaccount.com"));
         assert!(m.contains("sa@proj.iam.gserviceaccount.com") && m.contains("Chia sẻ"));
-        assert!(GErr::NoKey.message(None).contains("GOOGLE_SA_KEY"));
+        assert!(GErr::NoKey.message(None).contains("Nguồn dữ liệu › Cài đặt"));
     }
 
     #[test]

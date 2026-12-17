@@ -2,18 +2,19 @@
 
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
+use crate::api::google_keys::GoogleKeyItem;
 use crate::api::sheet_sources::SheetSourceItem;
 use crate::ho_so::api::SettingsView as HoSoSettings;
 use crate::sua_chua::api::SettingsView as SuaChuaSettings;
-use super::chung::{AppTab, Dot, dot_for_hoso, dot_for_mr, dot_for_sheets};
+use super::chung::{AppTab, Dot, dot_for_hoso, dot_for_keys, dot_for_mr, dot_for_sheets, keys_dot_title};
 
 type Loaded<T> = Resource<Result<T, ServerFnError>>;
 
 const BT_KINDS: [&str; 3] = ["equipment", "maintenance_log", "repair_log"];
 
-fn dot_view(dot: Option<Dot>) -> impl IntoView {
+fn dot_view(dot: Option<Dot>, title: Option<&'static str>) -> impl IntoView {
     let (class, label) = match dot {
-        Some(d) => (d.class(), d.word()),
+        Some(d) => (d.class(), title.unwrap_or(d.word())),
         None => ("bg-slate-400", "chưa rõ"),
     };
     view! { <span class=format!("size-2 shrink-0 rounded-full {class}") title=label aria-label=label data-dot=label></span> }
@@ -25,6 +26,7 @@ pub(super) fn HangNutApp(
     list: Loaded<Vec<SheetSourceItem>>,
     mr: Loaded<SuaChuaSettings>,
     hoso: Loaded<HoSoSettings>,
+    keys: Loaded<Vec<GoogleKeyItem>>,
 ) -> impl IntoView {
     let navigate = use_navigate();
     let buttons = AppTab::ALL
@@ -33,15 +35,21 @@ pub(super) fn HangNutApp(
             // Chấm nằm trong Suspense riêng: máy chủ đợi dữ liệu rồi mới vẽ, trình duyệt hydrate khớp
             let dot = move || {
                 view! {
-                    <Suspense fallback=|| dot_view(None)>
+                    <Suspense fallback=|| dot_view(None, None)>
                         {move || Suspend::new(async move {
+                            let mut title = None;
                             let d = match tab {
                                 AppTab::BaoTri => list.await.ok().map(|i| dot_for_sheets(&i, &BT_KINDS, Some("equipment"))),
                                 AppTab::LichTiec => list.await.ok().map(|i| dot_for_sheets(&i, &["banquet"], Some("banquet"))),
                                 AppTab::Mr => mr.await.ok().map(|s| dot_for_mr(&s)),
                                 AppTab::HoSo => hoso.await.ok().map(|s| dot_for_hoso(&s)),
+                                AppTab::CaiDat => {
+                                    let r = keys.await;
+                                    title = keys_dot_title(&r);
+                                    dot_for_keys(&r)
+                                }
                             };
-                            dot_view(d)
+                            dot_view(d, title)
                         })}
                     </Suspense>
                 }

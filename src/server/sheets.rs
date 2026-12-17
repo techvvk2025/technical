@@ -4,12 +4,8 @@
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-#[derive(Deserialize)]
-struct KeyFile {
-    client_email: String,
-    private_key: String,
-    token_uri: String,
-}
+pub use crate::server::google_keys::GoogleApp;
+use crate::server::google_keys;
 
 #[derive(Serialize)]
 struct Claims<'a> {
@@ -62,73 +58,88 @@ pub enum SheetError {
     Other(u16),
 }
 
-/// Read the service account key from GOOGLE_SA_KEY_JSON, else GOOGLE_SA_KEY_FILE.
-fn load_key() -> Option<KeyFile> {
-    if let Ok(raw) = std::env::var("GOOGLE_SA_KEY_JSON") {
-        let t = raw.trim();
-        if !t.is_empty() {
-            return serde_json::from_str(t).ok();
-        }
-    }
-    let path = std::env::var("GOOGLE_SA_KEY_FILE").ok()?;
-    let text = std::fs::read_to_string(path).ok()?;
-    serde_json::from_str(&text).ok()
-}
-
-/// Only the client_email of the key (AC-06). Never exposes anything else.
-pub fn service_account_email() -> Option<String> {
-    load_key().map(|k| k.client_email)
+/// Only the client_email of the key used by `app` (AC-06). Never exposes anything else.
+pub fn service_account_email(app: GoogleApp) -> Option<String> {
+    google_keys::email_for(app)
 }
 
 fn cut(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
 }
 
-async fn access_token(client: &reqwest::Client) -> Result<String, SheetError> {
-    access_token_scoped(client, "https://www.googleapis.com/auth/spreadsheets.readonly").await
+async fn access_token(client: &reqwest::Client, app: GoogleApp) -> Result<String, SheetError> {
+    access_token_scoped(client, app, "https://www.googleapis.com/auth/spreadsheets.readonly").await
 }
 
-/// Lấy token của Service Account cho một (hoặc nhiều, cách nhau bằng dấu cách) scope. Dùng cho app Hồ sơ kỹ thuật
-/// (cần quyền ghi Sheet và Drive); các chỗ đọc cũ vẫn chỉ xin quyền đọc.
-pub async fn access_token_scoped(client: &reqwest::Client, scope: &str) -> Result<String, SheetError> {
-    let key = load_key().ok_or(SheetError::BadKey)?;
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|_| SheetError::BadKey)?.as_secs();
-    let claims = Claims {
-        iss: &key.client_email,
-        scope,
-        aud: &key.token_uri,
-        iat: now,
-        exp: now + 3600,
-    };
-    let enc = jsonwebtoken::EncodingKey::from_rsa_pem(key.private_key.as_bytes())
-        .map_err(|_| SheetError::BadKey)?;
-    let jwt = jsonwebtoken::encode(
-        &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::RS256),
-        &claims,
-        &enc,
-    )
-    .map_err(|_| SheetError::BadKey)?;
+/// Why a token request failed (no secret inside).
+pub enum TokenFail {
+    /// The private key cannot be read / used to sign.
+    BadPem,
+    Network,
+    /// The token endpoint answered with an error: (status, body cut to 300 chars).
+    Rejected(u16, String),
+}
 
+/// Sign a JWT with the given key material and ask the token endpoint for an access token.
+/// Never logs the key or the JWT.
+pub async fn request_token(
+    _client: &reqwest::Client,
+    client_email: &str,
+    private_key: &str,
+    token_uri: &str,
+    scope: &str,
+) -> Result<String, TokenFail> {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|_| TokenFail::BadPem)?.as_secs();
+    let claims = Claims { iss: client_email, scope, aud: token_uri, iat: now, exp: now + 3600 };
+    let enc = jsonwebtoken::EncodingKey::from_rsa_pem(private_key.as_bytes()).map_err(|_| TokenFail::BadPem)?;
+    let jwt = jsonwebtoken::encode(&jsonwebtoken::Header::new(jsonwebtoken::Algorithm::RS256), &claims, &enc)
+        .map_err(|_| TokenFail::BadPem)?;
+
+    // The token call never follows a redirect (a valid Google address must not be able to bounce the signed request elsewhere).
+    static TOKEN_CLIENT: std::sync::OnceLock<Option<reqwest::Client>> = std::sync::OnceLock::new();
+    let client = TOKEN_CLIENT
+        .get_or_init(|| reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_secs(20)).build().ok())
+        .as_ref()
+        .ok_or(TokenFail::Network)?;
     let resp = client
-        .post(&key.token_uri)
-        .form(&[
-            ("grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer"),
-            ("assertion", jwt.as_str()),
-        ])
+        .post(token_uri)
+        .form(&[("grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer"), ("assertion", jwt.as_str())])
         .send()
         .await
         .map_err(|e| {
             tracing::warn!("sheets: token request failed: {}", e.without_url());
-            SheetError::Network
+            TokenFail::Network
         })?;
     if !resp.status().is_success() {
         let status = resp.status();
         let body = resp.text().await.unwrap_or_default();
         tracing::warn!("sheets: token error {status}: {}", cut(&body, 300));
-        return Err(SheetError::BadKey);
+        return Err(TokenFail::Rejected(status.as_u16(), cut(&body, 300)));
     }
-    let t: TokenResp = resp.json().await.map_err(|_| SheetError::BadKey)?;
+    let t: TokenResp = resp.json().await.map_err(|_| TokenFail::Rejected(200, "Phản hồi token không đọc được".to_string()))?;
     Ok(t.access_token)
+}
+
+/// Lấy token của Service Account (khóa của ứng dụng `app`) cho một (hoặc nhiều, cách nhau bằng dấu cách) scope.
+/// Dùng cho app Hồ sơ kỹ thuật (cần quyền ghi Sheet và Drive); các chỗ đọc cũ vẫn chỉ xin quyền đọc.
+/// Kết quả (kết nối được / lỗi khóa) được ghi vào trạng thái của khóa.
+pub async fn access_token_scoped(client: &reqwest::Client, app: GoogleApp, scope: &str) -> Result<String, SheetError> {
+    let key = google_keys::key_for(app)?;
+    match request_token(client, &key.client_email, &key.private_key, &key.token_uri, scope).await {
+        Ok(t) => {
+            google_keys::record_ok(key.id).await;
+            Ok(t)
+        }
+        Err(TokenFail::Network) => Err(SheetError::Network),
+        Err(TokenFail::BadPem) => {
+            google_keys::record_error(key.id, "Khóa hỏng: không đọc được private_key").await;
+            Err(SheetError::BadKey)
+        }
+        Err(TokenFail::Rejected(status, body)) => {
+            google_keys::record_error(key.id, &format!("Google trả lỗi {status}: {body}")).await;
+            Err(SheetError::BadKey)
+        }
+    }
 }
 
 /// Pure: map a Google HTTP failure to a SheetError (AC-05).
@@ -165,7 +176,7 @@ pub fn user_message(e: &SheetError, sheet_id: &str, range: &str, sa_email: Optio
         ),
         SheetError::NotFound => format!("Không tìm thấy sheet có ID {sheet_id}. Kiểm tra lại link hoặc ID."),
         SheetError::BadRange => format!("Tên tab hoặc vùng đọc không đúng: {range}"),
-        SheetError::BadKey => "Khóa Service Account (GOOGLE_SA_KEY_JSON) thiếu hoặc sai.".to_string(),
+        SheetError::BadKey => "Chưa có khóa Service Account dùng được. Admin vào Quản trị › Nguồn dữ liệu › Cài đặt để thêm hoặc thay khóa.".to_string(),
         SheetError::Network => "Không kết nối được Google. Thử lại sau.".to_string(),
         SheetError::Empty => format!("Sheet không có dữ liệu trong vùng {range}"),
         SheetError::ApiDisabled => {
@@ -239,12 +250,12 @@ pub fn column_letter(index: usize) -> String {
 }
 
 /// Read one range. Rows are returned as Google gives them (ragged).
-pub async fn fetch_values(sheet_id: &str, range: &str) -> Result<Vec<Vec<String>>, SheetError> {
+pub async fn fetch_values(app: GoogleApp, sheet_id: &str, range: &str) -> Result<Vec<Vec<String>>, SheetError> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(20))
         .build()
         .map_err(|_| SheetError::Network)?;
-    let token = access_token(&client).await?;
+    let token = access_token(&client, app).await?;
 
     // GOOGLE_SHEETS_API_BASE is for tests only (local mock); default is the real API.
     let base = std::env::var("GOOGLE_SHEETS_API_BASE")
@@ -307,12 +318,12 @@ pub fn pick_gid(sheets: &[(Option<i64>, Option<String>)], range: &str) -> Option
 }
 
 /// gid of the tab behind `range` (Sheets API `spreadsheets.get`, metadata only; same read-only scope).
-pub async fn tab_gid(sheet_id: &str, range: &str) -> Result<Option<i64>, SheetError> {
+pub async fn tab_gid(app: GoogleApp, sheet_id: &str, range: &str) -> Result<Option<i64>, SheetError> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(20))
         .build()
         .map_err(|_| SheetError::Network)?;
-    let token = access_token(&client).await?;
+    let token = access_token(&client, app).await?;
     let base = std::env::var("GOOGLE_SHEETS_API_BASE")
         .ok()
         .filter(|s| !s.trim().is_empty())
@@ -435,7 +446,7 @@ mod tests {
         assert!(m.contains("chưa đọc được email"));
         assert!(user_message(&SheetError::NotFound, ID, "A:Z", None).contains(ID));
         assert!(user_message(&SheetError::BadRange, ID, "Tab!A:Z", None).contains("Tên tab hoặc vùng đọc không đúng"));
-        assert!(user_message(&SheetError::BadKey, ID, "A:Z", None).contains("GOOGLE_SA_KEY_JSON"));
+        assert!(user_message(&SheetError::BadKey, ID, "A:Z", None).contains("Nguồn dữ liệu › Cài đặt"));
         assert!(user_message(&SheetError::Network, ID, "A:Z", None).contains("Không kết nối được Google"));
         assert!(user_message(&SheetError::Empty, ID, "A:Z", None).contains("Sheet không có dữ liệu trong vùng A:Z"));
     }

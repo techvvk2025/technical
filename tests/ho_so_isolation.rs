@@ -12,12 +12,13 @@ const DOORS: [&str; 4] = ["api", "pages", "ui", "http"];
 
 /// Phần còn lại của ứng dụng mà gói Hồ sơ kỹ thuật được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 8] = [
+const ALLOWED_OUTWARD: [&str; 9] = [
     "api::auth",   // người dùng của yêu cầu hiện tại (hàm server)
     "components::app_header",
     "server::auth", // phiên đăng nhập và vai trò
     "server::db",   // kết nối cơ sở dữ liệu
     "server::sheets", // khóa Service Account và token Google
+    "server::google_keys", // khóa Google của ứng dụng này (đổi khóa thì bỏ token nhớ tạm)
     "state::feature_visible", // ngữ cảnh người dùng/tính năng của giao diện
     "state::FeaturesContext",
     "state::UserContext",

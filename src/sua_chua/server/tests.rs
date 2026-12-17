@@ -22,6 +22,7 @@ async fn fresh_pool() -> Option<PgPool> {
     crate::server::db::run_migrations(&pool).await.expect("chạy migration");
     std::env::remove_var("GOOGLE_SA_KEY_JSON");
     std::env::remove_var("GOOGLE_SA_KEY_FILE");
+    crate::server::google_keys::clear_for_test();
     Some(pool)
 }
 
@@ -520,7 +521,7 @@ async fn schedule_and_settings() {
     sync::tick(p).await;
     let s = store::load(p).await.unwrap();
     assert_eq!(s.last_sync_ok, Some(false));
-    assert!(s.last_sync_message.unwrap().contains("GOOGLE_SA_KEY"));
+    assert!(s.last_sync_message.unwrap().contains("Nguồn dữ liệu › Cài đặt"));
     assert!(s.last_sync_auto);
     let wait = sync::secs_until_next(p).await.unwrap();
     assert!(wait > 100.0 && wait <= 120.0, "{wait}");

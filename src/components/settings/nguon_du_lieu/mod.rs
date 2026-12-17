@@ -1,7 +1,8 @@
 //! Quản trị › Nguồn dữ liệu (chỉ Admin): hàng nút ứng dụng (chọn bằng `?o=`) + nội dung từng ô.
 //! Ô Bảo trì dùng 3 nhóm nguồn Google Sheet; các ô khác tạm dùng panel của từng gói (xem TASK-146/147/149).
-//! Mỗi lượt xem gọi `list_sheet_sources` và `sheet_account_info` một lần, dùng chung cho hàng nút và các ô.
+//! Mỗi lượt xem gọi `list_sheet_sources`, `sheet_account_info`, `list_google_keys` và `google_app_keys` một lần, dùng chung cho hàng nút và các ô.
 
+mod cai_dat;
 mod chi_tiet_loi;
 mod chung;
 mod form_nguon;
@@ -18,6 +19,7 @@ mod xoa_nguon;
 
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
+use crate::api::google_keys::{google_app_keys, list_google_keys};
 use crate::api::sheet_sources::{list_sheet_sources, sheet_account_info, SheetSourceItem};
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::sheet_sync_modal::SheetSyncModal;
@@ -25,6 +27,7 @@ use crate::ho_so::api::hoso_settings_get;
 use crate::ho_so::ui::HoSoSourcePanel;
 use crate::sua_chua::api::suachua_settings_get;
 use crate::sua_chua::ui::SuaChuaSourcePanel;
+use self::cai_dat::{CaiDatPanel, KeysCtx};
 use self::chung::{AppTab, OpenDetails, o_from_search};
 use self::form_nguon::{FormTarget, SourceFormModal};
 use self::hang_nut::HangNutApp;
@@ -42,6 +45,11 @@ pub fn DataSourcesPanel() -> impl IntoView {
     // Hai Resource dưới chỉ để tính chấm màu của nút MR / Hồ sơ
     let mr = Resource::new(|| (), |_| suachua_settings_get());
     let hoso = Resource::new(|| (), |_| hoso_settings_get());
+    // Khóa Google: đọc một lần cho cả chấm nút, mục A, mục B (và TASK-217); `keys_rev` += 1 để nạp lại
+    let keys_rev = RwSignal::new(0u32);
+    let keys = Resource::new(move || keys_rev.get(), |_| list_google_keys());
+    let app_keys = Resource::new(move || keys_rev.get(), |_| google_app_keys());
+    provide_context(KeysCtx { keys, app_keys, keys_rev });
     let form_open = RwSignal::new(None::<FormTarget>);
     let delete_target = RwSignal::new(None::<SheetSourceItem>);
     // Nguồn đang mở hộp thoại đồng bộ
@@ -52,12 +60,13 @@ pub fn DataSourcesPanel() -> impl IntoView {
     let current = Signal::derive(move || o_from_search(&search.get()));
 
     view! {
-        <HangNutApp current=current list=list mr=mr hoso=hoso />
+        <HangNutApp current=current list=list mr=mr hoso=hoso keys=keys />
 
         {move || match current.get() {
             // Panel của gói đóng kín có Resource + Transition riêng: dựng thẳng, không bọc trong Transition của trang này
             AppTab::Mr => view! { <SuaChuaSourcePanel /> }.into_any(),
             AppTab::HoSo => view! { <HoSoSourcePanel /> }.into_any(),
+            AppTab::CaiDat => view! { <CaiDatPanel /> }.into_any(),
             tab => view! {
                 <Transition fallback=|| view! { <TableSkeleton /> }>
                     {move || Suspend::new(async move {
