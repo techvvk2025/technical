@@ -17,35 +17,42 @@ pub enum CspMode {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SecurityConfig {
-    /// Gửi HSTS (chỉ khi chạy HTTPS thật: đặt COOKIE_SECURE=true).
-    pub hsts: bool,
     pub csp: CspMode,
-    /// Cho phép kết nối WebSocket của chế độ tự tải lại khi phát triển (tắt khi APP_ENV=production).
+    /// Allow the dev auto-reload WebSocket in the CSP (debug builds only; release = production).
     pub dev_websocket: bool,
 }
 
 impl SecurityConfig {
-    pub fn from_env() -> Self {
-        let hsts = std::env::var("COOKIE_SECURE")
-            .map(|v| v.eq_ignore_ascii_case("true"))
-            .unwrap_or(false);
-        let production = std::env::var("APP_ENV")
-            .map(|v| v.eq_ignore_ascii_case("production"))
-            .unwrap_or(false);
-        let csp = match std::env::var("CSP_MODE").unwrap_or_default().to_lowercase().as_str() {
-            "off" => CspMode::Off,
-            "enforce" => CspMode::Enforce,
-            _ => CspMode::ReportOnly,
-        };
-        Self { hsts, csp, dev_websocket: !production }
+    /// Fixed values (they used to come from APP_ENV / CSP_MODE, now constants - TASK-219):
+    /// CSP report-only, dev WebSocket only in debug builds (`cargo leptos watch`).
+    pub fn fixed() -> Self {
+        Self { csp: CspMode::ReportOnly, dev_websocket: cfg!(debug_assertions) }
     }
 }
 
 static CONFIG: OnceLock<SecurityConfig> = OnceLock::new();
 
-/// Cấu hình đọc một lần từ biến môi trường (sau khi đã nạp file .env).
 pub fn config() -> &'static SecurityConfig {
-    CONFIG.get_or_init(SecurityConfig::from_env)
+    CONFIG.get_or_init(SecurityConfig::fixed)
+}
+
+/// True when the request `Host` is this machine (`localhost`, `127.0.0.1`, `[::1]`, any port): the app runs over
+/// plain http there, so the cookie must not be `Secure` and HSTS must not be sent. Everything else (including a
+/// missing Host) is treated as public https. A foreign client sending `Host: localhost` only weakens its own response.
+pub fn is_loopback_host(host: Option<&str>) -> bool {
+    let Some(h) = host else { return false };
+    let h = h.trim().to_ascii_lowercase();
+    let name = if let Some(rest) = h.strip_prefix('[') {
+        rest.split(']').next().unwrap_or("")
+    } else if h.matches(':').count() == 1 {
+        match h.rsplit_once(':') {
+            Some((n, p)) if p.chars().all(|c| c.is_ascii_digit()) => n,
+            _ => h.as_str(),
+        }
+    } else {
+        h.as_str()
+    };
+    matches!(name, "localhost" | "127.0.0.1" | "::1")
 }
 
 /// Chính sách nội dung: chỉ cho tải tài nguyên từ chính trang này, cấm nhúng khung, cấm <object>,
@@ -181,7 +188,8 @@ fn set(headers: &mut HeaderMap, name: &'static str, value: &str) {
     }
 }
 
-pub fn apply_headers(headers: &mut HeaderMap, cfg: &SecurityConfig, policy: CachePolicy) {
+/// `hsts`: send Strict-Transport-Security (false when the request came to a loopback Host over plain http).
+pub fn apply_headers(headers: &mut HeaderMap, cfg: &SecurityConfig, policy: CachePolicy, hsts: bool) {
     set(headers, "x-content-type-options", "nosniff");
     set(headers, "x-frame-options", "DENY");
     set(headers, "referrer-policy", "same-origin");
@@ -199,7 +207,7 @@ pub fn apply_headers(headers: &mut HeaderMap, cfg: &SecurityConfig, policy: Cach
         CspMode::ReportOnly => set(headers, "content-security-policy-report-only", &csp_policy(cfg.dev_websocket)),
         CspMode::Enforce => set(headers, "content-security-policy", &csp_policy(cfg.dev_websocket)),
     }
-    if cfg.hsts {
+    if hsts {
         set(headers, "strict-transport-security", "max-age=31536000; includeSubDomains");
     }
     // Trang và dữ liệu riêng tư không được lưu cache (nút Back sau khi đăng xuất không được hiện lại trang cũ).
@@ -222,6 +230,7 @@ fn text<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 pub async fn security_layer(request: Request, next: Next) -> Response {
     let cfg = config();
     let path = request.uri().path().to_string();
+    let hsts = !is_loopback_host(request.headers().get(header::HOST).and_then(|v| v.to_str().ok()));
 
     let blocked = {
         let h = request.headers();
@@ -236,13 +245,13 @@ pub async fn security_layer(request: Request, next: Next) -> Response {
     if blocked {
         let mut response =
             (StatusCode::FORBIDDEN, "Yêu cầu bị từ chối: nguồn gốc không hợp lệ.").into_response();
-        apply_headers(response.headers_mut(), cfg, CachePolicy::Private);
+        apply_headers(response.headers_mut(), cfg, CachePolicy::Private, hsts);
         return response;
     }
 
     let mut response = next.run(request).await;
     let policy = cache_policy(&path, response.status());
-    apply_headers(response.headers_mut(), cfg, policy);
+    apply_headers(response.headers_mut(), cfg, policy, hsts);
     if is_embeddable_pdf_path(&path) && response.status().is_success() {
         relax_for_embedded_pdf(response.headers_mut(), cfg);
     }
@@ -253,8 +262,26 @@ pub async fn security_layer(request: Request, next: Next) -> Response {
 mod tests {
     use super::*;
 
-    fn cfg(hsts: bool, csp: CspMode, dev: bool) -> SecurityConfig {
-        SecurityConfig { hsts, csp, dev_websocket: dev }
+    fn cfg(csp: CspMode, dev: bool) -> SecurityConfig {
+        SecurityConfig { csp, dev_websocket: dev }
+    }
+
+    #[test]
+    fn loopback_host_detection() {
+        for h in ["localhost", "localhost:3000", "127.0.0.1:3000", "[::1]:3000", "LOCALHOST", "::1", " 127.0.0.1 "] {
+            assert!(is_loopback_host(Some(h)), "{h}");
+        }
+        for h in ["tech-gop-new-55hr.onrender.com", "127.0.0.1.evil.com", "localhost.evil.com", "evil.com:127", "[::2]:3000", ""] {
+            assert!(!is_loopback_host(Some(h)), "{h}");
+        }
+        assert!(!is_loopback_host(None));
+    }
+
+    #[test]
+    fn fixed_config_is_report_only() {
+        let c = SecurityConfig::fixed();
+        assert_eq!(c.csp, CspMode::ReportOnly);
+        assert_eq!(c.dev_websocket, cfg!(debug_assertions));
     }
 
     #[test]
@@ -293,9 +320,9 @@ mod tests {
 
     #[test]
     fn embedded_pdf_headers_allow_same_origin_frames_only() {
-        let c = cfg(false, CspMode::Enforce, false);
+        let c = cfg(CspMode::Enforce, false);
         let mut h = HeaderMap::new();
-        apply_headers(&mut h, &c, CachePolicy::Private);
+        apply_headers(&mut h, &c, CachePolicy::Private, false);
         relax_for_embedded_pdf(&mut h, &c);
         assert_eq!(h["x-frame-options"], "SAMEORIGIN");
         let csp = h["content-security-policy"].to_str().unwrap();
@@ -313,7 +340,7 @@ mod tests {
     #[test]
     fn headers_follow_the_config() {
         let mut h = HeaderMap::new();
-        apply_headers(&mut h, &cfg(true, CspMode::Enforce, false), CachePolicy::Private);
+        apply_headers(&mut h, &cfg(CspMode::Enforce, false), CachePolicy::Private, true);
         assert_eq!(h["x-content-type-options"], "nosniff");
         assert_eq!(h["x-frame-options"], "DENY");
         assert_eq!(h["cache-control"], "no-store");
@@ -322,13 +349,13 @@ mod tests {
         assert!(h["strict-transport-security"].to_str().unwrap().starts_with("max-age="));
 
         let mut report = HeaderMap::new();
-        apply_headers(&mut report, &cfg(false, CspMode::ReportOnly, true), CachePolicy::Private);
+        apply_headers(&mut report, &cfg(CspMode::ReportOnly, true), CachePolicy::Private, false);
         assert!(report.contains_key("content-security-policy-report-only"));
         assert!(!report.contains_key("content-security-policy"));
         assert!(!report.contains_key("strict-transport-security"));
 
         let mut off = HeaderMap::new();
-        apply_headers(&mut off, &cfg(false, CspMode::Off, true), CachePolicy::Private);
+        apply_headers(&mut off, &cfg(CspMode::Off, true), CachePolicy::Private, false);
         assert!(!off.contains_key("content-security-policy"));
         assert!(!off.contains_key("content-security-policy-report-only"));
         assert!(off.contains_key("x-frame-options")); // các tiêu đề khác vẫn luôn có
@@ -337,13 +364,13 @@ mod tests {
     #[test]
     fn static_files_stay_cacheable() {
         let mut h = HeaderMap::new();
-        apply_headers(&mut h, &cfg(false, CspMode::ReportOnly, false), CachePolicy::Revalidate);
+        apply_headers(&mut h, &cfg(CspMode::ReportOnly, false), CachePolicy::Revalidate, false);
         assert_eq!(h["cache-control"], "no-cache");
 
         // Cache-Control có sẵn thì không bị ghi đè
         let mut keep = HeaderMap::new();
         keep.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=5"));
-        apply_headers(&mut keep, &cfg(false, CspMode::Off, false), CachePolicy::Private);
+        apply_headers(&mut keep, &cfg(CspMode::Off, false), CachePolicy::Private, false);
         assert_eq!(keep["cache-control"], "private, max-age=5");
     }
 
@@ -367,7 +394,7 @@ mod tests {
         assert_eq!(cache_policy("/equipment", ok), CachePolicy::Private);
 
         let mut h = HeaderMap::new();
-        apply_headers(&mut h, &cfg(false, CspMode::Off, false), CachePolicy::Immutable);
+        apply_headers(&mut h, &cfg(CspMode::Off, false), CachePolicy::Immutable, false);
         assert_eq!(h["cache-control"], "public, max-age=31536000, immutable");
     }
 

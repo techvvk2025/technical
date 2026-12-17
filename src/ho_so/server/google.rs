@@ -128,6 +128,7 @@ impl Google {
     /// Token của Service Account (có nhớ tạm khoảng 50 phút để khỏi xin lại mỗi lần).
     pub async fn connect() -> Result<Google, GErr> {
         let client = reqwest::Client::builder().timeout(Duration::from_secs(60)).build().map_err(|_| GErr::Network)?;
+        crate::server::google_keys::ensure_fresh().await;
         let stamp = crate::server::google_keys::key_stamp(crate::server::sheets::GoogleApp::HoSo);
         let cached = TOKEN.lock().ok().and_then(|g| g.as_ref().filter(|(_, at, st)| at.elapsed() < Duration::from_secs(3000) && *st == stamp).map(|(t, _, _)| t.clone()));
         let token = match cached {

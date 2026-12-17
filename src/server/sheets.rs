@@ -124,6 +124,7 @@ pub async fn request_token(
 /// Kết quả (kết nối được / lỗi khóa) được ghi vào trạng thái của khóa.
 /// `_client` is kept for the callers; the token call always uses its own no-redirect client (`request_token`).
 pub async fn access_token_scoped(_client: &reqwest::Client, app: GoogleApp, scope: &str) -> Result<String, SheetError> {
+    google_keys::ensure_fresh().await;
     let key = google_keys::key_for(app)?;
     match request_token(&key.client_email, &key.private_key, &key.token_uri, scope).await {
         Ok(t) => {

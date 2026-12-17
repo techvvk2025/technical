@@ -95,6 +95,7 @@ pub async fn google_app_keys() -> Result<Vec<AppKeyItem>, ServerFnError> {
 
     require_admin().await?;
     let picks = google_keys::app_picks(db::pool()).await.map_err(db_error)?;
+    google_keys::ensure_fresh().await;
     Ok(picks
         .into_iter()
         .map(|(app, key_id)| AppKeyItem {

@@ -96,6 +96,12 @@ async fn request_token() -> Result<Option<String>, ServerFnError> {
     let headers: axum::http::HeaderMap = leptos_axum::extract().await?;
     Ok(crate::server::auth::http::session_token(&headers))
 }
+/// `Host` header of the current request (decides the cookie `Secure` flag, see `http::session_cookie`).
+#[cfg(feature = "ssr")]
+async fn request_host() -> Option<String> {
+    let headers: axum::http::HeaderMap = leptos_axum::extract().await.unwrap_or_default();
+    headers.get(axum::http::header::HOST).and_then(|v| v.to_str().ok()).map(str::to_string)
+}
 /// Địa chỉ IP của yêu cầu hiện tại (xem `throttle::client_ip`). Không xác định được thì trả "unknown".
 #[cfg(feature = "ssr")]
 async fn request_ip() -> String {
@@ -226,7 +232,7 @@ pub async fn login(username: String, password: String) -> Result<AuthResponse, S
         .execute(pool)
         .await
         .map_err(db_error)?;
-    append_cookie(&http::session_cookie(&token))?;
+    append_cookie(&http::session_cookie(&token, request_host().await.as_deref()))?;
     Ok(AuthResponse::success(user.must_change_password))
 }
 
@@ -260,7 +266,7 @@ pub async fn setup_first_password(
         .execute(pool)
         .await
         .map_err(db_error)?;
-    append_cookie(&http::session_cookie(&token))?;
+    append_cookie(&http::session_cookie(&token, request_host().await.as_deref()))?;
     Ok(AuthResponse::success(false))
 }
 
@@ -272,7 +278,7 @@ pub async fn logout() -> Result<(), ServerFnError> {
     if let Some(token) = request_token().await? {
         session::delete(db::pool(), &token).await.map_err(db_error)?;
     }
-    append_cookie(&http::clear_cookie())?;
+    append_cookie(&http::clear_cookie(request_host().await.as_deref()))?;
     Ok(())
 }
 
@@ -336,7 +342,7 @@ pub async fn change_password(
 
     // Đổi mật khẩu đã đăng xuất mọi thiết bị, nên cấp phiên mới cho thiết bị đang dùng
     let new_token = session::create(pool, user.id).await.map_err(db_error)?;
-    append_cookie(&http::session_cookie(&new_token))?;
+    append_cookie(&http::session_cookie(&new_token, request_host().await.as_deref()))?;
     Ok(AuthResponse::success(false))
 }
 

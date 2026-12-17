@@ -137,16 +137,6 @@ impl SheetCheckResult {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct SheetAccountData {
-    /// Email of the key used by the Maintenance app (kept for the current screen).
-    pub service_account_email: Option<String>,
-    /// Email per app: (app code, email of the key that app uses now).
-    pub emails: Vec<(String, Option<String>)>,
-    pub env_sheet_id: Option<String>,
-    pub env_sheet_range: Option<String>,
-}
-
 #[cfg(feature = "ssr")]
 const DENIED: &str = "Chỉ quản trị viên được thực hiện thao tác này";
 
@@ -459,23 +449,6 @@ pub async fn sheet_source_issues(id: String) -> Result<SourceIssues, ServerFnErr
     require_admin().await?;
     let uid = parse_id(&id).map_err(ServerFnError::new)?;
     source_issues::detail(db::pool(), uid).await.map_err(db_error)
-}
-
-#[server]
-pub async fn sheet_account_info() -> Result<SheetAccountData, ServerFnError> {
-    use crate::api::auth::require_admin;
-
-    require_admin().await?;
-    let env = |k: &str| std::env::var(k).ok().filter(|s| !s.trim().is_empty());
-    Ok(SheetAccountData {
-        service_account_email: crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::Maintenance),
-        emails: crate::server::sheets::GoogleApp::ALL
-            .into_iter()
-            .map(|a| (a.as_str().to_string(), crate::server::sheets::service_account_email(a)))
-            .collect(),
-        env_sheet_id: env("GOOGLE_SHEET_ID"),
-        env_sheet_range: env("GOOGLE_SHEET_RANGE"),
-    })
 }
 
 #[cfg(all(test, feature = "ssr"))]

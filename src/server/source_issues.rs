@@ -40,6 +40,13 @@ impl RunKind {
     }
 }
 
+/// Did the 200-item cut of the preview hide any ERROR/WARNING? Items are sorted errors, warnings, then INFO, so while some
+/// INFO is still inside the kept 200, everything cut was INFO (RV-1-01 TASK-217). Only when the kept items are all
+/// ERROR/WARNING can the cut part hold more of them (a sheet with exactly 200 of them plus INFO is counted as cut: rare, harmless).
+fn cut_hides_problems(p: &SyncPreview) -> bool {
+    p.issues_truncated && !p.issues.iter().any(|i| i.severity == "INFO")
+}
+
 /// What one run found: header match (if a header row was readable) and the problem list.
 #[derive(Clone, Debug, Default)]
 pub struct RunReport {
@@ -62,7 +69,7 @@ impl RunReport {
             issues.push(whole_source(&p.message, IssueCode::Other));
         }
         issues.extend(p.issues.iter().filter(|i| i.severity != "INFO").cloned());
-        Self { header, issues, truncated: p.issues_truncated }
+        Self { header, issues, truncated: cut_hides_problems(p) }
     }
 }
 
@@ -397,4 +404,31 @@ pub async fn detail(pool: &PgPool, id: Uuid) -> Result<SourceIssues, sqlx::Error
         .unwrap_or_default();
     let header = hm.and_then(|v| serde_json::from_value::<HeaderReport>(v).ok());
     Ok(SourceIssues { sync, check, header, header_run, header_at, fail_streak, fail_since, sheet_gid, sheet_id })
+}
+
+#[cfg(test)]
+mod cut_tests {
+    use super::*;
+
+    fn issue(sev: &str) -> IssueDto {
+        IssueDto { line: 2, severity: sev.to_string(), message: "m".into(), ..Default::default() }
+    }
+
+    fn preview(sevs: &[&str], truncated: bool) -> SyncPreview {
+        SyncPreview { ok: true, issues: sevs.iter().map(|s| issue(s)).collect(), issues_truncated: truncated, ..Default::default() }
+    }
+
+    #[test]
+    fn cut_marker_counts_only_errors_and_warnings() {
+        // few problems + many INFO: INFO still inside the kept items => nothing real was cut (RV-1-01 TASK-217)
+        let mut few = vec!["ERROR"; 50];
+        few.extend(vec!["INFO"; 150]);
+        assert!(!RunReport::from_preview(&preview(&few, true), None).truncated);
+        // the kept items are all errors/warnings and the preview was cut => more problems may be hidden
+        assert!(RunReport::from_preview(&preview(&vec!["ERROR"; 200], true), None).truncated);
+        assert!(RunReport::from_preview(&preview(&vec!["WARNING"; 200], true), None).truncated);
+        // not cut at all
+        assert!(!RunReport::from_preview(&preview(&["ERROR", "INFO"], false), None).truncated);
+        assert!(!RunReport::from_preview(&preview(&vec!["ERROR"; 200], false), None).truncated);
+    }
 }

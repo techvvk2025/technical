@@ -16,7 +16,7 @@ pub async fn connect() -> Result<PgPool, sqlx::Error> {
     let url = std::env::var("DATABASE_URL")
         .map_err(|_| sqlx::Error::Configuration("Thiếu biến môi trường DATABASE_URL".into()))?;
 
-    let idle_secs = idle_timeout_secs();
+    let idle_secs = IDLE_TIMEOUT_SECS;
     tracing::info!("Pool database: idle_timeout={idle_secs}s, min_connections=0, max_lifetime=1800s");
 
     PgPoolOptions::new()
@@ -45,15 +45,8 @@ pub async fn connect() -> Result<PgPool, sqlx::Error> {
         .await
 }
 
-/// Thời gian (giây) trước khi pool đóng kết nối rỗi. Mặc định 240 (< ngưỡng ~300 của Neon).
-/// Biến DB_IDLE_TIMEOUT_SECS (5..=3600) chỉ để kiểm thử.
-fn idle_timeout_secs() -> u64 {
-    std::env::var("DB_IDLE_TIMEOUT_SECS")
-        .ok()
-        .and_then(|v| v.trim().parse::<u64>().ok())
-        .filter(|v| (5..=3600).contains(v))
-        .unwrap_or(240)
-}
+/// Seconds before the pool closes an idle connection (< the ~300 s Neon suspend threshold).
+const IDLE_TIMEOUT_SECS: u64 = 240;
 
 /// Runs pending migrations. Returns the versions the database has applied but this build lacks
 /// (ascending; empty = in sync). Checksum mismatch and dirty migrations still return an error.

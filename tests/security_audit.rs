@@ -74,7 +74,6 @@ const ADMIN: &[&str] = &[
     "set_sheet_source_interval",
     "delete_sheet_source",
     "test_sheet_source",
-    "sheet_account_info",
     "sheet_source_issues",
     "preview_sheet_sync",
     "commit_sheet_sync",

@@ -221,40 +221,50 @@ fn server_fns_are_admin_only_and_hide_the_key() {
 // ---- PG ----
 
 #[tokio::test]
-async fn bootstrap_imports_once_and_never_again() {
+async fn environment_key_is_ignored_and_no_key_is_a_clean_error() {
     let Some(pool) = fresh_pool().await else { return };
     let f = fake("A", 0).await;
-    // Empty env: nothing happens, no error.
-    assert!(!bootstrap_from_env(&pool).await.unwrap());
-    assert_eq!(count(&pool, "SELECT count(*) FROM google_keys").await, 0);
-    // Invalid env: not imported.
-    std::env::set_var("GOOGLE_SA_KEY_JSON", "{\"type\":\"service_account\"}");
-    assert!(!bootstrap_from_env(&pool).await.unwrap());
-    assert_eq!(count(&pool, "SELECT count(*) FROM google_keys").await, 0);
-
+    // The old variables are not read any more (TASK-219): the table stays empty.
     std::env::set_var("GOOGLE_SA_KEY_JSON", key_json("main@fake.test", &f.uri));
-    assert!(bootstrap_from_env(&pool).await.unwrap());
-    assert!(!bootstrap_from_env(&pool).await.unwrap(), "second start must not import again");
-    std::env::remove_var("GOOGLE_SA_KEY_JSON");
-    let (name, email, is_default, by): (String, String, bool, Option<Uuid>) =
-        sqlx::query_as("SELECT name, client_email, is_default, uploaded_by FROM google_keys").fetch_one(&pool).await.unwrap();
-    assert_eq!((name.as_str(), email.as_str(), is_default, by), ("Khóa chính", "main@fake.test", true, None));
-    assert_eq!(count(&pool, "SELECT count(*) FROM maintenance_history WHERE entity_type = 'google_key' AND user_id IS NULL").await, 1);
     load_all(&pool).await.unwrap();
-    assert_eq!(email_for(App::HoSo).as_deref(), Some("main@fake.test"));
-
-    // After the admin deletes the last key the variable is not read again (even if it is still set).
-    let boss = admin(&pool).await;
-    let id: Uuid = sqlx::query_scalar("SELECT id FROM google_keys").fetch_one(&pool).await.unwrap();
-    delete(&pool, boss, id).await.unwrap();
-    std::env::set_var("GOOGLE_SA_KEY_JSON", key_json("main@fake.test", &f.uri));
-    assert!(!bootstrap_from_env(&pool).await.unwrap());
     std::env::remove_var("GOOGLE_SA_KEY_JSON");
     assert_eq!(count(&pool, "SELECT count(*) FROM google_keys").await, 0);
+    assert_eq!(count(&pool, "SELECT count(*) FROM maintenance_history WHERE entity_type = 'google_key'").await, 0);
     // No key at all: "no key" error, no panic (AC-02).
     assert_eq!(key_for(App::Maintenance).unwrap_err(), SheetError::BadKey);
     let client = reqwest::Client::new();
     assert_eq!(access_token_scoped(&client, App::Maintenance, "s").await.unwrap_err(), SheetError::BadKey);
+    clear_for_test();
+}
+
+/// RV-1-01 TASK-218: a key saved by ANOTHER process on the same database shows up here without a restart.
+#[tokio::test]
+async fn keys_saved_by_another_process_are_picked_up() {
+    let Some(pool) = fresh_pool().await else { return };
+    let f = fake("A", 0).await;
+    load_all(&pool).await.unwrap();
+    assert!(email_for(App::HoSo).is_none());
+    // another process inserts a key directly (this process's cache is not told)
+    sqlx::query("INSERT INTO google_keys (name, client_email, key_json, is_default) VALUES ('Khác', 'other@fake.test', $1, true)")
+        .bind(key_json("other@fake.test", &f.uri))
+        .execute(&pool)
+        .await
+        .unwrap();
+    ensure_fresh().await;
+    assert!(email_for(App::HoSo).is_none(), "checked less than 20 s ago: no new query");
+    expire_fresh_for_test();
+    ensure_fresh().await;
+    assert_eq!(email_for(App::HoSo).as_deref(), Some("other@fake.test"));
+    // a changed key (version) and a changed app pick are noticed too
+    sqlx::query("UPDATE google_keys SET key_json = $1, client_email = 'third@fake.test', version = version + 1").bind(key_json("third@fake.test", &f.uri)).execute(&pool).await.unwrap();
+    expire_fresh_for_test();
+    ensure_fresh().await;
+    assert_eq!(email_for(App::HoSo).as_deref(), Some("third@fake.test"));
+    // nothing changed: the next check does not reload (cache identity kept: same stamp)
+    let before = key_stamp(App::HoSo);
+    expire_fresh_for_test();
+    ensure_fresh().await;
+    assert_eq!(key_stamp(App::HoSo), before);
     clear_for_test();
 }
 

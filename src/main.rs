@@ -25,7 +25,7 @@ async fn main() {
     // Biến môi trường đã đặt sẵn không bị file .env ghi đè.
     dotenvy::dotenv().ok();
     let _ = tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
+        .with_env_filter(tracing_subscriber::EnvFilter::new("info"))
         .try_init();
 
     // Kết nối database và thử một câu truy vấn đơn giản
@@ -64,21 +64,9 @@ async fn main() {
         std::process::exit(1);
     }
 
-    // Khóa Google nằm trong database: lần chạy đầu thì nhập khóa từ biến môi trường cũ (nếu có), rồi nạp vào bộ nhớ.
-    match maintenance_dashboard::server::google_keys::bootstrap_from_env(&pool).await {
-        Ok(true) => log!("Đã nhập khóa Google từ biến môi trường thành \"Khóa chính\""),
-        Ok(false) => {}
-        Err(e) => tracing::error!("Nhập khóa Google từ biến môi trường thất bại: {e}"),
-    }
+    // Khóa Google nằm trong database (tab Cài đặt): nạp vào bộ nhớ.
     if let Err(e) = maintenance_dashboard::server::google_keys::load_all(&pool).await {
         tracing::error!("Nạp khóa Google thất bại: {e}");
-    }
-
-    // Cấu hình mail nằm trong database: lần chạy đầu thì nhập từ biến MAIL_* cũ (nếu có). Lỗi không dừng app, không ghi mật khẩu.
-    match maintenance_dashboard::event_visual::sync::bootstrap_mail_settings(&pool).await {
-        Ok(true) => log!("Đã nhập cấu hình mail từ biến môi trường"),
-        Ok(false) => {}
-        Err(e) => tracing::error!("Nhập cấu hình mail từ biến môi trường thất bại: {e}"),
     }
 
     // Thêm cài đặt mặc định cho app mới trong danh mục (không đụng tới app đã có)
