@@ -18,8 +18,7 @@ fn action_label(action: &str) -> &'static str {
 #[component]
 pub fn LichSuThayDoi(history: Vec<HistoryEntry>) -> impl IntoView {
     let body = if history.is_empty() {
-        view! { <p class="m-0 py-6 text-center text-sm text-ui-muted">"Chưa có thay đổi nào được ghi lại."</p> }
-            .into_any()
+        ().into_any()
     } else {
         let rows = history
             .into_iter()
@@ -29,7 +28,7 @@ pub fn LichSuThayDoi(history: Vec<HistoryEntry>) -> impl IntoView {
                 view! {
                     <li class="border-t border-ui-line-soft py-2.5 max-md:px-3 max-md:first:border-t-0">
                         <div class="flex items-start justify-between gap-3">
-                            <p class="m-0 break-words text-sm">{h.summary.unwrap_or_default()}</p>
+                            <p class="m-0 break-words text-sm">{h.text}</p>
                             <span class="shrink-0 rounded-full bg-[#efeeea] px-[7px] py-px text-[11px] text-ui-ink-3 md:px-2">
                                 {badge}
                             </span>
