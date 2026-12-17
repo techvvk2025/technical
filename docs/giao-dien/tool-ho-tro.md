@@ -40,7 +40,7 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
   - lịch sử tạo / sửa / xóa mẫu và form;
   - lịch sử in tem, tải ảnh QR.
 
-## Khung đã vẽ (chờ chốt)
+## Khung đã vẽ (đã chốt 17/12/2026)
 
 - `ToolHoTro_TaoMau`: tạo mẫu, nguồn Google Sheet.
 - `ToolHoTro_TaoMau_Database`: tạo mẫu, nguồn Database.

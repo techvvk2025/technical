@@ -1611,6 +1611,42 @@
       "w": 390,
       "x": 14100,
       "y": 33700
+    },
+    "ToolHoTro_TaoMau.dc.html": {
+      "expand": "fill",
+      "h": 1930,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Mã QR thiết bị: Tạo mẫu QR – máy tính",
+      "w": 1280,
+      "x": 0,
+      "y": 38200
+    },
+    "ToolHoTro_TaoMau_Database.dc.html": {
+      "expand": "fill",
+      "h": 1910,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Mã QR thiết bị: Tạo mẫu QR (nguồn Database) – máy tính",
+      "w": 1280,
+      "x": 1360,
+      "y": 38200
+    },
+    "ToolHoTro_TaoMau_ChuaChonDangNhap.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Mã QR thiết bị: Tạo mẫu QR – form chưa chọn đăng nhập – máy tính",
+      "w": 1280,
+      "x": 2720,
+      "y": 38200
+    },
+    "ToolHoTro_TaoMau_CanhBaoDangNhap.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Mã QR thiết bị: Tạo mẫu QR – cảnh báo Không cần đăng nhập – máy tính",
+      "w": 1280,
+      "x": 4080,
+      "y": 38200
     }
   },
   "createdOnFiles": {
@@ -1845,7 +1881,11 @@
     "MNguonDuLieu_CaiDatKhoa_DangChuyen.dc.html",
     "MNguonDuLieu_CaiDatKhoa_ChuyenLoi.dc.html",
     "MNguonDuLieu_CaiDatKhoa_ChuyenXong.dc.html",
-    "MNguonDuLieu_CaiDatKhoa_XoaBanCu.dc.html"
+    "MNguonDuLieu_CaiDatKhoa_XoaBanCu.dc.html",
+    "ToolHoTro_TaoMau.dc.html",
+    "ToolHoTro_TaoMau_Database.dc.html",
+    "ToolHoTro_TaoMau_ChuaChonDangNhap.dc.html",
+    "ToolHoTro_TaoMau_CanhBaoDangNhap.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
