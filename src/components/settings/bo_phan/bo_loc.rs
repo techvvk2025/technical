@@ -124,6 +124,7 @@ mod tests {
             role: "VIEWER".into(),
             must_change_password: false,
             is_active: active,
+            password_unset: false,
             last_login: String::new(),
             created: String::new(),
             is_me: false,

@@ -62,9 +62,16 @@ pub fn DepartmentsPanel() -> impl IntoView {
                 menu_open.set(None);
             }
         });
+        // The menu is placed from the button when it opens; a resized window would leave it in the wrong place
+        let resize = window_event_listener(leptos::ev::resize, move |_| {
+            if menu_open.get_untracked().is_some() {
+                menu_open.set(None);
+            }
+        });
         on_cleanup(move || {
             click.remove();
             scroll.remove();
+            resize.remove();
         });
     });
     let bump = Callback::new(move |_: ()| refresh.update(|n| *n += 1));
