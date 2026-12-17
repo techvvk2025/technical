@@ -346,7 +346,7 @@ pub async fn run_for_source(source_id: String, commit: bool) -> Result<crate::ap
         Err(SyncError::Db(e)) => return Err(internal(e)),
         Err(SyncError::Busy) => return Ok(SyncPreview::blocked(SyncError::Busy.to_string())),
     };
-    crate::server::source_issues::ensure_gid(pool, &src).await;
+    crate::server::source_issues::ensure_gid(pool, &src, false).await;
     let result = run_rows(pool, me.id, &src, values, commit).await;
     if commit {
         match &result {

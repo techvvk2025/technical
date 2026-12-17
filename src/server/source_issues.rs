@@ -87,15 +87,18 @@ pub fn target_of(kind: &str) -> Option<SyncTarget> {
     }
 }
 
-/// JSON stored in `sheet_sources.header_match`. An unreadable sheet stores only the marker.
-fn header_json(run: RunKind, header: &Option<HeaderReport>) -> serde_json::Value {
-    let mut v = match header {
+/// JSON stored in `sheet_sources.header_match`, or `None` = leave the stored value alone.
+/// A header report is stored as is; the `unreadable` marker only when the sheet really could not be read;
+/// a run that has no header report (Banquet, no header row) must not overwrite an earlier report (RV-1-02).
+fn header_json(run: RunKind, report: &RunReport) -> Option<serde_json::Value> {
+    let mut v = match &report.header {
         Some(h) => serde_json::to_value(h).unwrap_or_else(|_| serde_json::json!({})),
-        None => serde_json::json!({ "unreadable": true }),
+        None if report.issues.iter().any(|i| i.code == IssueCode::Unreadable.as_str()) => serde_json::json!({ "unreadable": true }),
+        None => return None,
     };
     v["run_kind"] = serde_json::json!(run.as_str());
     v["at"] = serde_json::json!(chrono::Utc::now().to_rfc3339());
-    v
+    Some(v)
 }
 
 /// Replace the stored problems of `run` for the source and update header match / failure streak.
@@ -137,13 +140,13 @@ pub async fn save(
     let streak_ok = streak.unwrap_or(true);
     let touch_streak = streak.is_some();
     let updated = sqlx::query(
-        "UPDATE sheet_sources SET header_match = $2, \
+        "UPDATE sheet_sources SET header_match = COALESCE($2, header_match), \
                 fail_since = CASE WHEN NOT $3 THEN fail_since WHEN $4 THEN NULL WHEN fail_streak = 0 THEN now() ELSE fail_since END, \
                 fail_streak = CASE WHEN NOT $3 THEN fail_streak WHEN $4 THEN 0 ELSE fail_streak + 1 END \
          WHERE id = $1",
     )
     .bind(source_id)
-    .bind(header_json(run, &report.header))
+    .bind(header_json(run, report))
     .bind(touch_streak && run == RunKind::Sync)
     .bind(streak_ok)
     .execute(&mut *tx)
@@ -229,12 +232,30 @@ pub async fn record_unreadable(pool: &PgPool, src: &SheetSourceRow, auto: bool, 
     save_quiet(pool, src.id, &src.kind, RunKind::Sync, auto, commit.then_some(false), &report).await;
 }
 
+/// Last time we asked Google for each source's gid (in this process): sync runs retry at most every few hours.
+fn gid_tried() -> &'static std::sync::Mutex<HashMap<Uuid, std::time::Instant>> {
+    static TRIED: std::sync::OnceLock<std::sync::Mutex<HashMap<Uuid, std::time::Instant>>> = std::sync::OnceLock::new();
+    TRIED.get_or_init(Default::default)
+}
+
+const GID_RETRY: std::time::Duration = std::time::Duration::from_secs(6 * 3600);
+
 /// Remember the tab gid of a source the first time we can read it (for "Mở ô" links). Failures are ignored.
-pub async fn ensure_gid(pool: &PgPool, src: &SheetSourceRow) {
+/// `force` (the admin's own "Kiểm tra") always asks; sync runs ask at most once per `GID_RETRY` per source,
+/// so a gid that cannot be found (named range, odd tab name) does not cost a Google call on every run (RV-1-03).
+pub async fn ensure_gid(pool: &PgPool, src: &SheetSourceRow, force: bool) {
     let have: Result<Option<Option<i64>>, _> =
         sqlx::query_scalar("SELECT sheet_gid FROM sheet_sources WHERE id = $1").bind(src.id).fetch_optional(pool).await;
     if !matches!(have, Ok(Some(None))) {
         return;
+    }
+    if !force {
+        let mut tried = gid_tried().lock().unwrap_or_else(|e| e.into_inner());
+        let now = std::time::Instant::now();
+        if tried.get(&src.id).is_some_and(|t| now.duration_since(*t) < GID_RETRY) {
+            return;
+        }
+        tried.insert(src.id, now);
     }
     match crate::server::sheets::tab_gid(&src.sheet_id, &src.sheet_range).await {
         Ok(Some(gid)) => {
@@ -256,28 +277,37 @@ pub async fn ensure_gid(pool: &PgPool, src: &SheetSourceRow) {
 #[derive(Clone, Debug, Default)]
 pub struct Extras {
     pub header: Option<HeaderReport>,
+    /// The latest run could not read the sheet at all (no header report).
+    pub unreadable: bool,
     pub fail_streak: i32,
     pub fail_since: String,
     pub sheet_gid: Option<i64>,
     pub issue_count: i64,
+    /// Row-level problems of the latest sync run (row_no > 0): errors / warnings.
+    pub row_errors: i64,
+    pub row_warnings: i64,
 }
 
 pub async fn summaries(pool: &PgPool) -> Result<HashMap<Uuid, Extras>, sqlx::Error> {
-    type Row = (Uuid, Option<serde_json::Value>, i32, String, Option<i64>, i64);
+    type Row = (Uuid, Option<serde_json::Value>, i32, String, Option<i64>, i64, i64, i64);
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT s.id, s.header_match, s.fail_streak, \
                 COALESCE(to_char(s.fail_since AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), ''), \
-                s.sheet_gid, COALESCE(c.n, 0) \
+                s.sheet_gid, COALESCE(c.n, 0), COALESCE(c.errs, 0), COALESCE(c.warns, 0) \
          FROM sheet_sources s \
-         LEFT JOIN (SELECT source_id, count(*) AS n FROM sheet_source_issues GROUP BY source_id) c ON c.source_id = s.id",
+         LEFT JOIN (SELECT source_id, count(*) AS n, \
+                           count(*) FILTER (WHERE run_kind = 'sync' AND row_no > 0 AND level = 'ERROR') AS errs, \
+                           count(*) FILTER (WHERE run_kind = 'sync' AND row_no > 0 AND level = 'WARNING') AS warns \
+                    FROM sheet_source_issues GROUP BY source_id) c ON c.source_id = s.id",
     )
     .fetch_all(pool)
     .await?;
     Ok(rows
         .into_iter()
-        .map(|(id, hm, fail_streak, fail_since, sheet_gid, issue_count)| {
+        .map(|(id, hm, fail_streak, fail_since, sheet_gid, issue_count, row_errors, row_warnings)| {
+            let unreadable = hm.as_ref().and_then(|v| v.get("unreadable")).and_then(|v| v.as_bool()).unwrap_or(false);
             let header = hm.and_then(|v| serde_json::from_value::<HeaderReport>(v).ok());
-            (id, Extras { header, fail_streak, fail_since, sheet_gid, issue_count })
+            (id, Extras { header, unreadable, fail_streak, fail_since, sheet_gid, issue_count, row_errors, row_warnings })
         })
         .collect())
 }

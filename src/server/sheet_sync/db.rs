@@ -101,7 +101,7 @@ pub async fn run_labeled(pool: &PgPool, actor: Uuid, source_id: Uuid, opts: &Run
         }
         Err(e) => return Err(e),
     };
-    crate::server::source_issues::ensure_gid(pool, &src).await;
+    crate::server::source_issues::ensure_gid(pool, &src, false).await;
     run_rows_labeled(pool, actor, &src, &rows, opts, auto).await
 }
 

@@ -282,10 +282,27 @@ pub fn range_tab(range: &str) -> Option<String> {
 }
 
 /// Pick the `sheetId` (gid) of the tab named in `range`, or of the first tab when the range names none.
+/// A plain A1 range without a tab ("A:Z", "A1:C9", "$B$2"), as opposed to a named range ("MyRange").
+fn is_plain_a1(range: &str) -> bool {
+    let part_ok = |p: &str| {
+        let p = p.replace('$', "");
+        let letters = p.chars().take_while(|c| c.is_ascii_alphabetic()).count();
+        let digits = &p[letters..];
+        !p.is_empty() && letters <= 3 && digits.chars().all(|c| c.is_ascii_digit())
+    };
+    range.trim().split(':').count() <= 2 && range.trim().split(':').all(part_ok)
+}
+
+/// A named range (no tab part, not plain A1) says nothing about the tab: no gid rather than a wrong one.
 pub fn pick_gid(sheets: &[(Option<i64>, Option<String>)], range: &str) -> Option<i64> {
     match range_tab(range) {
-        Some(tab) => sheets.iter().find(|(_, t)| t.as_deref() == Some(tab.as_str())).and_then(|(id, _)| *id),
-        None => sheets.first().and_then(|(id, _)| *id),
+        Some(tab) => sheets
+            .iter()
+            .find(|(_, t)| t.as_deref() == Some(tab.as_str()))
+            .or_else(|| sheets.iter().find(|(_, t)| t.as_deref().is_some_and(|t| t.eq_ignore_ascii_case(&tab))))
+            .and_then(|(id, _)| *id),
+        None if is_plain_a1(range) => sheets.first().and_then(|(id, _)| *id),
+        None => None,
     }
 }
 
@@ -339,6 +356,9 @@ mod tests {
         assert_eq!(pick_gid(&l, "A:Z"), Some(0));
         assert_eq!(pick_gid(&l, "Ba!A:Z"), None);
         assert_eq!(pick_gid(&[], "A:Z"), None);
+        assert_eq!(pick_gid(&l, "hai!A:Z"), Some(77), "tab names are case-insensitive");
+        assert_eq!(pick_gid(&l, "A1:C9"), Some(0));
+        assert_eq!(pick_gid(&l, "DanhSachThietBi"), None, "named range: tab unknown");
     }
 
     const ID: &str = "TEST_sheet_id_0123456789abcdefABCDEF";

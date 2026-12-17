@@ -2,6 +2,7 @@
 //! Ô Bảo trì dùng 3 nhóm nguồn Google Sheet; các ô khác tạm dùng panel của từng gói (xem TASK-146/147/149).
 //! Mỗi lượt xem gọi `list_sheet_sources` và `sheet_account_info` một lần, dùng chung cho hàng nút và các ô.
 
+mod chi_tiet_loi;
 mod chung;
 mod form_nguon;
 mod hang_nguon;
@@ -9,6 +10,7 @@ mod hang_nut;
 mod huong_dan;
 mod ket_qua_kiem_tra;
 mod menu_nguon;
+mod nhan_khop_cot;
 mod nhom_nguon;
 mod o_bao_tri;
 mod o_lich_tiec;
@@ -23,7 +25,7 @@ use crate::ho_so::api::hoso_settings_get;
 use crate::ho_so::ui::HoSoSourcePanel;
 use crate::sua_chua::api::suachua_settings_get;
 use crate::sua_chua::ui::SuaChuaSourcePanel;
-use self::chung::{AppTab, o_from_search};
+use self::chung::{AppTab, OpenDetails, o_from_search};
 use self::form_nguon::{FormTarget, SourceFormModal};
 use self::hang_nut::HangNutApp;
 use self::o_bao_tri::OBaoTri;
@@ -33,6 +35,8 @@ use self::xoa_nguon::DeleteSourceModal;
 #[component]
 pub fn DataSourcesPanel() -> impl IntoView {
     let refresh = RwSignal::new(0u32);
+    // Các nguồn đang mở "Chi tiết lỗi" (đọc ở HangNguon)
+    provide_context(OpenDetails(RwSignal::new(Vec::new())));
     let list = Resource::new(move || refresh.get(), |_| list_sheet_sources());
     let account = Resource::new(|| (), |_| sheet_account_info());
     // Hai Resource dưới chỉ để tính chấm màu của nút MR / Hồ sơ

@@ -1,5 +1,6 @@
 //! Hằng class, hàm thuần dùng chung cho tab Nguồn dữ liệu (ô chọn từ URL, luật chấm màu, nhãn).
 
+use leptos::prelude::*;
 use crate::api::sheet_sources::SheetSourceItem;
 use crate::ho_so::api::SettingsView as HoSoSettings;
 use crate::sua_chua::api::SettingsView as SuaChuaSettings;
@@ -57,6 +58,49 @@ pub(super) fn short_id(id: &str) -> String {
     let head: String = chars[..6].iter().collect();
     let tail: String = chars[chars.len() - 4..].iter().collect();
     format!("{head}…{tail}")
+}
+
+/// Các nguồn đang mở "Chi tiết lỗi" (giữ ở ngoài hàng để làm mới danh sách không làm khung tự đóng).
+#[derive(Clone, Copy)]
+pub(super) struct OpenDetails(pub RwSignal<Vec<String>>);
+
+/// Tên tab của vùng đọc ("Sheet1!A:Z" -> "Sheet1"); rỗng nếu vùng không ghi tab (đọc tab đầu).
+pub(super) fn tab_of(range: &str) -> String {
+    match range.split_once('!') {
+        Some((tab, _)) => tab.trim().trim_matches('\'').to_string(),
+        None => String::new(),
+    }
+}
+
+/// Link mở sheet; có gid và ô thì nhảy đúng ô. Sheet ID đã được kiểm ở máy chủ (chỉ ký tự an toàn).
+pub(super) fn sheet_url(sheet_id: &str, gid: Option<i64>, cell: &str) -> String {
+    let base = format!("https://docs.google.com/spreadsheets/d/{sheet_id}/edit");
+    match (gid, cell.is_empty()) {
+        (Some(g), false) => format!("{base}#gid={g}&range={cell}"),
+        (Some(g), true) => format!("{base}#gid={g}"),
+        (None, _) => base,
+    }
+}
+
+/// Chữ cột của một ô ("D37" -> "D").
+pub(super) fn cell_column(cell: &str) -> String {
+    cell.chars().take_while(|c| c.is_ascii_alphabetic()).collect()
+}
+
+/// Nhãn khớp cột của một nguồn: `None` nếu chưa có kết quả; `Some((ổn?, chữ))`.
+pub(super) fn match_label(item: &SheetSourceItem) -> Option<(bool, String)> {
+    if item.header_unreadable {
+        return Some((false, "Không đọc được sheet".to_string()));
+    }
+    let (expected, matched) = (item.header_expected?, item.header_matched?);
+    if item.missing_required.is_empty() {
+        Some((
+            true,
+            if matched == expected { format!("Đủ {expected}/{expected} cột") } else { format!("Đủ cột bắt buộc · {matched}/{expected} cột") },
+        ))
+    } else {
+        Some((false, format!("Thiếu cột {}", item.missing_required.join(", "))))
+    }
 }
 
 /// Ô (ứng dụng) đang chọn trong tab Nguồn dữ liệu, lưu ở `?o=` trên URL.
@@ -184,6 +228,26 @@ mod tests {
             next_sync_at: String::new(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn sheet_links_and_labels() {
+        assert_eq!(tab_of("Sheet1!A:R"), "Sheet1");
+        assert_eq!(tab_of("A:Z"), "");
+        assert_eq!(cell_column("D37"), "D");
+        assert_eq!(sheet_url("SID", Some(77), "D37"), "https://docs.google.com/spreadsheets/d/SID/edit#gid=77&range=D37");
+        assert_eq!(sheet_url("SID", None, "D37"), "https://docs.google.com/spreadsheets/d/SID/edit");
+        let mut i = src("equipment", true);
+        assert_eq!(match_label(&i), None);
+        i.header_expected = Some(8);
+        i.header_matched = Some(8);
+        assert_eq!(match_label(&i), Some((true, "Đủ 8/8 cột".to_string())));
+        i.header_matched = Some(7);
+        assert_eq!(match_label(&i).unwrap().1, "Đủ cột bắt buộc · 7/8 cột");
+        i.missing_required = vec!["NGÀY BẢO TRÌ".into()];
+        assert_eq!(match_label(&i), Some((false, "Thiếu cột NGÀY BẢO TRÌ".to_string())));
+        i.header_unreadable = true;
+        assert_eq!(match_label(&i), Some((false, "Không đọc được sheet".to_string())));
     }
 
     fn mr_blank() -> SuaChuaSettings {

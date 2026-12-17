@@ -37,6 +37,9 @@ pub struct SheetSourceItem {
     pub header_matched: Option<usize>,
     #[serde(default)]
     pub missing_required: Vec<String>,
+    /// Lượt gần nhất không đọc được sheet (không có báo cáo khớp cột).
+    #[serde(default)]
+    pub header_unreadable: bool,
     /// Số lượt đồng bộ lỗi liên tiếp (0 = lần gần nhất tốt).
     #[serde(default)]
     pub fail_streak: i32,
@@ -49,6 +52,11 @@ pub struct SheetSourceItem {
     /// Số dòng lỗi/cảnh báo đã lưu (cả hai loại lượt).
     #[serde(default)]
     pub issue_count: i64,
+    /// Lỗi / cảnh báo từng dòng của lần đồng bộ gần nhất (không tính lỗi cả nguồn).
+    #[serde(default)]
+    pub row_errors: i64,
+    #[serde(default)]
+    pub row_warnings: i64,
 }
 
 /// Cột bắt buộc/tuỳ chọn của sheet đối chiếu với hàng tiêu đề đọc được (TASK-182).
@@ -227,10 +235,13 @@ pub async fn list_sheet_sources() -> Result<Vec<SheetSourceItem>, ServerFnError>
             header_expected: ex.header.as_ref().map(|h| h.expected),
             header_matched: ex.header.as_ref().map(|h| h.matched),
             missing_required: ex.header.map(|h| h.missing_required).unwrap_or_default(),
+            header_unreadable: ex.unreadable,
             fail_streak: ex.fail_streak,
             fail_since: ex.fail_since,
             sheet_gid: ex.sheet_gid,
             issue_count: ex.issue_count,
+            row_errors: ex.row_errors,
+            row_warnings: ex.row_warnings,
             }
         })
         .collect())
@@ -429,7 +440,7 @@ pub async fn test_sheet_source(
         .await;
         if result.ok {
             if let Ok(Some(src)) = sheet_sources::get(pool, uid).await {
-                crate::server::source_issues::ensure_gid(pool, &src).await;
+                crate::server::source_issues::ensure_gid(pool, &src, true).await;
             }
         }
     }

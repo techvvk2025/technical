@@ -248,3 +248,28 @@ async fn migration_on_database_with_old_data() {
     sqlx::query("UPDATE sheet_sources SET last_sync_at = now(), last_sync_ok = TRUE, last_sync_message = 'ok', last_sync_auto = FALSE WHERE id = $1").bind(old).execute(&pool).await.unwrap();
     sqlx::query("INSERT INTO sheet_sources (kind, label, sheet_id) VALUES ('repair_log', 'Mới', $1)").bind("n".repeat(30)).execute(&pool).await.unwrap();
 }
+
+#[tokio::test]
+async fn run_without_header_keeps_earlier_report() {
+    use maintenance_dashboard::server::import::report::IssueCode;
+    use maintenance_dashboard::api::sheet_sources::HeaderReport;
+    let Some(pool) = fresh_pool().await else { return };
+    let src = insert_source(&pool, "maintenance_log", 3).await;
+    let rep = RunReport {
+        header: Some(HeaderReport { expected: 12, matched: 11, missing_required: vec!["NGÀY BẢO TRÌ".into()], ..Default::default() }),
+        issues: vec![],
+    };
+    assert!(source_issues::save(&pool, src.id, "maintenance_log", RunKind::Check, false, None, &rep).await.unwrap());
+    // A run that read the sheet but has no header report (e.g. Banquet) leaves the report alone...
+    let none = RunReport::refusal("Không đọc được dòng nào", IssueCode::Other, None);
+    assert!(source_issues::save(&pool, src.id, "maintenance_log", RunKind::Sync, false, None, &none).await.unwrap());
+    let d = source_issues::detail(&pool, src.id).await.unwrap();
+    assert_eq!(d.header.expect("kept").matched, 11);
+    assert_eq!(d.header_run, "check");
+    // ...while a sheet that really cannot be read replaces it with the marker.
+    let unread = RunReport::refusal("Không đọc được sheet", IssueCode::Unreadable, None);
+    assert!(source_issues::save(&pool, src.id, "maintenance_log", RunKind::Sync, false, None, &unread).await.unwrap());
+    let d = source_issues::detail(&pool, src.id).await.unwrap();
+    assert!(d.header.is_none());
+    assert_eq!(d.header_run, "sync");
+}
