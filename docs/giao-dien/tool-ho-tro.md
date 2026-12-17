@@ -8,8 +8,9 @@
 - **Chỉ có trên máy tính.** Điện thoại không hiện mục Tool hỗ trợ (cả menu lẫn các trang tạo mẫu, danh sách mã, in tem, lịch sử), vì khi làm cần so nhiều nội dung.
 - **Tool hỗ trợ chứa nhiều tool.** Mỗi tool là một **mục con trong menu trái** dưới Tool hỗ trợ. Hiện chỉ có mục "Mã QR thiết bị".
 - **Mẫu QR = nguồn mã + các form đích.** Nội dung không cố định; người dùng tự tạo nhiều mẫu khác nhau.
-  1. **Chọn nguồn mã ngay trong Tool hỗ trợ** (không qua Quản trị): chọn một trường có sẵn trong dữ liệu (database → bảng → cột, VD: Mã thiết bị). Mỗi giá trị của trường thành một mã QR.
+  1. **Chọn nguồn mã ngay trong Tool hỗ trợ** (không qua Quản trị). Loại nguồn: **Database** (database → bảng) hoặc **Google Sheet** (link + khóa, rồi trang tính). Bấm **Kiểm tra nguồn** thì app tự hiện các trường có sẵn; người dùng chọn trường làm mã (VD: ID) và trường tên in trên tem. Mỗi giá trị của trường làm mã thành một mã QR.
   2. **Gắn form đích:** một mẫu gắn được **nhiều form**. Form là form có sẵn trong app (VD: tạo phiếu MR, ghi bảo trì) hoặc form người dùng tự tạo. Quét mã xong hiện danh sách form để chọn; chỉ hiện form người quét có quyền.
+- **Bắt buộc kiểm tra trước khi làm đồng loạt.** Mọi dữ liệu trong Tool hỗ trợ phải được kiểm tra trước: nguồn mã (Kiểm tra nguồn) và từng form (đọc được nguồn, ghi được vào nơi lưu). Lưu mẫu chỉ bấm được khi tất cả đã kiểm tra đạt. Sửa nguồn hoặc form thì phải kiểm tra lại.
 - **Form tự tạo** gồm 3 loại ô:
   - **Ô hiện dữ liệu:** lấy từ nguồn theo mã vừa quét, chỉ xem (VD: tên thiết bị, vị trí).
   - **Ô nhập:** chữ, số, ngày, chọn danh sách, tick, ảnh.
@@ -27,3 +28,8 @@
   - lịch sử quét: ai quét, lúc nào, mã nào, mẫu nào;
   - lịch sử tạo / sửa / xóa mẫu và form;
   - lịch sử in tem, tải ảnh QR.
+
+## Khung đã vẽ (chờ chốt)
+
+- `ToolHoTro_TaoMau`: tạo mẫu, nguồn Google Sheet.
+- `ToolHoTro_TaoMau_Database`: tạo mẫu, nguồn Database.
