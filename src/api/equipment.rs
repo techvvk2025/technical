@@ -210,6 +210,8 @@ pub struct DevicePlan {
 pub struct HistoryEntry {
     pub action: String,
     pub summary: Option<String>,
+    /// Readable line shown in the block (one entry per changed field, TASK-198).
+    pub text: String,
     pub when: String,
     pub who: Option<String>,
 }
@@ -399,10 +401,18 @@ pub async fn get_equipment_detail(code: String) -> Result<Option<EquipmentDetail
         }
     };
 
-    let history_rows: Vec<(String, Option<String>, String, Option<String>)> = sqlx::query_as(
+    #[allow(clippy::type_complexity)]
+    let history_rows: Vec<(
+        String,
+        Option<String>,
+        String,
+        Option<String>,
+        Option<serde_json::Value>,
+        Option<serde_json::Value>,
+    )> = sqlx::query_as(
         "SELECT h.action, h.summary, \
                 to_char(h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), \
-                u.full_name \
+                u.full_name, h.before_data, h.after_data \
          FROM maintenance_history h LEFT JOIN users u ON u.id = h.user_id \
          WHERE h.entity_type = 'equipment' AND h.entity_id = $1 \
          ORDER BY h.created_at DESC LIMIT 20",
@@ -413,7 +423,18 @@ pub async fn get_equipment_detail(code: String) -> Result<Option<EquipmentDetail
     .map_err(db_error)?;
     let history = history_rows
         .into_iter()
-        .map(|(action, summary, when, who)| HistoryEntry { action, summary, when, who })
+        .flat_map(|(action, summary, when, who, before, after)| {
+            crate::server::equipment_changes::change_texts(&action, summary.as_deref(), before.as_ref(), after.as_ref())
+                .into_iter()
+                .map(|text| HistoryEntry {
+                    action: action.clone(),
+                    summary: summary.clone(),
+                    text,
+                    when: when.clone(),
+                    who: who.clone(),
+                })
+                .collect::<Vec<_>>()
+        })
         .collect();
 
     Ok(Some(EquipmentDetail {
