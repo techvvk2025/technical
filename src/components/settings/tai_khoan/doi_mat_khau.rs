@@ -6,7 +6,13 @@ use crate::api::auth::change_password;
 use crate::components::form::TextField;
 
 #[component]
-pub fn DoiMatKhauForm(on_done: Callback<()>, #[prop(optional)] on_cancel: Option<Callback<()>>) -> impl IntoView {
+pub fn DoiMatKhauForm(
+    on_done: Callback<()>,
+    #[prop(optional)] on_cancel: Option<Callback<()>>,
+    /// Light style of the Tài khoản của tôi card; the default is the dark style of `/change-password`.
+    #[prop(optional)]
+    light: bool,
+) -> impl IntoView {
     let current = RwSignal::new(String::new());
     let new_password = RwSignal::new(String::new());
     let confirm = RwSignal::new(String::new());
@@ -54,34 +60,39 @@ pub fn DoiMatKhauForm(on_done: Callback<()>, #[prop(optional)] on_cancel: Option
         }
     };
 
-    let submit_class = if on_cancel.is_some() { "flex-[2] md:flex-none" } else { "w-full" };
+    let error_class = if light {
+        "m-0 rounded-lg bg-ui-late-bg px-2.5 py-2 text-[13px] text-ui-late-ink"
+    } else {
+        "rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-sm text-rose-200"
+    };
+    let (form_class, row_class, cancel_class, submit_class) = if light {
+        (
+            "flex flex-col gap-3",
+            "grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2 md:flex md:justify-end",
+            "h-10 whitespace-nowrap rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink",
+            "h-10 whitespace-nowrap rounded-[10px] bg-ui-accent-2 px-4 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60",
+        )
+    } else {
+        (
+            "space-y-4",
+            "flex gap-2 md:justify-end",
+            "h-11 flex-1 rounded-xl border border-ui-line-strong bg-ui-surface px-5 text-sm font-semibold text-ui-ink md:flex-none",
+            "h-11 w-full rounded-xl bg-cyan-400 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60",
+        )
+    };
     view! {
-        <form class="space-y-4" on:submit=on_submit>
-            <TextField label="Mật khẩu hiện tại" value=current kind="password" autocomplete="current-password" name="current_password" />
-            <TextField label="Mật khẩu mới" value=new_password kind="password" autocomplete="new-password" name="new_password" />
-            <TextField label="Nhập lại mật khẩu mới" value=confirm kind="password" autocomplete="new-password" name="confirm_password" />
-            <p
-                class="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-sm text-rose-200"
-                class:hidden=move || error.get().is_none()
-                role="alert"
-            >
+        <form class=form_class on:submit=on_submit>
+            <TextField label="Mật khẩu hiện tại" value=current kind="password" autocomplete="current-password" name="current_password" light=light />
+            <TextField label="Mật khẩu mới" value=new_password kind="password" autocomplete="new-password" name="new_password" light=light />
+            <TextField label="Nhập lại mật khẩu mới" value=confirm kind="password" autocomplete="new-password" name="confirm_password" light=light />
+            <p class=error_class class:hidden=move || error.get().is_none() role="alert">
                 {move || error.get()}
             </p>
-            <div class="flex gap-2 md:justify-end">
+            <div class=row_class>
                 {on_cancel.map(|_| view! {
-                    <button
-                        type="button"
-                        class="h-11 flex-1 rounded-xl border border-ui-line-strong bg-ui-surface px-5 text-sm font-semibold text-ui-ink md:flex-none"
-                        on:click=cancel
-                    >
-                        "Hủy"
-                    </button>
+                    <button type="button" class=cancel_class on:click=cancel>"Hủy"</button>
                 })}
-                <button
-                    type="submit"
-                    class=format!("h-11 whitespace-nowrap rounded-xl bg-ui-accent px-3 text-sm md:px-5 font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60 {submit_class}")
-                    disabled=move || pending.get()
-                >
+                <button type="submit" data-main="" class=submit_class disabled=move || pending.get()>
                     {move || if pending.get() { "Đang lưu..." } else { "Lưu mật khẩu mới" }}
                 </button>
             </div>
