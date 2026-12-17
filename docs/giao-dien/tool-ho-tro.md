@@ -49,6 +49,20 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
     - dùng lại xong vẫn phải theo quy tắc chung: kiểm tra lại, xem mẫu và đồng ý rồi mới lưu;
   - lịch sử in tem, tải ảnh QR.
 
+## Yêu cầu code cho phần tạo mã QR (chốt 17/12/2026)
+
+Khi viết code tạo mã QR phải đạt đủ 3 yếu tố:
+1. **Không quảng cáo.**
+2. **Độ tin cậy cao.**
+3. **Tốc độ phản hồi nhanh.**
+
+Hướng đề xuất (chưa duyệt, chưa viết code):
+- **Tạo mã ngay trong app (server Rust)**, không gọi dịch vụ tạo QR bên ngoài. [Suy luận] Dịch vụ ngoài có thể chèn quảng cáo hoặc logo, giới hạn lượt, chậm, hay ngừng chạy; tạo trong app thì không phụ thuộc mạng ngoài.
+- **Ảnh QR dạng SVG** (in tem nét ở mọi cỡ), có thêm PNG khi tải ảnh.
+- **Mức sửa lỗi** của mã đủ cao để tem bị bẩn, trầy vẫn quét được; mã chỉ chứa đường dẫn ngắn tới app kèm mã, không chứa dữ liệu thiết bị.
+- **Kiểm tra trước khi in đồng loạt** theo quy tắc chung: tạo xong, app tự đọc lại từng mã để so với giá trị gốc.
+- Chưa chọn thư viện cụ thể. Khi viết code, người viết đưa ra thư viện và lý do để duyệt. Hiện `Cargo.toml` chưa có thư viện QR nào.
+
 ## Khung đã vẽ (đã chốt 17/12/2026)
 
 - `ToolHoTro_TaoMau`: tạo mẫu, nguồn Google Sheet.
