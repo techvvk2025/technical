@@ -2,7 +2,7 @@
 
 use leptos::html;
 use leptos::prelude::*;
-use crate::api::settings::{action_label, AuditFilter, AssigneeOption, AUDIT_ACTIONS, AUDIT_ENTITY_FILTERS};
+use crate::api::settings::{action_label, AuditFilter, AuditPage, AUDIT_ENTITY_FILTERS};
 use crate::components::ui::date_input::DateInput;
 
 const SELECT_CLASS: &str = "min-h-10 w-full min-w-0 rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-sm text-ui-ink md:w-auto";
@@ -12,7 +12,7 @@ const CLEAR_CLASS: &str = "h-10 whitespace-nowrap bg-transparent px-3 text-sm te
 #[component]
 pub(super) fn BoLocNhatKy(
     filter: RwSignal<AuditFilter>,
-    actors: Resource<Result<Vec<AssigneeOption>, ServerFnError>>,
+    page: Resource<Result<AuditPage, ServerFnError>>,
 ) -> impl IntoView {
     let draft = RwSignal::new(String::new());
     let from = RwSignal::new(String::new());
@@ -69,19 +69,6 @@ pub(super) fn BoLocNhatKy(
         filter.set(AuditFilter::default());
     };
 
-    let entity_options = AUDIT_ENTITY_FILTERS
-        .iter()
-        .map(|&(key, label)| {
-            view! { <option value=key selected=move || filter.with(|f| f.entity == key)>{label}</option> }
-        })
-        .collect_view();
-    let action_options = AUDIT_ACTIONS
-        .iter()
-        .map(|&a| {
-            view! { <option value=a selected=move || filter.with(|f| f.action == a)>{action_label(a)}</option> }
-        })
-        .collect_view();
-
     view! {
         <div class="flex flex-wrap items-center justify-between gap-2.5">
             <h1 class="w-full text-xl font-bold text-ui-ink md:w-auto md:text-[28px]">"Nhật ký thay đổi"</h1>
@@ -103,17 +90,25 @@ pub(super) fn BoLocNhatKy(
             </div>
         </div>
         <div class="grid grid-cols-2 gap-1.5 md:flex md:flex-wrap md:items-center md:gap-2">
-            // The whole Resource-dependent <select> must live inside Transition so SSR and hydrate agree;
-            // reading `actors` outside hung the server under concurrent SSR (TASK-110 QA-1-01).
+            // The three boxes list only values that still have rows under the other filters (`facets` come with the
+            // page data), so they live inside one Transition that reads `page`; SSR and hydrate then agree
+            // (TASK-110 QA-1-01 hung the server when a Resource was read outside Suspense).
             <Transition fallback=|| view! {
                 <select class=SELECT_CLASS aria-label="Người thực hiện" disabled=true>
                     <option value="">"Tất cả người thực hiện"</option>
                 </select>
+                <select class=SELECT_CLASS aria-label="Đối tượng" disabled=true>
+                    <option value="">"Tất cả đối tượng"</option>
+                </select>
+                <select class=SELECT_CLASS aria-label="Hành động" disabled=true>
+                    <option value="">"Tất cả hành động"</option>
+                </select>
             }>
-                {move || actors.get().map(|r| {
-                    // Load error: keep only "Tất cả" + "Hệ thống".
-                    let list = r.unwrap_or_default();
-                    let options = list
+                {move || page.get().map(|r| {
+                    // Load error: only the "all" entries stay
+                    let facets = r.map(|d| d.facets).unwrap_or_default();
+                    let user_options = facets
+                        .users
                         .into_iter()
                         .map(|a| {
                             let value = a.id.clone();
@@ -125,6 +120,28 @@ pub(super) fn BoLocNhatKy(
                             }
                         })
                         .collect_view();
+                    let entity_options = facets
+                        .entities
+                        .into_iter()
+                        .filter_map(|key| {
+                            let label = AUDIT_ENTITY_FILTERS.iter().find(|(k, _)| *k == key)?.1;
+                            Some(view! { <option value=key.clone() selected=move || filter.with(|f| f.entity == key)>{label}</option> })
+                        })
+                        .collect_view();
+                    let action_options = facets
+                        .actions
+                        .into_iter()
+                        .map(|a| {
+                            let current = a.clone();
+                            let label = action_label(&a);
+                            view! { <option value=a selected=move || filter.with(|f| f.action == current)>{label}</option> }
+                        })
+                        .collect_view();
+                    let system_option = facets.has_system.then(|| view! {
+                        <option value="SYSTEM" selected=move || filter.with(|f| f.user_id == "SYSTEM")>
+                            "Hệ thống / dòng lệnh"
+                        </option>
+                    });
                     view! {
                         <select
                             node_ref=user_ref
@@ -136,38 +153,36 @@ pub(super) fn BoLocNhatKy(
                             })
                         >
                             <option value="">"Tất cả người thực hiện"</option>
-                            <option value="SYSTEM" selected=move || filter.with(|f| f.user_id == "SYSTEM")>
-                                "Hệ thống / dòng lệnh"
-                            </option>
-                            {options}
+                            {system_option}
+                            {user_options}
+                        </select>
+                        <select
+                            node_ref=entity_ref
+                            class=SELECT_CLASS
+                            aria-label="Đối tượng"
+                            on:change=move |ev| filter.update(|f| {
+                                f.entity = event_target_value(&ev);
+                                f.page = 1;
+                            })
+                        >
+                            <option value="">"Tất cả đối tượng"</option>
+                            {entity_options}
+                        </select>
+                        <select
+                            node_ref=action_ref
+                            class=SELECT_CLASS
+                            aria-label="Hành động"
+                            on:change=move |ev| filter.update(|f| {
+                                f.action = event_target_value(&ev);
+                                f.page = 1;
+                            })
+                        >
+                            <option value="">"Tất cả hành động"</option>
+                            {action_options}
                         </select>
                     }
                 })}
             </Transition>
-            <select
-                node_ref=entity_ref
-                class=SELECT_CLASS
-                aria-label="Đối tượng"
-                on:change=move |ev| filter.update(|f| {
-                    f.entity = event_target_value(&ev);
-                    f.page = 1;
-                })
-            >
-                <option value="">"Tất cả đối tượng"</option>
-                {entity_options}
-            </select>
-            <select
-                node_ref=action_ref
-                class=SELECT_CLASS
-                aria-label="Hành động"
-                on:change=move |ev| filter.update(|f| {
-                    f.action = event_target_value(&ev);
-                    f.page = 1;
-                })
-            >
-                <option value="">"Tất cả hành động"</option>
-                {action_options}
-            </select>
             <button type="button" class=format!("md:hidden justify-self-start text-left {CLEAR_CLASS}") on:click=clear>
                 "Xóa bộ lọc"
             </button>

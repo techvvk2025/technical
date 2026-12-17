@@ -11,7 +11,7 @@ const TH: &str = "border-b border-ui-line px-2 py-1.5 text-left text-xs font-sem
 #[component]
 pub(super) fn AuditTable(data: AuditPage, filter: RwSignal<AuditFilter>) -> impl IntoView {
     let total_pages = data.total_pages();
-    let AuditPage { items, total, page, page_size } = data;
+    let AuditPage { items, total, page, page_size, .. } = data;
     let empty = items.is_empty();
     let first = if empty { 0 } else { (page - 1) * page_size + 1 };
     let last = if empty { 0 } else { first + items.len() as i64 - 1 };

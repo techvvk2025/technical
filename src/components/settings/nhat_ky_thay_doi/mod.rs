@@ -7,7 +7,7 @@ mod the;
 
 use leptos::prelude::*;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
-use crate::api::settings::{list_audit_actors, list_audit_log, AuditFilter};
+use crate::api::settings::{list_audit_log, AuditFilter};
 use self::bang::AuditTable;
 use self::bo_loc::BoLocNhatKy;
 
@@ -15,12 +15,11 @@ use self::bo_loc::BoLocNhatKy;
 #[component]
 pub fn AuditPanel() -> impl IntoView {
     let filter = RwSignal::new(AuditFilter::default());
-    let actors = Resource::new(|| (), |_| list_audit_actors());
     let page = Resource::new(move || filter.get(), |f| list_audit_log(f));
 
     view! {
         <div class="flex flex-col gap-3">
-            <BoLocNhatKy filter=filter actors=actors />
+            <BoLocNhatKy filter=filter page=page />
             <Transition fallback=|| view! { <TableSkeleton /> }>
                 {move || {
                     page.get().map(|result| match result {
