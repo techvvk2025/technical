@@ -4,8 +4,8 @@
 use leptos::prelude::*;
 
 use crate::api::maintenance_summary::{maintenance_summary, MaintenanceSummary};
-use crate::state::FeaturesContext;
-use crate::components::ui::{CardError, CardFrame, CardLoading, CardProgress, CardStat, CardStats};
+use crate::state::{FeaturesContext, UserContext};
+use crate::components::ui::{errors_visible, CardLoadError, CardFrame, CardLoading, CardProgress, CardStat, CardStats};
 
 const TITLE: &str = "Bảo trì";
 
@@ -33,6 +33,8 @@ pub fn resource(features: FeaturesContext) -> Data {
 
 #[component]
 pub fn MaintenanceCard(data: Data) -> impl IntoView {
+    // Taken here (sync, in the component body), awaited only in an error arm: only an Admin sees card errors.
+    let user = expect_context::<UserContext>();
     let href = crate::apps::find("maintenance").map(|a| a.href).unwrap_or("/");
     view! {
         <Suspense fallback=move || view! { <CardFrame title=TITLE scope="\u{a0}" href=href><CardLoading /></CardFrame> }>
@@ -55,7 +57,10 @@ pub fn MaintenanceCard(data: Data) -> impl IntoView {
                     }
                     // Not allowed to use maintenance.overview: no card
                     Ok(None) => ().into_any(),
-                    Err(_) => view! { <CardFrame title=TITLE scope="\u{a0}" href=href><CardError /></CardFrame> }.into_any(),
+                    Err(_) => {
+                        let show = errors_visible(user).await;
+                        view! { <CardFrame title=TITLE scope="\u{a0}" href=href><CardLoadError show=show /></CardFrame> }.into_any()
+                    }
                 }
             })}
         </Suspense>

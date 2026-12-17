@@ -1,4 +1,4 @@
-//! Page buttons under a plan table or card list: "Hiển thị a–b trên N <unit> · Trước · Trang x / y · Sau" on desktop,
+//! Page buttons under a plan table or card list (nothing at all when there is no row: spec I4, Tuấn msg 20922): "Hiển thị a–b trên N <unit> · Trước · Trang x / y · Sau" on desktop,
 //! "a–b / N · Trước · Sau" on phones. A click rewrites the URL (`trang`).
 
 use leptos::prelude::*;
@@ -25,6 +25,9 @@ pub fn PhanTrang(
     path: &'static str,
     #[prop(default = "thiết bị")] unit: &'static str,
 ) -> impl IntoView {
+    if total <= 0 {
+        return ().into_any();
+    }
     let navigate = use_navigate();
     let pages = ((total + page_size - 1) / page_size).max(1);
     let first = if total == 0 { 0 } else { (page - 1) * page_size + 1 };
@@ -54,4 +57,5 @@ pub fn PhanTrang(
             </span>
         </nav>
     }
+    .into_any()
 }

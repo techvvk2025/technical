@@ -9,7 +9,8 @@ use crate::components::ui::SectionCard;
 #[component]
 pub fn GroupProgressCard(groups: Vec<GroupProgress>) -> impl IntoView {
     let body = if groups.is_empty() {
-        view! { <p class="px-4 pb-4 text-sm text-ui-muted md:px-5 md:pb-5">"Chưa có việc bảo trì nào trong kỳ."</p> }.into_any()
+        // No job in the period: keep the title and scope, no sentence (spec I4)
+        ().into_any()
     } else {
         let rows = groups
             .into_iter()

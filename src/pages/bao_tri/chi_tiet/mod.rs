@@ -16,7 +16,7 @@ use super::thiet_bi::equipment_perms;
 use super::thiet_bi::form_thiet_bi::{FormMode, FormThietBi};
 use crate::api::sheet_sync::equipment_maintenance_log;
 use crate::api::equipment::{equipment_filter_options, get_equipment_detail, EquipmentInput};
-use crate::components::equipment_table::ErrorNotice;
+use crate::components::ui::{errors_visible, sees_errors, LoadError};
 use crate::state::{FeaturesContext, UserContext};
 use dau_trang::DauTrang;
 use ke_hoach::KeHoach;
@@ -98,7 +98,7 @@ fn ChiTiet(code: String) -> impl IntoView {
                         }
                         .into_any(),
                         Err(e) => view! {
-                            <ErrorNotice title="Không tải được thiết bị." message=e.to_string() />
+                            <LoadError show=sees_errors(&u) title="Không tải được thiết bị." message=e.to_string() />
                         }
                         .into_any(),
                     }
@@ -139,7 +139,12 @@ fn ChiTiet(code: String) -> impl IntoView {
             <Transition fallback=|| ()>
                 {Suspend::new(async move {
                     match detail.await {
-                        Ok(Some(_)) => view! { <LichSuBaoTri log=log.await /> }.into_any(),
+                        Ok(Some(_)) => {
+                            let log = log.await;
+                            // Only a failed log needs the user (Admin-only error text).
+                            let show = if log.is_err() { errors_visible(user).await } else { false };
+                            view! { <LichSuBaoTri log=log show_errors=show /> }.into_any()
+                        }
                         _ => ().into_any(),
                     }
                 })}

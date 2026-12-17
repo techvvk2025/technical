@@ -14,10 +14,9 @@ mod lich;
 use leptos::prelude::*;
 
 use crate::api::export::monthly_query;
-use crate::api::plan::PlanStatus;
 use crate::api::monthly::{monthly_filter_options, monthly_page, MonthlyBody, MonthlyPageData};
-use crate::components::equipment_table::ErrorNotice;
-use crate::components::ui::ExportButtons;
+use crate::components::ui::{errors_visible, ExportButtons, LoadError};
+use crate::state::UserContext;
 use crate::pages::bao_tri::ke_hoach_chung::bo_loc::{BoLocKeHoach, BoLocPlaceholder};
 use crate::pages::bao_tri::ke_hoach_chung::nut_trang_thai::NutTrangThai;
 use crate::pages::bao_tri::ke_hoach_chung::use_plan_query;
@@ -32,6 +31,7 @@ pub(crate) const PATH: &str = "/maintenance/monthly";
 #[component]
 pub fn LichThangPage() -> impl IntoView {
     let q = use_plan_query();
+    let user = expect_context::<UserContext>();
     // Constant source: groups, types, year list, today.
     let options = Resource::new(|| (), |_| monthly_filter_options());
     // Source = URL: refetch (HTTP) when any filter, the month, the view mode or the page changes.
@@ -78,8 +78,7 @@ pub fn LichThangPage() -> impl IntoView {
                 {move || Suspend::new(async move {
                     match data.await {
                         Ok(Some(d)) => {
-                            let MonthlyPageData { year, month, filter, weeks, counts, body, any_device } = d;
-                            let filtered = !filter.type_label.is_empty() || !filter.group.is_empty() || filter.status != PlanStatus::All;
+                            let MonthlyPageData { year, month, filter, weeks, counts, body, .. } = d;
                             let main = match body {
                                 MonthlyBody::Table { rows, total, page, page_size } => view! {
                                     <BangLichThang
@@ -88,8 +87,6 @@ pub fn LichThangPage() -> impl IntoView {
                                         total=total
                                         page=page
                                         page_size=page_size
-                                        any_device=any_device
-                                        filtered=filtered
                                         q=q
                                     />
                                 }
@@ -109,10 +106,10 @@ pub fn LichThangPage() -> impl IntoView {
                             <p class="m-0 text-sm text-ui-ink-3">"Bạn không có quyền xem trang này."</p>
                         }
                         .into_any(),
-                        Err(e) => view! {
-                            <ErrorNotice title="Không tải được lịch tháng." message=e.to_string() />
+                        Err(e) => {
+                            let show = errors_visible(user).await;
+                            view! { <LoadError show=show title="Không tải được lịch tháng." message=e.to_string() /> }.into_any()
                         }
-                        .into_any(),
                     }
                 })}
             </Transition>

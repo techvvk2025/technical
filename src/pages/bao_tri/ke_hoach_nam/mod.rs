@@ -11,8 +11,8 @@ use leptos::prelude::*;
 
 use crate::api::annual::{annual_filter_options, annual_page};
 use crate::api::export::annual_query;
-use crate::components::equipment_table::ErrorNotice;
-use crate::components::ui::ExportButtons;
+use crate::components::ui::{errors_visible, ExportButtons, LoadError};
+use crate::state::UserContext;
 use crate::pages::bao_tri::ke_hoach_chung::chon_nam::{ChonNam, ChonNamPlaceholder};
 use crate::pages::bao_tri::ke_hoach_chung::bo_loc::{BoLocKeHoach, BoLocPlaceholder};
 use crate::pages::bao_tri::ke_hoach_chung::nut_trang_thai::NutTrangThai;
@@ -25,6 +25,7 @@ pub(crate) const PATH: &str = "/maintenance/annual";
 #[component]
 pub fn KeHoachNamPage() -> impl IntoView {
     let q = use_plan_query();
+    let user = expect_context::<UserContext>();
     // Constant source: groups, types, year list, today.
     let options = Resource::new(|| (), |_| annual_filter_options());
     // Source = URL: refetch (HTTP) when any filter, the year or the page changes.
@@ -73,10 +74,10 @@ pub fn KeHoachNamPage() -> impl IntoView {
                             <p class="m-0 text-sm text-ui-ink-3">"Bạn không có quyền xem trang này."</p>
                         }
                         .into_any(),
-                        Err(e) => view! {
-                            <ErrorNotice title="Không tải được kế hoạch năm." message=e.to_string() />
+                        Err(e) => {
+                            let show = errors_visible(user).await;
+                            view! { <LoadError show=show title="Không tải được kế hoạch năm." message=e.to_string() /> }.into_any()
                         }
-                        .into_any(),
                     }
                 })}
             </Transition>

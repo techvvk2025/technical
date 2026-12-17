@@ -1,12 +1,12 @@
-//! Table block of the equipment list: count line, desktop table with sortable headers, phone cards, empty message
-//! and the page buttons. A plain component: it gets the loaded rows (which carry the filter the server used) and
+//! Table block of the equipment list: count line, desktop table with sortable headers, phone cards and the page buttons
+//! (an empty list shows only the header row, no message and no page buttons). A plain component: it gets the loaded rows (which carry the filter the server used) and
 //! builds its links from that, so it reads no Resource and no URL while rendering.
 
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
 
-use super::{cleared, go_to};
-use crate::api::equipment::{EquipmentFilter, EquipmentRows};
+use super::go_to;
+use crate::api::equipment::EquipmentRows;
 use crate::components::format::fmt_int;
 
 const CHIP: &str = "whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px text-[11px] text-ui-ink-2";
@@ -21,10 +21,6 @@ pub fn BangSkeleton() -> impl IntoView {
     }
 }
 
-fn is_unfiltered(f: &EquipmentFilter) -> bool {
-    f.group.is_empty() && f.type_label.is_empty() && f.location.is_empty() && f.frequency.is_empty()
-}
-
 #[component]
 pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
     let navigate = use_navigate();
@@ -32,7 +28,6 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
     let total_pages = data.total_pages();
     let page = data.page;
     let empty = data.items.is_empty();
-    let unfiltered = is_unfiltered(&filter);
 
     // One sort button per column: same column flips the direction, another column starts ascending.
     let sort_header = {
@@ -135,10 +130,6 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
     };
     let go_prev = go_page.clone();
     let go_next = go_page;
-    let clear = {
-        let filter = filter.clone();
-        move |_| go_to(&navigate, &cleared(&filter))
-    };
 
     let at_first = page <= 1;
     let at_last = page >= total_pages;
@@ -177,52 +168,36 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
             <ul class="m-0 list-none overflow-hidden rounded-xl border border-ui-line bg-ui-surface p-0 md:hidden" class:hidden=empty>
                 {cards}
             </ul>
-            {empty
+            // No rows: header row only, no page buttons (spec I4, Tuấn msg 20922)
+            {(!empty)
                 .then(|| {
                     view! {
-                        <div class="flex flex-col items-center gap-3 rounded-xl border border-ui-line bg-ui-surface px-4 py-10 text-center md:rounded-none md:border-0 md:py-12">
-                            <p class="m-0 text-sm text-ui-ink-3">
-                                {if unfiltered { "Chưa có thiết bị nào." } else { "Không có thiết bị nào phù hợp với bộ lọc." }}
-                            </p>
-                            {(!unfiltered)
-                                .then(|| {
-                                    view! {
-                                        <button
-                                            type="button"
-                                            class="h-9 bg-transparent px-3 text-sm text-ui-ink-3 underline"
-                                            on:click=clear
-                                        >
-                                            "Xóa bộ lọc"
-                                        </button>
-                                    }
-                                })}
-                        </div>
+                        <nav
+                            class="flex items-center justify-between gap-2 text-[13px] text-ui-ink-3 md:justify-end md:border-t md:border-ui-line-soft md:px-5 md:py-3 md:text-sm"
+                            aria-label="Phân trang"
+                        >
+                            <span class="md:mr-1">{format!("Trang {page} / {total_pages}")}</span>
+                            <span class="flex gap-1.5 md:gap-2">
+                                <button
+                                    type="button"
+                                    class=page_button(!at_first)
+                                    disabled=at_first
+                                    on:click=move |_| go_prev(page - 1)
+                                >
+                                    "Trước"
+                                </button>
+                                <button
+                                    type="button"
+                                    class=page_button(!at_last)
+                                    disabled=at_last
+                                    on:click=move |_| go_next(page + 1)
+                                >
+                                    "Sau"
+                                </button>
+                            </span>
+                        </nav>
                     }
                 })}
-            <nav
-                class="flex items-center justify-between gap-2 text-[13px] text-ui-ink-3 md:justify-end md:border-t md:border-ui-line-soft md:px-5 md:py-3 md:text-sm"
-                aria-label="Phân trang"
-            >
-                <span class="md:mr-1">{format!("Trang {page} / {total_pages}")}</span>
-                <span class="flex gap-1.5 md:gap-2">
-                    <button
-                        type="button"
-                        class=page_button(!at_first)
-                        disabled=at_first
-                        on:click=move |_| go_prev(page - 1)
-                    >
-                        "Trước"
-                    </button>
-                    <button
-                        type="button"
-                        class=page_button(!at_last)
-                        disabled=at_last
-                        on:click=move |_| go_next(page + 1)
-                    >
-                        "Sau"
-                    </button>
-                </span>
-            </nav>
         </div>
     }
 }

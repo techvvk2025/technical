@@ -131,8 +131,7 @@ pub fn BangSuaChua(data: RepairPageData, q: PlanQueryHandle) -> impl IntoView {
             <ul class="m-0 list-none overflow-hidden rounded-xl border border-ui-line bg-ui-surface p-0 md:hidden" class:hidden=empty>
                 {cards}
             </ul>
-            // Empty table (no row for the filters): header only, no page line (Tuấn msg 20922).
-            {(!empty).then(|| view! { <PhanTrang total=total page=page page_size=page_size q=q path=PATH unit="dòng" /> })}
+            <PhanTrang total=total page=page page_size=page_size q=q path=PATH unit="dòng" />
         </div>
     }
 }

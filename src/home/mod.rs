@@ -11,6 +11,7 @@ use leptos::prelude::*;
 
 use crate::browser::hard_navigate;
 use crate::components::app_header::AppShell;
+use crate::components::ui::errors_visible;
 use crate::state::{FeaturesContext, UserContext};
 use card_bao_tri::MaintenanceCard;
 use card_ho_so::RecordsCard;
@@ -60,7 +61,10 @@ pub fn HomePage() -> impl IntoView {
                                 }
                                 .into_any()
                             }
-                            Err(_) => view! { <p class="text-sm text-ui-muted">"Không tải được"</p> }.into_any(),
+                            Err(_) => {
+                                let show = errors_visible(user).await;
+                                show.then(|| view! { <p class="text-sm text-ui-muted">"Không tải được"</p> }).into_any()
+                            }
                         }
                     })}
                 </Suspense>

@@ -38,7 +38,7 @@ fn type_chip(row: &AnnualRow, class: &'static str) -> Option<impl IntoView> {
 
 #[component]
 pub fn BangKeHoachNam(data: AnnualPageData, q: PlanQueryHandle) -> impl IntoView {
-    let AnnualPageData { rows, total, page, page_size, any_device, current_month, .. } = data;
+    let AnnualPageData { rows, total, page, page_size, current_month, .. } = data;
     let empty = rows.is_empty();
 
     let month_headers = (1..=12u32)
@@ -125,8 +125,6 @@ pub fn BangKeHoachNam(data: AnnualPageData, q: PlanQueryHandle) -> impl IntoView
         })
         .collect_view();
 
-    let message = if any_device { "Không có thiết bị nào phù hợp với bộ lọc." } else { "Chưa có thiết bị nào có tần suất bảo trì." };
-
     view! {
         <div class="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
             <div class="hidden overflow-x-auto px-1.5 pt-2 md:block">
@@ -147,14 +145,6 @@ pub fn BangKeHoachNam(data: AnnualPageData, q: PlanQueryHandle) -> impl IntoView
             <ul class="m-0 list-none overflow-hidden rounded-xl border border-ui-line bg-ui-surface p-0 md:hidden" class:hidden=empty>
                 {cards}
             </ul>
-            {empty
-                .then(|| {
-                    view! {
-                        <p class="m-0 rounded-xl border border-ui-line bg-ui-surface px-4 py-10 text-center text-sm text-ui-ink-3 md:rounded-none md:border-0 md:py-12">
-                            {message}
-                        </p>
-                    }
-                })}
             <PhanTrang total=total page=page page_size=page_size q=q path=PATH />
         </div>
     }

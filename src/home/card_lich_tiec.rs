@@ -4,9 +4,9 @@
 use leptos::prelude::*;
 
 use crate::components::format::fmt_int;
-use crate::components::ui::{CardError, CardFrame, CardLoading, CardNote, CardStat, CardStats};
+use crate::components::ui::{errors_visible, CardLoadError, CardFrame, CardLoading, CardNote, CardStat, CardStats};
 use crate::event_visual::api::{events_summary, EventsSummary};
-use crate::state::FeaturesContext;
+use crate::state::{FeaturesContext, UserContext};
 
 const TITLE: &str = "Lịch tiệc";
 /// Scope text (top right), also shown while loading and on error.
@@ -36,6 +36,8 @@ pub fn resource(features: FeaturesContext) -> Data {
 
 #[component]
 pub fn EventsCard(data: Data) -> impl IntoView {
+    // Taken here (sync, in the component body), awaited only in an error arm: only an Admin sees card errors.
+    let user = expect_context::<UserContext>();
     let href = crate::apps::find("events").map(|a| a.href).unwrap_or("/");
     view! {
         <Suspense fallback=move || view! { <CardFrame title=TITLE scope=SCOPE href=href><CardLoading /></CardFrame> }>
@@ -51,19 +53,20 @@ pub fn EventsCard(data: Data) -> impl IntoView {
                                     CardStat { label: "7 ngày tới".into(), value: s.next_7_days, warn: false },
                                     CardStat { label: format!("Tháng {}", s.month), value: s.rest_of_month, warn: false },
                                 ] />
-                                {if stage_check > 0 {
+                                // Nothing to check: no note at all (spec I4)
+                                {(stage_check > 0).then(|| {
                                     view! { <CardNote warn=true>{format!("{} tiệc cần kiểm tra sân khấu", fmt_int(stage_check))}</CardNote> }
-                                        .into_any()
-                                } else {
-                                    view! { <CardNote>"Không có tiệc cần kiểm tra sân khấu"</CardNote> }.into_any()
-                                }}
+                                })}
                             </CardFrame>
                         }
                         .into_any()
                     }
                     // Not allowed to use events.week: no card
                     Ok(None) => ().into_any(),
-                    Err(_) => view! { <CardFrame title=TITLE scope=SCOPE href=href><CardError /></CardFrame> }.into_any(),
+                    Err(_) => {
+                        let show = errors_visible(user).await;
+                        view! { <CardFrame title=TITLE scope=SCOPE href=href><CardLoadError show=show /></CardFrame> }.into_any()
+                    }
                 }
             })}
         </Suspense>

@@ -16,8 +16,7 @@ use crate::api::equipment::{
 };
 use crate::api::export::equipment_query;
 use crate::api::auth::CurrentUser;
-use crate::components::equipment_table::ErrorNotice;
-use crate::components::ui::ExportButtons;
+use crate::components::ui::{errors_visible, ExportButtons, LoadError};
 use crate::state::{FeaturesContext, UserContext};
 use bang::{BangSkeleton, BangThietBi};
 use bo_loc::{BoLoc, BoLocPlaceholder, XoaBoLoc};
@@ -154,10 +153,10 @@ pub fn ThietBiPage() -> impl IntoView {
                 {move || Suspend::new(async move {
                     match rows.await {
                         Ok(d) => view! { <BangThietBi data=d /> }.into_any(),
-                        Err(e) => view! {
-                            <ErrorNotice title="Không tải được danh sách thiết bị." message=e.to_string() />
+                        Err(e) => {
+                            let show = errors_visible(user).await;
+                            view! { <LoadError show=show title="Không tải được danh sách thiết bị." message=e.to_string() /> }.into_any()
                         }
-                        .into_any(),
                     }
                 })}
             </Transition>

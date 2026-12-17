@@ -5,7 +5,7 @@ use leptos::prelude::*;
 
 use crate::components::ui::day::parse_iso;
 use crate::components::ui::{
-    provide_period_years, use_period_query, CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats, DateInput,
+    provide_period_years, use_period_query, CardError, CardFrame, CardLoadError, LoadError, CardLoading, CardNote, CardProgress, CardStat, CardStats, DateInput,
     DeviceChoice, DevicePicker, PeriodSelect, SectionCard, StatTile,
 };
 use crate::state::UserContext;
@@ -179,8 +179,13 @@ fn PreviewBody() -> impl IntoView {
                     <CardFrame title="Lỗi" scope="Tháng 12/2026">
                         <CardError />
                     </CardFrame>
+                    // Same card as seen by an Admin (`show=true`); anyone else gets the frame with an empty body.
+                    <CardFrame title="Lỗi (viên gạch dùng chung)" scope="Tháng 12/2026">
+                        <CardLoadError show=true />
+                    </CardFrame>
                 </div>
                 <p class="text-xs text-ui-muted">"Số liệu giả, chỉ để xem kiểu."</p>
+                <LoadError show=true title="Không tải được dữ liệu." message="Chi tiết lỗi chỉ Admin thấy (mẫu)." />
             </section>
             <section class="flex flex-col gap-2">
                 <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Ô số và khung khối (Tổng quan)"</h2>

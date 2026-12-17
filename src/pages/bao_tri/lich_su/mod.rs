@@ -17,8 +17,7 @@ use crate::api::auth::CurrentUser;
 use crate::api::export::history_page_query;
 use crate::api::history::{history_device_options, history_filter_options, history_page, HistoryItem};
 use crate::api::plan::{PlanQuery, PlanStatus};
-use crate::components::equipment_table::ErrorNotice;
-use crate::components::ui::ExportButtons;
+use crate::components::ui::{errors_visible, ExportButtons, LoadError};
 use crate::pages::bao_tri::ke_hoach_chung::chon_nam::{ChonNam, ChonNamPlaceholder};
 use crate::pages::bao_tri::ke_hoach_chung::{go_to, use_plan_query};
 use crate::state::{FeaturesContext, UserContext};
@@ -147,13 +146,10 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                         }
                         .into_any(),
                         // Only an Admin sees the error frame; everyone else gets an empty area (Tuấn msg 20922).
-                        Err(e) => match user.0.await {
-                            Ok(Some(u)) if u.role == "ADMIN" => view! {
-                                <ErrorNotice title="Không tải được Lịch sử bảo trì." message=e.to_string() />
-                            }
-                            .into_any(),
-                            _ => ().into_any(),
-                        },
+                        Err(e) => {
+                            let show = errors_visible(user).await;
+                            view! { <LoadError show=show title="Không tải được Lịch sử bảo trì." message=e.to_string() /> }.into_any()
+                        }
                     }
                 })}
             </Transition>
