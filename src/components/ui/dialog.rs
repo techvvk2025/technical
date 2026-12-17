@@ -8,15 +8,41 @@ use leptos::prelude::*;
 
 use crate::browser::top_bar_bottom;
 
-/// `narrow` = 440px wide (confirmation boxes); default 560px (forms). The body is `children` and pads itself.
+/// Desktop card width. Matches the spec boxes: 440 = confirmation (Ẩn / Xóa), 520 = Bảo trì thiết bị,
+/// 560 = device forms (default), 600 = Sửa chữa thiết bị. Class names are written in full so Tailwind generates them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DialogSize {
+    Narrow,
+    Medium,
+    #[default]
+    Form,
+    Wide,
+}
+
+impl DialogSize {
+    pub fn max_width_class(self) -> &'static str {
+        match self {
+            DialogSize::Narrow => "max-w-[440px]",
+            DialogSize::Medium => "max-w-[520px]",
+            DialogSize::Form => "max-w-[560px]",
+            DialogSize::Wide => "max-w-[600px]",
+        }
+    }
+}
+
+/// Width: `size` if given, else `narrow` = 440px (confirmation boxes), else 560px (forms). The body is `children`
+/// and pads itself.
 #[component]
 pub fn Dialog(
     #[prop(into)] title: String,
     on_close: Callback<()>,
     #[prop(optional)] narrow: bool,
+    #[prop(optional)] size: Option<DialogSize>,
     children: Children,
 ) -> impl IntoView {
-    let width = if narrow { "max-w-[440px]" } else { "max-w-[560px]" };
+    let width = size
+        .unwrap_or(if narrow { DialogSize::Narrow } else { DialogSize::Form })
+        .max_width_class();
     let aria_title = title.clone();
     // Phone: top of the frame = bottom of the top bar as measured once when the dialog is built (0 when scrolled past).
     // Effects run only in the browser, and a dialog is only built after a click, so this never touches hydration.
@@ -31,7 +57,7 @@ pub fn Dialog(
             <div class="absolute inset-0" on:click=move |_| on_close.run(())></div>
             <div
                 class=format!(
-                    "relative max-h-full w-full {width} overflow-y-auto rounded-xl border border-ui-line bg-ui-surface text-ui-ink md:max-h-[calc(100dvh-2rem)] md:rounded-[14px] md:border-0 md:shadow-[0_20px_50px_rgba(0,0,0,0.2)]"
+                    "relative max-h-full w-full {width} overflow-y-auto overscroll-contain rounded-xl border border-ui-line bg-ui-surface text-ui-ink md:max-h-[calc(100dvh-2rem)] md:rounded-[14px] md:border-0 md:shadow-[0_20px_50px_rgba(0,0,0,0.2)]"
                 )
                 role="dialog"
                 aria-modal="true"
@@ -62,5 +88,19 @@ pub fn DialogActions(children: Children) -> impl IntoView {
         <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2 pt-1 md:flex md:justify-end">
             {children()}
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DialogSize;
+
+    #[test]
+    fn width_classes() {
+        assert_eq!(DialogSize::Narrow.max_width_class(), "max-w-[440px]");
+        assert_eq!(DialogSize::Medium.max_width_class(), "max-w-[520px]");
+        assert_eq!(DialogSize::Form.max_width_class(), "max-w-[560px]");
+        assert_eq!(DialogSize::Wide.max_width_class(), "max-w-[600px]");
+        assert_eq!(DialogSize::default().max_width_class(), "max-w-[560px]");
     }
 }
