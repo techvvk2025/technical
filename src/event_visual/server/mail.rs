@@ -1,6 +1,6 @@
 //! Quét hộp thư MDaemon qua POP3 (thủ công, do admin bấm nút).
 //!
-//! - Chỉ tải mail có tiêu đề chứa `MAIL_SUBJECT_PREFIX` (mặc định `[beo.np.vvk]`).
+//! - Chỉ tải mail có tiêu đề chứa tiền tố đã cấu hình (mặc định `[beo.np.vvk]`, lưu ở tab Cài đặt → E. Cài đặt server).
 //! - Chỉ lấy file PDF đính kèm có tên chứa "WP.VVK" hoặc "W.VVK" (bỏ khoảng trắng, không phân biệt hoa thường).
 //! - Không bao giờ gửi lệnh DELE, nên mail vẫn còn trên server.
 //! - POP3 không có cờ "đã đọc": ta nhớ UIDL các mail đã kiểm tra trong bảng `processed_mails`,
@@ -27,7 +27,7 @@ enum Tls {
     None,
 }
 
-struct Config {
+pub(crate) struct Config {
     host: String,
     port: u16,
     tls: Tls,
@@ -38,39 +38,60 @@ struct Config {
     initial_days: i64,
 }
 
-fn env_or(key: &str, default: &str) -> String {
-    std::env::var(key)
-        .ok()
-        .filter(|v| !v.trim().is_empty())
-        .unwrap_or_else(|| default.to_string())
+/// Đọc cấu hình mail từ database (có nhớ tạm). Chưa cấu hình ⇒ lỗi nhắc mở tab Cài đặt.
+async fn config() -> Result<Config, ServerFnError> {
+    let loaded = super::mail_settings::load(&pool()).await.map_err(internal)?;
+    let Some((c, password)) = loaded else {
+        return Err(ServerFnError::new("Chưa cấu hình mail — mở tab Cài đặt → E. Cài đặt server."));
+    };
+    Ok(to_config(c, password))
 }
 
-fn config() -> Result<Config, ServerFnError> {
-    let need = |k: &str| {
-        std::env::var(k)
-            .ok()
-            .filter(|v| !v.trim().is_empty())
-            .ok_or_else(|| ServerFnError::new(format!("Chưa cấu hình {k} trên server.")))
-    };
-    let tls = match env_or("MAIL_TLS", "ssl").to_lowercase().as_str() {
-        "starttls" | "stls" => Tls::StartTls,
-        "none" | "plain" => Tls::None,
-        _ => Tls::Ssl,
-    };
-    let default_port = if tls == Tls::Ssl { "995" } else { "110" };
-    Ok(Config {
-        host: need("MAIL_HOST")?,
-        port: env_or("MAIL_PORT", default_port).parse().unwrap_or(995),
-        tls,
-        user: need("MAIL_USER")?,
-        password: need("MAIL_PASSWORD")?,
-        subject_prefix: env_or("MAIL_SUBJECT_PREFIX", "[beo.np.vvk]"),
-        accept_invalid_certs: matches!(
-            env_or("MAIL_ACCEPT_INVALID_CERTS", "false").to_lowercase().as_str(),
-            "true" | "1" | "yes"
-        ),
-        initial_days: env_or("MAIL_INITIAL_SINCE_DAYS", "7").parse().unwrap_or(7),
-    })
+pub(crate) fn to_config(c: super::mail_settings::MailConfig, password: String) -> Config {
+    Config {
+        host: c.host,
+        port: c.port,
+        tls: match c.tls.as_str() {
+            "starttls" => Tls::StartTls,
+            "none" => Tls::None,
+            _ => Tls::Ssl,
+        },
+        user: c.user,
+        password,
+        subject_prefix: c.subject_prefix,
+        accept_invalid_certs: c.accept_invalid_certs,
+        initial_days: c.initial_days,
+    }
+}
+
+/// Địa chỉ nội bộ / đặc biệt mà máy chủ không được phép kết nối tới (chống SSRF: Admin nhập host/cổng tùy ý).
+pub(crate) fn is_internal_ip(ip: std::net::IpAddr) -> bool {
+    use std::net::IpAddr;
+    match ip {
+        IpAddr::V4(v) => {
+            let o = v.octets();
+            v.is_loopback()
+                || v.is_private()
+                || v.is_link_local() // 169.254.0.0/16 (gồm máy chủ metadata đám mây)
+                || v.is_unspecified()
+                || v.is_broadcast()
+                || v.is_multicast()
+                || v.is_documentation()
+                || o[0] == 0
+                || (o[0] == 100 && (64..=127).contains(&o[1])) // CGNAT 100.64.0.0/10
+        }
+        IpAddr::V6(v) => {
+            if let Some(m) = v.to_ipv4_mapped() {
+                return is_internal_ip(IpAddr::V4(m));
+            }
+            let seg = v.segments();
+            v.is_loopback()
+                || v.is_unspecified()
+                || v.is_multicast()
+                || (seg[0] & 0xfe00) == 0xfc00 // fc00::/7 unique local
+                || (seg[0] & 0xffc0) == 0xfe80 // fe80::/10 link local
+        }
+    }
 }
 
 // ------------------------------------------------------------ POP3 tối giản
@@ -98,16 +119,32 @@ const MAX_MAIL_BYTES: usize = 40 * 1024 * 1024;
 
 impl Pop3 {
     fn connect(cfg: &Config) -> Result<Self, String> {
+        Self::connect_with(cfg, 20, 60)
+    }
+
+    /// `connect_secs`: chờ kết nối TCP; `io_secs`: chờ mỗi lần đọc/ghi.
+    fn connect_with(cfg: &Config, connect_secs: u64, io_secs: u64) -> Result<Self, String> {
         let fail = |e: String| format!("Không kết nối được mail server ({}:{}): {e}", cfg.host, cfg.port);
-        let addr = (cfg.host.as_str(), cfg.port)
+        let addrs: Vec<std::net::SocketAddr> = (cfg.host.as_str(), cfg.port)
             .to_socket_addrs()
-            .map_err(|e| fail(e.to_string()))?
-            .next()
-            .ok_or_else(|| fail("không phân giải được địa chỉ".into()))?;
-        let tcp = TcpStream::connect_timeout(&addr, StdDuration::from_secs(20))
+            .map_err(|_| fail("không phân giải được địa chỉ".into()))?
+            .collect();
+        // Bản debug (test) cho phép 127.0.0.1 để dùng máy POP3 giả; bản release chặn địa chỉ nội bộ.
+        let addr = addrs
+            .iter()
+            .copied()
+            .find(|a| cfg!(debug_assertions) || !is_internal_ip(a.ip()))
+            .ok_or_else(|| {
+                if addrs.is_empty() {
+                    fail("không phân giải được địa chỉ".into())
+                } else {
+                    fail("địa chỉ máy chủ không được phép (mạng nội bộ)".into())
+                }
+            })?;
+        let tcp = TcpStream::connect_timeout(&addr, StdDuration::from_secs(connect_secs))
             .map_err(|e| fail(e.to_string()))?;
-        tcp.set_read_timeout(Some(StdDuration::from_secs(60))).ok();
-        tcp.set_write_timeout(Some(StdDuration::from_secs(60))).ok();
+        tcp.set_read_timeout(Some(StdDuration::from_secs(io_secs))).ok();
+        tcp.set_write_timeout(Some(StdDuration::from_secs(io_secs))).ok();
 
         let tls = native_tls::TlsConnector::builder()
             .danger_accept_invalid_certs(cfg.accept_invalid_certs)
@@ -136,7 +173,7 @@ impl Pop3 {
         p.cmd(&format!("USER {}", cfg.user))
             .map_err(|e| format!("Đăng nhập mail thất bại: {e}"))?;
         p.cmd(&format!("PASS {}", cfg.password))
-            .map_err(|e| format!("Đăng nhập mail thất bại (server trả lời: {e}). Kiểm tra MAIL_USER, MAIL_PASSWORD và quyền POP3 của tài khoản."))?;
+            .map_err(|e| format!("Đăng nhập mail thất bại (server trả lời: {e}). Kiểm tra Tên đăng nhập, Mật khẩu ở tab Cài đặt → E. Cài đặt server và quyền POP3 của tài khoản."))?;
         Ok(p)
     }
 
@@ -210,6 +247,50 @@ impl Pop3 {
     fn quit(mut self) {
         let _ = self.cmd("QUIT");
     }
+}
+
+/// Kiểm tra kết nối: đăng nhập + `STAT` (không tải, không xóa mail). Trả "N thư" nếu được.
+pub(crate) fn check_blocking(cfg: &Config) -> Result<String, String> {
+    let mut pop = Pop3::connect_with(cfg, 10, 15)?;
+    let res = pop.cmd("STAT");
+    pop.quit();
+    let reply = res.map_err(|e| format!("Máy chủ mail trả lời lỗi khi kiểm tra: {e}"))?;
+    let n = reply.split_whitespace().next().and_then(|x| x.parse::<u32>().ok()).unwrap_or(0);
+    Ok(format!("{n} thư"))
+}
+
+/// Chạy Kiểm tra kết nối cho cấu hình đang lưu và ghi kết quả. Trả (thành công, thông điệp).
+pub async fn check_connection() -> (bool, String) {
+    let pool = pool();
+    let loaded = match super::mail_settings::load(&pool).await {
+        Ok(v) => v,
+        Err(e) => {
+            tracing::error!("kiểm tra mail: {e}");
+            return (false, "Lỗi hệ thống, vui lòng thử lại.".into());
+        }
+    };
+    let Some((c, password)) = loaded else {
+        return (false, "Chưa cấu hình mail.".into());
+    };
+    let secret = password.clone();
+    let cfg = to_config(c, password);
+    let task = tokio::task::spawn_blocking(move || check_blocking(&cfg));
+    let outcome = match tokio::time::timeout(StdDuration::from_secs(25), task).await {
+        Ok(Ok(r)) => r,
+        Ok(Err(_)) => Err("Lỗi hệ thống, vui lòng thử lại.".to_string()),
+        Err(_) => Err("Hết thời gian chờ (quá 25 giây), máy chủ mail không phản hồi.".to_string()),
+    };
+    let (ok, mut message) = match outcome {
+        Ok(n) => (true, format!("Kết nối được ({n} trong hộp thư)")),
+        Err(e) => (false, e),
+    };
+    // Không để mật khẩu lọt vào thông báo (máy chủ lạ có thể lặp lại chuỗi đã nhận).
+    if !secret.is_empty() {
+        message = message.replace(&secret, "***");
+    }
+    let message: String = message.chars().take(300).collect();
+    super::mail_settings::record_check(&pool, ok, &message).await;
+    (ok, message)
 }
 
 // ------------------------------------------------------------ lọc mail / PDF
@@ -424,7 +505,7 @@ pub async fn scan(since: String, recent_days: Option<i64>) -> Result<ScanReport,
     let Ok(_guard) = scan_lock().try_lock() else {
         return Err(ServerFnError::new("Đang có một lần quét khác chạy, vui lòng đợi."));
     };
-    let cfg = config()?;
+    let cfg = config().await?;
     let pool = pool();
 
     let only_new = recent_days.is_some();
@@ -660,7 +741,8 @@ mod dev_tools {
     #[ignore]
     fn download_samples() {
         let _ = dotenvy::dotenv();
-        let cfg = config().map_err(|e| e.to_string()).unwrap();
+        let (c, password) = crate::event_visual::server::mail_settings::from_env().expect("cần đặt MAIL_HOST, MAIL_USER, MAIL_PASSWORD");
+        let cfg = to_config(c, password);
         let since = NaiveDate::from_ymd_opt(2026, 11, 25).unwrap();
         let got = fetch_blocking(&cfg, HashSet::new(), Some(since), false).unwrap();
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/mail");

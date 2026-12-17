@@ -27,6 +27,8 @@ fn app_of_event_fn(name: &str) -> Option<Option<&'static str>> {
         "upcoming_banquet" | "events_summary" | "preview_banquet_sync" | "commit_banquet_sync" => Some("events"),
         "refresh_mail" | "scan_mail" => Some("mail"),
         "current_user" => None,
+        // TASK-218: cấu hình mail nằm ở tab Cài đặt (phần lõi, chỉ Admin), không thuộc app nào
+        "mail_settings_get" | "mail_settings_save" | "mail_settings_check" => None,
         _ => return None,
     })
 }

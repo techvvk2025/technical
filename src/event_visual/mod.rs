@@ -44,4 +44,5 @@ pub mod http {
 #[cfg(feature = "ssr")]
 pub mod sync {
     pub use super::server::banquet::{run_rows, run_rows_as};
+    pub use super::server::mail_settings::bootstrap_from_env as bootstrap_mail_settings;
 }

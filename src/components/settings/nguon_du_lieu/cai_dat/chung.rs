@@ -4,6 +4,14 @@ use leptos::prelude::*;
 
 use crate::api::google_keys::{AppKeyItem, GoogleKeyItem};
 
+/// Section letter (`a`..`e`) to open from `?muc=` of the URL. Missing, empty or unknown => `None` (all closed).
+pub(super) fn muc_from_search(search: &str) -> Option<char> {
+    let value = search.trim_start_matches('?').split('&').find_map(|kv| kv.strip_prefix("muc="))?;
+    let mut chars = value.chars();
+    let c = chars.next()?.to_ascii_lowercase();
+    (chars.next().is_none() && ('a'..='e').contains(&c)).then_some(c)
+}
+
 pub(super) type Loaded<T> = Resource<Result<T, ServerFnError>>;
 
 /// The two key lists of the tab, read once per view of Nguồn dữ liệu (created in `DataSourcesPanel`) and shared by
@@ -139,6 +147,18 @@ mod tests {
             uploaded_at: "02/12/2026 09:15".into(),
             uploaded_by_name: "Tuấn".into(),
         }
+    }
+
+    #[test]
+    fn muc_from_search_cases() {
+        assert_eq!(muc_from_search("?tab=sources&o=cai-dat&muc=e"), Some('e'));
+        assert_eq!(muc_from_search("?muc=a&o=cai-dat"), Some('a'));
+        assert_eq!(muc_from_search("muc=C"), Some('c'));
+        assert_eq!(muc_from_search("?o=cai-dat"), None);
+        assert_eq!(muc_from_search("?muc="), None);
+        assert_eq!(muc_from_search("?muc=x"), None);
+        assert_eq!(muc_from_search("?muc=ab"), None);
+        assert_eq!(muc_from_search("?xmuc=e"), None);
     }
 
     #[test]

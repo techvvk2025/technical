@@ -74,6 +74,13 @@ async fn main() {
         tracing::error!("Nạp khóa Google thất bại: {e}");
     }
 
+    // Cấu hình mail nằm trong database: lần chạy đầu thì nhập từ biến MAIL_* cũ (nếu có). Lỗi không dừng app, không ghi mật khẩu.
+    match maintenance_dashboard::event_visual::sync::bootstrap_mail_settings(&pool).await {
+        Ok(true) => log!("Đã nhập cấu hình mail từ biến môi trường"),
+        Ok(false) => {}
+        Err(e) => tracing::error!("Nhập cấu hình mail từ biến môi trường thất bại: {e}"),
+    }
+
     // Thêm cài đặt mặc định cho app mới trong danh mục (không đụng tới app đã có)
     if let Err(e) = maintenance_dashboard::server::apps::ensure_defaults(&pool).await {
         eprintln!("Không thể khởi tạo cài đặt ứng dụng: {e}");
