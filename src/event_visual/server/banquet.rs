@@ -152,6 +152,30 @@ pub async fn run_rows(
     values: Vec<Vec<String>>,
     commit: bool,
 ) -> Result<crate::api::sheet_sync::SyncPreview, crate::server::sheet_sync::db::SyncError> {
+    run_rows_as(pool, actor, src, values, commit, false).await
+}
+
+/// `run_rows` that also says whether the scheduler started the run (only labels the stored problem list, TASK-182).
+pub async fn run_rows_as(
+    pool: &sqlx::PgPool,
+    actor: sqlx::types::Uuid,
+    src: &crate::server::sheet_sources::SheetSourceRow,
+    values: Vec<Vec<String>>,
+    commit: bool,
+    auto: bool,
+) -> Result<crate::api::sheet_sync::SyncPreview, crate::server::sheet_sync::db::SyncError> {
+    let result = run_rows_inner(pool, actor, src, values, commit).await;
+    crate::server::source_issues::record_outcome(pool, src, auto, commit, &result, &[]).await;
+    result
+}
+
+async fn run_rows_inner(
+    pool: &sqlx::PgPool,
+    actor: sqlx::types::Uuid,
+    src: &crate::server::sheet_sources::SheetSourceRow,
+    values: Vec<Vec<String>>,
+    commit: bool,
+) -> Result<crate::api::sheet_sync::SyncPreview, crate::server::sheet_sync::db::SyncError> {
     use crate::api::sheet_sync::{SyncLine, SyncPreview, MAX_LIST};
     use crate::server::sheet_sync::db::SyncError;
 
@@ -280,6 +304,7 @@ pub async fn run_rows(
                     "Có {unknown_total} dòng lịch cũ chưa rõ thuộc nguồn nào (đồng bộ trước bản cập nhật, hoặc của nguồn đã xóa). \
                      Đồng bộ nguồn này sẽ thay chúng bằng dữ liệu của sheet này. Nếu còn nguồn Banquet khác, hãy đồng bộ cả nguồn đó."
                 ),
+                ..Default::default()
             }]
         } else {
             Vec::new()
@@ -314,10 +339,14 @@ pub async fn run_for_source(source_id: String, commit: bool) -> Result<crate::ap
     }
     let values = match fetch(&src).await {
         Ok(v) => v,
-        Err(SyncError::Blocked(m)) => return Ok(SyncPreview::blocked(m)),
+        Err(SyncError::Blocked(m)) => {
+            crate::server::source_issues::record_unreadable(pool, &src, false, commit, &m).await;
+            return Ok(SyncPreview::blocked(m));
+        }
         Err(SyncError::Db(e)) => return Err(internal(e)),
         Err(SyncError::Busy) => return Ok(SyncPreview::blocked(SyncError::Busy.to_string())),
     };
+    crate::server::source_issues::ensure_gid(pool, &src, false).await;
     let result = run_rows(pool, me.id, &src, values, commit).await;
     if commit {
         match &result {

@@ -82,14 +82,27 @@ impl RunOpts {
 /// `opts.commit = false`: làm đủ mọi bước trong một transaction rồi hoàn tác (xem trước).
 /// `opts.commit = true`: đọc lại sheet, kiểm tra lại từ đầu và lưu.
 pub async fn run(pool: &PgPool, actor: Uuid, source_id: Uuid, opts: &RunOpts) -> Result<SyncPreview, SyncError> {
+    run_labeled(pool, actor, source_id, opts, false).await
+}
+
+/// `run`, saying whether the scheduler started it (`auto`; only labels the stored problem list, TASK-182).
+pub async fn run_labeled(pool: &PgPool, actor: Uuid, source_id: Uuid, opts: &RunOpts, auto: bool) -> Result<SyncPreview, SyncError> {
     let src = sheet_sources::get(pool, source_id)
         .await?
         .ok_or_else(|| SyncError::Blocked("Không tìm thấy nguồn".to_string()))?;
     if !src.is_active {
         return Err(SyncError::Blocked("Nguồn đang tắt. Hãy bật nguồn trước khi đồng bộ.".to_string()));
     }
-    let rows = fetch(&src).await?;
-    run_rows_opts(pool, actor, &src, &rows, opts).await
+    let rows = match fetch(&src).await {
+        Ok(r) => r,
+        Err(SyncError::Blocked(m)) => {
+            crate::server::source_issues::record_unreadable(pool, &src, auto, opts.commit, &m).await;
+            return Err(SyncError::Blocked(m));
+        }
+        Err(e) => return Err(e),
+    };
+    crate::server::source_issues::ensure_gid(pool, &src, false).await;
+    run_rows_labeled(pool, actor, &src, &rows, opts, auto).await
 }
 
 /// Phần sau khi đã có dữ liệu sheet trong tay (tách riêng để kiểm thử với PostgreSQL mà không cần Google).
@@ -104,6 +117,31 @@ pub async fn run_rows(
 }
 
 pub async fn run_rows_opts(
+    pool: &PgPool,
+    actor: Uuid,
+    src: &SheetSourceRow,
+    rows: &[Vec<String>],
+    opts: &RunOpts,
+) -> Result<SyncPreview, SyncError> {
+    run_rows_labeled(pool, actor, src, rows, opts, false).await
+}
+
+/// `run_rows_opts` that also records whether the run was automatic (scheduler).
+pub async fn run_rows_labeled(
+    pool: &PgPool,
+    actor: Uuid,
+    src: &SheetSourceRow,
+    rows: &[Vec<String>],
+    opts: &RunOpts,
+    auto: bool,
+) -> Result<SyncPreview, SyncError> {
+    let result = run_rows_inner(pool, actor, src, rows, opts).await;
+    // TASK-182: keep the problems of this run (after the run's own transaction ended; takes the sync lock itself).
+    crate::server::source_issues::record_outcome(pool, src, auto, opts.commit, &result, rows).await;
+    result
+}
+
+async fn run_rows_inner(
     pool: &PgPool,
     actor: Uuid,
     src: &SheetSourceRow,

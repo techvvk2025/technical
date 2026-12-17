@@ -43,5 +43,5 @@ pub mod http {
 /// Đồng bộ lịch Banquet từ Google Sheet, chỉ có trên server.
 #[cfg(feature = "ssr")]
 pub mod sync {
-    pub use super::server::banquet::run_rows;
+    pub use super::server::banquet::{run_rows, run_rows_as};
 }

@@ -7,7 +7,7 @@ use crate::api::equipment::MutationResult;
 
 pub const KINDS: [&str; 4] = ["equipment", "maintenance_log", "repair_log", "banquet"];
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SheetSourceItem {
     pub id: String,
     pub kind: String,
@@ -30,6 +30,85 @@ pub struct SheetSourceItem {
     pub last_sync_auto: bool,
     /// Lần tự đồng bộ kế tiếp (rỗng nếu tắt hoặc nguồn đang tắt).
     pub next_sync_at: String,
+    /// Kết quả khớp cột của lượt đồng bộ/kiểm tra gần nhất (TASK-182); `None` = chưa có hoặc không đọc được sheet.
+    #[serde(default)]
+    pub header_expected: Option<usize>,
+    #[serde(default)]
+    pub header_matched: Option<usize>,
+    #[serde(default)]
+    pub missing_required: Vec<String>,
+    /// Lượt gần nhất không đọc được sheet (không có báo cáo khớp cột).
+    #[serde(default)]
+    pub header_unreadable: bool,
+    /// Số lượt đồng bộ lỗi liên tiếp (0 = lần gần nhất tốt).
+    #[serde(default)]
+    pub fail_streak: i32,
+    /// Thời điểm lượt lỗi đầu của chuỗi (`dd/mm/yyyy HH:MM`, giờ VN); rỗng nếu không có chuỗi lỗi.
+    #[serde(default)]
+    pub fail_since: String,
+    /// gid của tab (để mở đúng ô trong sheet); `None` = chưa biết.
+    #[serde(default)]
+    pub sheet_gid: Option<i64>,
+    /// Số dòng lỗi/cảnh báo đã lưu (cả hai loại lượt).
+    #[serde(default)]
+    pub issue_count: i64,
+    /// Lỗi / cảnh báo từng dòng của lần đồng bộ gần nhất (không tính lỗi cả nguồn).
+    #[serde(default)]
+    pub row_errors: i64,
+    #[serde(default)]
+    pub row_warnings: i64,
+}
+
+/// Cột bắt buộc/tuỳ chọn của sheet đối chiếu với hàng tiêu đề đọc được (TASK-182).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct HeaderReport {
+    pub expected: usize,
+    pub matched: usize,
+    pub missing_required: Vec<String>,
+    pub missing_optional: Vec<String>,
+    /// (chữ cột, tiêu đề đọc được)
+    pub read: Vec<(String, String)>,
+    /// (cột thiếu, chữ cột, tiêu đề) — cột trong sheet trông giống cột thiếu.
+    pub near: Vec<(String, String, String)>,
+}
+
+/// Một dòng lỗi/cảnh báo đã lưu của lượt gần nhất.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StoredIssue {
+    /// "ERROR" | "WARNING"
+    pub level: String,
+    /// 0 = cả nguồn
+    pub row_no: i32,
+    pub cell: String,
+    pub content: String,
+    pub message: String,
+    pub code: String,
+    pub hint: String,
+}
+
+/// Lỗi của một loại lượt (`sync` hoặc `check`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RunIssues {
+    /// `dd/mm/yyyy HH:MM` giờ VN; rỗng = chưa có lượt nào ghi lỗi.
+    pub run_at: String,
+    /// Lượt tự động (không phải bấm tay).
+    pub auto: bool,
+    pub issues: Vec<StoredIssue>,
+}
+
+/// Dữ liệu cho "Chi tiết lỗi" của một nguồn (TASK-182).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SourceIssues {
+    pub sync: RunIssues,
+    pub check: RunIssues,
+    pub header: Option<HeaderReport>,
+    /// "sync" | "check": lượt đã tạo `header`.
+    pub header_run: String,
+    pub header_at: String,
+    pub fail_streak: i32,
+    pub fail_since: String,
+    pub sheet_gid: Option<i64>,
+    pub sheet_id: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -130,10 +209,12 @@ pub async fn list_sheet_sources() -> Result<Vec<SheetSourceItem>, ServerFnError>
     require_admin().await?;
     let rows = sheet_sources::list(db::pool()).await.map_err(db_error)?;
     let infos = crate::server::sync_schedule::info(db::pool()).await.map_err(db_error)?;
+    let mut extras = crate::server::source_issues::summaries(db::pool()).await.map_err(db_error)?;
     Ok(rows
         .into_iter()
         .map(|r| {
             let si = infos.get(&r.id).cloned().unwrap_or_default();
+            let ex = extras.remove(&r.id).unwrap_or_default();
             SheetSourceItem {
             id: r.id.to_string(),
             kind: r.kind,
@@ -151,6 +232,16 @@ pub async fn list_sheet_sources() -> Result<Vec<SheetSourceItem>, ServerFnError>
             last_sync_message: si.last_message,
             last_sync_auto: si.last_auto,
             next_sync_at: si.next_at,
+            header_expected: ex.header.as_ref().map(|h| h.expected),
+            header_matched: ex.header.as_ref().map(|h| h.matched),
+            missing_required: ex.header.map(|h| h.missing_required).unwrap_or_default(),
+            header_unreadable: ex.unreadable,
+            fail_streak: ex.fail_streak,
+            fail_since: ex.fail_since,
+            sheet_gid: ex.sheet_gid,
+            issue_count: ex.issue_count,
+            row_errors: ex.row_errors,
+            row_warnings: ex.row_warnings,
             }
         })
         .collect())
@@ -271,18 +362,18 @@ pub async fn test_sheet_source(
         return Ok(SheetCheckResult::failure(DENIED));
     }
     let pool = db::pool();
-    let (saved_id, sheet_id, range, header_row) = if let Some(id) = id.as_deref().filter(|s| !s.trim().is_empty()) {
+    let (saved_id, saved_kind, sheet_id, range, header_row) = if let Some(id) = id.as_deref().filter(|s| !s.trim().is_empty()) {
         let uid = match parse_id(id) {
             Ok(v) => v,
             Err(m) => return Ok(SheetCheckResult::failure(m)),
         };
         match sheet_sources::get(pool, uid).await.map_err(db_error)? {
-            Some(r) => (Some(uid), r.sheet_id, r.sheet_range, r.header_row),
+            Some(r) => (Some(uid), r.kind, r.sheet_id, r.sheet_range, r.header_row),
             None => return Ok(SheetCheckResult::failure("Không tìm thấy nguồn")),
         }
     } else if let Some(input) = input {
         match clean_input(&input) {
-            Ok(c) => (None, c.sheet_id, c.sheet_range, c.header_row),
+            Ok(c) => (None, String::new(), c.sheet_id, c.sheet_range, c.header_row),
             Err(m) => return Ok(SheetCheckResult::failure(m)),
         }
     } else {
@@ -292,11 +383,36 @@ pub async fn test_sheet_source(
     // Kiểm tra chỉ cần đọc thử vài dòng đầu, không tải cả sheet lớn.
     let probe = sheets::preview_range(&range, header_row.max(0) as usize + 60);
     let limited = probe != range;
+    // TASK-182: what the check found, stored for "Chi tiết lỗi" (only for a saved source).
+    let mut report = crate::server::source_issues::RunReport::default();
     let result = match sheets::fetch_values(&sheet_id, &probe).await {
         Ok(rows) if rows.iter().all(|r| r.iter().all(|c| c.trim().is_empty())) => {
-            SheetCheckResult::failure(sheets::user_message(&SheetError::Empty, &sheet_id, &range, None))
+            let m = sheets::user_message(&SheetError::Empty, &sheet_id, &range, None);
+            report = crate::server::source_issues::RunReport::refusal(&m, crate::server::import::report::IssueCode::Unreadable, None);
+            SheetCheckResult::failure(m)
         }
         Ok(rows) => {
+            if let Some(kind) = crate::server::sheet_sync::parse::Kind::parse(&saved_kind) {
+                use crate::server::import::report::IssueCode;
+                let (code, header) = crate::server::sheet_sync::parse::classify_refusal(kind, &rows, header_row);
+                if let Some(h) = &header {
+                    if code != IssueCode::Other || !h.missing_required.is_empty() {
+                        let what = if code == IssueCode::WrongSheet {
+                            "Sheet này giống loại sheet khác, không phải loại của nguồn."
+                        } else {
+                            "Không tìm thấy cột bắt buộc."
+                        };
+                        report.issues.push(crate::api::import::IssueDto {
+                            severity: "ERROR".into(),
+                            message: if h.missing_required.is_empty() { what.to_string() } else { format!("{what} Thiếu: {}.", h.missing_required.join(", ")) },
+                            code: code.as_str().into(),
+                            hint: crate::server::sheet_sync::hints::hint(code).into(),
+                            ..Default::default()
+                        });
+                    }
+                }
+                report.header = header;
+            }
             let (headers, sample) = split_preview(&rows, header_row);
             SheetCheckResult {
                 ok: true,
@@ -310,17 +426,36 @@ pub async fn test_sheet_source(
                 sample,
             }
         }
-        Err(e) => SheetCheckResult::failure(sheets::user_message(
-            &e,
-            &sheet_id,
-            &range,
-            sheets::service_account_email().as_deref(),
-        )),
+        Err(e) => {
+            let m = sheets::user_message(&e, &sheet_id, &range, sheets::service_account_email().as_deref());
+            report = crate::server::source_issues::RunReport::refusal(&m, crate::server::import::report::IssueCode::Unreadable, None);
+            SheetCheckResult::failure(m)
+        }
     };
     if let Some(uid) = saved_id {
         sheet_sources::record_check(pool, uid, result.ok, &result.message).await.map_err(db_error)?;
+        crate::server::source_issues::save_quiet(
+            pool, uid, &saved_kind, crate::server::source_issues::RunKind::Check, false, None, &report,
+        )
+        .await;
+        if result.ok {
+            if let Ok(Some(src)) = sheet_sources::get(pool, uid).await {
+                crate::server::source_issues::ensure_gid(pool, &src, true).await;
+            }
+        }
     }
     Ok(result)
+}
+
+/// Chi tiết lỗi của một nguồn: lỗi lượt đồng bộ và lượt kiểm tra gần nhất, khớp cột (TASK-182).
+#[server]
+pub async fn sheet_source_issues(id: String) -> Result<SourceIssues, ServerFnError> {
+    use crate::api::auth::require_admin;
+    use crate::server::{db, source_issues};
+
+    require_admin().await?;
+    let uid = parse_id(&id).map_err(ServerFnError::new)?;
+    source_issues::detail(db::pool(), uid).await.map_err(db_error)
 }
 
 #[server]

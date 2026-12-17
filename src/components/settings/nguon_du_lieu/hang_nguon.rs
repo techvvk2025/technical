@@ -3,7 +3,9 @@
 use leptos::prelude::*;
 use crate::components::toast::Toasts;
 use crate::api::sheet_sources::{set_sheet_source_active, set_sheet_source_interval, test_sheet_source, SheetCheckResult, SheetSourceItem};
-use super::chung::{INTERVAL_CHOICES, NETWORK_ERROR, ROW_GRID, ROW_PRIMARY_CLASS, SMALL_BTN_CLASS, interval_label, short_id};
+use super::chi_tiet_loi::ChiTietLoi;
+use super::nhan_khop_cot::NhanKhopCot;
+use super::chung::{OpenDetails, INTERVAL_CHOICES, NETWORK_ERROR, ROW_GRID, ROW_PRIMARY_CLASS, SMALL_BTN_CLASS, interval_label, short_id};
 use super::ket_qua_kiem_tra::CheckResultView;
 use super::menu_nguon::MenuNguon;
 
@@ -19,6 +21,21 @@ pub(super) fn HangNguon(
     let id_for_test = item.id.clone();
     let id_for_toggle = item.id.clone();
     let is_active = item.is_active;
+
+    // "Chi tiết lỗi" mở/đóng: trạng thái nằm ở ngoài hàng để làm mới danh sách không làm khung tự đóng
+    let details = expect_context::<OpenDetails>();
+    let id_open = item.id.clone();
+    let open = Signal::derive(move || details.0.get().contains(&id_open));
+    let id_toggle = item.id.clone();
+    let on_toggle = Callback::new(move |_: ()| {
+        details.0.update(|v| {
+            if let Some(p) = v.iter().position(|x| x == &id_toggle) {
+                v.remove(p);
+            } else {
+                v.push(id_toggle.clone());
+            }
+        })
+    });
 
     let test = Action::new(move |_: &()| {
         let id = id_for_test.clone();
@@ -65,6 +82,7 @@ pub(super) fn HangNguon(
     let item_edit = item.clone();
     let item_delete = item.clone();
     let item_sync = item.clone();
+    let item_detail = item.clone();
     let badge = if is_active {
         view! { <span class="rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs font-medium text-emerald-300">"Đang bật"</span> }.into_any()
     } else {
@@ -82,7 +100,17 @@ pub(super) fn HangNguon(
             <p>
                 <span class="font-medium text-slate-300">"Đồng bộ "</span>
                 <span class="text-slate-400">{format!("{} · {who} ", item.last_sync_at)}</span>
-                <span class=class>{mark}" "{item.last_sync_message.clone()}</span>
+                {if ok {
+                    view! { <span class=class>{mark}" "{item.last_sync_message.clone()}</span> }.into_any()
+                } else {
+                    view! {
+                        <button type="button" class=format!("{class} text-left underline-offset-2 hover:underline") title="Xem chi tiết lỗi" on:click=move |_| on_toggle.run(())>
+                            {mark}" "{item.last_sync_message.clone()}
+                        </button>
+                    }
+                    .into_any()
+                }}
+                {(item.fail_streak >= 2).then(|| view! { <span class="text-ui-danger">{format!(" · lỗi {} lần liên tiếp", item.fail_streak)}</span> })}
             </p>
         }
         .into_any()
@@ -94,7 +122,11 @@ pub(super) fn HangNguon(
             view! {
                 <p>
                     <span class="font-medium text-slate-300">"Kiểm tra "</span>
-                    <span class=class>{mark}</span>
+                    {if ok {
+                        view! { <span class=class>{mark}</span> }.into_any()
+                    } else {
+                        view! { <button type="button" class=class title="Xem chi tiết lỗi" on:click=move |_| on_toggle.run(())>{mark}</button> }.into_any()
+                    }}
                     <span class="text-slate-400">{format!(" {}", item.last_check_at)}</span>
                 </p>
             }
@@ -113,6 +145,7 @@ pub(super) fn HangNguon(
                         " · vùng đọc " <span class="font-mono">{item.sheet_range.clone()}</span>
                         " · hàng tiêu đề " {item.header_row}
                     </p>
+                    <NhanKhopCot item=item.clone() open=open on_toggle=on_toggle />
                 </div>
                 <div>{badge}</div>
                 <div class="text-xs text-slate-300">
@@ -162,6 +195,7 @@ pub(super) fn HangNguon(
                 </div>
             </div>
             {move || live.get().map(|r| view! { <CheckResultView result=r /> })}
+            {move || open.get().then(|| view! { <ChiTietLoi item=item_detail.clone() on_changed=on_changed on_close=on_toggle /> })}
         </div>
     }
 }

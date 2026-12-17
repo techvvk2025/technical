@@ -177,7 +177,9 @@ pub async fn update(pool: &PgPool, actor: Uuid, id: Uuid, input: &SheetSourceInp
         .ok_or_else(|| SourceError::Invalid("Không tìm thấy nguồn".to_string()))?;
     sqlx::query(
         "UPDATE sheet_sources SET kind = $2, label = $3, sheet_id = $4, sheet_range = $5, \
-         header_row = $6, updated_at = now() WHERE id = $1",
+         header_row = $6, updated_at = now(), \
+         sheet_gid = CASE WHEN sheet_id = $4 AND sheet_range = $5 THEN sheet_gid END \
+         WHERE id = $1",
     )
     .bind(id)
     .bind(&c.kind)
@@ -231,6 +233,7 @@ pub async fn delete(pool: &PgPool, actor: Uuid, id: Uuid) -> Result<String, Sour
 }
 
 /// Stores the latest check result (not written to maintenance_history).
+/// The caller stores the problem list separately (`source_issues`).
 pub async fn record_check(pool: &PgPool, id: Uuid, ok: bool, message: &str) -> Result<(), sqlx::Error> {
     sqlx::query(
         "UPDATE sheet_sources SET last_check_at = now(), last_check_ok = $2, last_check_message = $3 WHERE id = $1",

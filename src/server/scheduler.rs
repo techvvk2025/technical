@@ -108,7 +108,7 @@ async fn run_due_sources(pool: &PgPool) {
 /// Chạy một nguồn như khi Admin bấm "Đồng bộ" rồi lưu. Trả về (thành công?, câu mô tả);
 /// `None` = đang có lượt đồng bộ khác giữ khoá (không phải lỗi, để lượt sau).
 pub async fn run_one(pool: &PgPool, actor: Uuid, id: Uuid, kind: &str) -> Option<(bool, String)> {
-    use crate::server::sheet_sync::db::{fetch, run, RunOpts, SyncError};
+    use crate::server::sheet_sync::db::{fetch, run_labeled, RunOpts, SyncError};
     use crate::server::sheet_sources;
 
     let summary = |p: &crate::api::sheet_sync::SyncPreview| {
@@ -129,18 +129,22 @@ pub async fn run_one(pool: &PgPool, actor: Uuid, id: Uuid, kind: &str) -> Option
         };
         let values = match fetch(&src).await {
             Ok(v) => v,
-            Err(SyncError::Blocked(m)) => return Some((false, m)),
+            Err(SyncError::Blocked(m)) => {
+                crate::server::source_issues::record_unreadable(pool, &src, true, true, &m).await;
+                return Some((false, m));
+            }
             Err(SyncError::Db(e)) => return Some((false, format!("Lỗi database: {e}"))),
             // `fetch` only reads Google and never takes the lock; arm kept for exhaustiveness.
             Err(SyncError::Busy) => return None,
         };
-        return match crate::event_visual::sync::run_rows(pool, actor, &src, values, true).await {
+        crate::server::source_issues::ensure_gid(pool, &src, false).await;
+        return match crate::event_visual::sync::run_rows_as(pool, actor, &src, values, true, true).await {
             Ok(p) => Some(summary(&p)),
             Err(SyncError::Busy) => None,
             Err(e) => Some((false, e.to_string())),
         };
     }
-    match run(pool, actor, id, &RunOpts::auto()).await {
+    match run_labeled(pool, actor, id, &RunOpts::auto(), true).await {
         Ok(p) => Some(summary(&p)),
         Err(SyncError::Busy) => None,
         Err(e) => Some((false, e.to_string())),
