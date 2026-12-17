@@ -13,7 +13,10 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
 
 - **Không có thẻ ở trang chủ.** Tool hỗ trợ chỉ nằm ở menu trái. Chỉ ai được cấp quyền mới thấy.
 - **Chỉ có trên máy tính.** Điện thoại không hiện mục Tool hỗ trợ (cả menu lẫn các trang tạo mẫu, danh sách mã, in tem, lịch sử), vì khi làm cần so nhiều nội dung.
-- **Tool hỗ trợ chứa nhiều tool.** Mỗi tool là một **mục con trong menu trái** dưới Tool hỗ trợ. Hiện chỉ có mục "Mã QR thiết bị".
+- **Tool hỗ trợ chứa nhiều tool.** Mỗi tool là một **mục con trong menu trái** dưới Tool hỗ trợ. Sắp xếp (chốt 17/12/2026):
+  - Tool hỗ trợ › **Tạo mã QR code**
+    1. **Tạo mã QR code:** tạo / sửa mẫu, tạo form, danh sách mã, in tem, tải ảnh.
+    2. **Lịch sử mã đã tạo:** 3 tab Tạo tool / Quét mã / In tem – tải ảnh.
 - **Mẫu QR = nguồn mã + các form đích.** Nội dung không cố định; người dùng tự tạo nhiều mẫu khác nhau.
   1. **Chọn nguồn mã ngay trong Tool hỗ trợ** (không qua Quản trị). Loại nguồn: **Database** (database → bảng) hoặc **Google Sheet** (link + khóa, rồi trang tính). Bấm **Kiểm tra nguồn** thì app tự hiện các trường có sẵn; người dùng chọn trường làm mã (VD: ID) và trường tên in trên tem. Mỗi giá trị của trường làm mã thành một mã QR.
   2. **Gắn form đích:** một mẫu gắn được **nhiều form**. Form là form có sẵn trong app (VD: tạo phiếu MR, ghi bảo trì) hoặc form người dùng tự tạo. Quét mã xong hiện danh sách form để chọn; chỉ hiện form người quét có quyền.
@@ -28,7 +31,7 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
 - **Lưu vào Google Sheet có tần suất ghi:** Mọi lúc (ghi ngay khi gửi) / 15 phút / 1 giờ / 1 ngày.
   - Không chọn Mọi lúc thì dữ liệu gửi trong lúc chờ được **giữ tạm ở database do người tạo form chọn**. Đến giờ thì ghi sang Sheet rồi xóa bản tạm.
   - **Ghi lỗi** (mất quyền, Sheet bị xóa…): giữ nguyên bản tạm, lần sau tự thử lại. Tool hỗ trợ báo lỗi kèm mã tra cứu và nút Thử lại. Form vẫn nhận gửi bình thường.
-- **Mục "Mã QR thiết bị":**
+- **Mục "Tạo mã QR code":**
   - danh sách mã QR theo mẫu, lọc có điều kiện;
   - in tem QR cho nhiều mã (mã QR + mã + tên);
   - tải ảnh QR của từng mã.
@@ -71,3 +74,9 @@ Hướng làm (đã duyệt 17/12/2026, chưa viết code):
 - `ToolHoTro_TaoMau_CanhBaoDangNhap`: hộp cảnh báo khi chọn Không cần đăng nhập.
 - `ToolHoTro_TaoForm`: tạo form tự tạo, lưu Google Sheet (tần suất ghi, giữ tạm).
 - `ToolHoTro_TaoForm_Database`: tạo form tự tạo, lưu Database (ghi ngay).
+- `ToolHoTro_LichSu`: Lịch sử mã đã tạo, tab Tạo tool (các bản, xem chi tiết, so 2 bản, Tạo bản sao / Khôi phục).
+
+## Khung đã vẽ (chờ chốt)
+
+- `ToolHoTro_LichSu_QuetMa`: Lịch sử mã đã tạo, tab Quét mã.
+- `ToolHoTro_LichSu_InTai`: Lịch sử mã đã tạo, tab In tem / tải ảnh (kết quả đọc lại từng mã).
