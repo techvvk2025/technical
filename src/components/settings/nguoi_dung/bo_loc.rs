@@ -126,6 +126,15 @@ pub(super) fn dept_options(list: &[AccountItem]) -> Vec<(String, String)> {
     out
 }
 
+/// A department filter whose department no longer has any account (the last one was deleted or moved) goes back to
+/// "all", otherwise the select would show an empty box and the table nothing.
+pub(super) fn settle_dept(list: &[AccountItem], dept: &DeptFilter) -> DeptFilter {
+    match dept {
+        DeptFilter::Id(id) if !list.iter().any(|a| &a.department_id == id) => DeptFilter::All,
+        other => other.clone(),
+    }
+}
+
 /// "?tab=users&bo_phan=chua-phan" (any parameter order) -> `Unassigned`; anything else -> `All`.
 pub(super) fn dept_from_search(search: &str) -> DeptFilter {
     let found = search
@@ -233,6 +242,15 @@ mod tests {
         let opts = dept_options(&sample());
         let names: Vec<_> = opts.iter().map(|(_, n)| n.as_str()).collect();
         assert_eq!(names, ["Bếp", "Buồng phòng", "Kỹ thuật"]);
+    }
+
+    #[test]
+    fn settle_dept_resets_vanished_department() {
+        let l = sample();
+        assert_eq!(settle_dept(&l, &DeptFilter::Id("d-kt".into())), DeptFilter::Id("d-kt".into()));
+        assert_eq!(settle_dept(&l, &DeptFilter::Id("d-gone".into())), DeptFilter::All);
+        assert_eq!(settle_dept(&l, &DeptFilter::Unassigned), DeptFilter::Unassigned);
+        assert_eq!(settle_dept(&l, &DeptFilter::All), DeptFilter::All);
     }
 
     #[test]

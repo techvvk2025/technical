@@ -132,11 +132,13 @@ pub struct AccountResult {
     pub ok: bool,
     pub message: String,
     pub temp_password: String,
+    /// Id of the account just created (empty on failure and on password reset).
+    pub user_id: String,
 }
 
 impl AccountResult {
     pub fn failure(message: impl Into<String>) -> Self {
-        Self { ok: false, message: message.into(), temp_password: String::new() }
+        Self { ok: false, message: message.into(), temp_password: String::new(), user_id: String::new() }
     }
 }
 
@@ -485,7 +487,7 @@ pub async fn create_account(
 ) -> Result<AccountResult, ServerFnError> {
     use crate::api::auth::require_admin;
     use crate::api::validate::{check_full_name, check_username};
-    use crate::server::auth::users::{create_user, Role, UserError};
+    use crate::server::auth::users::{create_user, find_user_id, Role, UserError};
     use crate::server::db;
 
     let Ok(admin) = require_admin().await else {
@@ -502,11 +504,17 @@ pub async fn create_account(
         return Ok(AccountResult::failure(m));
     }
     match create_user(db::pool(), Some(admin.id), &username, &full_name, role).await {
-        Ok(temp_password) => Ok(AccountResult {
-            ok: true,
-            message: format!("Đã tạo tài khoản {username}"),
-            temp_password,
-        }),
+        Ok(temp_password) => {
+            // The client needs the new id to put the account into a department; a failed lookup leaves it empty
+            // (the password is still returned so it is never lost).
+            let user_id = find_user_id(db::pool(), &username)
+                .await
+                .ok()
+                .flatten()
+                .map(|id| id.to_string())
+                .unwrap_or_default();
+            Ok(AccountResult { ok: true, message: format!("Đã tạo tài khoản {username}"), temp_password, user_id })
+        }
         Err(UserError::Db(e)) => Err(db_error(e)),
         Err(e) => Ok(AccountResult::failure(e.to_string())),
     }
@@ -592,6 +600,7 @@ pub async fn reset_account_password(user_id: String) -> Result<AccountResult, Se
             ok: true,
             message: format!("Đã đặt lại mật khẩu của {username}"),
             temp_password,
+            user_id: String::new(),
         }),
         Err(UserError::Db(e)) => Err(db_error(e)),
         Err(e) => Ok(AccountResult::failure(e.to_string())),
