@@ -54,7 +54,7 @@ fn Logo(class: &'static str) -> impl IntoView {
 fn MobileTopBar(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoView {
     let user = expect_context::<UserContext>();
     view! {
-        <header class="grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-center gap-x-2 border-b border-ui-line bg-ui-surface px-3 py-2.5 md:hidden">
+        <header class="mobile-top-bar grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-center gap-x-2 border-b border-ui-line bg-ui-surface px-3 py-2.5 md:hidden">
             <div class="flex items-center justify-center">
                 <svg viewBox="0 0 32 32" class="size-14" role="img" aria-label="Ảnh đại diện ứng dụng">
                     <circle cx="16" cy="16" r="13" fill="none" stroke-width="2" class="stroke-ui-accent-2" />

@@ -16,7 +16,7 @@ pub mod text_fold;
 pub use card_frame::{CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats};
 pub use date_input::DateInput;
 pub use device_picker::{DeviceChoice, DevicePicker};
-pub use dialog::Dialog;
+pub use dialog::{Dialog, DialogActions};
 pub use export_buttons::ExportButtons;
 pub use filter_box::{FilterBox, FilterBoxPlaceholder};
 pub use period::{Ky, Period, PeriodQuery};

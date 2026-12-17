@@ -8,13 +8,13 @@ use crate::api::history::add_history_entry;
 use crate::browser::scroll_into_view;
 use crate::components::toast::Toasts;
 use crate::components::ui::day::parse_iso;
-use crate::components::ui::{DateInput, DeviceChoice, DevicePicker, Dialog};
+use crate::components::ui::{DateInput, DeviceChoice, DevicePicker, Dialog, DialogActions};
 
 const LABEL: &str = "flex flex-col gap-1 text-[13px] text-ui-ink-3";
 const INPUT: &str = "h-10 w-full rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink";
 const TEXTAREA: &str = "w-full resize-y rounded-lg border border-ui-line-strong bg-ui-surface px-3 py-2 text-sm text-ui-ink";
-const CANCEL: &str = "h-10 max-sm:flex-1 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink-3 hover:bg-ui-chip-soft";
-const SUBMIT: &str = "h-10 max-sm:flex-1 rounded-[10px] bg-ui-accent-2 px-5 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60";
+const CANCEL: &str = "h-10 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink-3 hover:bg-ui-chip-soft";
+const SUBMIT: &str = "h-10 rounded-[10px] bg-ui-accent-2 px-5 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60";
 const ERROR: &str = "m-0 rounded-lg bg-ui-late-bg px-3.5 py-2.5 text-sm text-ui-late-ink";
 
 /// First problem of the form, in the order of AC-13; `None` = ready to send. `date` and `today` are ISO.
@@ -43,10 +43,10 @@ pub fn FormBaoTriDangTai(on_close: Callback<()>) -> impl IntoView {
                     <span>"Thiết bị (ID)"</span>
                     <DevicePicker devices=Vec::new() chosen=RwSignal::new(None) loading=true />
                 </label>
-                <div class="flex justify-end gap-2 pt-1">
+                <DialogActions>
                     <button type="button" class=CANCEL on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="button" class=SUBMIT disabled=true>"Thêm"</button>
-                </div>
+                    <button type="button" data-main="" class=SUBMIT disabled=true>"Thêm"</button>
+                </DialogActions>
             </div>
         </Dialog>
     }
@@ -136,7 +136,7 @@ pub fn FormBaoTri(
                         prop:value=move || chosen.get().map(|d| d.name).unwrap_or_default()
                     />
                 </label>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div class=LABEL>
                         <label for="bt-ngay">"Ngày bảo trì"</label>
                         <DateInput value=date invalid=date_bad id="bt-ngay" />
@@ -163,7 +163,7 @@ pub fn FormBaoTri(
                         on:input=move |ev| content.set(event_target_value(&ev))
                     ></textarea>
                 </label>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <label class=LABEL>
                         <span>"Người thực hiện"</span>
                         <input
@@ -198,12 +198,12 @@ pub fn FormBaoTri(
                 <p class=ERROR class:hidden=move || error.get().is_none() role="alert">
                     {move || error.get()}
                 </p>
-                <div class="flex justify-end gap-2 pt-1">
+                <DialogActions>
                     <button type="button" class=CANCEL on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="submit" class=SUBMIT disabled=move || pending.get()>
+                    <button type="submit" data-main="" class=SUBMIT disabled=move || pending.get()>
                         {move || if pending.get() { "Đang lưu…" } else { "Thêm" }}
                     </button>
-                </div>
+                </DialogActions>
             </form>
         </Dialog>
     }

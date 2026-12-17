@@ -98,3 +98,21 @@ pub fn scroll_into_view(selector: &str) {
         let _ = selector;
     }
 }
+
+/// Bottom edge (px from the viewport top) of the phone top bar `header.mobile-top-bar`; 0 when it is hidden (>= 768px),
+/// missing, or scrolled out of view. Browser only; on the server it is always 0.
+pub fn top_bar_bottom() -> f64 {
+    #[cfg(feature = "hydrate")]
+    {
+        use leptos::wasm_bindgen::JsCast;
+        if let Ok(Some(el)) = leptos::prelude::document().query_selector("header.mobile-top-bar") {
+            if let Ok(el) = el.dyn_into::<web_sys::HtmlElement>() {
+                if el.offset_height() > 0 {
+                    let bottom = f64::from(el.offset_top() + el.offset_height()) - window().scroll_y().unwrap_or(0.0);
+                    return bottom.max(0.0);
+                }
+            }
+        }
+    }
+    0.0
+}

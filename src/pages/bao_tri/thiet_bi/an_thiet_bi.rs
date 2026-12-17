@@ -4,7 +4,7 @@ use leptos::prelude::*;
 
 use crate::api::equipment::hide_equipment;
 use crate::components::toast::Toasts;
-use crate::components::ui::dialog::Dialog;
+use crate::components::ui::dialog::{Dialog, DialogActions};
 
 #[component]
 pub fn AnThietBi(
@@ -63,7 +63,7 @@ pub fn AnThietBi(
                 >
                     {move || error.get()}
                 </p>
-                <div class="flex justify-end gap-2 pt-1">
+                <DialogActions>
                     <button
                         type="button"
                         class="h-10 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink-3 hover:bg-ui-chip-soft"
@@ -73,6 +73,7 @@ pub fn AnThietBi(
                     </button>
                     <button
                         type="button"
+                        data-main=""
                         class="h-10 rounded-[10px] bg-ui-danger px-5 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60"
                         disabled=move || pending.get()
                         on:click=move |_| {
@@ -82,7 +83,7 @@ pub fn AnThietBi(
                     >
                         {move || if pending.get() { "Đang ẩn..." } else { "Ẩn thiết bị" }}
                     </button>
-                </div>
+                </DialogActions>
             </div>
         </Dialog>
     }
