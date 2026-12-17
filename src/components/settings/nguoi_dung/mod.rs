@@ -49,6 +49,34 @@ pub fn AccountsPanel() -> impl IntoView {
     // Id of the account whose "⋯" menu is open (one at a time)
     let menu_open = RwSignal::new(None::<String>);
 
+    // Click outside any "⋯" menu (or scrolling the page) closes the open menu. A click on another "⋯" is inside
+    // `[data-menu-root]`, so it is not closed here and that button opens its own menu at once.
+    Effect::new(move |_| {
+        use leptos::wasm_bindgen::JsCast;
+        let click = window_event_listener(leptos::ev::click, move |e| {
+            if menu_open.get_untracked().is_none() {
+                return;
+            }
+            let inside = e
+                .target()
+                .and_then(|t| t.dyn_into::<leptos::web_sys::Element>().ok())
+                .map(|el| el.closest("[data-menu-root]").ok().flatten().is_some())
+                .unwrap_or(false);
+            if !inside {
+                menu_open.set(None);
+            }
+        });
+        let scroll = window_event_listener(leptos::ev::scroll, move |_| {
+            if menu_open.get_untracked().is_some() {
+                menu_open.set(None);
+            }
+        });
+        on_cleanup(move || {
+            click.remove();
+            scroll.remove();
+        });
+    });
+
     let create_open = RwSignal::new(false);
     let editing = RwSignal::new(None::<AccountItem>);
     let resetting = RwSignal::new(None::<AccountItem>);
@@ -112,7 +140,7 @@ pub fn AccountsPanel() -> impl IntoView {
                             })
                             .collect_view();
                         view! {
-                            <div class="mt-2 hidden rounded-xl border border-ui-line bg-ui-surface md:block">
+                            <div class="mt-2 hidden overflow-x-auto rounded-xl border border-ui-line bg-ui-surface md:block">
                                 <table class="w-full text-sm">
                                     <thead>
                                         <tr class="text-left text-xs font-semibold text-ui-muted">
@@ -122,7 +150,7 @@ pub fn AccountsPanel() -> impl IntoView {
                                             <th class="whitespace-nowrap px-2 py-1.5 font-semibold">"Bộ phận"</th>
                                             <th class="whitespace-nowrap px-2 py-1.5 font-semibold">"Trạng thái"</th>
                                             <th class="whitespace-nowrap px-2 py-1.5 font-semibold">"Đăng nhập gần nhất"</th>
-                                            <th class="px-2 py-1.5"></th>
+                                            <th class="sticky right-0 bg-ui-surface px-2 py-1.5"></th>
                                         </tr>
                                     </thead>
                                     <tbody>{rows}</tbody>

@@ -56,7 +56,7 @@ pub(super) fn AccountRow(
                     {must_change_password.then(|| warn_pill("Chờ đổi mật khẩu".to_string()))}
                 </span>
             </td>
-            <td class="whitespace-nowrap px-2 py-1.5">
+            <td class="sticky right-0 whitespace-nowrap bg-ui-surface px-2 py-1.5 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]">
                 <div class="flex justify-end gap-1">
                     <button
                         type="button"
