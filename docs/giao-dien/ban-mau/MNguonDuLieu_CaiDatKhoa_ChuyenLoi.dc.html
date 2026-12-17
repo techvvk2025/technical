@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Quản trị – Nguồn dữ liệu: Cài đặt – Chuyển dữ liệu lỗi – điện thoại</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}
+a{color:#0b4f52}
+.pc{display:inline-flex;align-items:center;justify-content:center;height:22px;min-width:36px;border-radius:5px;color:#a3a8ad}
+.pd{background:#e5f2ea;color:#1d5e37;font-size:11px;font-weight:600}
+.pu{background:#fff1d6;color:#8a4b00;font-size:12px;font-weight:700}
+.po{background:#fde2da;color:#9a3412;font-size:12px;font-weight:700}
+.mk{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-width:20px;height:20px;padding:0 5px;margin-right:6px;vertical-align:middle;border-radius:999px;background:#c026d3;color:#ffffff;font:700 11px/1 system-ui,sans-serif;flex-shrink:0;box-sizing:border-box;letter-spacing:0;text-transform:none}
+.mka{position:absolute;top:6px;left:6px;z-index:5;margin:0}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 800px; box-sizing: border-box; background: #f4f3ef; font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #16202a; display: flex; flex-direction: column">
+<header style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); align-items: center; gap: 0 8px; padding: 10px 12px; background: #ffffff; border-bottom: 1px solid #e4e2dc">
+<div style="display: flex; align-items: center; justify-content: center">
+<div data-picture-slot="contain" style="width: 56px; height: 56px; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center"><svg width="56" height="56" viewBox="0 0 32 32" role="img" aria-label="Ảnh đại diện ứng dụng"><circle cx="16" cy="16" r="13" fill="none" stroke="#0f5f63" stroke-width="2"></circle><circle cx="16" cy="16" r="4" fill="#0f5f63"></circle></svg></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.18em; color: #0b4f52">TECH // VẬN HÀNH</span>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; letter-spacing: 0.04em">
+<span style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1d7a46; flex-shrink: 0"></span><a href="#" style="color: #16202a; text-decoration: none; text-transform: uppercase; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere">Tên Người Dùng Thử Dài</a></span>
+<button type="button" style="flex-shrink: 0; white-space: nowrap; min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px; background: #ecebe6; color: #16202a; font: inherit; font-size: 12px">Đăng xuất</button>
+</div>
+</div>
+</header>
+<div style="padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px">
+<section role="dialog" aria-label="✖ Chuyển dữ liệu "Tiệc" không thành công" style="background: #ffffff; border: 1px solid #e4e2dc; border-radius: 12px; display: flex; flex-direction: column"><div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid #ecebe6"><b style="display: flex; align-items: center; gap: 6px; font-size: 17px; color: #9a3412"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">1</span></sc-if>✖ Chuyển dữ liệu "Tiệc" không thành công</b><button type="button" aria-label="Đóng" style="width: 38px; height: 38px; border: 0; background: transparent; font-size: 22px; color: #4a535d">×</button></div><div style="padding: 12px; display: flex; flex-direction: column; gap: 12px"><div style="font-size: 13px">Database chính → <b>Database Lịch tiệc</b><div style="font-size: 12px; color: #5d6670">14/12/2026 14:20 – 14:24</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">2</span></sc-if>Các bước</span><ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 13px"><li style="display: flex; gap: 8px; align-items: flex-start"><span style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: #2f8f57; color: #ffffff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">✔</span><span>Chép dữ liệu sang Database Lịch tiệc<div style="font-size: 12px; color: #5d6670">Xong · 37 MB · 12.480 dòng</div></span></li><li style="display: flex; gap: 8px; align-items: flex-start"><span style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: #c2410c; color: #ffffff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">✖</span><span><b>Kiểm tra đủ: so số dòng hai bên</b><div style="font-size: 12px; color: #9a3412">Đã chép lại từ đầu 3 lần, lần nào cũng thiếu: lần 1 thiếu 9 dòng · lần 2 thiếu 9 dòng · lần 3 thiếu 9 dòng</div></span></li><li style="display: flex; gap: 8px; align-items: flex-start"><span style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: #ecebe6; color: #5d6670; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">–</span><span>Đổi nhóm Tiệc sang Database Lịch tiệc<div style="font-size: 12px; color: #5d6670">Không làm</div></span></li></ol></div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #fff6f3; border: 1px solid #f2c9bb; font-size: 13px"><span style="display: flex; align-items: flex-start; gap: 6px"><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">3</span></sc-if><span><b>Kết quả:</b> nhóm Tiệc <b>vẫn ở Database chính</b>, dữ liệu không đổi. Lịch tiệc đã mở lại: thêm, sửa, xóa tiệc được như cũ.</span></span><span>Bản chép dở trên Database Lịch tiệc đã được xóa. Bấm Thử lại thì app chép lại từ đầu thêm 3 lần nữa.</span><span style="color: #5d6670">Mã tra cứu <span style="font-family: ui-monospace, monospace; font-size: 12px; background: #ffffff; border: 1px dashed #c9c6be; border-radius: 6px; padding: 1px 6px">E-20261214-1424-2C9D</span> — gửi cho người sửa code nếu thử lại vẫn lỗi.</span></div>
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 1px solid #d5d3cc; border-radius: 10px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; white-space: nowrap; width: 100%">Chép thông tin lỗi</button><div style="display: flex; gap: 8px; align-items: center"><button type="button" style="min-height: 44px; padding: 0 14px; border: 1px solid #d5d3cc; border-radius: 10px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; white-space: nowrap; flex: 1">Đóng</button><sc-if value="{{marks}}" hint-placeholder-val="{{true}}"><span class="mk" aria-hidden="true">4</span></sc-if><button type="button" style="min-height: 44px; padding: 0 14px; border: 1px solid #d5d3cc; border-radius: 10px; background: #ffffff; font: inherit; font-size: 14px; color: #16202a; white-space: nowrap; border: 0; background: #0f5f63; color: #ffffff; font-weight: 600; flex: 2">Thử lại</button></div></div></section>
+</div>
+<nav aria-label="Chọn ứng dụng" style="position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px; background: #ffffff; border-top: 1px solid #e4e2dc"><button type="button" aria-haspopup="menu" aria-expanded="false" style="flex-shrink: 0; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 10px; border: 1px solid #d5d3cc; border-radius: 10px; background: #f6f5f1; color: #0b4f52; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.04em">QUẢN TRỊ<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button><div style="display: flex; gap: 4px; overflow-x: auto; min-width: 0; flex: 1"><a href="#" style="flex-shrink: 0; display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; text-decoration: none; color: #4a535d">Tài khoản của tôi</a><a href="#" style="flex-shrink: 0; display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; text-decoration: none; color: #4a535d">Người dùng</a><a href="#" style="flex-shrink: 0; display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; text-decoration: none; color: #4a535d">Bộ phận</a><a href="#" style="flex-shrink: 0; display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; text-decoration: none; color: #4a535d">Nhật ký thay đổi</a><a href="#" style="flex-shrink: 0; display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; text-decoration: none; background: #e3efee; color: #0b4f52; font-weight: 600">Nguồn dữ liệu</a><a href="#" style="flex-shrink: 0; display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; text-decoration: none; color: #4a535d">Cài đặt ứng dụng</a></div></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"soDanhDau":{"editor":"boolean","default":true},"$preview":{"width":390,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return { marks: this.props.soDanhDau ?? true }; }
+}
+</script>
+</body>
+</html>
