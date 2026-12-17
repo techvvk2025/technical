@@ -82,7 +82,7 @@ pub(crate) fn equipment_perms(
 #[component]
 pub fn ThietBiPage() -> impl IntoView {
     let q = use_equipment_query();
-    // Constant source: groups, types, locations, frequencies for the boxes and the Add dialog.
+    // Constant source: the full groups/types for the Add dialog (the filter boxes use `rows.facets`).
     let options = Resource::new(|| (), |_| equipment_filter_options());
     // Source = URL: refetch (HTTP) when a filter, the sort or the page changes.
     let rows = Resource::new(move || q.get(), list_equipment);
@@ -134,14 +134,16 @@ pub fn ThietBiPage() -> impl IntoView {
                         })}
                     </Suspense>
                 </div>
-                <Suspense fallback=|| view! { <BoLocPlaceholder /> }>
-                    {Suspend::new(async move {
-                        match options.await {
-                            Ok(o) => view! { <BoLoc options=o q=q /> }.into_any(),
+                // The box values follow the URL filter (conditional filters, TASK-211): they ride in `rows`, so this block
+                // is a Transition reading the same Resource as the table (no Resource of its own).
+                <Transition fallback=|| view! { <BoLocPlaceholder /> }>
+                    {move || Suspend::new(async move {
+                        match rows.await {
+                            Ok(d) => view! { <BoLoc options=d.facets q=q /> }.into_any(),
                             Err(_) => view! { <BoLocPlaceholder /> }.into_any(),
                         }
                     })}
-                </Suspense>
+                </Transition>
                 <div class="col-span-2 flex items-center justify-between gap-2 md:hidden">
                     <XoaBoLoc on_click=Callback::new(clear_phone) phone=true />
                     <ExportButtons dataset="equipment" query=export_query />

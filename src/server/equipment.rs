@@ -7,7 +7,7 @@ use sqlx::{PgConnection, PgPool};
 use super::import::text::{clean, clean_opt};
 use super::sheet_sync::parse::frequency_from_label;
 use crate::api::equipment::{
-    push_filters, sort_column, EquipmentFilter, EquipmentInput, EquipmentItem, EquipmentRows, FilterOptions, FROM_CLAUSE,
+    push_filters, push_filters_except, sort_column, Facet, EquipmentFilter, EquipmentInput, EquipmentItem, EquipmentRows, FilterOptions, FROM_CLAUSE,
 };
 use crate::api::validate::{check_code, check_name, check_optional};
 
@@ -381,7 +381,8 @@ pub async fn list(pool: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRo
     let mut count_qb = QueryBuilder::<Postgres>::new("SELECT count(*)");
     count_qb.push(FROM_CLAUSE);
     push_filters(&mut count_qb, filter);
-    let total: i64 = count_qb.build_query_scalar().fetch_one(pool).await?;
+    // The box values do not depend on the page: run them together with the count (one round trip)
+    let (total, facets) = tokio::try_join!(count_qb.build_query_scalar::<i64>().fetch_one(pool), facets(pool, filter))?;
 
     // Trang vượt quá số trang hiện có (ví dụ sau khi lọc) thì lùi về trang cuối
     let total_pages = ((total + page_size - 1) / page_size).max(1);
@@ -420,7 +421,48 @@ pub async fn list(pool: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRo
         page,
         page_size,
         filter: EquipmentFilter { page, page_size, ..filter.clone() },
+        facets,
     })
+}
+
+/// Values of each filter box that still have rows: DISTINCT over the rows matching the search and the OTHER boxes
+/// (never the box itself), before paging. Same WHERE as the table (`push_filters_except`).
+async fn facets(pool: &PgPool, f: &EquipmentFilter) -> Result<FilterOptions, sqlx::Error> {
+    use sqlx::{Postgres, QueryBuilder};
+
+    async fn column(pool: &PgPool, f: &EquipmentFilter, skip: Facet, select: &str, tail: &str) -> Result<Vec<String>, sqlx::Error> {
+        let mut qb = QueryBuilder::<Postgres>::new(select);
+        qb.push(FROM_CLAUSE);
+        push_filters_except(&mut qb, f, Some(skip));
+        qb.push(tail);
+        qb.build_query_scalar::<String>().fetch_all(pool).await
+    }
+
+    let (groups, types, locations, frequencies) = tokio::try_join!(
+        column(pool, f, Facet::Group, "SELECT DISTINCT g.name", " ORDER BY g.name"),
+        column(
+            pool,
+            f,
+            Facet::Type,
+            "SELECT DISTINCT e.type_label",
+            " AND e.type_label IS NOT NULL AND btrim(e.type_label) <> '' ORDER BY e.type_label",
+        ),
+        column(
+            pool,
+            f,
+            Facet::Location,
+            "SELECT DISTINCT e.location",
+            " AND e.location IS NOT NULL ORDER BY e.location",
+        ),
+        column(
+            pool,
+            f,
+            Facet::Frequency,
+            "SELECT e.frequency_label",
+            " GROUP BY e.frequency_label ORDER BY min(e.frequency_months), e.frequency_label",
+        ),
+    )?;
+    Ok(FilterOptions { groups, types, locations, frequencies })
 }
 
 /// Các giá trị có thể chọn trong ô lọc (và danh sách nhóm, Loại cho form thêm/sửa).

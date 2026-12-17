@@ -38,6 +38,7 @@ pub fn BoLocPlaceholder() -> impl IntoView {
     }
 }
 
+/// `options` = the page's `facets` (values that still have rows given the other boxes), not the full lists.
 #[component]
 pub(crate) fn BoLoc(options: FilterOptions, q: EquipmentQueryHandle) -> impl IntoView {
     let navigate = use_navigate();
