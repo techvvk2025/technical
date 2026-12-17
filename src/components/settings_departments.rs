@@ -261,7 +261,7 @@ pub fn DepartmentsPanel() -> impl IntoView {
                 let n = list.iter().filter(|a| a.is_active && a.department_id.is_empty()).count();
                 (n > 0).then(|| view! {
                     <p class="mt-4 rounded-xl border border-sky-400/20 bg-sky-400/10 px-4 py-3 text-sm text-sky-100">
-                        {format!("{n} người chưa phân bộ phận — vẫn giữ quyền theo vai trò như hiện tại. ")}
+                        {format!("{n} người chưa phân bộ phận — không dùng được tính năng đang giới hạn bộ phận. ")}
                         <a href="/settings?tab=users" class="font-semibold underline">"[Xem danh sách]"</a>
                     </p>
                 })

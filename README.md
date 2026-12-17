@@ -482,7 +482,7 @@ Thứ tự xét quyền khi một người mở một ứng dụng hoặc một 
 1. **Admin luôn được.**
 2. Ứng dụng hoặc tính năng đang **Tắt** ⇒ chặn mọi người khác.
 3. **Ngoại lệ theo người**: "Luôn ẩn" chặn, "Luôn hiện" cho dùng.
-4. Không có ngoại lệ: phải đúng vai trò, và nếu tính năng giới hạn bộ phận thì phải đúng bộ phận (người chưa có bộ phận chỉ xét vai trò).
+4. Không có ngoại lệ: phải đúng vai trò, và nếu tính năng giới hạn bộ phận thì phải đúng bộ phận (người chưa có bộ phận bị chặn).
 
 Công tắc chỉ **thu hẹp** quyền, không cấp quá mức tối thiểu có trong code. Chi tiết kỹ thuật: `read.md`.
 

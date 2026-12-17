@@ -85,7 +85,7 @@ pub fn DepartmentChecks(item: FeatureAdminItem, scope: ScopeData, on_changed: Ca
                 <span class="text-xs text-slate-500">"Bộ phận được dùng:"</span>
                 {boxes}
                 {item.departments.is_some().then(|| view! {
-                    <span class="text-xs text-amber-300">"Đang giới hạn · người chưa có bộ phận vẫn xét theo vai trò"</span>
+                    <span class="text-xs text-amber-300">"Đang giới hạn · người chưa có bộ phận không dùng được"</span>
                 })}
             </div>
         }

@@ -39,7 +39,7 @@ pub struct FeatureAdminItem {
     pub min_role: String,
     pub enabled: bool,
     pub allowed_roles: Vec<String>,
-    /// `None` = mọi bộ phận được dùng; `Some(danh sách id)` = chỉ các bộ phận này (người chưa có bộ phận không bị lọc).
+    /// `None` = mọi bộ phận được dùng; `Some(danh sách id)` = chỉ các bộ phận này (người chưa có bộ phận bị chặn).
     pub departments: Option<Vec<String>>,
 }
 

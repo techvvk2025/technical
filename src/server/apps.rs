@@ -84,7 +84,7 @@ type SettingsMap = HashMap<String, Setting>;
 pub struct Snapshot {
     pub apps: SettingsMap,
     pub features: SettingsMap,
-    /// Tính năng chỉ dành cho một số bộ phận: khóa tính năng -> các bộ phận được dùng. Tính năng không có mặt = mọi bộ phận.
+    /// Tính năng chỉ dành cho một số bộ phận: khóa tính năng -> các bộ phận được dùng. Tính năng không có mặt = mọi bộ phận. Người chưa có bộ phận không dùng được tính năng có mặt ở đây.
     pub departments: HashMap<String, Vec<Uuid>>,
     /// Ngoại lệ theo người: khóa tính năng -> (người dùng -> true = luôn hiện, false = luôn ẩn).
     pub overrides: HashMap<String, HashMap<Uuid, bool>>,
@@ -175,8 +175,8 @@ pub enum Verdict {
 /// 1. Admin luôn được dùng.
 /// 2. App hoặc tính năng đang TẮT: chặn mọi người khác (kể cả khi có ngoại lệ "luôn hiện").
 /// 3. Ngoại lệ "luôn ẩn": chặn. Ngoại lệ "luôn hiện": được dùng, bất kể vai trò và bộ phận.
-/// 4. Không có ngoại lệ: phải đúng vai trò của app, đúng vai trò của tính năng, VÀ (nếu tính năng giới hạn bộ phận
-///    và người đó đã có bộ phận) thuộc một bộ phận được phép. Người chưa có bộ phận chỉ xét theo vai trò.
+/// 4. Không có ngoại lệ: phải đúng vai trò của app, đúng vai trò của tính năng, VÀ (nếu tính năng giới hạn bộ phận)
+///    thuộc một bộ phận được phép — người chưa có bộ phận bị chặn (QT15).
 /// Quyền tối thiểu trong code (`min_role`) vẫn do từng hàm server tự kiểm tra, ngoại lệ không vượt qua được mức đó.
 pub fn evaluate(snap: &Snapshot, app_key: &str, feature: Option<&FeatureDef>, who: Option<&Who>) -> Verdict {
     let role = who.map(|w| w.role);
@@ -202,7 +202,8 @@ pub fn evaluate(snap: &Snapshot, app_key: &str, feature: Option<&FeatureDef>, wh
     }
     if exception != Some(true) {
         if let (Some(w), Some(allowed)) = (who, snap.departments.get(def.key)) {
-            if w.department.is_some_and(|d| !allowed.contains(&d)) {
+            // QT15: no department, or a department outside the list => blocked.
+            if !w.department.is_some_and(|d| allowed.contains(&d)) {
                 return Verdict::Blocked { why: Access::Forbidden, feature: true };
             }
         }
@@ -601,7 +602,7 @@ mod tests {
 
     #[test]
     fn department_and_exception_rules() {
-        let (kt, bep, none) = (Uuid::from_u128(1), Uuid::from_u128(2), Uuid::from_u128(3));
+        let (kt, bep) = (Uuid::from_u128(1), Uuid::from_u128(2));
         let editor = |id: u128, department: Option<Uuid>| Who { id: Uuid::from_u128(id), role: "EDITOR", department };
         let viewer = |id: u128, department: Option<Uuid>| Who { id: Uuid::from_u128(id), role: "VIEWER", department };
         let f = "maintenance.repairs";
@@ -611,31 +612,37 @@ mod tests {
         assert!(can(&snap, &editor(10, Some(kt)), f));
         assert!(can(&snap, &editor(11, Some(bep)), f));
 
-        // Giới hạn cho KT: BEP bị chặn; người chưa có bộ phận vẫn xét theo vai trò; Admin luôn được
+        // Giới hạn cho KT: BEP và người chưa có bộ phận bị chặn (QT15); Admin luôn được
         snap.departments.insert(f.into(), vec![kt]);
         assert!(can(&snap, &editor(10, Some(kt)), f));
         assert!(!can(&snap, &editor(11, Some(bep)), f), "bộ phận không được phép phải bị chặn");
-        assert!(can(&snap, &editor(12, None), f), "người chưa có bộ phận giữ quyền theo vai trò");
+        assert!(!can(&snap, &editor(12, None), f), "người chưa có bộ phận bị chặn khi tính năng giới hạn bộ phận");
+        assert!(can(&snap, &Who { id: Uuid::from_u128(16), role: "ADMIN", department: None }, f), "Admin chưa có bộ phận vẫn được");
+        assert!(!allowed_feature_keys(&snap, &editor(12, None)).iter().any(|k| k == f), "menu không có tính năng đang giới hạn");
+        assert!(allowed_feature_keys(&snap, &editor(10, Some(kt))).iter().any(|k| k == f));
         assert!(can(&snap, &Who { id: Uuid::from_u128(13), role: "ADMIN", department: Some(bep) }, f));
         // Đúng bộ phận nhưng sai vai trò vẫn bị chặn (cần ĐÚNG VAI TRÒ VÀ ĐÚNG BỘ PHẬN)
         snap.features.insert(f.into(), setting(true, &["ADMIN", "EDITOR"]));
         assert!(!can(&snap, &viewer(14, Some(kt)), f));
         assert!(can(&snap, &editor(10, Some(kt)), f));
 
-        // Danh sách rỗng: không bộ phận nào dùng được, người chưa có bộ phận và Admin vẫn dùng
+        // Danh sách rỗng: không bộ phận nào dùng được, người chưa có bộ phận cũng bị chặn; Admin vẫn dùng
         snap.departments.insert(f.into(), vec![]);
         assert!(!can(&snap, &editor(10, Some(kt)), f));
-        assert!(can(&snap, &editor(12, None), f));
-        let _ = none;
+        assert!(!can(&snap, &editor(12, None), f));
+        assert!(can(&snap, &Who { id: Uuid::from_u128(13), role: "ADMIN", department: None }, f));
 
         // Ngoại lệ luôn hiện thắng cả bộ phận lẫn vai trò
         snap.overrides.entry(f.into()).or_default().insert(Uuid::from_u128(11), true);
         snap.overrides.entry(f.into()).or_default().insert(Uuid::from_u128(14), true);
         assert!(can(&snap, &editor(11, Some(bep)), f));
         assert!(can(&snap, &viewer(14, Some(kt)), f), "luôn hiện thắng vai trò của tính năng");
+        snap.overrides.entry(f.into()).or_default().insert(Uuid::from_u128(12), true);
+        assert!(can(&snap, &editor(12, None), f), "luôn hiện cứu cả người chưa có bộ phận");
         // Ngoại lệ luôn ẩn thắng mọi thứ khác
         snap.departments.remove(f);
         snap.features.insert(f.into(), setting(true, &["ADMIN", "EDITOR", "VIEWER"]));
+        assert!(can(&snap, &editor(17, None), f), "không giới hạn bộ phận: người chưa có bộ phận đúng vai trò vẫn dùng");
         snap.overrides.entry(f.into()).or_default().insert(Uuid::from_u128(10), false);
         assert!(!can(&snap, &editor(10, Some(kt)), f));
         assert!(can(&snap, &editor(15, Some(kt)), f), "ngoại lệ chỉ áp cho đúng một người");
