@@ -120,9 +120,9 @@ pub async fn photo_handler(Path(id): Path<String>, headers: HeaderMap) -> Respon
         (None, Some(file_id)) => match Google::connect().await {
             Ok(g) => match g.download(&file_id).await {
                 Ok(b) => b,
-                Err(e) => return (StatusCode::BAD_GATEWAY, e.message(crate::server::sheets::service_account_email().as_deref())).into_response(),
+                Err(e) => return (StatusCode::BAD_GATEWAY, e.message(crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua).as_deref())).into_response(),
             },
-            Err(e) => return (StatusCode::BAD_GATEWAY, e.message(crate::server::sheets::service_account_email().as_deref())).into_response(),
+            Err(e) => return (StatusCode::BAD_GATEWAY, e.message(crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua).as_deref())).into_response(),
         },
         (None, None) => return StatusCode::NOT_FOUND.into_response(),
     };

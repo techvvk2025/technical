@@ -360,7 +360,7 @@ impl From<String> for SyncError {
 impl SyncError {
     pub fn message(&self) -> String {
         match self {
-            SyncError::Google(e) => e.message(crate::server::sheets::service_account_email().as_deref()),
+            SyncError::Google(e) => e.message(crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua).as_deref()),
             SyncError::Msg(m) => m.clone(),
         }
     }
@@ -393,7 +393,7 @@ pub async fn run(pool: &PgPool, auto: bool) -> Result<Report, String> {
     let g = match Google::connect().await {
         Ok(g) => g,
         Err(e) => {
-            let m = e.message(crate::server::sheets::service_account_email().as_deref());
+            let m = e.message(crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua).as_deref());
             let _ = store::record(pool, false, &m, auto).await;
             return Err(m);
         }

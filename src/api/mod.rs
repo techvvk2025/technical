@@ -5,6 +5,7 @@ pub mod dashboard;
 pub mod departments;
 pub mod equipment;
 pub mod export;
+pub mod google_keys;
 pub mod history;
 pub mod import;
 pub mod maintenance_overview;

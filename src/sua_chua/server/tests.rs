@@ -22,6 +22,7 @@ async fn fresh_pool() -> Option<PgPool> {
     crate::server::db::run_migrations(&pool).await.expect("chạy migration");
     std::env::remove_var("GOOGLE_SA_KEY_JSON");
     std::env::remove_var("GOOGLE_SA_KEY_FILE");
+    crate::server::google_keys::clear_for_test();
     Some(pool)
 }
 

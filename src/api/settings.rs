@@ -12,7 +12,7 @@ use crate::api::equipment::MutationResult;
 
 pub const ROLES: [&str; 3] = ["ADMIN", "EDITOR", "VIEWER"];
 /// Entity filter keys (E3): (filter key, label). One key may cover several `entity_type` values, see `audit_entity_types`.
-pub const AUDIT_ENTITY_FILTERS: [(&str, &str); 11] = [
+pub const AUDIT_ENTITY_FILTERS: [(&str, &str); 12] = [
     ("equipment", "Thiết bị"),
     ("account", "Tài khoản"),
     ("department", "Bộ phận"),
@@ -24,6 +24,7 @@ pub const AUDIT_ENTITY_FILTERS: [(&str, &str); 11] = [
     ("event", "Lịch tiệc"),
     ("hoso", "Hồ sơ"),
     ("energy", "Năng Lượng"),
+    ("settings", "Cài đặt"),
 ];
 
 /// `maintenance_history.entity_type` values behind a filter key (empty = unknown key).
@@ -40,6 +41,7 @@ pub fn audit_entity_types(key: &str) -> &'static [&'static str] {
         "event" => &["event"],
         "hoso" => &["hoso"],
         "energy" => &["energy"],
+        "settings" => &["google_key", "app_google_key", "database", "mail_server"],
         _ => &[],
     }
 }
@@ -79,6 +81,7 @@ pub fn entity_label(entity: &str) -> &'static str {
         "event" => "Lịch tiệc",
         "hoso" => "Hồ sơ",
         "energy" => "Năng Lượng",
+        "google_key" | "app_google_key" | "database" | "mail_server" => "Cài đặt",
         _ => "Khác",
     }
 }

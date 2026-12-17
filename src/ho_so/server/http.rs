@@ -63,7 +63,7 @@ pub async fn file_handler(Path(id): Path<String>, Query(q): Query<FileQuery>, he
     };
     let g = match Google::connect().await {
         Ok(g) => g,
-        Err(e) => return text(StatusCode::BAD_GATEWAY, &e.message(crate::server::sheets::service_account_email().as_deref())),
+        Err(e) => return text(StatusCode::BAD_GATEWAY, &e.message(crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::HoSo).as_deref())),
     };
     match service::fetch_file(&g, &s, &id).await {
         Ok(f) => {
@@ -114,7 +114,7 @@ pub async fn add_handler(Query(q): Query<AddQuery>, headers: HeaderMap, body: By
     };
     let g = match Google::connect().await {
         Ok(g) => g,
-        Err(e) => return outcome(StatusCode::BAD_GATEWAY, false, e.message(crate::server::sheets::service_account_email().as_deref()), None),
+        Err(e) => return outcome(StatusCode::BAD_GATEWAY, false, e.message(crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::HoSo).as_deref()), None),
     };
     match service::add_file(&g, &s, &req, &body).await {
         Ok(a) => {

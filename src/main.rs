@@ -64,6 +64,16 @@ async fn main() {
         std::process::exit(1);
     }
 
+    // Khóa Google nằm trong database: lần chạy đầu thì nhập khóa từ biến môi trường cũ (nếu có), rồi nạp vào bộ nhớ.
+    match maintenance_dashboard::server::google_keys::bootstrap_from_env(&pool).await {
+        Ok(true) => log!("Đã nhập khóa Google từ biến môi trường thành \"Khóa chính\""),
+        Ok(false) => {}
+        Err(e) => tracing::error!("Nhập khóa Google từ biến môi trường thất bại: {e}"),
+    }
+    if let Err(e) = maintenance_dashboard::server::google_keys::load_all(&pool).await {
+        tracing::error!("Nạp khóa Google thất bại: {e}");
+    }
+
     // Thêm cài đặt mặc định cho app mới trong danh mục (không đụng tới app đã có)
     if let Err(e) = maintenance_dashboard::server::apps::ensure_defaults(&pool).await {
         eprintln!("Không thể khởi tạo cài đặt ứng dụng: {e}");

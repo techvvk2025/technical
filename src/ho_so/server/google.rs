@@ -79,7 +79,8 @@ fn cut(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
 }
 
-static TOKEN: Mutex<Option<(String, Instant)>> = Mutex::new(None);
+/// Cached token with the (key id, key version) it was issued for; a different key drops it.
+static TOKEN: Mutex<Option<(String, Instant, Option<(sqlx::types::Uuid, i32)>)>> = Mutex::new(None);
 
 pub struct Google {
     client: reqwest::Client,
@@ -127,16 +128,17 @@ impl Google {
     /// Token của Service Account (có nhớ tạm khoảng 50 phút để khỏi xin lại mỗi lần).
     pub async fn connect() -> Result<Google, GErr> {
         let client = reqwest::Client::builder().timeout(Duration::from_secs(60)).build().map_err(|_| GErr::Network)?;
-        let cached = TOKEN.lock().ok().and_then(|g| g.as_ref().filter(|(_, at)| at.elapsed() < Duration::from_secs(3000)).map(|(t, _)| t.clone()));
+        let stamp = crate::server::google_keys::key_stamp(crate::server::sheets::GoogleApp::HoSo);
+        let cached = TOKEN.lock().ok().and_then(|g| g.as_ref().filter(|(_, at, st)| at.elapsed() < Duration::from_secs(3000) && *st == stamp).map(|(t, _, _)| t.clone()));
         let token = match cached {
             Some(t) => t,
             None => {
-                let t = crate::server::sheets::access_token_scoped(&client, SCOPES).await.map_err(|e| match e {
+                let t = crate::server::sheets::access_token_scoped(&client, crate::server::sheets::GoogleApp::HoSo, SCOPES).await.map_err(|e| match e {
                     crate::server::sheets::SheetError::Network => GErr::Network,
                     _ => GErr::BadKey,
                 })?;
                 if let Ok(mut g) = TOKEN.lock() {
-                    *g = Some((t.clone(), Instant::now()));
+                    *g = Some((t.clone(), Instant::now(), stamp));
                 }
                 t
             }

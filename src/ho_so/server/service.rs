@@ -31,7 +31,7 @@ pub fn today_vn() -> Ymd {
 }
 
 fn sa_email() -> Option<String> {
-    crate::server::sheets::service_account_email()
+    crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::HoSo)
 }
 
 // ---------------------------------------------------------------- Đọc bảng
