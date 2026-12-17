@@ -192,6 +192,21 @@ pub struct AuditPage {
     pub total: i64,
     pub page: i64,
     pub page_size: i64,
+    /// Values still available in each filter box under the other filters (conditional filters).
+    pub facets: AuditFacets,
+}
+
+/// Values of the three select boxes of the audit log that still have rows under the other filters.
+/// A value that is currently chosen is always included (so the box never loses its own selection).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AuditFacets {
+    /// Actors with rows ("Hệ thống" is separate: `has_system`).
+    pub users: Vec<AssigneeOption>,
+    pub has_system: bool,
+    /// Keys of `AUDIT_ENTITY_FILTERS`, in that order.
+    pub entities: Vec<String>,
+    /// Values of `AUDIT_ACTIONS`, in that order.
+    pub actions: Vec<String>,
 }
 
 impl AuditPage {
@@ -369,23 +384,38 @@ fn detail_lines(
     )
 }
 
+/// Which select box to leave out when building the conditions of that box's own list of values.
 #[cfg(feature = "ssr")]
-fn push_audit_filters(qb: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>, p: &ParsedAudit) {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AuditFacet {
+    User,
+    Entity,
+    Action,
+}
+
+#[cfg(feature = "ssr")]
+fn push_audit_filters(qb: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>, p: &ParsedAudit, skip: Option<AuditFacet>) {
     qb.push(" WHERE true");
-    match &p.user {
-        AuditUser::Any => {}
-        AuditUser::System => {
-            qb.push(" AND h.user_id IS NULL");
-        }
-        AuditUser::Id(id) => {
-            qb.push(" AND h.user_id = ").push_bind(*id);
+    if skip != Some(AuditFacet::User) {
+        match &p.user {
+            AuditUser::Any => {}
+            AuditUser::System => {
+                qb.push(" AND h.user_id IS NULL");
+            }
+            AuditUser::Id(id) => {
+                qb.push(" AND h.user_id = ").push_bind(*id);
+            }
         }
     }
-    if let Some(entity) = &p.entity {
-        qb.push(" AND h.entity_type = ANY(").push_bind(entity.clone()).push(")");
+    if skip != Some(AuditFacet::Entity) {
+        if let Some(entity) = &p.entity {
+            qb.push(" AND h.entity_type = ANY(").push_bind(entity.clone()).push(")");
+        }
     }
-    if let Some(action) = &p.action {
-        qb.push(" AND h.action = ").push_bind(action.clone());
+    if skip != Some(AuditFacet::Action) {
+        if let Some(action) = &p.action {
+            qb.push(" AND h.action = ").push_bind(action.clone());
+        }
     }
     if let Some(from) = p.from {
         qb.push(" AND (h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= ").push_bind(from);
@@ -649,6 +679,90 @@ pub async fn list_audit_actors() -> Result<Vec<AssigneeOption>, ServerFnError> {
         .collect())
 }
 
+/// Values for the three select boxes: each box lists what has rows under the OTHER filters (never its own).
+/// The chosen value of a box is always kept, even when no row matches any more.
+#[cfg(feature = "ssr")]
+async fn audit_facets(pool: &sqlx::PgPool, p: &ParsedAudit) -> Result<AuditFacets, sqlx::Error> {
+    use sqlx::types::Uuid;
+    use sqlx::{Postgres, QueryBuilder};
+
+    let mut users_qb = QueryBuilder::<Postgres>::new(
+        "SELECT DISTINCT h.user_id, u.full_name, COALESCE(u.deleted_username, u.username), u.deleted_at IS NOT NULL \
+         FROM maintenance_history h LEFT JOIN users u ON u.id = h.user_id",
+    );
+    push_audit_filters(&mut users_qb, p, Some(AuditFacet::User));
+    let mut entities_qb = QueryBuilder::<Postgres>::new("SELECT DISTINCT h.entity_type FROM maintenance_history h");
+    push_audit_filters(&mut entities_qb, p, Some(AuditFacet::Entity));
+    let mut actions_qb = QueryBuilder::<Postgres>::new("SELECT DISTINCT h.action FROM maintenance_history h");
+    push_audit_filters(&mut actions_qb, p, Some(AuditFacet::Action));
+
+    type UserRow = (Option<Uuid>, Option<String>, Option<String>, Option<bool>);
+    let (user_rows, entity_rows, action_rows) = tokio::try_join!(
+        users_qb.build_query_as::<UserRow>().fetch_all(pool),
+        entities_qb.build_query_scalar::<String>().fetch_all(pool),
+        actions_qb.build_query_scalar::<String>().fetch_all(pool),
+    )?;
+
+    let mut has_system = matches!(p.user, AuditUser::System);
+    let mut users: Vec<(bool, String, String, String)> = Vec::new(); // (deleted, full_name, id, label)
+    for (id, full_name, username, deleted) in user_rows {
+        match (id, full_name) {
+            (None, _) => has_system = true,
+            (Some(id), Some(full_name)) => {
+                let label = format!("{full_name} ({})", username.unwrap_or_default());
+                users.push((deleted.unwrap_or(false), full_name, id.to_string(), label));
+            }
+            _ => {}
+        }
+    }
+    // Chosen actor with no row left under the other filters: still listed
+    if let AuditUser::Id(chosen) = &p.user {
+        let chosen = chosen.to_string();
+        if !users.iter().any(|u| u.2 == chosen) {
+            let found: Option<(String, String, bool)> = sqlx::query_as(
+                "SELECT full_name, COALESCE(deleted_username, username), deleted_at IS NOT NULL FROM users WHERE id::text = $1",
+            )
+            .bind(&chosen)
+            .fetch_optional(pool)
+            .await?;
+            let (name, login, deleted) = found.unwrap_or_else(|| (chosen.clone(), String::new(), false));
+            let label = if login.is_empty() { name.clone() } else { format!("{name} ({login})") };
+            users.push((deleted, name, chosen, label));
+        }
+    }
+    users.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+
+    let mut entities: Vec<String> = AUDIT_ENTITY_FILTERS
+        .iter()
+        .filter(|(key, _)| audit_entity_types(key).iter().any(|t| entity_rows.iter().any(|e| e == t)))
+        .map(|(key, _)| key.to_string())
+        .collect();
+    if let Some(chosen) = &p.entity {
+        if let Some((key, _)) = AUDIT_ENTITY_FILTERS.iter().find(|(k, _)| audit_entity_types(k) == chosen.as_slice()) {
+            if !entities.iter().any(|e| e == key) {
+                entities.push(key.to_string());
+            }
+        }
+    }
+    let mut actions: Vec<String> = AUDIT_ACTIONS
+        .iter()
+        .filter(|a| action_rows.iter().any(|r| r == *a))
+        .map(|a| a.to_string())
+        .collect();
+    if let Some(chosen) = &p.action {
+        if !actions.contains(chosen) {
+            actions.push(chosen.clone());
+        }
+    }
+
+    Ok(AuditFacets {
+        users: users.into_iter().map(|(_, _, id, label)| AssigneeOption { id, label }).collect(),
+        has_system,
+        entities,
+        actions,
+    })
+}
+
 /// Nhật ký thay đổi dữ liệu (ai, lúc nào, trước và sau). Chỉ Admin.
 #[server]
 pub async fn list_audit_log(filter: AuditFilter) -> Result<AuditPage, ServerFnError> {
@@ -663,12 +777,12 @@ pub async fn list_audit_log(filter: AuditFilter) -> Result<AuditPage, ServerFnEr
     let page_size = filter.page_size.clamp(10, 100);
 
     let mut count_qb = QueryBuilder::<Postgres>::new("SELECT count(*) FROM maintenance_history h");
-    push_audit_filters(&mut count_qb, &parsed);
-    let total: i64 = count_qb
-        .build_query_scalar()
-        .fetch_one(pool)
-        .await
-        .map_err(db_error)?;
+    push_audit_filters(&mut count_qb, &parsed, None);
+    let (total, facets) = tokio::try_join!(
+        count_qb.build_query_scalar::<i64>().fetch_one(pool),
+        audit_facets(pool, &parsed),
+    )
+    .map_err(db_error)?;
 
     let total_pages = ((total + page_size - 1) / page_size).max(1);
     let page = filter.page.clamp(1, total_pages);
@@ -678,7 +792,7 @@ pub async fn list_audit_log(filter: AuditFilter) -> Result<AuditPage, ServerFnEr
                 u.full_name, h.entity_type, h.action, h.summary, h.before_data, h.after_data \
          FROM maintenance_history h LEFT JOIN users u ON u.id = h.user_id",
     );
-    push_audit_filters(&mut qb, &parsed);
+    push_audit_filters(&mut qb, &parsed, None);
     qb.push(" ORDER BY h.created_at DESC, h.id LIMIT ").push_bind(page_size);
     qb.push(" OFFSET ").push_bind((page - 1) * page_size);
 
@@ -713,7 +827,7 @@ pub async fn list_audit_log(filter: AuditFilter) -> Result<AuditPage, ServerFnEr
         })
         .collect();
 
-    Ok(AuditPage { items, total, page, page_size })
+    Ok(AuditPage { items, total, page, page_size, facets })
 }
 
 /// 100 lần tải dữ liệu gần nhất. Chỉ Admin.
@@ -854,9 +968,9 @@ mod tests {
 
     #[test]
     fn audit_page_count() {
-        let page = AuditPage { items: vec![], total: 120, page: 1, page_size: 50 };
+        let page = AuditPage { items: vec![], total: 120, page: 1, page_size: 50, facets: AuditFacets::default() };
         assert_eq!(page.total_pages(), 3);
-        let empty = AuditPage { items: vec![], total: 0, page: 1, page_size: 50 };
+        let empty = AuditPage { items: vec![], total: 0, page: 1, page_size: 50, facets: AuditFacets::default() };
         assert_eq!(empty.total_pages(), 1);
     }
 
@@ -914,5 +1028,135 @@ mod tests {
         let (bt, at) = detail_lines(None, Some(&json!({"name":"X","note":null})), "CREATE");
         assert_eq!(bt, "");
         assert_eq!(at, "name: X\nnote: —");
+    }
+}
+
+/// Conditional filters of the audit log on a real PostgreSQL (TASK-214). Fake data only.
+/// Skipped (passes) without TEST_DATABASE_URL. It DROPS and recreates schema `public`: throwaway database only,
+/// run with `--test-threads=1`.
+#[cfg(all(test, feature = "ssr"))]
+mod facet_tests {
+    use super::*;
+    use sqlx::postgres::PgPoolOptions;
+    use sqlx::types::Uuid;
+    use sqlx::PgPool;
+
+    async fn fresh_pool() -> Option<PgPool> {
+        let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+            eprintln!("Bỏ qua: chưa đặt TEST_DATABASE_URL");
+            return None;
+        };
+        let pool = PgPoolOptions::new().max_connections(6).connect(&url).await.expect("connect test database");
+        sqlx::raw_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").execute(&pool).await.unwrap();
+        crate::server::db::run_migrations(&pool).await.expect("run migrations");
+        Some(pool)
+    }
+
+    async fn mk_user(pool: &PgPool, name: &str) -> Uuid {
+        sqlx::query_scalar("INSERT INTO users (username, full_name, password_hash, role) VALUES ($1, $2, 'x', 'EDITOR') RETURNING id")
+            .bind(name)
+            .bind(format!("Tên {name}"))
+            .fetch_one(pool)
+            .await
+            .unwrap()
+    }
+
+    async fn log(pool: &PgPool, user: Option<Uuid>, entity: &str, action: &str, at: &str) {
+        sqlx::query("INSERT INTO maintenance_history (user_id, entity_type, action, summary, created_at) VALUES ($1, $2, $3, 'x', $4::timestamptz)")
+            .bind(user)
+            .bind(entity)
+            .bind(action)
+            .bind(at)
+            .execute(pool)
+            .await
+            .unwrap();
+    }
+
+    fn parsed(f: AuditFilter) -> ParsedAudit {
+        parse_audit_filter(&f).unwrap()
+    }
+
+    fn ids(f: &AuditFacets) -> Vec<String> {
+        f.users.iter().map(|u| u.id.clone()).collect()
+    }
+
+    #[tokio::test]
+    async fn tc02_boxes_follow_the_other_filters() {
+        let Some(pool) = fresh_pool().await else { return };
+        let (u1, u2) = (mk_user(&pool, "nguoi1").await, mk_user(&pool, "nguoi2").await);
+        log(&pool, Some(u1), "equipment", "UPDATE", "2026-12-10 03:00+00").await;
+        log(&pool, Some(u2), "user", "CREATE", "2026-12-11 03:00+00").await;
+        log(&pool, None, "sheet_source", "IMPORT", "2026-12-12 03:00+00").await;
+        log(&pool, Some(u2), "facility_repair", "DELETE", "2026-11-01 03:00+00").await;
+
+        // No filter: everything that has rows (AC: unused entities such as "event" are gone)
+        let f = audit_facets(&pool, &parsed(AuditFilter::default())).await.unwrap();
+        assert_eq!(f.entities, ["equipment", "account", "sheet_source", "repair"]);
+        assert_eq!(f.actions, ["CREATE", "UPDATE", "DELETE", "IMPORT"]);
+        assert_eq!(f.users.len(), 2);
+        assert!(f.has_system);
+
+        // AC-05: entity = equipment narrows actor + action, the entity box keeps every entity with rows
+        let f = audit_facets(&pool, &parsed(AuditFilter { entity: "equipment".into(), ..Default::default() }))
+            .await
+            .unwrap();
+        assert_eq!(ids(&f), [u1.to_string()]);
+        assert_eq!(f.actions, ["UPDATE"]);
+        assert_eq!(f.entities, ["equipment", "account", "sheet_source", "repair"]);
+        assert!(!f.has_system);
+
+        // The other direction: actor u2 -> entities user + repair, actions CREATE + DELETE
+        let f = audit_facets(&pool, &parsed(AuditFilter { user_id: u2.to_string(), ..Default::default() }))
+            .await
+            .unwrap();
+        assert_eq!(f.entities, ["account", "repair"]);
+        assert_eq!(f.actions, ["CREATE", "DELETE"]);
+        assert_eq!(ids(&f).len(), 2, "the actor box does not filter itself");
+
+        // AC-06: date range 10-12/12 drops the November row (the repair entity, the DELETE action)
+        let range = AuditFilter { from: "2026-12-10".into(), to: "2026-12-12".into(), ..Default::default() };
+        let f = audit_facets(&pool, &parsed(range)).await.unwrap();
+        assert_eq!(f.entities, ["equipment", "account", "sheet_source"]);
+        assert_eq!(f.actions, ["CREATE", "UPDATE", "IMPORT"]);
+
+        // AC-07: "Hệ thống" only while a system row passes the other filters
+        let f = audit_facets(&pool, &parsed(AuditFilter { action: "UPDATE".into(), ..Default::default() })).await.unwrap();
+        assert!(!f.has_system);
+        let f = audit_facets(&pool, &parsed(AuditFilter { action: "IMPORT".into(), ..Default::default() })).await.unwrap();
+        assert!(f.has_system);
+    }
+
+    #[tokio::test]
+    async fn tc02_chosen_value_stays_listed() {
+        let Some(pool) = fresh_pool().await else { return };
+        let (u1, u2) = (mk_user(&pool, "nguoi1").await, mk_user(&pool, "nguoi2").await);
+        log(&pool, Some(u1), "equipment", "UPDATE", "2026-12-10 03:00+00").await;
+        log(&pool, Some(u2), "user", "CREATE", "2026-12-11 03:00+00").await;
+        // u2 chosen together with entity = equipment: no row, but u2 / equipment / UPDATE stay in their boxes
+        let f = audit_facets(
+            &pool,
+            &parsed(AuditFilter { user_id: u2.to_string(), entity: "equipment".into(), action: "DELETE".into(), ..Default::default() }),
+        )
+        .await
+        .unwrap();
+        assert!(ids(&f).contains(&u2.to_string()));
+        assert!(f.entities.contains(&"equipment".to_string()));
+        assert_eq!(f.actions, ["DELETE"]);
+        // System chosen while no system row exists
+        let f = audit_facets(&pool, &parsed(AuditFilter { user_id: "SYSTEM".into(), ..Default::default() })).await.unwrap();
+        assert!(f.has_system);
+    }
+
+    #[tokio::test]
+    async fn tc03_lists_unchanged_without_skip() {
+        let Some(pool) = fresh_pool().await else { return };
+        let u1 = mk_user(&pool, "nguoi1").await;
+        log(&pool, Some(u1), "equipment", "UPDATE", "2026-12-10 03:00+00").await;
+        log(&pool, None, "equipment", "IMPORT", "2026-12-10 04:00+00").await;
+        let p = parsed(AuditFilter { entity: "equipment".into(), action: "UPDATE".into(), ..Default::default() });
+        let mut qb = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT count(*) FROM maintenance_history h");
+        push_audit_filters(&mut qb, &p, None);
+        let n: i64 = qb.build_query_scalar().fetch_one(&pool).await.unwrap();
+        assert_eq!(n, 1, "the row query still applies all three boxes");
     }
 }
