@@ -222,7 +222,7 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                                         attr:class=format!("flex min-h-10 items-center gap-2 rounded-lg px-3 text-[13px] tracking-[0.04em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2 {cls}")
                                     >
                                         {s.label}
-                                        {off.then(|| view! { <span class="ml-auto rounded-full bg-ui-warn-bg px-1.5 py-px text-[10px] font-semibold normal-case tracking-normal text-ui-warn-ink">"Đang tắt"</span> })}
+                                        {off.then(|| view! { <span class="ml-auto shrink-0 whitespace-nowrap rounded-full bg-ui-warn-bg px-1.5 py-px text-[10px] font-semibold normal-case tracking-normal text-ui-warn-ink">"Đang tắt"</span> })}
                                     </A>
                                     {subs}
                                 }
