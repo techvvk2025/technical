@@ -2,6 +2,13 @@
 
 > **Bản vẽ làm bình thường; chưa viết code phần này.** Code chỉ bắt đầu khi mọi phần đang làm tới nay đã chốt xong và người dùng ra lệnh bắt đầu. File này chỉ lưu các ý đã chốt (17/12/2026).
 
+## Quy tắc chung cho mọi tool (chốt 17/12/2026)
+
+Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bước, không cần nhắc lại:
+1. **Kiểm tra dữ liệu:** mọi nguồn đọc và nơi ghi đều phải kiểm tra đạt trước.
+2. **Hiện mẫu sau khi chọn:** chọn xong là hiện ngay bản xem trước kết quả.
+3. **Đồng ý mẫu rồi mới làm đồng loạt:** người dùng xác nhận mẫu thì mới thực hiện cho toàn bộ dữ liệu.
+
 ## Đã chốt
 
 - **Không có thẻ ở trang chủ.** Tool hỗ trợ chỉ nằm ở menu trái. Chỉ ai được cấp quyền mới thấy.
