@@ -686,22 +686,31 @@ async fn audit_facets(pool: &sqlx::PgPool, p: &ParsedAudit) -> Result<AuditFacet
     use sqlx::types::Uuid;
     use sqlx::{Postgres, QueryBuilder};
 
-    let mut users_qb = QueryBuilder::<Postgres>::new(
-        "SELECT DISTINCT h.user_id, u.full_name, COALESCE(u.deleted_username, u.username), u.deleted_at IS NOT NULL \
-         FROM maintenance_history h LEFT JOIN users u ON u.id = h.user_id",
+    // One statement (one connection, one round trip) with the three lists glued by UNION ALL; each part leaves out its
+    // own box. Columns: kind, id/value, full name, login, deleted.
+    let mut qb = QueryBuilder::<Postgres>::new(
+        "SELECT 'u', h.user_id::text, u.full_name, COALESCE(u.deleted_username, u.username), u.deleted_at IS NOT NULL \
+         FROM (SELECT DISTINCT h.user_id FROM maintenance_history h",
     );
-    push_audit_filters(&mut users_qb, p, Some(AuditFacet::User));
-    let mut entities_qb = QueryBuilder::<Postgres>::new("SELECT DISTINCT h.entity_type FROM maintenance_history h");
-    push_audit_filters(&mut entities_qb, p, Some(AuditFacet::Entity));
-    let mut actions_qb = QueryBuilder::<Postgres>::new("SELECT DISTINCT h.action FROM maintenance_history h");
-    push_audit_filters(&mut actions_qb, p, Some(AuditFacet::Action));
+    push_audit_filters(&mut qb, p, Some(AuditFacet::User));
+    qb.push(") h LEFT JOIN users u ON u.id = h.user_id UNION ALL SELECT 'e', e.entity_type, NULL, NULL, NULL FROM (SELECT DISTINCT h.entity_type FROM maintenance_history h");
+    push_audit_filters(&mut qb, p, Some(AuditFacet::Entity));
+    qb.push(") e UNION ALL SELECT 'a', a.action, NULL, NULL, NULL FROM (SELECT DISTINCT h.action FROM maintenance_history h");
+    push_audit_filters(&mut qb, p, Some(AuditFacet::Action));
+    qb.push(") a");
 
-    type UserRow = (Option<Uuid>, Option<String>, Option<String>, Option<bool>);
-    let (user_rows, entity_rows, action_rows) = tokio::try_join!(
-        users_qb.build_query_as::<UserRow>().fetch_all(pool),
-        entities_qb.build_query_scalar::<String>().fetch_all(pool),
-        actions_qb.build_query_scalar::<String>().fetch_all(pool),
-    )?;
+    type FacetRow = (String, Option<String>, Option<String>, Option<String>, Option<bool>);
+    let rows: Vec<FacetRow> = qb.build_query_as::<FacetRow>().fetch_all(pool).await?;
+    let mut user_rows = Vec::new();
+    let mut entity_rows: Vec<String> = Vec::new();
+    let mut action_rows: Vec<String> = Vec::new();
+    for (kind, a, b, c, d) in rows {
+        match kind.as_str() {
+            "u" => user_rows.push((a.and_then(|v| v.parse::<Uuid>().ok()), b, c, d)),
+            "e" => entity_rows.extend(a),
+            _ => action_rows.extend(a),
+        }
+    }
 
     let mut has_system = matches!(p.user, AuditUser::System);
     let mut users: Vec<(bool, String, String, String)> = Vec::new(); // (deleted, full_name, id, label)
