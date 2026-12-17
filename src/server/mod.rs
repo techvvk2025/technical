@@ -18,6 +18,7 @@ pub mod security;
 pub mod sheet_sources;
 pub mod sheet_sync;
 pub mod sheets;
+pub mod source_issues;
 pub mod sync_lock;
 pub mod sync_schedule;
 pub mod timing;

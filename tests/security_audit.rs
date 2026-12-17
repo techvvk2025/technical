@@ -65,6 +65,7 @@ const ADMIN: &[&str] = &[
     "delete_sheet_source",
     "test_sheet_source",
     "sheet_account_info",
+    "sheet_source_issues",
     "preview_sheet_sync",
     "commit_sheet_sync",
     "list_apps_admin",

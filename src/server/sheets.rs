@@ -30,6 +30,23 @@ struct ValuesResp {
     values: Option<Vec<Vec<String>>>,
 }
 
+#[derive(Deserialize)]
+struct MetaResp {
+    sheets: Option<Vec<MetaSheet>>,
+}
+
+#[derive(Deserialize)]
+struct MetaSheet {
+    properties: Option<MetaProps>,
+}
+
+#[derive(Deserialize)]
+struct MetaProps {
+    #[serde(rename = "sheetId")]
+    sheet_id: Option<i64>,
+    title: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum SheetError {
     NotShared,
@@ -255,9 +272,74 @@ pub async fn fetch_values(sheet_id: &str, range: &str) -> Result<Vec<Vec<String>
     Ok(v.values.unwrap_or_default())
 }
 
+/// Tab name of an A1 range ("Tab 1!A:Z" or "'Tab 1'!A:Z" -> "Tab 1"); `None` when the range has no tab part.
+pub fn range_tab(range: &str) -> Option<String> {
+    let (tab, _) = range.split_once('!')?;
+    let tab = tab.trim();
+    let tab = tab.strip_prefix('\'').and_then(|t| t.strip_suffix('\'')).unwrap_or(tab);
+    let tab = tab.replace("''", "'");
+    (!tab.is_empty()).then_some(tab)
+}
+
+/// Pick the `sheetId` (gid) of the tab named in `range`, or of the first tab when the range names none.
+pub fn pick_gid(sheets: &[(Option<i64>, Option<String>)], range: &str) -> Option<i64> {
+    match range_tab(range) {
+        Some(tab) => sheets.iter().find(|(_, t)| t.as_deref() == Some(tab.as_str())).and_then(|(id, _)| *id),
+        None => sheets.first().and_then(|(id, _)| *id),
+    }
+}
+
+/// gid of the tab behind `range` (Sheets API `spreadsheets.get`, metadata only; same read-only scope).
+pub async fn tab_gid(sheet_id: &str, range: &str) -> Result<Option<i64>, SheetError> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|_| SheetError::Network)?;
+    let token = access_token(&client).await?;
+    let base = std::env::var("GOOGLE_SHEETS_API_BASE")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "https://sheets.googleapis.com".to_string());
+    let mut url = reqwest::Url::parse(&format!("{}/v4/spreadsheets", base.trim_end_matches('/')))
+        .map_err(|_| SheetError::Network)?;
+    url.path_segments_mut().map_err(|_| SheetError::Network)?.push(sheet_id);
+    url.query_pairs_mut().append_pair("fields", "sheets.properties(sheetId,title)");
+    let resp = client.get(url).bearer_auth(token).send().await.map_err(|e| {
+        tracing::warn!("sheets: metadata request failed: {}", e.without_url());
+        SheetError::Network
+    })?;
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let body = resp.text().await.unwrap_or_default();
+        tracing::warn!("sheets: metadata error {status}: {}", cut(&body, 300));
+        return Err(classify(status.as_u16(), &body));
+    }
+    let meta: MetaResp = resp.json().await.map_err(|_| SheetError::Other(200))?;
+    let list: Vec<(Option<i64>, Option<String>)> = meta
+        .sheets
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|s| s.properties)
+        .map(|p| (p.sheet_id, p.title))
+        .collect();
+    Ok(pick_gid(&list, range))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn range_tab_and_gid_pick() {
+        assert_eq!(range_tab("Lịch sử!A:Z").as_deref(), Some("Lịch sử"));
+        assert_eq!(range_tab("'Tab o''k'!A1:B2").as_deref(), Some("Tab o'k"));
+        assert_eq!(range_tab("A:Z"), None);
+        let l = vec![(Some(0), Some("Một".to_string())), (Some(77), Some("Hai".to_string()))];
+        assert_eq!(pick_gid(&l, "Hai!A:Z"), Some(77));
+        assert_eq!(pick_gid(&l, "A:Z"), Some(0));
+        assert_eq!(pick_gid(&l, "Ba!A:Z"), None);
+        assert_eq!(pick_gid(&[], "A:Z"), None);
+    }
 
     const ID: &str = "TEST_sheet_id_0123456789abcdefABCDEF";
 

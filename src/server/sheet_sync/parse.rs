@@ -7,7 +7,8 @@ use chrono::NaiveDate;
 use sha2::{Digest, Sha256};
 
 use crate::api::validate::{check_code, check_name, check_optional};
-use crate::server::import::report::Issue;
+pub use crate::api::sheet_sources::HeaderReport;
+use crate::server::import::report::{Issue, IssueCode};
 use crate::server::import::text::{clean, clean_opt, key, parse_frequency};
 use crate::server::sheets::column_letter;
 
@@ -240,6 +241,144 @@ impl Mapping {
     fn idx(&self, field: &str) -> Option<usize> {
         self.matches.iter().find(|m| m.field == field).and_then(|m| m.found.as_ref().map(|(i, _, _)| *i))
     }
+
+    /// A1 reference of `field` on sheet row `line` ("D37"); `None` if the column is not mapped.
+    fn cell_ref(&self, field: &str, line: usize) -> Option<String> {
+        self.matches
+            .iter()
+            .find(|m| m.field == field)
+            .and_then(|m| m.found.as_ref().map(|(_, letter, _)| format!("{letter}{line}")))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Báo cáo khớp cột (TASK-182)
+// ---------------------------------------------------------------------------
+
+/// Lower-case, no diacritics, letters and digits only ("TÌNH TRẠNG/ MÃ LỖI" -> "tinhtrangmaloi").
+fn fold(s: &str) -> String {
+    use unicode_normalization::char::is_combining_mark;
+    use unicode_normalization::UnicodeNormalization;
+    s.nfd()
+        .filter(|c| !is_combining_mark(*c))
+        .map(|c| if c == 'đ' || c == 'Đ' { 'd' } else { c })
+        .flat_map(|c| c.to_lowercase())
+        .filter(|c| c.is_alphanumeric())
+        .collect()
+}
+
+fn edit_distance(a: &[char], b: &[char]) -> usize {
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.iter().enumerate() {
+        let mut cur = vec![i + 1];
+        for (j, cb) in b.iter().enumerate() {
+            let cost = usize::from(ca != cb);
+            cur.push((prev[j] + cost).min(prev[j + 1] + 1).min(cur[j] + 1));
+        }
+        prev = cur;
+    }
+    prev[b.len()]
+}
+
+/// The header cell (letter, title) that looks like the missing column `missing`, or `None` when unsure.
+/// Similar = equal after folding, one contains the other (>= 3 chars), or edit distance <= 3 (names >= 8 chars).
+pub fn near_match(missing: &str, candidates: &[(String, String)]) -> Option<(String, String)> {
+    let target = fold(missing);
+    if target.is_empty() {
+        return None;
+    }
+    let tc: Vec<char> = target.chars().collect();
+    let mut best: Option<(usize, &(String, String))> = None;
+    for cand in candidates {
+        let f = fold(&cand.1);
+        if f.is_empty() {
+            continue;
+        }
+        let score = if f == target {
+            Some(0)
+        } else if f.chars().count() >= 3 && (target.contains(&f) || f.contains(&target)) {
+            Some(1)
+        } else {
+            let fc: Vec<char> = f.chars().collect();
+            let d = edit_distance(&tc, &fc);
+            (d <= 3 && tc.len().min(fc.len()) >= 8).then_some(1 + d)
+        };
+        if let Some(sc) = score {
+            if best.is_none_or(|(b, _)| sc < b) {
+                best = Some((sc, cand));
+            }
+        }
+    }
+    best.map(|(_, c)| c.clone())
+}
+
+/// How the header row matches what this kind of sheet needs (never fails; used for the "khớp cột" label).
+pub fn header_report(kind: Kind, header: &[String]) -> HeaderReport {
+    let by_name: HashMap<String, usize> = {
+        let mut m = HashMap::new();
+        for (i, h) in header.iter().enumerate() {
+            let k = norm_header(h);
+            if !k.is_empty() {
+                m.entry(k).or_insert(i);
+            }
+        }
+        m
+    };
+    let mut used: HashSet<usize> = HashSet::new();
+    let mut matched = 0;
+    let mut missing_required = Vec::new();
+    let mut missing_optional = Vec::new();
+    for s in specs(kind) {
+        match by_name.get(&norm_header(s.header)) {
+            Some(&i) => {
+                matched += 1;
+                used.insert(i);
+            }
+            None if s.required => missing_required.push(s.header.to_string()),
+            None => missing_optional.push(s.header.to_string()),
+        }
+    }
+    let read: Vec<(String, String)> = header
+        .iter()
+        .enumerate()
+        .filter(|(_, h)| !clean(h).is_empty())
+        .map(|(i, h)| (column_letter(i), clean(h)))
+        .collect();
+    // Only columns not already taken by an exact match can be a "close" candidate.
+    let free: Vec<(String, String)> = header
+        .iter()
+        .enumerate()
+        .filter(|(i, h)| !used.contains(i) && !clean(h).is_empty())
+        .map(|(i, h)| (column_letter(i), clean(h)))
+        .collect();
+    let near = missing_required
+        .iter()
+        .filter_map(|m| near_match(m, &free).map(|(letter, title)| (m.clone(), letter, title)))
+        .collect();
+    HeaderReport { expected: specs(kind).len(), matched, missing_required, missing_optional, read, near }
+}
+
+/// Why a sheet was refused before any row was read, for the stored problem list:
+/// `(code, header report)` computed from the raw rows. `None` header = no header row to look at.
+pub fn classify_refusal(kind: Kind, rows: &[Vec<String>], header_row: i32) -> (IssueCode, Option<HeaderReport>) {
+    let Ok((header, _)) = split_header(rows, header_row) else {
+        return (IssueCode::Other, None);
+    };
+    if kind == Kind::Equipment {
+        let wrong: Vec<String> = NOT_EQUIPMENT_HEADERS.iter().map(|x| norm_header(x)).collect();
+        if header.iter().any(|h| wrong.contains(&norm_header(h))) {
+            return (IssueCode::WrongSheet, Some(header_report(kind, header)));
+        }
+    }
+    let rep = header_report(kind, header);
+    let code = if rep.missing_required.is_empty() { IssueCode::Other } else { IssueCode::MissingColumn };
+    (code, Some(rep))
+}
+
+/// Header report for a sheet read, or `None` when there is no usable header row.
+pub fn header_report_of(kind: Kind, rows: &[Vec<String>], header_row: i32) -> Option<HeaderReport> {
+    let (header, _) = split_header(rows, header_row).ok()?;
+    Some(header_report(kind, header))
 }
 
 /// Ghép cột theo tên tiêu đề. Thiếu cột bắt buộc thì trả lỗi liệt kê rõ các cột thiếu và các tiêu đề đang có.
@@ -349,10 +488,10 @@ pub struct Parsed<T> {
 fn missing_optional_columns(mapping: &Mapping, issues: &mut Vec<Issue>) {
     for m in &mapping.matches {
         if m.found.is_none() {
-            issues.push(Issue::warning(
-                0,
-                format!("Không thấy cột \"{}\" trong sheet: trường này sẽ để trống", m.expected),
-            ));
+            issues.push(
+                Issue::warning(0, format!("Không thấy cột \"{}\" trong sheet: trường này sẽ để trống", m.expected))
+                    .with_code(IssueCode::MissingColumn),
+            );
         }
     }
 }
@@ -424,27 +563,42 @@ pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<E
         let name = text(row, &mapping, "name");
         let group = text(row, &mapping, "group");
         let mut missing = Vec::new();
+        let mut first_missing: Option<(&str, IssueCode)> = None;
         if code.is_empty() {
             missing.push("ID THIẾT BỊ");
+            first_missing.get_or_insert(("code", IssueCode::MissingId));
         }
         if name.is_empty() {
             missing.push("TÊN THIẾT BỊ");
+            first_missing.get_or_insert(("name", IssueCode::MissingValue));
         }
         if group.is_empty() {
             missing.push("NHÓM THIẾT BỊ");
+            first_missing.get_or_insert(("group", IssueCode::MissingValue));
         }
-        if !missing.is_empty() {
-            issues.push(Issue::error(line, format!("Thiếu {}: dòng này không được đồng bộ", missing.join(", "))));
+        if let Some((field, why)) = first_missing {
+            issues.push(
+                Issue::error(line, format!("Thiếu {}: dòng này không được đồng bộ", missing.join(", ")))
+                    .at(mapping.cell_ref(field, line), "")
+                    .with_code(why),
+            );
             continue;
         }
         // Same rules as the add-equipment form (server/equipment.rs::normalize): upper-case code, name, lengths.
         let code = code.to_uppercase();
         if let Err(m) = check_code(&code) {
-            issues.push(Issue::error(line, format!("{code}: {m} Dòng này không được đồng bộ.")));
+            issues.push(
+                Issue::error(line, format!("{code}: {m} Dòng này không được đồng bộ."))
+                    .at(mapping.cell_ref("code", line), text(row, &mapping, "code"))
+                    .with_code(IssueCode::CodeFormat),
+            );
             continue;
         }
         if let Err(m) = check_name(&name) {
-            issues.push(Issue::error(line, format!("{code}: {m} Dòng này không được đồng bộ.")));
+            issues.push(
+                Issue::error(line, format!("{code}: {m} Dòng này không được đồng bộ."))
+                    .at(mapping.cell_ref("name", line), name.clone()),
+            );
             continue;
         }
         let location = opt(row, &mapping, "location");
@@ -456,20 +610,25 @@ pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<E
             continue;
         }
         if let Some(first) = first_line.get(&key(&code)) {
-            issues.push(Issue::warning(
-                line,
-                format!("{code}: trùng ID với dòng {first}, dòng này bị bỏ qua (giữ dòng đầu)"),
-            ));
+            issues.push(
+                Issue::warning(line, format!("{code}: trùng ID với dòng {first}, dòng này bị bỏ qua (giữ dòng đầu)"))
+                    .at(mapping.cell_ref("code", line), code.clone())
+                    .with_code(IssueCode::Duplicate),
+            );
             continue;
         }
         first_line.insert(key(&code), line);
 
         let frequency = classify_frequency(&text(row, &mapping, "frequency"));
         if let Frequency::Unknown(raw) = &frequency {
-            issues.push(Issue::warning(
-                line,
-                format!("{code}: không hiểu tần suất \"{raw}\", sẽ ghi \"{LABEL_UNSET}\" (sửa lại trong sheet hoặc trong ứng dụng)"),
-            ));
+            issues.push(
+                Issue::warning(
+                    line,
+                    format!("{code}: không hiểu tần suất \"{raw}\", sẽ ghi \"{LABEL_UNSET}\" (sửa lại trong sheet hoặc trong ứng dụng)"),
+                )
+                .at(mapping.cell_ref("frequency", line), raw.clone())
+                .with_code(IssueCode::BadFrequency),
+            );
         }
         out.push(EquipmentRow {
             line,
@@ -569,13 +728,16 @@ pub fn plan_equipment(
             None => {
                 if hidden_codes.contains(&k) {
                     plan.skipped_hidden += 1;
-                    plan.issues.push(Issue::warning(
-                        r.line,
-                        format!(
-                            "{}: thiết bị này đang ẩn trong ứng dụng nên bị bỏ qua (không tạo lại). Muốn dùng lại mã này thì đổi ID trong sheet hoặc nhờ quản trị khôi phục.",
-                            r.code
-                        ),
-                    ));
+                    plan.issues.push(
+                        Issue::warning(
+                            r.line,
+                            format!(
+                                "{}: thiết bị này đang ẩn trong ứng dụng nên bị bỏ qua (không tạo lại). Muốn dùng lại mã này thì đổi ID trong sheet hoặc nhờ quản trị khôi phục.",
+                                r.code
+                            ),
+                        )
+                        .with_code(IssueCode::HiddenEquipment),
+                    );
                     continue; // never push to inserts
                 }
                 plan.inserts.push(i);
@@ -653,11 +815,19 @@ pub fn parse_maintenance(rows: &[Vec<String>], header_row: i32) -> Result<Parsed
         let raw_date = text(row, &mapping, "date");
         let Some(date) = parse_date(&raw_date) else {
             let why = if raw_date.is_empty() { "thiếu NGÀY BẢO TRÌ".to_string() } else { format!("không đọc được ngày \"{raw_date}\"") };
-            issues.push(Issue::error(line, format!("{why}: dòng này không được đồng bộ")));
+            issues.push(
+                Issue::error(line, format!("{why}: dòng này không được đồng bộ"))
+                    .at(mapping.cell_ref("date", line), raw_date.clone())
+                    .with_code(if raw_date.is_empty() { IssueCode::MissingValue } else { IssueCode::BadDate }),
+            );
             continue;
         };
         if code.is_empty() {
-            issues.push(Issue::error(line, "Thiếu ID THIẾT BỊ: dòng này không được đồng bộ"));
+            issues.push(
+                Issue::error(line, "Thiếu ID THIẾT BỊ: dòng này không được đồng bộ")
+                    .at(mapping.cell_ref("code", line), "")
+                    .with_code(IssueCode::MissingId),
+            );
             continue;
         }
         let form = opt(row, &mapping, "form");
@@ -748,7 +918,11 @@ fn opt_date(row: &[String], mapping: &Mapping, field: &str, line: usize, issues:
     }
     let d = parse_date(&raw);
     if d.is_none() {
-        issues.push(Issue::warning(line, format!("không đọc được ngày \"{raw}\" (cột {field}), để trống")));
+        issues.push(
+            Issue::warning(line, format!("không đọc được ngày \"{raw}\" (cột {field}), để trống"))
+                .at(mapping.cell_ref(field, line), raw.clone())
+                .with_code(IssueCode::BadDate),
+        );
     }
     d
 }
@@ -773,7 +947,11 @@ pub fn parse_repairs(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<Rep
         let raw_date = text(row, &mapping, "recorded");
         let Some(recorded) = parse_date(&raw_date) else {
             let why = if raw_date.is_empty() { "thiếu NGÀY GHI NHẬN".to_string() } else { format!("không đọc được ngày \"{raw_date}\"") };
-            issues.push(Issue::error(line, format!("{why}: dòng này không được đồng bộ")));
+            issues.push(
+                Issue::error(line, format!("{why}: dòng này không được đồng bộ"))
+                    .at(mapping.cell_ref("recorded", line), raw_date.clone())
+                    .with_code(if raw_date.is_empty() { IssueCode::MissingValue } else { IssueCode::BadDate }),
+            );
             continue;
         };
         let code = opt(row, &mapping, "code");
@@ -1228,5 +1406,78 @@ mod tests {
         assert_eq!(u[0].name.as_deref(), Some("Bồn 15m3"));
         assert_eq!(u[0].location.as_deref(), Some("BOH"));
         assert_eq!(u[1].code, "TMK0005");
+    }
+
+    #[test]
+    fn header_report_counts_and_near_matches() {
+        let h = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let full: Vec<String> = MAINTENANCE_FIELDS.iter().map(|f| f.header.to_string()).collect();
+        let r = header_report(Kind::MaintenanceLog, &full);
+        assert_eq!((r.expected, r.matched), (12, 12));
+        assert!(r.missing_required.is_empty() && r.near.is_empty());
+
+        let mut short = full.clone();
+        short[0] = "NGÀY".to_string();
+        let r = header_report(Kind::MaintenanceLog, &short);
+        assert_eq!((r.expected, r.matched), (12, 11));
+        assert_eq!(r.missing_required, vec!["NGÀY BẢO TRÌ"]);
+        assert_eq!(r.near, vec![("NGÀY BẢO TRÌ".to_string(), "A".to_string(), "NGÀY".to_string())]);
+        assert_eq!(r.read[0], ("A".to_string(), "NGÀY".to_string()));
+
+        // No diacritics / different spacing is still "close".
+        let mut rep: Vec<String> = REPAIR_FIELDS.iter().map(|f| f.header.to_string()).collect();
+        rep[6] = "TINH TRANG MA LOI".to_string();
+        let r = header_report(Kind::RepairLog, &rep);
+        assert_eq!(r.near.len(), 1);
+        assert_eq!(r.near[0].1, "G");
+
+        // Unrelated titles are not suggested; optional columns are only listed.
+        let r = header_report(Kind::Equipment, &h(&["FOO", "BAR"]));
+        assert_eq!(r.matched, 0);
+        assert_eq!(r.missing_required.len(), 3);
+        assert!(r.near.is_empty());
+        assert!(!r.missing_optional.is_empty());
+        assert!(near_match("ID THIẾT BỊ", &[("A".to_string(), "".to_string())]).is_none());
+    }
+
+    #[test]
+    fn near_match_rules() {
+        let c = |t: &str| vec![("C".to_string(), t.to_string())];
+        assert!(near_match("NGÀY BẢO TRÌ", &c("Ngày bảo trì ")).is_some());
+        assert!(near_match("NGÀY BẢO TRÌ", &c("NGAY BAO TRI (cũ)")).is_some());
+        assert!(near_match("NGÀY BẢO TRÌ", &c("NGÀY BẢO TRI X")).is_some());
+        assert!(near_match("NGÀY BẢO TRÌ", &c("GHI CHÚ")).is_none());
+        assert!(near_match("LOẠI", &c("LỖI")).is_none());
+    }
+
+    #[test]
+    fn issues_carry_cell_and_code() {
+        let h = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let rows = vec![
+            h(&["NGÀY BẢO TRÌ", "ID THIẾT BỊ"]),
+            h(&["05/01/2025", "A1"]),
+            h(&["31/02/2026", "A2"]),
+            h(&["06/01/2025", ""]),
+        ];
+        let p = parse_maintenance(&rows, 1).unwrap();
+        let bad = p.issues.iter().find(|i| i.line == 3).unwrap();
+        assert_eq!(bad.cell.as_deref(), Some("A3"));
+        assert_eq!(bad.content.as_deref(), Some("31/02/2026"));
+        assert_eq!(bad.code, IssueCode::BadDate);
+        let miss = p.issues.iter().find(|i| i.line == 4).unwrap();
+        assert_eq!((miss.cell.as_deref(), miss.code), (Some("B4"), IssueCode::MissingId));
+    }
+
+    #[test]
+    fn refusal_is_classified() {
+        let h = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let rows = vec![h(&["NGÀY", "ID THIẾT BỊ"])];
+        let (code, rep) = classify_refusal(Kind::MaintenanceLog, &rows, 1);
+        assert_eq!(code, IssueCode::MissingColumn);
+        assert_eq!(rep.unwrap().missing_required, vec!["NGÀY BẢO TRÌ"]);
+        let wrong = vec![h(&["NGÀY BẢO TRÌ", "ID THIẾT BỊ", "TÊN THIẾT BỊ"])];
+        assert_eq!(classify_refusal(Kind::Equipment, &wrong, 1).0, IssueCode::WrongSheet);
+        assert_eq!(classify_refusal(Kind::Equipment, &wrong, 5).0, IssueCode::Other);
+        assert!(header_report_of(Kind::Equipment, &wrong, 0).is_none());
     }
 }
