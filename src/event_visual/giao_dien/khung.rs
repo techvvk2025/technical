@@ -12,11 +12,6 @@ pub(super) fn err_text(e: &ServerFnError) -> String {
     }
 }
 
-/// Lỗi tải dữ liệu: chỉ Admin thấy chữ lỗi, người khác không thấy gì (luật J4).
-pub(super) fn load_error(e: &ServerFnError, is_admin: bool) -> impl IntoView {
-    is_admin.then(|| view! { <p class="text-sm text-ui-danger">{err_text(e)}</p> })
-}
-
 /// Trang chỉ cho người đã đăng nhập (và tùy chọn: chỉ admin).
 #[component]
 pub(super) fn Protected(#[prop(optional)] admin: bool, children: ChildrenFn) -> impl IntoView {

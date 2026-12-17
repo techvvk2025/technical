@@ -7,8 +7,10 @@ mod luoi_thang;
 
 use super::chung::initial_day;
 use super::khop_beo::MatchSheet;
-use super::khung::{load_error, Protected};
+use super::khung::{err_text, Protected};
+use crate::components::ui::{errors_visible, LoadError};
 use crate::event_visual::api::*;
+use crate::state::UserContext;
 use danh_sach_ngay::DanhSachNgay;
 use dau_trang::DauTrang;
 use leptos::prelude::*;
@@ -26,6 +28,7 @@ pub fn LichThangPage() -> impl IntoView {
         },
         |(y, m)| load_party_month(y, m),
     );
+    let user = expect_context::<UserContext>();
     let refetch = Callback::new(move |_: ()| data.refetch());
     view! {
         <Protected>
@@ -34,20 +37,17 @@ pub fn LichThangPage() -> impl IntoView {
                     {move || Suspend::new(async move {
                         match data.await {
                             Ok(pm) => view! { <MonthBody pm refetch/> }.into_any(),
-                            Err(e) => view! { <LoadFailed e/> }.into_any(),
+                            Err(e) => {
+                                // Only an Admin sees the error (I4/J4); everyone else gets an empty area.
+                                let show = errors_visible(user).await;
+                                view! { <LoadError show title="Không tải được lịch tiệc" message=err_text(&e)/> }.into_any()
+                            }
                         }
                     })}
                 </Transition>
             </div>
         </Protected>
     }
-}
-
-/// Lỗi tải: chỉ Admin thấy chữ lỗi (J4).
-#[component]
-fn LoadFailed(e: ServerFnError) -> impl IntoView {
-    let is_admin = use_context::<UserInfo>().map(|u| u.is_admin).unwrap_or(false);
-    load_error(&e, is_admin)
 }
 
 #[component]

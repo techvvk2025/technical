@@ -12,12 +12,14 @@ const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Lịch tiệc được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 12] = [
+const ALLOWED_OUTWARD: [&str; 14] = [
     "api::auth",         // người dùng của yêu cầu hiện tại
     "api::sheet_sync",   // kiểu kết quả xem trước đồng bộ Google Sheet
     "components::app_header",
     "components::cards",
     "components::format",
+    "components::ui",    // viên gạch dùng chung: LoadError/errors_visible (lỗi tải chỉ Admin thấy, TASK-132)
+    "state::UserContext", // người dùng hiện tại để quyết định có hiện lỗi tải không (TASK-132)
     "server::auth",      // đọc phiên đăng nhập cho đường dẫn PDF
     "server::db",        // kết nối cơ sở dữ liệu
     "server::sheet_sources", // khai báo nguồn Google Sheet

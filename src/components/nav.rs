@@ -88,6 +88,11 @@ pub fn settings_tab_key(tab: Option<&str>) -> &'static str {
         .unwrap_or(DEFAULT_SETTINGS_TAB)
 }
 
+/// Mục con chỉ được coi là "trang hiện tại" (aria-current) khi đúng đường dẫn của nó (xem `EXACT_SUB_HREFS`).
+pub fn sub_item_exact(it: &SubItem) -> bool {
+    EXACT_SUB_HREFS.contains(&it.href)
+}
+
 /// Mục con có đang được chọn không. Mục dạng `/settings?tab=...` so cả khóa tab; mục thường chỉ so đường dẫn.
 pub fn sub_item_active(path: &str, tab: Option<&str>, it: &SubItem) -> bool {
     match it.href.split_once("?tab=") {
@@ -237,6 +242,8 @@ mod tests {
     #[test]
     fn events_sub_menu_lights_exactly_one_item() {
         let (week, month) = (&EVENTS_SUB[0], &EVENTS_SUB[1]);
+        assert!(sub_item_exact(month) && !sub_item_exact(week));
+        assert!(!sub_item_exact(&MAINTENANCE_SUB[0]));
         assert!(sub_item_active("/events/week", None, week));
         assert!(!sub_item_active("/events/week", None, month));
         assert!(sub_item_active("/events", None, month));
