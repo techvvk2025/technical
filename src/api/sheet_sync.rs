@@ -105,28 +105,6 @@ impl SyncPreview {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct RepairItem {
-    pub id: String,
-    pub recorded_on: String,
-    pub started_on: String,
-    pub completed_on: String,
-    /// Có thể trống: sự cố không gắn với thiết bị nào.
-    pub code: String,
-    /// Tên thiết bị, hoặc mô tả sự cố khi không có ID.
-    pub title: String,
-    pub location: String,
-    pub status: String,
-    pub cause: String,
-    pub solution: String,
-    pub status_after: String,
-    pub entered_by: String,
-    pub helper: String,
-    pub note: String,
-    /// ID đã có trong danh sách thiết bị.
-    pub known: bool,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MaintenanceLogItem {
     pub date: String,
     pub form: String,
@@ -206,68 +184,6 @@ pub async fn commit_sheet_sync(source_id: String, #[server(default)] confirm: bo
         expected_hash: (!expected.is_empty()).then(|| expected.to_string()),
     };
     run_sync(me.id, source_id, opts).await
-}
-
-/// Danh sách sửa chữa đã đồng bộ (mới nhất trước). `search` lọc theo tên, tình trạng, nguyên nhân, ID, vị trí.
-#[server(prefix = "/api/maintenance")]
-pub async fn list_repairs(search: String) -> Result<Vec<RepairItem>, ServerFnError> {
-    use crate::api::auth::require_user;
-    use crate::server::db;
-
-    require_user().await?;
-    let search = search.trim().to_string();
-    let pattern = format!("%{}%", search.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
-
-    type Row = (
-        String, String, String, String, String, String, String, String,
-        String, String, String, String, String, String, bool,
-    );
-    let rows: Vec<Row> = sqlx::query_as(
-        "SELECT r.id::text, \
-                to_char(r.recorded_on, 'DD/MM/YYYY'), \
-                COALESCE(to_char(r.started_on, 'DD/MM/YYYY'), ''), \
-                COALESCE(to_char(r.completed_on, 'DD/MM/YYYY'), ''), \
-                COALESCE(r.equipment_code, ''), r.title, COALESCE(r.location, ''), r.status, \
-                COALESCE(r.cause, ''), COALESCE(r.solution, ''), COALESCE(r.status_after, ''), \
-                COALESCE(r.entered_by, ''), COALESCE(r.helper, ''), COALESCE(r.note, ''), \
-                EXISTS (SELECT 1 FROM equipment e \
-                        WHERE e.deleted_at IS NULL AND upper(e.code) = upper(r.equipment_code)) \
-         FROM repair_log_entries r \
-         WHERE ($1 = '' OR r.title ILIKE $2 OR r.status ILIKE $2 OR COALESCE(r.cause, '') ILIKE $2 \
-                OR COALESCE(r.equipment_code, '') ILIKE $2 OR COALESCE(r.location, '') ILIKE $2) \
-         ORDER BY r.recorded_on DESC, r.created_at DESC \
-         LIMIT 300",
-    )
-    .bind(&search)
-    .bind(&pattern)
-    .fetch_all(db::pool())
-    .await
-    .map_err(db_error)?;
-
-    Ok(rows
-        .into_iter()
-        .map(
-            |(id, recorded_on, started_on, completed_on, code, title, location, status, cause, solution, status_after, entered_by, helper, note, known)| {
-                RepairItem {
-                    id,
-                    recorded_on,
-                    started_on,
-                    completed_on,
-                    code,
-                    title,
-                    location,
-                    status,
-                    cause,
-                    solution,
-                    status_after,
-                    entered_by,
-                    helper,
-                    note,
-                    known,
-                }
-            },
-        )
-        .collect())
 }
 
 /// Lịch sử bảo trì đã đồng bộ của một thiết bị (theo mã thiết bị, không phân biệt hoa thường).

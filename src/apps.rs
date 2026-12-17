@@ -194,7 +194,6 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("history_device_options", "maintenance.history_edit"),
     ("add_history_entry", "maintenance.history_edit"),
     ("delete_history_entry", "maintenance.history_edit"),
-    ("list_repairs", "maintenance.repairs"),
     ("repair_page", "maintenance.repairs"),
     ("repair_filter_options", "maintenance.repairs"),
     ("preview_import", "maintenance.import"),
