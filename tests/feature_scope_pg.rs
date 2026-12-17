@@ -68,7 +68,7 @@ async fn departments_and_exceptions_are_enforced_on_the_server() {
     let ok = || async { "ok" };
     let router = Router::new()
         .route("/maintenance/repairs", get(ok))
-        .route("/api/maintenance/list_repairs123", post(ok))
+        .route("/api/maintenance/repair_page123", post(ok))
         .route("/maintenance/annual", get(ok))
         .route("/dashboard", get(ok))
         .layer(middleware::from_fn(guard));
@@ -77,7 +77,7 @@ async fn departments_and_exceptions_are_enforced_on_the_server() {
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     let c = Client { http: reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap(), base: format!("http://{addr}") };
     let page = "/maintenance/repairs";
-    let api = "/api/maintenance/list_repairs123";
+    let api = "/api/maintenance/repair_page123";
 
     // 0. Chưa giới hạn bộ phận: mọi người đúng vai trò đều vào được
     for t in [&boss_tok, &kt_tok, &bep_tok, &free_tok, &viewer_tok] {

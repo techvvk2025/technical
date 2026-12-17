@@ -11,7 +11,6 @@ use crate::components::layout::AppLayout;
 use crate::components::slow_hint::{RoutingMarker, SlowSpinner};
 use crate::pages::{
     change_password::ChangePasswordPage,
-    repairs::RepairsPage,
     import_export::ImportExportPage, login::LoginPage,
     settings::SettingsPage,
 };
@@ -90,7 +89,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/maintenance/annual") view=crate::pages::bao_tri::ke_hoach_nam::KeHoachNamPage/>
                     <Route path=path!("/maintenance/monthly") view=crate::pages::bao_tri::lich_thang::LichThangPage/>
                     <Route path=path!("/maintenance/history") view=crate::pages::bao_tri::lich_su::LichSuBaoTriPage/>
-                    <Route path=path!("/maintenance/repairs") view=RepairsPage/>
+                    <Route path=path!("/maintenance/repairs") view=crate::pages::bao_tri::lich_su_sua_chua::LichSuSuaChuaPage/>
                     // Sửa chữa cơ sở đã thành thẻ chính riêng (/sua-chua); giữ đường dẫn cũ để liên kết cũ vẫn dùng được
                     <Route path=path!("/maintenance/facility-repairs") view=|| view! { <leptos_router::components::Redirect path="/sua-chua" /> }/>
                     <Route path=path!("/sua-chua") view=crate::sua_chua::pages::SuaChuaPage/>

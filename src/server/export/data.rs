@@ -267,3 +267,79 @@ pub async fn history(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table
         centered_from: None,
     })
 }
+
+/// Lịch sử sửa chữa: từng lần sửa chữa (sheet, nhập tay, phiếu MAINTENANCE REQUIRED đã xong), theo đúng bộ lọc của trang.
+pub async fn repairs(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table, ExportError> {
+    use crate::api::repair_history::{RepairFilter, RepairHistoryItem, ID_TICKET};
+
+    check_year(year)?;
+    if !(0..=12).contains(&p.month) {
+        return Err(ExportError::Invalid("Tháng không hợp lệ.".to_string()));
+    }
+    let filter = RepairFilter { month: p.month, group: p.group.clone(), type_label: p.type_label.clone(), page: 1, page_size: 100 };
+    // Export every page of the filter, with a cap on the total
+    let mut all: Vec<RepairHistoryItem> = Vec::new();
+    let mut page = 1;
+    loop {
+        let data = crate::server::repair_history::list(pool, year, &RepairFilter { page, ..filter.clone() }).await?;
+        let pages = data.total_pages();
+        all.extend(data.items);
+        check_size(all.len())?;
+        if page >= pages {
+            break;
+        }
+        page += 1;
+    }
+
+    let body = all
+        .into_iter()
+        .map(|i| {
+            let source = if i.id.starts_with(ID_TICKET) {
+                format!("MAINTENANCE REQUIRED {}", i.ticket)
+            } else {
+                "Google Sheet".to_string()
+            };
+            vec![
+                i.recorded_on,
+                i.code,
+                i.name,
+                i.location,
+                i.type_label,
+                i.group_name,
+                i.status,
+                i.cause,
+                i.solution,
+                i.status_after,
+                i.started_on,
+                i.completed_on,
+                i.entered_by,
+                source,
+            ]
+        })
+        .collect();
+
+    let scope = if p.month > 0 { format!("THÁNG {}/{year}", p.month) } else { format!("NĂM {year}") };
+    Ok(Table {
+        sheet_name: format!("Sửa chữa {year}"),
+        preamble: vec![vec![format!("LỊCH SỬ SỬA CHỮA {scope}")]],
+        headers: headers(&[
+            "NGÀY GHI NHẬN",
+            "ID THIẾT BỊ",
+            "TÊN THIẾT BỊ / SỰ CỐ",
+            "VỊ TRÍ",
+            "LOẠI THIẾT BỊ",
+            "NHÓM THIẾT BỊ",
+            "TÌNH TRẠNG / MÃ LỖI",
+            "NGUYÊN NHÂN",
+            "PHƯƠNG ÁN",
+            "SAU SỬA CHỮA",
+            "NGÀY BẮT ĐẦU",
+            "NGÀY XONG",
+            "NGƯỜI NHẬP",
+            "NGUỒN",
+        ]),
+        rows: body,
+        widths: vec![14.0, 14.0, 40.0, 24.0, 18.0, 16.0, 36.0, 30.0, 36.0, 22.0, 14.0, 14.0, 20.0, 30.0],
+        centered_from: None,
+    })
+}

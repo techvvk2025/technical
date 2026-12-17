@@ -163,6 +163,7 @@ mod tests {
     #[test]
     fn dataset_labels() {
         assert_eq!(dataset_label("annual"), "Kế hoạch bảo trì năm");
+        assert_eq!(dataset_label("repairs"), "Lịch sử sửa chữa");
         assert_eq!(dataset_label("lạ"), "lạ");
     }
 }
