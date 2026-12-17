@@ -1551,11 +1551,65 @@
     },
     "MNguonDuLieu_CaiDatKhoa_Database.dc.html": {
       "expand": "fill",
-      "h": 3510,
+      "h": 4040,
       "is_interactive": true,
-      "title": "Quản trị – Nguồn dữ liệu: Cài đặt (khóa + database) – điện thoại",
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt (khóa + database + server mail) – điện thoại",
       "w": 390,
       "x": 10810,
+      "y": 33700
+    },
+    "MNguonDuLieu_CaiDatKhoa_ThemDatabase.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt – Thêm database – điện thoại",
+      "w": 390,
+      "x": 11750,
+      "y": 33700
+    },
+    "MNguonDuLieu_CaiDatKhoa_ChuyenDuLieu.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt – Chuyển dữ liệu – điện thoại",
+      "w": 390,
+      "x": 12220,
+      "y": 33700
+    },
+    "MNguonDuLieu_CaiDatKhoa_DangChuyen.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt – Đang chuyển dữ liệu – điện thoại",
+      "w": 390,
+      "x": 12690,
+      "y": 33700
+    },
+    "MNguonDuLieu_CaiDatKhoa_ChuyenLoi.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt – Chuyển dữ liệu lỗi – điện thoại",
+      "w": 390,
+      "x": 13160,
+      "y": 33700
+    },
+    "MNguonDuLieu_CaiDatKhoa_ChuyenXong.dc.html": {
+      "expand": "fill",
+      "h": 4350,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt – Chuyển xong (giữ bản cũ) – điện thoại",
+      "w": 390,
+      "x": 13630,
+      "y": 33700
+    },
+    "MNguonDuLieu_CaiDatKhoa_XoaBanCu.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt – Xóa bản cũ – điện thoại",
+      "w": 390,
+      "x": 14100,
       "y": 33700
     }
   },
@@ -1785,7 +1839,13 @@
     "MNguonDuLieu_KhoaGoogle_Dan.dc.html",
     "MNguonDuLieu_KhoaGoogle_Xoa.dc.html",
     "MNguonDuLieu_KhoaGoogle_Loi.dc.html",
-    "MNguonDuLieu_CaiDatKhoa_Database.dc.html"
+    "MNguonDuLieu_CaiDatKhoa_Database.dc.html",
+    "MNguonDuLieu_CaiDatKhoa_ThemDatabase.dc.html",
+    "MNguonDuLieu_CaiDatKhoa_ChuyenDuLieu.dc.html",
+    "MNguonDuLieu_CaiDatKhoa_DangChuyen.dc.html",
+    "MNguonDuLieu_CaiDatKhoa_ChuyenLoi.dc.html",
+    "MNguonDuLieu_CaiDatKhoa_ChuyenXong.dc.html",
+    "MNguonDuLieu_CaiDatKhoa_XoaBanCu.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
