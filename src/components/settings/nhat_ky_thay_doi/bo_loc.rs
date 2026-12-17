@@ -1,5 +1,6 @@
 //! Đầu trang + bộ lọc của tab Nhật ký thay đổi.
 
+use leptos::html;
 use leptos::prelude::*;
 use crate::api::settings::{action_label, AuditFilter, AssigneeOption, AUDIT_ACTIONS, AUDIT_ENTITY_FILTERS};
 use crate::components::ui::date_input::DateInput;
@@ -27,6 +28,30 @@ pub(super) fn BoLocNhatKy(
                 f.page = 1;
             }
         });
+    });
+
+    // `selected` on <option> does not move a <select> the user already changed by hand, so mirror the filter
+    // into each select's value (browser only; the Effect reruns when the select node appears).
+    let user_ref = NodeRef::<html::Select>::new();
+    let entity_ref = NodeRef::<html::Select>::new();
+    let action_ref = NodeRef::<html::Select>::new();
+    Effect::new(move |_| {
+        let v = filter.with(|f| f.user_id.clone());
+        if let Some(el) = user_ref.get() {
+            el.set_value(&v);
+        }
+    });
+    Effect::new(move |_| {
+        let v = filter.with(|f| f.entity.clone());
+        if let Some(el) = entity_ref.get() {
+            el.set_value(&v);
+        }
+    });
+    Effect::new(move |_| {
+        let v = filter.with(|f| f.action.clone());
+        if let Some(el) = action_ref.get() {
+            el.set_value(&v);
+        }
     });
 
     let on_search = move |ev: leptos::ev::SubmitEvent| {
@@ -102,6 +127,7 @@ pub(super) fn BoLocNhatKy(
                         .collect_view();
                     view! {
                         <select
+                            node_ref=user_ref
                             class=SELECT_CLASS
                             aria-label="Người thực hiện"
                             on:change=move |ev| filter.update(|f| {
@@ -119,6 +145,7 @@ pub(super) fn BoLocNhatKy(
                 })}
             </Transition>
             <select
+                node_ref=entity_ref
                 class=SELECT_CLASS
                 aria-label="Đối tượng"
                 on:change=move |ev| filter.update(|f| {
@@ -130,6 +157,7 @@ pub(super) fn BoLocNhatKy(
                 {entity_options}
             </select>
             <select
+                node_ref=action_ref
                 class=SELECT_CLASS
                 aria-label="Hành động"
                 on:change=move |ev| filter.update(|f| {
