@@ -138,20 +138,29 @@ impl KeyJsonError {
     }
 }
 
-/// Only Google's own token endpoints are accepted (RV-1-01 TASK-215): otherwise an Admin could make the server POST a
-/// signed token request to any URL. `GOOGLE_TOKEN_URI_ALLOW_PREFIX` is for tests only (local fake token server).
+/// Only Google's token address is accepted (RV-1-01 TASK-215, QA-1-06): otherwise an Admin could make the server POST a
+/// signed token request to any URL. A release build accepts exactly `DEFAULT_TOKEN_URI`.
+/// A debug build (tests, local QA with a fake token server) also accepts a URL on an origin listed in
+/// `GOOGLE_TOKEN_URI_ALLOW_PREFIX` (comma separated, e.g. `http://127.0.0.1:41301`): the whole origin
+/// (scheme + host + port) must be equal, not a text prefix. The variable is ignored in release builds.
 pub fn token_uri_allowed(uri: &str) -> bool {
-    if let Ok(prefix) = std::env::var("GOOGLE_TOKEN_URI_ALLOW_PREFIX") {
-        if !prefix.trim().is_empty() && uri.starts_with(prefix.trim()) {
-            return true;
+    let Ok(url) = reqwest::Url::parse(uri) else { return false };
+    if url.as_str() == DEFAULT_TOKEN_URI {
+        return true;
+    }
+    #[cfg(debug_assertions)]
+    {
+        if let Ok(list) = std::env::var("GOOGLE_TOKEN_URI_ALLOW_PREFIX") {
+            return list.split(',').filter_map(|o| reqwest::Url::parse(o.trim()).ok()).any(|o| {
+                o.scheme() == url.scheme()
+                    && o.host_str() == url.host_str()
+                    && o.port_or_known_default() == url.port_or_known_default()
+                    && url.username().is_empty()
+                    && url.password().is_none()
+            });
         }
     }
-    let Ok(url) = reqwest::Url::parse(uri) else { return false };
-    url.scheme() == "https"
-        && url.username().is_empty()
-        && url.password().is_none()
-        && url.port().is_none()
-        && url.host_str().is_some_and(|h| h == "accounts.google.com" || h.ends_with(".googleapis.com"))
+    false
 }
 
 /// Structure check only (no network, no PEM check). The checks come in a fixed order so the user gets the first real problem.

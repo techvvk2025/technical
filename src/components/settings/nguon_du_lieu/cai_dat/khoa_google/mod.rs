@@ -23,6 +23,9 @@ use super::chung::{DeleteTarget, KeysCtx};
 use self::hang_khoa::HangKhoa;
 use self::the_khoa::TheKhoa;
 
+/// Vietnamese text for a failed load (the raw server-function error is English and not useful to read).
+pub(super) const LOAD_ERROR_TEXT: &str = "Máy chủ chưa trả được dữ liệu. Tải lại trang hoặc thử lại sau ít phút.";
+
 const TH: &str = "whitespace-nowrap border-b border-ui-line p-2 text-left text-xs font-semibold text-ui-muted";
 
 #[component]
@@ -67,8 +70,14 @@ pub(super) fn KhoaGoogle(
                                 }
                             })
                             .collect_view();
+                        let empty = list.is_empty().then(|| view! {
+                            <p class="m-0 text-[13px] text-ui-muted" data-testid="chua-co-khoa">
+                                "Chưa có khóa nào. Bấm \"+ Thêm khóa\" để thêm khóa Service Account."
+                            </p>
+                        });
                         view! {
-                            <div class="hidden md:block">
+                            {empty}
+                            <div class="hidden min-[1180px]:block">
                                 <table class="w-full border-collapse" data-testid="bang-khoa">
                                     <thead>
                                         <tr>
@@ -83,12 +92,12 @@ pub(super) fn KhoaGoogle(
                                     <tbody>{rows}</tbody>
                                 </table>
                             </div>
-                            <div class="flex flex-col gap-2 md:hidden">{cards}</div>
+                            <div class="flex flex-col gap-2 min-[1180px]:hidden">{cards}</div>
                         }
                         .into_any()
                     }
-                    // Only an Admin reaches this tab, so the real error is shown (J4)
-                    Err(e) => view! { <ErrorNotice title="Không tải được danh sách khóa." message=e.to_string() /> }.into_any(),
+                    // Only an Admin reaches this tab, so the error is shown (J4)
+                    Err(_) => view! { <ErrorNotice title="Không tải được danh sách khóa." message=LOAD_ERROR_TEXT.to_string() /> }.into_any(),
                 }
             })}
         </Transition>

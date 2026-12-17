@@ -42,9 +42,16 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
     let delete_dialog = RwSignal::new(None::<DeleteTarget>);
     let rename_dialog = RwSignal::new(None::<GoogleKeyItem>);
 
+    // No "+ Thêm khóa" while the key list failed to load
     let add_button = ViewFn::from(move || {
         view! {
-            <button type="button" class=ADD_BTN on:click=move |_| key_dialog.set(Some(KeyDialog::Add))>"+ Thêm khóa"</button>
+            <Suspense fallback=|| ()>
+                {move || Suspend::new(async move {
+                    ctx.keys.await.is_ok().then(|| view! {
+                        <button type="button" class=ADD_BTN on:click=move |_| key_dialog.set(Some(KeyDialog::Add))>"+ Thêm khóa"</button>
+                    })
+                })}
+            </Suspense>
         }
     });
 

@@ -83,7 +83,7 @@ pub enum TokenFail {
 /// Sign a JWT with the given key material and ask the token endpoint for an access token.
 /// Never logs the key or the JWT.
 pub async fn request_token(
-    client: &reqwest::Client,
+    _client: &reqwest::Client,
     client_email: &str,
     private_key: &str,
     token_uri: &str,
@@ -95,6 +95,12 @@ pub async fn request_token(
     let jwt = jsonwebtoken::encode(&jsonwebtoken::Header::new(jsonwebtoken::Algorithm::RS256), &claims, &enc)
         .map_err(|_| TokenFail::BadPem)?;
 
+    // The token call never follows a redirect (a valid Google address must not be able to bounce the signed request elsewhere).
+    static TOKEN_CLIENT: std::sync::OnceLock<Option<reqwest::Client>> = std::sync::OnceLock::new();
+    let client = TOKEN_CLIENT
+        .get_or_init(|| reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_secs(20)).build().ok())
+        .as_ref()
+        .ok_or(TokenFail::Network)?;
     let resp = client
         .post(token_uri)
         .form(&[("grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer"), ("assertion", jwt.as_str())])

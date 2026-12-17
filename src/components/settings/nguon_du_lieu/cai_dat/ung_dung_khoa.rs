@@ -70,6 +70,10 @@ pub(super) fn UngDungKhoa() -> impl IntoView {
                 let list = keys.await;
                 let picks = app_keys.await;
                 match (list, picks) {
+                    (Ok(list), Ok(_)) if list.is_empty() => view! {
+                        <p class="m-0 text-[13px] text-ui-muted" data-testid="b-chua-co-khoa">"Chưa có khóa nào. Thêm khóa ở mục A trước, rồi chọn khóa cho từng ứng dụng ở đây."</p>
+                    }
+                    .into_any(),
                     (Ok(list), Ok(picks)) => {
                         let rows = present_apps()
                             .map(|(code, _)| {
@@ -79,7 +83,7 @@ pub(super) fn UngDungKhoa() -> impl IntoView {
                             .collect_view();
                         view! { <div class="flex flex-col gap-3" data-testid="bang-ung-dung">{rows}</div> }.into_any()
                     }
-                    (Err(e), _) | (_, Err(e)) => view! { <ErrorNotice title="Không tải được cài đặt khóa." message=e.to_string() /> }.into_any(),
+                    (Err(_), _) | (_, Err(_)) => view! { <ErrorNotice title="Không tải được cài đặt khóa." message=super::khoa_google::LOAD_ERROR_TEXT.to_string() /> }.into_any(),
                 }
             })}
         </Transition>

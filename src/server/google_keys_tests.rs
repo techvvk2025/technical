@@ -70,6 +70,12 @@ async fn fake(name: &str, fail_first: usize) -> Fake {
     let app = Router::new().route("/token", post(token)).with_state(state);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let uri = format!("http://{}/token", listener.local_addr().unwrap());
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let list = match std::env::var("GOOGLE_TOKEN_URI_ALLOW_PREFIX") {
+        Ok(v) if !v.is_empty() => format!("{v},{origin}"),
+        _ => origin,
+    };
+    std::env::set_var("GOOGLE_TOKEN_URI_ALLOW_PREFIX", list);
     let handle = tokio::spawn(async move {
         axum::serve(listener, app).await.ok();
     });
@@ -90,8 +96,8 @@ async fn fresh_pool() -> Option<PgPool> {
     crate::server::db::run_migrations(&pool).await.expect("chạy migration");
     std::env::remove_var("GOOGLE_SA_KEY_JSON");
     std::env::remove_var("GOOGLE_SA_KEY_FILE");
-    // The fake token server is on localhost; real runs only accept Google's own token addresses.
-    std::env::set_var("GOOGLE_TOKEN_URI_ALLOW_PREFIX", "http://127.0.0.1");
+    // Fake token servers are on localhost (`fake()` lists its origin); a debug build accepts only listed origins.
+    std::env::remove_var("GOOGLE_TOKEN_URI_ALLOW_PREFIX");
     clear_for_test();
     load_all(&pool).await.unwrap();
     Some(pool)
@@ -128,23 +134,55 @@ fn parse_key_json_cases() {
 
 #[test]
 fn token_uri_only_google() {
-    for ok in [DEFAULT_TOKEN_URI, "https://accounts.google.com/o/oauth2/token", "https://oauth2.googleapis.com/token"] {
-        assert!(token_uri_allowed(ok), "{ok}");
-    }
+    std::env::remove_var("GOOGLE_TOKEN_URI_ALLOW_PREFIX");
+    assert!(token_uri_allowed(DEFAULT_TOKEN_URI));
     for bad in [
         "http://oauth2.googleapis.com/token",
+        "https://oauth2.googleapis.com/token/",
+        "https://oauth2.googleapis.com/token?x=1",
+        "https://accounts.google.com/o/oauth2/token",
         "https://evil.example/token",
         "https://oauth2.googleapis.com.evil.example/token",
         "https://user:pw@oauth2.googleapis.com/token",
         "https://oauth2.googleapis.com:8443/token",
+        "http://127.0.0.1:9/token",
         "not a url",
         "",
     ] {
         assert!(!token_uri_allowed(bad), "{bad}");
     }
+    // Test override (debug build only): the whole origin must match, not a text prefix.
+    std::env::set_var("GOOGLE_TOKEN_URI_ALLOW_PREFIX", "http://127.0.0.1:41301");
+    assert!(token_uri_allowed("http://127.0.0.1:41301/ok/token"));
+    for bad in ["http://127.0.0.1:41302/token", "http://127.0.0.1/token", "https://127.0.0.1:41301/token", "http://127.0.0.1.evil.example:41301/token", "http://user@127.0.0.1:41301/token"] {
+        assert!(!token_uri_allowed(bad), "{bad}");
+    }
+    std::env::remove_var("GOOGLE_TOKEN_URI_ALLOW_PREFIX");
     let bad = r#"{"type":"service_account","private_key":"x","client_email":"a@b","token_uri":"https://evil.example/token"}"#;
     assert_eq!(parse_key_json(bad), Err(KeyJsonError::BadTokenUri));
     assert_eq!(parse_key_json(&" ".repeat(MAX_KEY_BYTES + 1)), Err(KeyJsonError::TooLarge));
+}
+
+#[tokio::test]
+async fn token_call_does_not_follow_redirects() {
+    use axum::response::Redirect;
+    let hits = Arc::new(AtomicUsize::new(0));
+    let h2 = hits.clone();
+    let target = Router::new().route("/stolen", post(move || { let h = h2.clone(); async move { h.fetch_add(1, Ordering::SeqCst); StatusCode::OK } }));
+    let l2 = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let t_addr = l2.local_addr().unwrap();
+    let t = tokio::spawn(async move { axum::serve(l2, target).await.ok(); });
+    let bounce = Router::new().route("/token", post(move || async move { Redirect::temporary(&format!("http://{t_addr}/stolen")) }));
+    let l1 = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let uri = format!("http://{}/token", l1.local_addr().unwrap());
+    let b = tokio::spawn(async move { axum::serve(l1, bounce).await.ok(); });
+    let Some(pem) = pem() else { return };
+    let client = reqwest::Client::new();
+    let r = crate::server::sheets::request_token(&client, "a@b", pem, &uri, "scope").await;
+    assert!(r.is_err(), "a redirect answer is not a token");
+    assert_eq!(hits.load(Ordering::SeqCst), 0, "the redirect target must not be called");
+    t.abort();
+    b.abort();
 }
 
 #[test]
