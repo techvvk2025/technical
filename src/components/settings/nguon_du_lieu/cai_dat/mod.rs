@@ -32,11 +32,21 @@ fn key_count(ctx: KeysCtx) -> ViewFn {
     })
 }
 
+/// Section letter of `muc=` in a query string, lowercase ("?tab=sources&o=cai-dat&muc=a" -> `a`).
+fn muc_from_search(search: &str) -> Option<char> {
+    let v = search.trim_start_matches('?').split('&').find_map(|kv| kv.strip_prefix("muc="))?;
+    let mut it = v.chars();
+    let c = it.next()?;
+    (it.next().is_none() && c.is_ascii_alphabetic()).then(|| c.to_ascii_lowercase())
+}
+
 #[component]
 pub(super) fn CaiDatPanel() -> impl IntoView {
     let ctx = expect_context::<KeysCtx>();
-    // Every section starts closed and the state is not remembered (spec)
-    let open_a = RwSignal::new(false);
+    // Every section starts closed and the state is not remembered (spec), except the one a link asks for (`&muc=a`,
+    // the link of "Khóa của ứng dụng bị lỗi — xem tab Cài đặt" on a source row)
+    let wanted = leptos_router::hooks::use_location().search.get_untracked();
+    let open_a = RwSignal::new(muc_from_search(&wanted) == Some('a'));
     let open_b = RwSignal::new(false);
     let key_dialog = RwSignal::new(None::<KeyDialog>);
     let delete_dialog = RwSignal::new(None::<DeleteTarget>);
@@ -92,5 +102,19 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
                 <DoiTenKhoa item=item on_close=Callback::new(move |_| rename_dialog.set(None)) />
             })
         }}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::muc_from_search;
+
+    #[test]
+    fn muc_query() {
+        assert_eq!(muc_from_search("?tab=sources&o=cai-dat&muc=a"), Some('a'));
+        assert_eq!(muc_from_search("muc=B"), Some('b'));
+        assert_eq!(muc_from_search("?o=cai-dat"), None);
+        assert_eq!(muc_from_search("?muc=ab"), None);
+        assert_eq!(muc_from_search("?muc="), None);
     }
 }

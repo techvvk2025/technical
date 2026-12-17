@@ -177,8 +177,7 @@ async fn token_call_does_not_follow_redirects() {
     let uri = format!("http://{}/token", l1.local_addr().unwrap());
     let b = tokio::spawn(async move { axum::serve(l1, bounce).await.ok(); });
     let Some(pem) = pem() else { return };
-    let client = reqwest::Client::new();
-    let r = crate::server::sheets::request_token(&client, "a@b", pem, &uri, "scope").await;
+    let r = crate::server::sheets::request_token("a@b", pem, &uri, "scope").await;
     assert!(r.is_err(), "a redirect answer is not a token");
     assert_eq!(hits.load(Ordering::SeqCst), 0, "the redirect target must not be called");
     t.abort();

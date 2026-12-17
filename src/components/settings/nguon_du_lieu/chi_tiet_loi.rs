@@ -213,8 +213,8 @@ fn row_level_block(item: &SheetSourceItem, d: &SourceIssues, rows: Vec<StoredIss
         parts.push(format!("{warns} cảnh báo"));
     }
     let head = format!("⚠ {} · lần đồng bộ {}", parts.join(", "), d.sync.run_at);
-    // The server keeps at most 200 rows per run (whole-source line included).
-    let capped = d.sync.issues.len() >= 200;
+    // The server keeps at most 200 row problems per run and adds a marker row (row_no < 0) only when there were more.
+    let capped = d.sync.issues.iter().any(|i| i.row_no < 0);
     let impact = (errors > 0).then(|| format!("{errors} dòng lỗi không được lưu; các dòng khác lưu bình thường."));
     let sheet_id = item.sheet_id.clone();
     let gid = d.sheet_gid;

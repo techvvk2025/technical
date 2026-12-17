@@ -5,7 +5,12 @@ use crate::components::toast::Toasts;
 use crate::api::sheet_sources::{set_sheet_source_active, set_sheet_source_interval, test_sheet_source, SheetCheckResult, SheetSourceItem};
 use super::chi_tiet_loi::ChiTietLoi;
 use super::nhan_khop_cot::NhanKhopCot;
-use super::chung::{OpenDetails, INTERVAL_CHOICES, NETWORK_ERROR, ROW_GRID, ROW_PRIMARY_CLASS, SMALL_BTN_CLASS, interval_label, short_id};
+use leptos_router::components::A;
+use crate::browser::copy_text;
+use super::chung::{
+    CheckResults, LineMsg, OpenDetails, ShareInfo, INTERVAL_CHOICES, KEYS_TAB_HREF, KEY_ERROR_TEXT, NETWORK_ERROR, ROW_GRID,
+    ROW_PRIMARY_CLASS, SMALL_BTN_CLASS, interval_label, shown_message, short_id,
+};
 use super::ket_qua_kiem_tra::CheckResultView;
 use super::menu_nguon::MenuNguon;
 
@@ -16,8 +21,13 @@ pub(super) fn HangNguon(
     on_delete: Callback<SheetSourceItem>,
     on_sync: Callback<SheetSourceItem>,
     on_changed: Callback<()>,
+    /// Khóa của ứng dụng đang dùng (`None` = chưa có khóa).
+    share: Option<ShareInfo>,
+    /// Không đọc được danh sách khóa (khác với "chưa có khóa").
+    keys_failed: bool,
 ) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
+    let key_error = share.as_ref().is_some_and(|s| s.key_error);
     let id_for_test = item.id.clone();
     let id_for_toggle = item.id.clone();
     let is_active = item.is_active;
@@ -41,6 +51,22 @@ pub(super) fn HangNguon(
         let id = id_for_test.clone();
         async move { test_sheet_source(Some(id), None).await }
     });
+    // Kết quả vừa kiểm tra (kèm bảng xem trước) giữ ở ngoài hàng (theo id nguồn): làm mới danh sách do hàng khác
+    // dựng lại hàng này nhưng không làm mất bảng này
+    let results = expect_context::<CheckResults>();
+    let id_live = item.id.clone();
+    let live = Signal::derive(move || results.0.with(|m| m.get(&id_live).cloned()));
+    let id_set = item.id.clone();
+    let set_live = move |r: Option<SheetCheckResult>| {
+        results.0.update(|m| match r {
+            Some(r) => {
+                m.insert(id_set.clone(), r);
+            }
+            None => {
+                m.remove(&id_set);
+            }
+        })
+    };
     let toggle = Action::new(move |_: &()| {
         let id = id_for_toggle.clone();
         async move { set_sheet_source_active(id, !is_active).await }
@@ -52,8 +78,16 @@ pub(super) fn HangNguon(
         async move { set_sheet_source_interval(id, if m > 0 { Some(m) } else { None }).await }
     });
     let busy = Signal::derive(move || test.pending().get() || toggle.pending().get() || interval.pending().get());
+    let set_live_effect = set_live.clone();
+    Effect::new(move |_| match test.value().get() {
+        Some(Ok(r)) => set_live_effect(Some(r)),
+        Some(Err(_)) => set_live_effect(Some(SheetCheckResult::failure(NETWORK_ERROR))),
+        None => {}
+    });
+    let set_live_interval = set_live.clone();
     Effect::new(move |_| match interval.value().get() {
         Some(Ok(r)) if r.ok => {
+            set_live_interval(None);
             toasts.push(true, r.message.clone());
             on_changed.run(());
         }
@@ -62,15 +96,10 @@ pub(super) fn HangNguon(
         None => {}
     });
 
-    // Kết quả vừa kiểm tra (kèm bảng xem trước) giữ tại hàng; không làm mới danh sách để khỏi mất bảng này
-    let live = RwSignal::new(None::<SheetCheckResult>);
-    Effect::new(move |_| match test.value().get() {
-        Some(Ok(r)) => live.set(Some(r)),
-        Some(Err(_)) => live.set(Some(SheetCheckResult::failure(NETWORK_ERROR))),
-        None => {}
-    });
+    let set_live_toggle = set_live.clone();
     Effect::new(move |_| match toggle.value().get() {
         Some(Ok(r)) if r.ok => {
+            set_live_toggle(None);
             toasts.push(true, r.message.clone());
             on_changed.run(());
         }
@@ -79,6 +108,7 @@ pub(super) fn HangNguon(
         None => {}
     });
 
+    let (set_live_click, set_live_sync, set_live_edit) = (set_live.clone(), set_live.clone(), set_live.clone());
     let item_edit = item.clone();
     let item_delete = item.clone();
     let item_sync = item.clone();
@@ -89,27 +119,28 @@ pub(super) fn HangNguon(
         view! { <span class="rounded-full bg-slate-400/15 px-2.5 py-1 text-xs font-medium text-slate-300">"Đã tắt"</span> }.into_any()
     };
 
-    // Dòng "Đồng bộ": thời điểm · tự động/bấm tay + ✔/✖ + câu kết quả
+    // Dòng "Đồng bộ": thời điểm · tự động/bấm tay + ✔/✖ + câu kết quả (lỗi do khóa của ứng dụng: link sang tab Cài đặt)
     let sync_line = if item.last_sync_at.is_empty() {
         view! { <p class="text-slate-500"><span class="font-medium text-slate-300">"Đồng bộ "</span>"chưa lần nào"</p> }.into_any()
     } else {
         let ok = item.last_sync_ok.unwrap_or(false);
         let (mark, class) = if ok { ("✔", "text-ui-ok") } else { ("✖", "text-ui-danger") };
         let who = if item.last_sync_auto { "tự động" } else { "bấm tay" };
+        let result = match shown_message(item.last_sync_ok, &item.last_sync_message, key_error) {
+            LineMsg::KeyError => key_error_link().into_any(),
+            LineMsg::Plain(text) if ok => view! { <span class=class>{mark}" "{text}</span> }.into_any(),
+            LineMsg::Plain(text) => view! {
+                <button type="button" class=format!("{class} text-left underline-offset-2 hover:underline") title="Xem chi tiết lỗi" on:click=move |_| on_toggle.run(())>
+                    {mark}" "{text}
+                </button>
+            }
+            .into_any(),
+        };
         view! {
             <p>
                 <span class="font-medium text-slate-300">"Đồng bộ "</span>
                 <span class="text-slate-400">{format!("{} · {who} ", item.last_sync_at)}</span>
-                {if ok {
-                    view! { <span class=class>{mark}" "{item.last_sync_message.clone()}</span> }.into_any()
-                } else {
-                    view! {
-                        <button type="button" class=format!("{class} text-left underline-offset-2 hover:underline") title="Xem chi tiết lỗi" on:click=move |_| on_toggle.run(())>
-                            {mark}" "{item.last_sync_message.clone()}
-                        </button>
-                    }
-                    .into_any()
-                }}
+                {result}
                 {(item.fail_streak >= 2).then(|| view! { <span class="text-ui-danger">{format!(" · lỗi {} lần liên tiếp", item.fail_streak)}</span> })}
             </p>
         }
@@ -119,14 +150,17 @@ pub(super) fn HangNguon(
     let check_line = match item.last_check_ok {
         Some(ok) => {
             let (mark, class) = if ok { ("✔", "text-ui-ok") } else { ("✖", "text-ui-danger") };
+            let result = if ok {
+                view! { <span class=class>{mark}</span> }.into_any()
+            } else if shown_message(Some(false), "", key_error) == LineMsg::KeyError {
+                key_error_link().into_any()
+            } else {
+                view! { <button type="button" class=class title="Xem chi tiết lỗi" on:click=move |_| on_toggle.run(())>{mark}</button> }.into_any()
+            };
             view! {
                 <p>
                     <span class="font-medium text-slate-300">"Kiểm tra "</span>
-                    {if ok {
-                        view! { <span class=class>{mark}</span> }.into_any()
-                    } else {
-                        view! { <button type="button" class=class title="Xem chi tiết lỗi" on:click=move |_| on_toggle.run(())>{mark}</button> }.into_any()
-                    }}
+                    {result}
                     <span class="text-slate-400">{format!(" {}", item.last_check_at)}</span>
                 </p>
             }
@@ -134,6 +168,7 @@ pub(super) fn HangNguon(
         }
         None => view! { <p class="text-slate-500"><span class="font-medium text-slate-300">"Kiểm tra "</span>"chưa lần nào"</p> }.into_any(),
     };
+    let share_block = share_block_view(share, keys_failed);
 
     view! {
         <div class="border-t border-white/10 py-4" data-testid="source-row">
@@ -145,13 +180,14 @@ pub(super) fn HangNguon(
                         " · vùng đọc " <span class="font-mono">{item.sheet_range.clone()}</span>
                         " · hàng tiêu đề " {item.header_row}
                     </p>
-                    <NhanKhopCot item=item.clone() open=open on_toggle=on_toggle />
+                    {share_block}
+                    <NhanKhopCot item=item.clone() open=open on_toggle=on_toggle key_error=key_error />
                 </div>
                 <div>{badge}</div>
-                <div class="text-xs text-slate-300">
+                <div class="min-w-0 text-xs text-slate-300">
                     <select
                         aria-label="Tự đồng bộ"
-                        class="rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5 text-xs text-white disabled:opacity-60"
+                        class="w-full min-w-0 max-w-full truncate rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5 text-xs text-white disabled:opacity-60"
                         disabled=move || busy.get() || !is_active
                         on:change=move |ev| {
                             let m = event_target_value(&ev).parse::<i32>().unwrap_or(0);
@@ -172,7 +208,7 @@ pub(super) fn HangNguon(
                         type="button"
                         class=ROW_PRIMARY_CLASS
                         disabled=move || busy.get()
-                        on:click=move |_| { live.set(None); test.dispatch(()); }
+                        on:click=move |_| { set_live_click(None); test.dispatch(()); }
                     >
                         {move || if test.pending().get() { "Đang kiểm tra..." } else { "Kiểm tra kết nối" }}
                     </button>
@@ -181,14 +217,14 @@ pub(super) fn HangNguon(
                         class=SMALL_BTN_CLASS
                         disabled=move || busy.get() || !is_active
                         title=if is_active { "Đọc sheet, xem trước rồi lưu vào ứng dụng" } else { "Bật nguồn trước khi đồng bộ" }
-                        on:click=move |_| on_sync.run(item_sync.clone())
+                        on:click=move |_| { set_live_sync(None); on_sync.run(item_sync.clone()) }
                     >
                         "Đồng bộ"
                     </button>
                     <MenuNguon
                         is_active=is_active
                         busy=busy
-                        on_edit=Callback::new(move |_| on_edit.run(item_edit.clone()))
+                        on_edit=Callback::new(move |_| { set_live_edit(None); on_edit.run(item_edit.clone()) })
                         on_toggle=Callback::new(move |_| { toggle.dispatch(()); })
                         on_delete=Callback::new(move |_| on_delete.run(item_delete.clone()))
                     />
@@ -198,4 +234,57 @@ pub(super) fn HangNguon(
             {move || open.get().then(|| view! { <ChiTietLoi item=item_detail.clone() on_changed=on_changed on_close=on_toggle /> })}
         </div>
     }
+}
+
+/// Link đỏ thay câu lỗi của lượt khi khóa của ứng dụng đang lỗi.
+fn key_error_link() -> impl IntoView {
+    view! {
+        <A href=KEYS_TAB_HREF attr:class="text-ui-late-ink underline-offset-2 hover:underline" attr:data-testid="loi-khoa">
+            "✖ "{KEY_ERROR_TEXT}
+        </A>
+    }
+}
+
+/// Dòng "Chia sẻ cho (<tên khóa>) ⧉" + email của khóa mà ứng dụng của ô đang dùng (đổi khóa ở tab Cài đặt thì email đổi theo).
+fn share_block_view(share: Option<ShareInfo>, keys_failed: bool) -> impl IntoView {
+    let inner = match share {
+        Some(s) => {
+            let email = s.email.clone();
+            let toasts = expect_context::<Toasts>();
+            view! {
+                <div class="flex items-center gap-1">
+                    // One text node: the flex gap must not open spaces inside the parentheses
+                    <span data-testid="chia-se-khoa">{format!("Chia sẻ cho ({})", s.key_name)}</span>
+                    <button
+                        type="button"
+                        class="min-h-6 whitespace-nowrap rounded-md border border-ui-line-strong bg-ui-surface px-1.5 text-[11px] text-ui-accent transition hover:bg-ui-chip-soft"
+                        aria-label="Chép email"
+                        title="Chép email"
+                        on:click=move |_| {
+                            copy_text(&email, move |ok| {
+                                if ok {
+                                    toasts.push(true, "Đã chép email");
+                                } else {
+                                    toasts.push(false, "Không chép được. Hãy chọn email rồi chép bằng tay.");
+                                }
+                            });
+                        }
+                    >
+                        "⧉"
+                    </button>
+                </div>
+                <div class="break-all font-mono text-[11px] text-ui-ink" data-testid="chia-se-email">{s.email.clone()}</div>
+            }
+            .into_any()
+        }
+        None if keys_failed => view! { <div data-testid="chia-se-khong-doc-duoc">"Chia sẻ cho: không đọc được danh sách khóa"</div> }.into_any(),
+        None => view! {
+            <div data-testid="chia-se-chua-co-khoa">
+                "Chia sẻ cho: chưa có khóa — "
+                <A href=KEYS_TAB_HREF attr:class="text-ui-accent underline">"thêm ở tab Cài đặt"</A>
+            </div>
+        }
+        .into_any(),
+    };
+    view! { <div class="mt-0.5 text-xs text-ui-muted" data-testid="chia-se">{inner}</div> }
 }

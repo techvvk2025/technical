@@ -1,6 +1,6 @@
 //! Quản trị › Nguồn dữ liệu (chỉ Admin): hàng nút ứng dụng (chọn bằng `?o=`) + nội dung từng ô.
 //! Ô Bảo trì dùng 3 nhóm nguồn Google Sheet; các ô khác tạm dùng panel của từng gói (xem TASK-146/147/149).
-//! Mỗi lượt xem gọi `list_sheet_sources`, `sheet_account_info`, `list_google_keys` và `google_app_keys` một lần, dùng chung cho hàng nút và các ô.
+//! Mỗi lượt xem gọi `list_sheet_sources`, `list_google_keys` và `google_app_keys` một lần, dùng chung cho hàng nút và các ô.
 
 mod cai_dat;
 mod chi_tiet_loi;
@@ -20,7 +20,7 @@ mod xoa_nguon;
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
 use crate::api::google_keys::{google_app_keys, list_google_keys};
-use crate::api::sheet_sources::{list_sheet_sources, sheet_account_info, SheetSourceItem};
+use crate::api::sheet_sources::{list_sheet_sources, SheetSourceItem};
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::sheet_sync_modal::SheetSyncModal;
 use crate::ho_so::api::hoso_settings_get;
@@ -28,7 +28,7 @@ use crate::ho_so::ui::HoSoSourcePanel;
 use crate::sua_chua::api::suachua_settings_get;
 use crate::sua_chua::ui::SuaChuaSourcePanel;
 use self::cai_dat::{CaiDatPanel, KeysCtx};
-use self::chung::{AppTab, OpenDetails, o_from_search};
+use self::chung::{AppTab, CheckResults, OpenDetails, OpenGuides, o_from_search, share_for};
 use self::form_nguon::{FormTarget, SourceFormModal};
 use self::hang_nut::HangNutApp;
 use self::o_bao_tri::OBaoTri;
@@ -40,8 +40,10 @@ pub fn DataSourcesPanel() -> impl IntoView {
     let refresh = RwSignal::new(0u32);
     // Các nguồn đang mở "Chi tiết lỗi" (đọc ở HangNguon)
     provide_context(OpenDetails(RwSignal::new(Vec::new())));
+    // "Hướng dẫn cài đặt" đang mở và kết quả "Kiểm tra kết nối" vừa chạy: cũng giữ ở ngoài để làm mới danh sách không làm mất
+    provide_context(OpenGuides(RwSignal::new(Vec::new())));
+    provide_context(CheckResults(RwSignal::new(Default::default())));
     let list = Resource::new(move || refresh.get(), |_| list_sheet_sources());
-    let account = Resource::new(|| (), |_| sheet_account_info());
     // Hai Resource dưới chỉ để tính chấm màu của nút MR / Hồ sơ
     let mr = Resource::new(|| (), |_| suachua_settings_get());
     let hoso = Resource::new(|| (), |_| hoso_settings_get());
@@ -71,15 +73,22 @@ pub fn DataSourcesPanel() -> impl IntoView {
                 <Transition fallback=|| view! { <TableSkeleton /> }>
                     {move || Suspend::new(async move {
                         let items = list.await;
-                        let acc = account.await;
+                        let key_list = keys.await;
+                        let app_key_list = app_keys.await;
                         match items {
                             Ok(items) => {
-                                let email = acc.ok().and_then(|a| a.service_account_email);
+                                // Key the app of this tab uses (shown on every source row); a failed read is not "no key"
+                                let app = if tab == AppTab::LichTiec { "events" } else { "maintenance" };
+                                let (share, keys_failed) = match (&key_list, &app_key_list) {
+                                    (Ok(k), Ok(ak)) => (share_for(app, k, ak), false),
+                                    _ => (None, true),
+                                };
                                 if tab == AppTab::LichTiec {
                                     view! {
                                         <OLichTiec
                                             items=items
-                                            email=email
+                                            share=share
+                                            keys_failed=keys_failed
                                             form_open=form_open
                                             delete_target=delete_target
                                             sync_target=sync_target
@@ -91,7 +100,8 @@ pub fn DataSourcesPanel() -> impl IntoView {
                                     view! {
                                         <OBaoTri
                                             items=items
-                                            email=email
+                                            share=share
+                                            keys_failed=keys_failed
                                             form_open=form_open
                                             delete_target=delete_target
                                             sync_target=sync_target

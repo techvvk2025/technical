@@ -143,14 +143,26 @@ async fn stores_problems_streak_and_limits() {
     assert_eq!(d.fail_streak, 0, "preview never counts");
     assert_eq!(count(&pool, "SELECT count(*) FROM sheet_source_issues WHERE run_kind = 'sync'").await, d.sync.issues.len() as i64);
 
-    // 250 bad rows: at most 200 stored; a 300-char cell is cut to 200 chars.
+    // Exactly 200 bad rows: all stored, nothing was cut, so no marker (RV-3-01).
+    let mut exact = vec![row(&MAINT_HEADER)];
+    for _ in 0..200 {
+        exact.push(maint_row("not a date", "A0001"));
+    }
+    let _ = run_rows_labeled(&pool, actor, &src, &exact, &RunOpts::preview(), false).await;
+    assert_eq!(count(&pool, "SELECT count(*) FROM sheet_source_issues WHERE run_kind = 'sync' AND row_no > 0").await, 200);
+    assert_eq!(count(&pool, "SELECT count(*) FROM sheet_source_issues WHERE run_kind = 'sync' AND row_no < 0").await, 0);
+
+    // 250 bad rows: at most 200 row problems stored + one cut marker (row_no -1); a 300-char cell is cut to 200 chars.
     let mut many = vec![row(&MAINT_HEADER)];
     many.push(maint_row(&"9".repeat(300), "A0001"));
     for _ in 0..249 {
         many.push(maint_row("not a date", "A0001"));
     }
     let _ = run_rows_labeled(&pool, actor, &src, &many, &RunOpts::preview(), false).await;
-    assert_eq!(count(&pool, "SELECT count(*) FROM sheet_source_issues WHERE run_kind = 'sync'").await, 200);
+    assert_eq!(count(&pool, "SELECT count(*) FROM sheet_source_issues WHERE run_kind = 'sync' AND row_no > 0").await, 200);
+    assert_eq!(count(&pool, "SELECT count(*) FROM sheet_source_issues WHERE run_kind = 'sync' AND row_no < 0").await, 1, "cut marker");
+    let sums = source_issues::summaries(&pool).await.unwrap();
+    assert_eq!(sums[&id].row_errors + sums[&id].row_warnings, 200, "the marker is not counted as a problem");
     assert!(count(&pool, "SELECT count(*) FROM sheet_source_issues WHERE char_length(content) = 200").await >= 1);
     assert_eq!(count(&pool, "SELECT count(*) FROM sheet_source_issues WHERE char_length(content) > 200").await, 0);
 
@@ -168,6 +180,17 @@ async fn stores_problems_streak_and_limits() {
     // List summary for the sources page.
     let sums = source_issues::summaries(&pool).await.unwrap();
     assert_eq!(sums[&id].issue_count, before + 1);
+
+    // A key problem (BadKey message) is stored with its own code, a sheet problem keeps `unreadable`.
+    source_issues::record_unreadable(&pool, &src, false, true, maintenance_dashboard::server::sheets::BAD_KEY_MESSAGE).await;
+    let d = source_issues::detail(&pool, id).await.unwrap();
+    let whole = d.sync.issues.iter().find(|i| i.row_no == 0).expect("whole-source line");
+    assert_eq!(whole.code, "key_error");
+    assert!(whole.hint.contains("tab Cài đặt"), "{}", whole.hint);
+    assert!(source_issues::summaries(&pool).await.unwrap()[&id].unreadable, "a key problem also means the sheet was not read");
+    source_issues::record_unreadable(&pool, &src, false, true, "Không tìm thấy sheet có ID X.").await;
+    let d = source_issues::detail(&pool, id).await.unwrap();
+    assert_eq!(d.sync.issues.iter().find(|i| i.row_no == 0).unwrap().code, "unreadable");
 
     // No secrets or credentials in what is stored: only cell text and our own messages.
     assert_eq!(count(&pool, "SELECT count(*) FROM sheet_source_issues WHERE message ILIKE '%private_key%' OR message ILIKE '%Bearer%' OR message ILIKE '%token%'").await, 0);
@@ -258,6 +281,7 @@ async fn run_without_header_keeps_earlier_report() {
     let rep = RunReport {
         header: Some(HeaderReport { expected: 12, matched: 11, missing_required: vec!["NGÀY BẢO TRÌ".into()], ..Default::default() }),
         issues: vec![],
+        ..Default::default()
     };
     assert!(source_issues::save(&pool, src.id, "maintenance_log", RunKind::Check, false, None, &rep).await.unwrap());
     // A run that read the sheet but has no header report (e.g. Banquet) leaves the report alone...
