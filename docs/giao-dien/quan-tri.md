@@ -51,13 +51,13 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
 
 ### Nguồn dữ liệu (`/settings?tab=sources`)
 
-Chia theo 5 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ · Năng Lượng** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt cả 5 ô.
+Chia theo 5 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ · Năng Lượng** (dòng nút số 4, mỗi nút có chấm màu: đỏ = có nguồn lỗi, vàng = cảnh báo, xanh = ổn). Bỏ ô email tài khoản dịch vụ ở hàng tiêu đề (đã có trong Hướng dẫn cài đặt). Đã chốt cả 5 ô. Sau nút "Dữ liệu chung" có thêm tab **Cài đặt khóa** (xem dưới).
 
 - **Tính năng chung: đồng bộ nguồn vào database (đã chốt).** Mọi nguồn ngoài (Google Sheet…) được đồng bộ vào database; **ứng dụng chỉ đọc trên database**, không đọc thẳng Google Sheet khi người dùng thao tác. Áp dụng cho mọi danh sách dùng làm "Nguồn dữ liệu" của Hạng mục (xem `sua-chua.md`). Hiện code đã làm cách này cho Danh sách thiết bị (`src/server/sheet_sync/db.rs`, hàm `sync_equipment` → bảng `equipment`). Danh sách nguồn mới **không cần tạo bảng mới**: dùng **bảng dùng chung** ở ô Dữ liệu chung (xem dưới).
 
 #### Ô Bảo trì (đã chốt)
 
-3 khung: `NguonDuLieu_BaoTri` (bình thường), `NguonDuLieu_BaoTri_MoRong` (đã mở chi tiết lỗi và hướng dẫn), `NguonDuLieu_BaoTri_LoiHeThong` (lỗi khóa và lỗi hệ thống).
+3 khung: `NguonDuLieu_BaoTri` (bình thường), `NguonDuLieu_BaoTri_MoRong` (đã mở chi tiết lỗi và hướng dẫn), `NguonDuLieu_BaoTri_LoiHeThong` (lỗi hệ thống; dòng nguồn báo khóa lỗi).
 
 - **3 nhóm, đúng tên trang con:** Danh sách thiết bị · Lịch sử bảo trì · Lịch sử sửa chữa. Mỗi nhóm có số nguồn sau tên, nút "Hướng dẫn cài đặt ▾" và "+ Thêm nguồn" (bấm ở nhóm nào thì form biết sẵn loại dữ liệu). Một nhóm có thể có nhiều nguồn.
 - **Mỗi nguồn:** tên · ID · vùng đọc · hàng tiêu đề · nhãn khớp cột ("✔ Đủ 8/8 cột" / "✖ Thiếu cột …") · Trạng thái · Tự đồng bộ (+ "Lần tới") · Lần gần nhất (Đồng bộ, Kiểm tra, **Ghi lên sheet**) · Kiểm tra kết nối · Đồng bộ · "⋯" (Sửa / Tắt nguồn / Xóa nguồn).
@@ -66,7 +66,8 @@ Chia theo 5 ứng dụng chính, đúng tên trong menu: **Bảo trì · MAINTEN
   - Lỗi từng dòng: bảng Mức (Lỗi / Cảnh báo) · Dòng · Ô · **Nội dung đọc được** · Lỗi · **Cách sửa** · "Mở ô ↗".
   - Thiết bị có trong ứng dụng nhưng không còn trong sheet (QT5, đã chốt): đồng bộ **tự ẩn** và ghi nhật ký thay đổi; khung báo "N thiết bị đã tự ẩn vì không còn trong sheet" liệt kê từng thiết bị, mỗi dòng có nút **Hiện lại**. Thiết bị đã bấm Hiện lại thì giữ hiện: các lượt đồng bộ sau không tự ẩn lại và không đưa vào khung báo nữa.
 - **Hướng dẫn cài đặt (số 12), ẩn sẵn:** 6 bước (chuẩn bị sheet kèm cột bắt buộc / không bắt buộc · chia sẻ cho email tài khoản dịch vụ quyền **Người chỉnh sửa** · thêm nguồn · kiểm tra · đồng bộ lần đầu · tự đồng bộ) và Lưu ý riêng từng nhóm.
-- **Lỗi chung (số 3, số 13), chỉ hiện khi có:** khung đỏ "Khóa tài khoản dịch vụ lỗi" (nội dung lỗi thật, ứng dụng bị ảnh hưởng, nguyên nhân thường gặp, các bước tạo/đặt khóa, "Kiểm tra lại khóa"); khung tím "Lỗi hệ thống" (mã tra cứu, nội dung lỗi, đã hoàn tác, "Thử lại", "Chép thông tin lỗi"). **QT6 (đã chốt):** "Đã hoàn tác" = lượt đồng bộ lỗi không ghi gì vào app; mã tra cứu khớp với dòng lỗi trong log máy chủ (Render) để người sửa code tìm.
+- **Lỗi khóa (chốt 17/12/2026):** không còn khung đỏ "Khóa tài khoản dịch vụ lỗi" trong ô ứng dụng. Lỗi khóa chỉ hiện ở tab **Cài đặt khóa**; dòng nguồn chỉ ghi "✖ Khóa của ứng dụng bị lỗi — xem tab Cài đặt khóa" và chấm của tab Cài đặt khóa chuyển đỏ. Lỗi tải dữ liệu vẫn hiện ở dòng nguồn như trên.
+- **Lỗi hệ thống (chỉ hiện khi có):** khung tím "Lỗi hệ thống" (mã tra cứu, nội dung lỗi, đã hoàn tác, "Thử lại", "Chép thông tin lỗi"). **QT6 (đã chốt):** "Đã hoàn tác" = lượt đồng bộ lỗi không ghi gì vào app; mã tra cứu khớp với dòng lỗi trong log máy chủ (Render) để người sửa code tìm.
 
 Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 
@@ -78,7 +79,7 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 
 #### Ô MAINTENANCE REQUIRED (đã chốt)
 
-2 khung: `NguonDuLieu_SuaChua` (bình thường), `NguonDuLieu_SuaChua_MoRong` (đã mở hướng dẫn và chi tiết lỗi). Lỗi khóa và lỗi hệ thống dùng chung khung đỏ / khung tím của ô Bảo trì.
+2 khung: `NguonDuLieu_SuaChua` (bình thường), `NguonDuLieu_SuaChua_MoRong` (đã mở hướng dẫn và chi tiết lỗi). Lỗi hệ thống dùng chung khung tím của ô Bảo trì; lỗi khóa xem ở tab Cài đặt khóa.
 
 - **1 Google Sheet + 1 thư mục ảnh Drive** (không có "+ Thêm nguồn"). Nhóm "Google Sheet phiếu sửa chữa" và nhóm "Thư mục ảnh Google Drive", mỗi nhóm có "Hướng dẫn cài đặt ▾".
 - **Dòng Sheet:** tên tab · ID · nhãn "✔ Đủ 22/22 cột" · Đã kết nối · Tự đồng bộ (+ Lần tới) · Lần gần nhất (câu kết quả như code: "N dòng ghi/cập nhật, N dòng mới nhập từ Sheet, N ảnh tải lên Drive") · Kiểm tra · Ghi lên sheet · Kiểm tra kết nối · Đồng bộ ngay · "⋯" (Sửa / Gỡ kết nối).
@@ -145,9 +146,24 @@ Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh d�
 - **Điện thoại:** không vẽ, theo quy định chung của Nguồn dữ liệu (mục Điện thoại bên dưới).
 - **Code:** hiện chưa có. `sheet_sources` (`migrations/0009_sheet_sources.sql`) chỉ nhận 3 loại `equipment`, `maintenance_log`, `repair_log`; đã có `column_map` và chế độ xem trước đồng bộ (`SyncPreview`, `src/server/sheet_sync/db.rs`) để dùng lại.
 
+#### Tab Cài đặt khóa (chốt 17/12/2026)
+
+Khóa Google (Service Account) để app đọc, ghi Google Sheet / Drive. Chỉ Admin thấy. Tab nằm sau nút "Dữ liệu chung" ở hàng nút số 4 của mọi khung Nguồn dữ liệu; chấm màu: xanh = mọi khóa kết nối được, đỏ = có khóa lỗi.
+
+- **Nơi cất khóa:** `.env` / Render **chỉ có `DATABASE_URL`**. Khóa nhập trong tab này, cất trong database (không mã hóa, đã chốt), **không hiển thị lại** sau khi lưu. Không dùng file khóa mã hóa trên GitHub, không thêm biến như `APP_SECRET_KEY`.
+- **Nhiều khóa:** bảng, mỗi khóa một dòng: Tên khóa (nhãn "Mặc định") · Email (nút chép) · Trạng thái (✔ Kết nối được / ✖ Lỗi + thời điểm) · Ứng dụng dùng · Tải lên (ngày, người) · Kiểm tra · Thay khóa · "⋯" (Đổi tên khóa / Đặt làm mặc định / Xóa khóa). Nút "+ Thêm khóa".
+- **Ứng dụng dùng khóa nào:** chọn theo từng ứng dụng (Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ · Năng Lượng · Dữ liệu chung); mọi nguồn trong một ứng dụng dùng chung khóa đã chọn.
+- **Khóa Mặc định:** luôn có đúng một. Chỉ có một khóa thì khóa đó tự là Mặc định. Không xóa được khóa Mặc định cho đến khi đặt khóa khác làm Mặc định.
+- **Thêm / Thay khóa:** nhập Tên khóa, chọn **Tải file .json** hoặc **Dán nội dung**; app đọc thử và hiện email trước khi lưu ("Lưu và kiểm tra"). Báo lỗi và khóa nút Lưu khi: sai loại file · không phải JSON · không phải khóa `service_account` · thiếu `private_key` hoặc `client_email` · email đã có trong bảng · Google từ chối khóa.
+- **Xóa khóa:** hộp xác nhận ghi email, các ứng dụng đang dùng khóa sẽ chuyển về khóa Mặc định, cảnh báo phải chia sẻ Sheet / Drive của các ứng dụng đó cho email của khóa Mặc định. Khóa bị xóa khỏi app, không lấy lại được (khóa trên Google Cloud vẫn còn).
+- **Khóa lỗi:** dòng khóa ghi "✖ Lỗi từ …", nút Thay khóa nổi bật; khối chi tiết: lần xảy ra, số lần đồng bộ thất bại · nội dung lỗi thật từ Google · ứng dụng bị ảnh hưởng (dữ liệu đã có vẫn xem được) · 3 bước sửa (tạo khóa mới · Thay khóa · bật API nếu cần) · lưu ý đổi email thì phải chia sẻ lại.
+- **Nhật ký:** mỗi lần thêm, thay, xóa khóa hoặc đổi khóa cho ứng dụng được ghi vào Nhật ký thay đổi.
+- **Khung:** máy tính `NguonDuLieu_KhoaGoogle` (danh sách), `_Them` (tải file), `_Dan` (dán nội dung, lỗi), `_Xoa` (xác nhận xóa), `_Loi` (khóa lỗi). Điện thoại `MNguonDuLieu_KhoaGoogle`, `_Them`, `_Dan`, `_Xoa`, `_Loi`: thẻ mỗi khóa, cửa sổ theo G2.
+- **Code hiện tại (kiểm 17/12/2026):** khóa chỉ đọc từ biến môi trường `GOOGLE_SA_KEY_JSON`, nếu không có thì `GOOGLE_SA_KEY_FILE` (`src/server/sheets.rs:48`); chỉ một khóa cho mọi ứng dụng; chưa có tab Cài đặt khóa. Nguồn Hồ sơ (`src/ho_so/settings.rs`) và MAINTENANCE REQUIRED (`src/sua_chua/settings.rs`) chưa có nút Tắt nguồn như bản vẽ ("⋯" Sửa / Tắt nguồn / Xóa nguồn).
+
 #### Điện thoại
 
-Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ bản điện thoại**: trên điện thoại chỉ cần kéo ngang / cuộn và chọn nội dung trên bố cục máy tính.
+Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ bản điện thoại**: trên điện thoại chỉ cần kéo ngang / cuộn và chọn nội dung trên bố cục máy tính. Riêng tab Cài đặt khóa có bản điện thoại (5 khung `MNguonDuLieu_KhoaGoogle*`).
 
 ### Cài đặt ứng dụng (`/settings?tab=apps`) — đã chốt
 
@@ -197,11 +213,11 @@ Mỗi khung là trang nền + cửa sổ. Bỏ chữ giải thích dài; chỉ g
 ### Điện thoại — đã chốt
 
 17 khung, bảng đổi thành thẻ, lọc 2 cột không nhãn, thanh dưới "QUẢN TRỊ" + các mục con:
-`MTaiKhoan`, `MTaiKhoan_DoiMatKhau`, `MTaiKhoan_NguoiThuong`, `MNguoiDung`, `MBoPhan`, `MNhatKyThayDoi`, `MUngDung` (mỗi tính năng là một khối: tên + công tắc, vai trò, bộ phận, ngoại lệ), `MUngDung_NangLuong` (ô Năng Lượng), và 9 cửa sổ mở toàn màn hình: `MNguoiDung_Them / _MatKhauTam / _Sua / _DatLai / _Khoa / _Xoa`, `MBoPhan_Them / _Sua / _Ngung`. Nguồn dữ liệu không có bản điện thoại.
+`MTaiKhoan`, `MTaiKhoan_DoiMatKhau`, `MTaiKhoan_NguoiThuong`, `MNguoiDung`, `MBoPhan`, `MNhatKyThayDoi`, `MUngDung` (mỗi tính năng là một khối: tên + công tắc, vai trò, bộ phận, ngoại lệ), `MUngDung_NangLuong` (ô Năng Lượng), và 9 cửa sổ mở toàn màn hình: `MNguoiDung_Them / _MatKhauTam / _Sua / _DatLai / _Khoa / _Xoa`, `MBoPhan_Them / _Sua / _Ngung`. Nguồn dữ liệu không có bản điện thoại, trừ tab Cài đặt khóa (xem trên).
 
 ## 3. Chưa vẽ
 
 Cập nhật 16/12/2026 (F10):
 - **Đã vẽ đủ** các màn hình Quản trị trên máy tính, gồm ô Năng Lượng của Cài đặt ứng dụng (A8) và Nguồn dữ liệu, Chờ duyệt ghi Sheet, cài đặt ô "Cần xử lý hôm nay" (G1, xem `tong-quan.md`).
 - Bản điện thoại ô Năng Lượng của Cài đặt ứng dụng: đã vẽ và chốt (`MUngDung_NangLuong`, kiểu như `MUngDung`: 7 khối Tổng quan, 5 trang dữ liệu, Xuất file). Nguồn dữ liệu không vẽ bản điện thoại (đã chốt). Hiện không còn màn hình Quản trị nào chưa vẽ.
-- **Chưa làm code:** Cài đặt ứng dụng tách quyền theo form phụ, quyền Xuất file, Dữ liệu chung, Chờ duyệt ghi Sheet, ô Nguồn dữ liệu của MAINTENANCE REQUIRED / Lịch tiệc / Hồ sơ / Năng Lượng theo bản vẽ, cài đặt ô "Cần xử lý hôm nay".
+- **Chưa làm code:** Cài đặt ứng dụng tách quyền theo form phụ, quyền Xuất file, Dữ liệu chung, Chờ duyệt ghi Sheet, ô Nguồn dữ liệu của MAINTENANCE REQUIRED / Lịch tiệc / Hồ sơ / Năng Lượng theo bản vẽ, tab Cài đặt khóa, cài đặt ô "Cần xử lý hôm nay".

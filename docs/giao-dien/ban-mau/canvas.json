@@ -782,9 +782,9 @@
     },
     "NguonDuLieu_BaoTri_LoiHeThong.dc.html": {
       "expand": "fill",
-      "h": 1410,
+      "h": 940,
       "is_interactive": true,
-      "title": "Quản trị – Nguồn dữ liệu: Bảo trì (lỗi khóa + lỗi hệ thống) – máy tính",
+      "title": "Quản trị – Nguồn dữ liệu: Bảo trì (lỗi hệ thống, khóa lỗi) – máy tính",
       "w": 1280,
       "x": 6800,
       "y": 31000
@@ -796,6 +796,114 @@
       "title": "Quản trị – Nguồn dữ liệu: Bảo trì (mở lỗi + hướng dẫn) – máy tính",
       "w": 1280,
       "x": 5440,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_ChoDuyet.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Chờ duyệt ghi Sheet (Bảo trì + Dữ liệu chung)",
+      "w": 1280,
+      "x": 58480,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_DongBo.dc.html": {
+      "expand": "fill",
+      "h": 640,
+      "is_interactive": true,
+      "title": "Quản trị – Dữ liệu chung: Đồng bộ ngay – xem trước",
+      "w": 1280,
+      "x": 54400,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_LichSu.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị – Dữ liệu chung: Lịch sử và khôi phục",
+      "w": 1280,
+      "x": 57120,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_SoSanh.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị – Dữ liệu chung: So sánh nguồn",
+      "w": 1280,
+      "x": 55760,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_TaoDanhSach.dc.html": {
+      "expand": "fill",
+      "h": 790,
+      "is_interactive": true,
+      "title": "Quản trị – Dữ liệu chung: Tạo danh sách / Cột (ví dụ Vật tư)",
+      "w": 1280,
+      "x": 44880,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_ThemMuc.dc.html": {
+      "expand": "fill",
+      "h": 680,
+      "is_interactive": true,
+      "title": "Quản trị – Dữ liệu chung: Thêm mục – chọn nguồn (ví dụ Vật tư)",
+      "w": 1280,
+      "x": 51680,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_ThemNguon1.dc.html": {
+      "expand": "fill",
+      "h": 690,
+      "is_interactive": true,
+      "title": "Quản trị – Dữ liệu chung: Thêm nguồn bước 1 – Chọn nguồn",
+      "w": 1280,
+      "x": 46240,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_ThemNguon2.dc.html": {
+      "expand": "fill",
+      "h": 740,
+      "is_interactive": true,
+      "title": "Quản trị – Dữ liệu chung: Thêm nguồn bước 2 – Ghép cột",
+      "w": 1280,
+      "x": 47600,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_ThemNguon3.dc.html": {
+      "expand": "fill",
+      "h": 650,
+      "is_interactive": true,
+      "title": "Quản trị – Dữ liệu chung: Thêm nguồn bước 3 – Xem trước",
+      "w": 1280,
+      "x": 48960,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_XemMuc.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị – Dữ liệu chung: Xem mục (tìm, lọc)",
+      "w": 1280,
+      "x": 50320,
+      "y": 31000
+    },
+    "NguonDuLieu_DLC_XuLyTrung.dc.html": {
+      "expand": "fill",
+      "h": 750,
+      "is_interactive": true,
+      "title": "Quản trị – Dữ liệu chung: Xử lý mã trùng (Đồng bộ / Sửa / Xóa)",
+      "w": 1280,
+      "x": 53040,
+      "y": 31000
+    },
+    "NguonDuLieu_DuLieuChung.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Dữ liệu chung – máy tính",
+      "w": 1280,
+      "x": 43520,
       "y": 31000
     },
     "NguonDuLieu_HoSo.dc.html": {
@@ -1269,6 +1377,96 @@
       "w": 390,
       "x": 7990,
       "y": 33700
+    },
+    "NguonDuLieu_KhoaGoogle.dc.html": {
+      "expand": "fill",
+      "h": 820,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt khóa (nhiều khóa) – máy tính",
+      "w": 1280,
+      "x": 61400,
+      "y": 31000
+    },
+    "NguonDuLieu_KhoaGoogle_Them.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt khóa – Thêm khóa (tải file) – máy tính",
+      "w": 1280,
+      "x": 62760,
+      "y": 31000
+    },
+    "NguonDuLieu_KhoaGoogle_Dan.dc.html": {
+      "expand": "fill",
+      "h": 760,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt khóa – Thêm khóa (dán nội dung, lỗi) – máy tính",
+      "w": 1280,
+      "x": 64120,
+      "y": 31000
+    },
+    "NguonDuLieu_KhoaGoogle_Xoa.dc.html": {
+      "expand": "fill",
+      "h": 620,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt khóa – Xóa khóa – máy tính",
+      "w": 1280,
+      "x": 65480,
+      "y": 31000
+    },
+    "NguonDuLieu_KhoaGoogle_Loi.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt khóa (khóa lỗi) – máy tính",
+      "w": 1280,
+      "x": 66840,
+      "y": 31000
+    },
+    "MNguonDuLieu_KhoaGoogle.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt khóa (nhiều khóa) – điện thoại",
+      "w": 390,
+      "x": 8460,
+      "y": 33700
+    },
+    "MNguonDuLieu_KhoaGoogle_Them.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt khóa – Thêm khóa (tải file) – điện thoại",
+      "w": 390,
+      "x": 8930,
+      "y": 33700
+    },
+    "MNguonDuLieu_KhoaGoogle_Dan.dc.html": {
+      "expand": "fill",
+      "h": 1060,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt khóa – Thêm khóa (dán nội dung, lỗi) – điện thoại",
+      "w": 390,
+      "x": 9400,
+      "y": 33700
+    },
+    "MNguonDuLieu_KhoaGoogle_Xoa.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt khóa – Xóa khóa – điện thoại",
+      "w": 390,
+      "x": 9870,
+      "y": 33700
+    },
+    "MNguonDuLieu_KhoaGoogle_Loi.dc.html": {
+      "expand": "fill",
+      "h": 1840,
+      "is_interactive": true,
+      "title": "Quản trị – Nguồn dữ liệu: Cài đặt khóa (khóa lỗi) – điện thoại",
+      "w": 390,
+      "x": 10340,
+      "y": 33700
     }
   },
   "createdOnFiles": {
@@ -1408,6 +1606,18 @@
     "NguonDuLieu_BaoTri_LoiHeThong.dc.html",
     "NguonDuLieu_SuaChua.dc.html",
     "NguonDuLieu_SuaChua_MoRong.dc.html",
+    "NguonDuLieu_DuLieuChung.dc.html",
+    "NguonDuLieu_DLC_TaoDanhSach.dc.html",
+    "NguonDuLieu_DLC_ThemNguon1.dc.html",
+    "NguonDuLieu_DLC_ThemNguon2.dc.html",
+    "NguonDuLieu_DLC_ThemNguon3.dc.html",
+    "NguonDuLieu_DLC_XemMuc.dc.html",
+    "NguonDuLieu_DLC_ThemMuc.dc.html",
+    "NguonDuLieu_DLC_XuLyTrung.dc.html",
+    "NguonDuLieu_DLC_DongBo.dc.html",
+    "NguonDuLieu_DLC_SoSanh.dc.html",
+    "NguonDuLieu_DLC_LichSu.dc.html",
+    "NguonDuLieu_DLC_ChoDuyet.dc.html",
     "NguonDuLieu_LichTiec.dc.html",
     "NguonDuLieu_LichTiec_MoRong.dc.html",
     "SuaCauHinhMail.dc.html",
@@ -1465,7 +1675,17 @@
     "NangLuong_ChiSoDienToaNha.dc.html",
     "NguonDuLieu_NangLuong_MoRong.dc.html",
     "CaiDat_CanXuLy.dc.html",
-    "MCaiDat_CanXuLy.dc.html"
+    "MCaiDat_CanXuLy.dc.html",
+    "NguonDuLieu_KhoaGoogle.dc.html",
+    "NguonDuLieu_KhoaGoogle_Them.dc.html",
+    "NguonDuLieu_KhoaGoogle_Dan.dc.html",
+    "NguonDuLieu_KhoaGoogle_Xoa.dc.html",
+    "NguonDuLieu_KhoaGoogle_Loi.dc.html",
+    "MNguonDuLieu_KhoaGoogle.dc.html",
+    "MNguonDuLieu_KhoaGoogle_Them.dc.html",
+    "MNguonDuLieu_KhoaGoogle_Dan.dc.html",
+    "MNguonDuLieu_KhoaGoogle_Xoa.dc.html",
+    "MNguonDuLieu_KhoaGoogle_Loi.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
