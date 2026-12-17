@@ -51,7 +51,8 @@ pub fn DateInput(
     };
     // Leaving the box (or Enter): turn the typed text into a form value.
     let commit = move || {
-        let raw = text.get_untracked();
+        // Same as DevicePicker: skip when the owner is already disposed.
+        let Some(raw) = text.try_get_untracked() else { return };
         if raw.trim().is_empty() {
             text.set(String::new());
             value.set(String::new());

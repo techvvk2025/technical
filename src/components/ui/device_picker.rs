@@ -131,7 +131,8 @@ pub fn DevicePicker(
         }
     };
     let on_blur = move |_| {
-        let t = text.get_untracked();
+        // The dialog may already be disposed when the browser fires blur on removal.
+        let Some(t) = text.try_get_untracked() else { return };
         if t.trim().is_empty() {
             chosen.set(None);
             set_invalid(false);
