@@ -96,6 +96,8 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 
 ## 5. Khác biệt với code hiện tại (cần làm khi viết code)
 
+- **Bộ lọc có điều kiện (xem `tong-quan.md`):** code hiện lấy danh sách lựa chọn của từng ô lọc độc lập, luôn đủ mọi giá trị (`src/server/equipment.rs` hàm `filter_options`, `src/server/plan_page.rs` hàm `options`). Cần đổi để mỗi ô chỉ còn giá trị có dữ liệu theo các ô đang chọn: Danh sách thiết bị (Nhóm, Loại, Vị trí, Tần suất), Kế hoạch năm, Lịch tháng, Lịch sử bảo trì, Lịch sử sửa chữa (Loại, Nhóm, Tháng).
+
 - ~~Thêm trường **Loại** cho thiết bị (cột, ô lọc, form)~~: đã làm (TASK-123).
 - Bỏ trang Nhập / Xuất khỏi menu và **bỏ chức năng nhập CSV**; nút Xuất ở từng trang giữ nguyên. Dòng đã nhập từ CSV trước đây vẫn giữ.
 - Ô chọn thiết bị chỉ chọn trong danh sách (code hiện cho gõ tự do kèm gợi ý); thêm ô Tên thiết bị tự điền.

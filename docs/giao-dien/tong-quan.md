@@ -32,6 +32,9 @@ Quy tắc:
 - **Màu và font chung (T2, theo bản vẽ):** nền `#f4f3ef`, chữ `#16202a`, màu nhấn `#0b4f52`, font Be Vietnam Pro. Áp cho mọi trang, kể cả thanh menu, Lịch tiệc, Hồ sơ. Code hiện dùng bộ màu khác; đổi khi viết code.
 - **Kỳ mặc định (A12, C1, J13 — chốt, không hỏi lại):** trang chủ luôn lấy số của **hôm nay** (thẻ Bảo trì: tháng hiện tại). Trang Tổng quan mở ra lấy **tháng này** (trang dạng lịch tháng) hoặc **năm nay** (trang dạng lịch năm). Người dùng chọn tháng, quý, năm khác thì mọi số và biểu đồ đổi đúng theo kỳ lọc. Áp dụng mọi ứng dụng, kể cả Năng Lượng.
 - **"7 ngày tới" (C2, J5 — chốt, không hỏi lại):** tính cả hôm nay, từ hôm nay đến hôm nay + 6. Áp dụng mọi dữ liệu.
+- **Bộ lọc có điều kiện (chốt 17/12/2026):** áp dụng mọi trang có ô lọc, mọi ứng dụng. Mỗi ô lọc chỉ hiện những giá trị **còn có dữ liệu** theo các ô lọc khác đang chọn, **theo mọi chiều** (không theo thứ tự trái → phải).
+  - Ví dụ: chọn Loại = Điện lạnh thì ô Nhóm không còn Ánh sáng; chọn Nhóm = Ánh sáng trước thì ô Loại chỉ còn các loại thuộc Ánh sáng.
+  - Vì vậy không thể chọn ra tổ hợp không có dữ liệu. Muốn đổi sang giá trị đang bị ẩn thì bỏ chọn ô kia (về "Tất cả") hoặc bấm Xóa bộ lọc.
 - **Danh sách trống và lỗi (I4, J4):** danh sách trống thì không ghi câu gì. Lỗi thì bắt buộc hiện cho Admin; các quyền khác không hiện câu lỗi.
 - Mục "Sửa chữa" trong menu Bảo trì đổi tên thành **"Lịch sử sửa chữa"** để không trùng với ứng dụng MAINTENANCE REQUIRED.
 - "Quét mail" nằm ở Quản trị → Nguồn dữ liệu → ô Lịch tiệc, chỉ Admin dùng; không còn là một ứng dụng.
