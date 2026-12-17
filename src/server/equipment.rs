@@ -425,44 +425,51 @@ pub async fn list(pool: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRo
     })
 }
 
-/// Values of each filter box that still have rows: DISTINCT over the rows matching the search and the OTHER boxes
-/// (never the box itself), before paging. Same WHERE as the table (`push_filters_except`).
+/// Values of each filter box that still have rows: DISTINCT over the rows matching the OTHER boxes (never the box
+/// itself), before paging. Same WHERE as the table (`push_filters_except`). The four lists come from ONE statement
+/// (UNION ALL of four branches, tagged 0..3): one connection, so the page query is count + facets = 2 in flight and
+/// never waits for a free pooled connection (QA TASK-211 round 1).
 async fn facets(pool: &PgPool, f: &EquipmentFilter) -> Result<FilterOptions, sqlx::Error> {
     use sqlx::{Postgres, QueryBuilder};
 
-    async fn column(pool: &PgPool, f: &EquipmentFilter, skip: Facet, select: &str, tail: &str) -> Result<Vec<String>, sqlx::Error> {
-        let mut qb = QueryBuilder::<Postgres>::new(select);
-        qb.push(FROM_CLAUSE);
-        push_filters_except(&mut qb, f, Some(skip));
-        qb.push(tail);
-        qb.build_query_scalar::<String>().fetch_all(pool).await
-    }
-
-    let (groups, types, locations, frequencies) = tokio::try_join!(
-        column(pool, f, Facet::Group, "SELECT DISTINCT g.name", " ORDER BY g.name"),
-        column(
-            pool,
-            f,
+    // (tag, select list, extra WHERE tail, GROUP BY / sort key). Third column = order key (frequency: months).
+    let branches: [(Facet, &str, &str); 4] = [
+        (Facet::Group, "SELECT DISTINCT 0 AS tag, g.name AS val, 0::bigint AS ord", ""),
+        (
             Facet::Type,
-            "SELECT DISTINCT e.type_label",
-            " AND e.type_label IS NOT NULL AND btrim(e.type_label) <> '' ORDER BY e.type_label",
+            "SELECT DISTINCT 1, e.type_label, 0::bigint",
+            " AND e.type_label IS NOT NULL AND btrim(e.type_label) <> ''",
         ),
-        column(
-            pool,
-            f,
-            Facet::Location,
-            "SELECT DISTINCT e.location",
-            " AND e.location IS NOT NULL ORDER BY e.location",
-        ),
-        column(
-            pool,
-            f,
+        (Facet::Location, "SELECT DISTINCT 2, e.location, 0::bigint", " AND e.location IS NOT NULL"),
+        (
             Facet::Frequency,
-            "SELECT e.frequency_label",
-            " GROUP BY e.frequency_label ORDER BY min(e.frequency_months), e.frequency_label",
+            "SELECT 3, e.frequency_label, min(e.frequency_months)::bigint",
+            " GROUP BY e.frequency_label",
         ),
-    )?;
-    Ok(FilterOptions { groups, types, locations, frequencies })
+    ];
+    let mut qb = QueryBuilder::<Postgres>::new("");
+    for (i, (facet, select, tail)) in branches.iter().enumerate() {
+        if i > 0 {
+            qb.push(" UNION ALL ");
+        }
+        qb.push("(").push(*select);
+        qb.push(FROM_CLAUSE);
+        push_filters_except(&mut qb, f, Some(*facet));
+        qb.push(*tail).push(")");
+    }
+    qb.push(" ORDER BY 1, 3, 2");
+    let rows: Vec<(i32, String, i64)> = qb.build_query_as().fetch_all(pool).await?;
+
+    let mut out = FilterOptions { groups: vec![], types: vec![], locations: vec![], frequencies: vec![] };
+    for (tag, val, _) in rows {
+        match tag {
+            0 => out.groups.push(val),
+            1 => out.types.push(val),
+            2 => out.locations.push(val),
+            _ => out.frequencies.push(val),
+        }
+    }
+    Ok(out)
 }
 
 /// Các giá trị có thể chọn trong ô lọc (và danh sách nhóm, Loại cho form thêm/sửa).
