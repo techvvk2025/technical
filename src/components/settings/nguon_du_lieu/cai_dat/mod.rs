@@ -1,15 +1,19 @@
 //! Tab "Cài đặt" of Quản trị › Nguồn dữ liệu (`?o=cai-dat`, Admin only): lettered sections A–E, all closed on open.
-//! This task draws A (Google keys) and B (key per app); C, D, E are added by their own tasks as more `MucCaiDat`.
+//! A (Google keys) and B (key per app) are TASK-216, E (servers: Mail) is TASK-218; C, D are added by their own tasks as more `MucCaiDat`.
+//! `?muc=a..e` opens that section on load.
 
 mod chung;
 mod khoa_google;
+mod may_chu;
 mod muc;
 mod ung_dung_khoa;
 
 use leptos::prelude::*;
+use leptos_router::hooks::use_location;
 
-use self::chung::{ADD_BTN, DeleteTarget, KeyDialog};
+use self::chung::{muc_from_search, ADD_BTN, DeleteTarget, KeyDialog};
 use self::khoa_google::{DoiTenKhoa, KhoaGoogle, ThemThayKhoa, XoaKhoa};
+use self::may_chu::MayChu;
 use self::muc::MucCaiDat;
 use self::ung_dung_khoa::UngDungKhoa;
 use crate::api::google_keys::GoogleKeyItem;
@@ -32,22 +36,15 @@ fn key_count(ctx: KeysCtx) -> ViewFn {
     })
 }
 
-/// Section letter of `muc=` in a query string, lowercase ("?tab=sources&o=cai-dat&muc=a" -> `a`).
-fn muc_from_search(search: &str) -> Option<char> {
-    let v = search.trim_start_matches('?').split('&').find_map(|kv| kv.strip_prefix("muc="))?;
-    let mut it = v.chars();
-    let c = it.next()?;
-    (it.next().is_none() && c.is_ascii_alphabetic()).then(|| c.to_ascii_lowercase())
-}
-
 #[component]
 pub(super) fn CaiDatPanel() -> impl IntoView {
     let ctx = expect_context::<KeysCtx>();
-    // Every section starts closed and the state is not remembered (spec), except the one a link asks for (`&muc=a`,
-    // the link of "Khóa của ứng dụng bị lỗi — xem tab Cài đặt" on a source row)
-    let wanted = leptos_router::hooks::use_location().search.get_untracked();
-    let open_a = RwSignal::new(muc_from_search(&wanted) == Some('a'));
-    let open_b = RwSignal::new(false);
+    // Every section starts closed and the state is not remembered (spec), except the one named by `?muc=` (a link from
+    // the Lịch tiệc box opens E). Read untracked: server and browser see the same URL, so hydration matches.
+    let muc = muc_from_search(&use_location().search.get_untracked());
+    let open_a = RwSignal::new(muc == Some('a'));
+    let open_b = RwSignal::new(muc == Some('b'));
+    let open_e = RwSignal::new(muc == Some('e'));
     let key_dialog = RwSignal::new(None::<KeyDialog>);
     let delete_dialog = RwSignal::new(None::<DeleteTarget>);
     let rename_dialog = RwSignal::new(None::<GoogleKeyItem>);
@@ -77,6 +74,9 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
             <MucCaiDat letter="B" title="Cài đặt ứng dụng dùng khóa" open=open_b>
                 <UngDungKhoa />
             </MucCaiDat>
+            <MucCaiDat letter="E" title="Cài đặt server" open=open_e>
+                <MayChu />
+            </MucCaiDat>
             <div class="flex items-start gap-2 rounded-[10px] bg-ui-accent-bg-soft px-3 py-2.5 text-[13px] text-ui-accent" data-testid="khoi-khoa-an">
                 <span>
                     "🔒 Nội dung khóa, địa chỉ database và mật khẩu mail đã cất trong database chính và " <b>"không hiển thị lại"</b>
@@ -102,19 +102,5 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
                 <DoiTenKhoa item=item on_close=Callback::new(move |_| rename_dialog.set(None)) />
             })
         }}
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::muc_from_search;
-
-    #[test]
-    fn muc_query() {
-        assert_eq!(muc_from_search("?tab=sources&o=cai-dat&muc=a"), Some('a'));
-        assert_eq!(muc_from_search("muc=B"), Some('b'));
-        assert_eq!(muc_from_search("?o=cai-dat"), None);
-        assert_eq!(muc_from_search("?muc=ab"), None);
-        assert_eq!(muc_from_search("?muc="), None);
     }
 }

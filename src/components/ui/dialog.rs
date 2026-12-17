@@ -9,7 +9,7 @@ use leptos::prelude::*;
 use crate::browser::top_bar_bottom;
 
 /// Desktop card width. Matches the spec boxes: 440 = confirmation (Ẩn / Xóa), 520 = Bảo trì thiết bị,
-/// 560 = device forms (default), 600 = Sửa chữa thiết bị. Class names are written in full so Tailwind generates them.
+/// 560 = device forms (default), 600 = Sửa chữa thiết bị, 680 = Sửa cấu hình hộp thư. Class names are written in full so Tailwind generates them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DialogSize {
     Narrow,
@@ -17,6 +17,8 @@ pub enum DialogSize {
     #[default]
     Form,
     Wide,
+    /// 680 = Sửa cấu hình hộp thư (2-column grid).
+    Xl,
 }
 
 impl DialogSize {
@@ -26,6 +28,7 @@ impl DialogSize {
             DialogSize::Medium => "max-w-[520px]",
             DialogSize::Form => "max-w-[560px]",
             DialogSize::Wide => "max-w-[600px]",
+            DialogSize::Xl => "max-w-[680px]",
         }
     }
 }
@@ -101,6 +104,7 @@ mod tests {
         assert_eq!(DialogSize::Medium.max_width_class(), "max-w-[520px]");
         assert_eq!(DialogSize::Form.max_width_class(), "max-w-[560px]");
         assert_eq!(DialogSize::Wide.max_width_class(), "max-w-[600px]");
+        assert_eq!(DialogSize::Xl.max_width_class(), "max-w-[680px]");
         assert_eq!(DialogSize::default().max_width_class(), "max-w-[560px]");
     }
 }
