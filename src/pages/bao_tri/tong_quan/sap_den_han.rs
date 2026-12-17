@@ -11,7 +11,8 @@ use crate::components::ui::SectionCard;
 pub fn UpcomingList(total: i64, rows: Vec<DueRow>) -> impl IntoView {
     let scope = format!("7 ngày tới · {} việc", fmt_int(total));
     let body = if rows.is_empty() {
-        view! { <p class="px-4 pb-3 text-sm text-ui-muted md:px-5 md:pb-3">"Không có việc đến hạn trong 7 ngày tới."</p> }.into_any()
+        // Nothing due: keep the title and scope, no sentence (spec I4)
+        ().into_any()
     } else {
         let last = rows.len() - 1;
         let table_rows = rows

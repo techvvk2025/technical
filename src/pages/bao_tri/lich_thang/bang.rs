@@ -33,7 +33,6 @@ fn type_chip(row: &MonthlyRow) -> Option<impl IntoView> {
     Some(view! { <span class=CHIP title=title>{label}</span> })
 }
 
-/// `filtered` = a Loại, Nhóm or status pill is on (picks the empty message).
 #[component]
 pub fn BangLichThang(
     weeks: Vec<WeekDto>,
@@ -41,8 +40,6 @@ pub fn BangLichThang(
     total: i64,
     page: i64,
     page_size: i64,
-    any_device: bool,
-    filtered: bool,
     q: PlanQueryHandle,
 ) -> impl IntoView {
     let empty = rows.is_empty();
@@ -126,14 +123,6 @@ pub fn BangLichThang(
         })
         .collect_view();
 
-    let message = if !any_device {
-        "Chưa có thiết bị nào có tần suất bảo trì."
-    } else if filtered {
-        "Không có thiết bị nào phù hợp với bộ lọc."
-    } else {
-        "Không có thiết bị nào đến kỳ hoặc đã bảo trì trong tháng này."
-    };
-
     view! {
         <div class="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
             <div class="hidden overflow-x-auto px-1.5 pt-2 md:block">
@@ -153,14 +142,6 @@ pub fn BangLichThang(
             <ul class="m-0 list-none overflow-hidden rounded-xl border border-ui-line bg-ui-surface p-0 md:hidden" class:hidden=empty>
                 {cards}
             </ul>
-            {empty
-                .then(|| {
-                    view! {
-                        <p class="m-0 rounded-xl border border-ui-line bg-ui-surface px-4 py-10 text-center text-sm text-ui-ink-3 md:rounded-none md:border-0 md:py-12">
-                            {message}
-                        </p>
-                    }
-                })}
             <PhanTrang total=total page=page page_size=page_size q=q path=PATH />
         </div>
     }

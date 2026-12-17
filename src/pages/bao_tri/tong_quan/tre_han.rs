@@ -42,7 +42,7 @@ pub fn LateList(late: i64, rows: Vec<LateRow>) -> impl IntoView {
     if late <= 0 {
         return view! {
             <SectionCard title="Trễ hạn" scope=scope scope_phone=scope_phone>
-                <p class="px-4 pb-4 text-sm text-ui-muted md:px-5 md:pb-5">"Không có việc trễ hạn."</p>
+                {()}
             </SectionCard>
         }
         .into_any();

@@ -33,7 +33,8 @@ pub fn LichTuan(year: i32, month: u32, weeks: Vec<CalendarWeek>, truncated: bool
                 })
                 .collect_view();
             let body = if entries.is_empty() {
-                view! { <p class="m-0 py-4 text-center text-sm text-ui-muted">"Không có thiết bị đến kỳ"</p> }.into_any()
+                // A week without devices: only the card head (week, dates, "0 thiết bị"), no sentence (spec I4)
+                ().into_any()
             } else {
                 let cells = entries
                     .into_iter()

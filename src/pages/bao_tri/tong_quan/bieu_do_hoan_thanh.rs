@@ -20,7 +20,8 @@ pub fn CompletionChart(#[prop(into)] label: String, quarter: bool, bars: Vec<Bar
     let title = if quarter { "Hoàn thành theo tháng" } else { "Hoàn thành theo tuần" };
     let max_plan = bars.iter().map(|b| b.plan).max().unwrap_or(0);
     let body = if max_plan <= 0 {
-        view! { <p class="px-4 pb-4 text-sm text-ui-muted md:px-5 md:pb-5">"Chưa có việc bảo trì nào trong kỳ."</p> }.into_any()
+        // No job in the period: keep the title and scope, no sentence (spec I4)
+        ().into_any()
     } else {
         let columns = bars
             .into_iter()

@@ -53,12 +53,10 @@ pub fn EventsCard(data: Data) -> impl IntoView {
                                     CardStat { label: "7 ngày tới".into(), value: s.next_7_days, warn: false },
                                     CardStat { label: format!("Tháng {}", s.month), value: s.rest_of_month, warn: false },
                                 ] />
-                                {if stage_check > 0 {
+                                // Nothing to check: no note at all (spec I4)
+                                {(stage_check > 0).then(|| {
                                     view! { <CardNote warn=true>{format!("{} tiệc cần kiểm tra sân khấu", fmt_int(stage_check))}</CardNote> }
-                                        .into_any()
-                                } else {
-                                    view! { <CardNote>"Không có tiệc cần kiểm tra sân khấu"</CardNote> }.into_any()
-                                }}
+                                })}
                             </CardFrame>
                         }
                         .into_any()

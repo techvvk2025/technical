@@ -41,9 +41,8 @@ fn Frame(children: Children) -> impl IntoView {
 pub fn LichSuBaoTri(log: Result<Vec<MaintenanceLogItem>, ServerFnError>, show_errors: bool) -> impl IntoView {
     match log {
         Ok(items) if items.is_empty() => view! {
-            <Frame>
-                <p class="m-0 py-6 text-center text-sm text-ui-muted">"Chưa có lần bảo trì nào."</p>
-            </Frame>
+            // No entry: the title only, no sentence (spec I4)
+            <Frame>{()}</Frame>
         }
         .into_any(),
         Ok(items) => view! { <Frame><Entries items=items /></Frame> }.into_any(),

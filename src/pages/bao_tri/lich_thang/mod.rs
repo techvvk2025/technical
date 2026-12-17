@@ -14,7 +14,6 @@ mod lich;
 use leptos::prelude::*;
 
 use crate::api::export::monthly_query;
-use crate::api::plan::PlanStatus;
 use crate::api::monthly::{monthly_filter_options, monthly_page, MonthlyBody, MonthlyPageData};
 use crate::components::ui::{errors_visible, ExportButtons, LoadError};
 use crate::state::UserContext;
@@ -79,8 +78,7 @@ pub fn LichThangPage() -> impl IntoView {
                 {move || Suspend::new(async move {
                     match data.await {
                         Ok(Some(d)) => {
-                            let MonthlyPageData { year, month, filter, weeks, counts, body, any_device } = d;
-                            let filtered = !filter.type_label.is_empty() || !filter.group.is_empty() || filter.status != PlanStatus::All;
+                            let MonthlyPageData { year, month, filter, weeks, counts, body, .. } = d;
                             let main = match body {
                                 MonthlyBody::Table { rows, total, page, page_size } => view! {
                                     <BangLichThang
@@ -89,8 +87,6 @@ pub fn LichThangPage() -> impl IntoView {
                                         total=total
                                         page=page
                                         page_size=page_size
-                                        any_device=any_device
-                                        filtered=filtered
                                         q=q
                                     />
                                 }
