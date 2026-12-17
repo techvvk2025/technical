@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 /// Tự kiểm tra bên trong hàm (đăng nhập, đăng xuất, đổi mật khẩu, thông tin người dùng hiện tại;
 /// `db_schema_warning` tự kiểm Admin và trả `None` cho người khác thay vì báo lỗi).
-const SELF_CHECKED: &[&str] = &["current_user", "login", "logout", "change_password", "db_schema_warning"];
+const SELF_CHECKED: &[&str] = &["current_user", "login", "logout", "change_password", "setup_first_password", "db_schema_warning"];
 
 /// Mọi người dùng đã đăng nhập (kể cả Viewer): chỉ ĐỌC dữ liệu.
 const USER: &[&str] = &[
@@ -192,6 +192,10 @@ fn every_server_function_is_classified_and_guarded() {
     assert!(body_of("db_schema_warning").contains("require_admin().await"), "db_schema_warning chỉ được lộ cho Admin");
     assert!(body_of("login").contains("throttle::check"), "login phải kiểm tra khóa tạm");
     assert!(body_of("login").contains("throttle::record"), "login phải ghi lần thử");
+    // Public like `login` (the user has no session yet), so every path must go through the same throttle
+    assert!(body_of("setup_first_password").contains("throttle::check"), "setup_first_password phải kiểm tra khóa tạm");
+    assert!(body_of("setup_first_password").contains("throttle::record(pool, &attempted, &ip, false)"), "setup_first_password phải ghi lần thử sai");
+    assert!(!body_of("setup_first_password").contains("println!") && !body_of("setup_first_password").contains("eprintln!"), "setup_first_password không được log");
     assert!(
         body_of("change_password").contains("throttle::check"),
         "change_password phải giới hạn số lần sai"

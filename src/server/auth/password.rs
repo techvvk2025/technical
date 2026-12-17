@@ -7,6 +7,10 @@ use argon2::Argon2;
 pub const MIN_PASSWORD_LEN: usize = 10;
 pub const MAX_PASSWORD_LEN: usize = 128;
 
+/// Stored in `users.password_hash` while an account has no password yet (created by Admin or reset by Admin).
+/// Not a valid PHC string, so `verify_password` can never match it.
+pub const UNSET_PASSWORD_HASH: &str = "!unset";
+
 /// Các mẫu quá dễ đoán: mật khẩu chứa một trong các chuỗi này (không phân biệt hoa thường) bị từ chối.
 const WEAK_PATTERNS: &[&str] = &[
     "password", "passw0rd", "matkhau", "qwerty", "12345678", "87654321", "abcdefgh", "iloveyou",
@@ -135,6 +139,13 @@ mod tests {
 
         // Mật khẩu tốt thì được chấp nhận
         assert!(validate_new_password("Cam-on-ban-77x", user).is_ok());
+    }
+
+    #[test]
+    fn unset_marker_never_verifies() {
+        for candidate in ["", "!unset", "password", "x", "$argon2id$"] {
+            assert!(!verify_password(candidate, UNSET_PASSWORD_HASH));
+        }
     }
 
     #[test]

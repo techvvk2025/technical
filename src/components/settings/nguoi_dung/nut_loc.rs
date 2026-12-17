@@ -1,4 +1,4 @@
-//! Five status buttons with counts. Desktop: Hoạt động · Đã khóa · Chờ đổi mật khẩu · Chưa từng đăng nhập · Tổng.
+//! Five status buttons with counts. Desktop: Hoạt động · Đã khóa · Chưa đặt mật khẩu · Chưa từng đăng nhập · Tổng.
 //! Phone: one row that scrolls sideways, "Tổng tài khoản" first.
 
 use leptos::prelude::*;

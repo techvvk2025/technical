@@ -2,7 +2,7 @@ use serde_json::{json, Value};
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool};
 
-use super::password::{generate_temp_password, hash_password};
+use super::password::UNSET_PASSWORD_HASH;
 use super::users::{Role, UserError};
 use crate::api::settings::role_label;
 use crate::api::validate::check_full_name;
@@ -251,12 +251,9 @@ pub async fn set_active(pool: &PgPool, actor: Uuid, target_id: Uuid, active: boo
     Ok(locked.username)
 }
 
-/// Đặt lại mật khẩu của người khác. Trả về (tên đăng nhập, mật khẩu tạm). Mật khẩu tạm không được lưu ở đâu cả.
-pub async fn reset_password(pool: &PgPool, actor: Uuid, target_id: Uuid) -> Result<(String, String), UserError> {
-    // Băm mật khẩu trước khi mở transaction: Argon2 cố ý chạy chậm
-    let temp = generate_temp_password();
-    let hash = hash_password(&temp).map_err(UserError::Invalid)?;
-
+/// Đặt lại mật khẩu của người khác: đưa tài khoản về trạng thái chưa đặt mật khẩu (người dùng tự đặt ở lần đăng nhập
+/// tới) và đăng xuất mọi thiết bị. Không có mật khẩu nào được tạo hay trả về. Trả về tên đăng nhập.
+pub async fn reset_password(pool: &PgPool, actor: Uuid, target_id: Uuid) -> Result<String, UserError> {
     let mut tx = pool.begin().await?;
     let locked = lock_and_load(&mut tx, target_id).await?;
 
@@ -268,9 +265,9 @@ pub async fn reset_password(pool: &PgPool, actor: Uuid, target_id: Uuid) -> Resu
         ));
     }
 
-    sqlx::query("UPDATE users SET password_hash = $2, must_change_password = TRUE WHERE id = $1")
+    sqlx::query("UPDATE users SET password_hash = $2, must_change_password = FALSE WHERE id = $1")
         .bind(target_id)
-        .bind(&hash)
+        .bind(UNSET_PASSWORD_HASH)
         .execute(&mut *tx)
         .await?;
     sqlx::query("DELETE FROM sessions WHERE user_id = $1")
@@ -283,16 +280,16 @@ pub async fn reset_password(pool: &PgPool, actor: Uuid, target_id: Uuid) -> Resu
         actor,
         target_id,
         "UPDATE",
-        &format!("Admin đặt lại mật khẩu của {}", locked.username),
+        &format!("Admin đặt lại mật khẩu của {} — người dùng tự đặt lại", locked.username),
         json!({ "username": locked.username }),
-        json!({ "username": locked.username, "must_change_password": true }),
+        json!({ "username": locked.username, "password_set": false }),
     )
     .await?;
 
     tx.commit().await?;
     // Sau khi ghi xong: phiên cũ trong bộ nhớ đệm không còn đúng (đổi quyền, khóa, đặt lại mật khẩu)
     crate::server::auth::session::clear_cache();
-    Ok((locked.username, temp))
+    Ok(locked.username)
 }
 /// Internal username for a deleted account; frees the original name for reuse.
 /// Matches users_username_format: "del." + first 28 hex chars of the id = 32 chars.

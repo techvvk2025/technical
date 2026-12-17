@@ -4,7 +4,9 @@ use serde_json::json;
 use sqlx::types::Uuid;
 use sqlx::PgPool;
 
-use super::password::{dummy_verify, generate_temp_password, hash_password, verify_password};
+use super::password::{
+    dummy_verify, hash_password, verify_password, UNSET_PASSWORD_HASH,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
@@ -111,14 +113,15 @@ pub(crate) fn user_from_row(row: UserRow) -> Option<AuthUser> {
     to_auth_user(row)
 }
 
-/// Tạo tài khoản. Trả về MẬT KHẨU TẠM (chỉ có thể xem một lần, database không lưu bản gốc).
+/// Tạo tài khoản KHÔNG có mật khẩu (`password_hash = '!unset'`): người dùng tự đặt ở lần đăng nhập đầu tiên.
+/// Trả về id tài khoản mới.
 pub async fn create_user(
     pool: &PgPool,
     actor: Option<Uuid>,
     username: &str,
     full_name: &str,
     role: Role,
-) -> Result<String, UserError> {
+) -> Result<Uuid, UserError> {
     let username = username.trim().to_lowercase();
     validate_username(&username).map_err(UserError::Invalid)?;
     let full_name = full_name.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -126,17 +129,14 @@ pub async fn create_user(
         return Err(UserError::Invalid("Họ tên không được để trống".to_string()));
     }
 
-    let temp_password = generate_temp_password();
-    let hash = hash_password(&temp_password).map_err(UserError::Invalid)?;
-
     let mut tx = pool.begin().await?;
     let inserted = sqlx::query_scalar::<_, Uuid>(
         "INSERT INTO users (username, full_name, password_hash, role, must_change_password) \
-         VALUES ($1, $2, $3, $4, TRUE) RETURNING id",
+         VALUES ($1, $2, $3, $4, FALSE) RETURNING id",
     )
     .bind(&username)
     .bind(&full_name)
-    .bind(&hash)
+    .bind(UNSET_PASSWORD_HASH)
     .bind(role.as_str())
     .fetch_one(&mut *tx)
     .await;
@@ -156,12 +156,71 @@ pub async fn create_user(
     .bind(actor)
     .bind(user_id)
     .bind(format!("Tạo tài khoản {username} (vai trò {})", role.as_str()))
-    .bind(json!({ "username": username, "full_name": full_name, "role": role.as_str() }))
+    .bind(json!({ "username": username, "full_name": full_name, "role": role.as_str(), "password_set": false }))
     .execute(&mut *tx)
     .await?;
 
     tx.commit().await?;
-    Ok(temp_password)
+    Ok(user_id)
+}
+
+/// Tài khoản này (đang hoạt động, chưa xóa) có đang ở trạng thái chưa đặt mật khẩu không?
+/// Không đọc mã băm ra Rust; tên không tồn tại/khóa/đã xóa ⇒ `false`.
+pub async fn is_unset(pool: &PgPool, username: &str) -> Result<bool, sqlx::Error> {
+    let unset: Option<bool> = sqlx::query_scalar(
+        "SELECT password_hash = $2 FROM users \
+         WHERE username = $1 AND is_active AND deleted_at IS NULL",
+    )
+    .bind(username.trim().to_lowercase())
+    .bind(UNSET_PASSWORD_HASH)
+    .fetch_optional(pool)
+    .await?;
+    Ok(unset.unwrap_or(false))
+}
+
+/// Người dùng tự đặt mật khẩu lần đầu. Chỉ thành công khi tài khoản đang hoạt động, chưa xóa và CÒN chưa đặt;
+/// UPDATE có điều kiện nên hai người đặt đồng thời thì chỉ một người thắng. `Ok(None)` = không đặt được
+/// (đã có mật khẩu, không tồn tại, bị khóa, đã xóa) — các trường hợp không được phân biệt.
+/// Mật khẩu phải đã qua `validate_new_password` ở nơi gọi.
+pub async fn set_first_password(
+    pool: &PgPool,
+    username: &str,
+    new_password: &str,
+) -> Result<Option<AuthUser>, UserError> {
+    let username = username.trim().to_lowercase();
+    // Băm trước khi mở transaction: Argon2 cố ý chạy chậm
+    let hash = hash_password(new_password).map_err(UserError::Invalid)?;
+
+    let mut tx = pool.begin().await?;
+    let row: Option<UserRow> = sqlx::query_as(
+        "UPDATE users SET password_hash = $2, must_change_password = FALSE \
+         WHERE username = $1 AND is_active AND deleted_at IS NULL AND password_hash = $3 \
+         RETURNING id, username, full_name, role, must_change_password, department_id",
+    )
+    .bind(&username)
+    .bind(&hash)
+    .bind(UNSET_PASSWORD_HASH)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let user_id = row.0;
+
+    // Nhật ký chỉ ghi sự kiện, tuyệt đối không ghi mật khẩu hay mã băm
+    sqlx::query(
+        "INSERT INTO maintenance_history (user_id, entity_type, entity_id, action, summary, before_data, after_data) \
+         VALUES ($1, 'user', $1, 'UPDATE', $2, $3, $4)",
+    )
+    .bind(user_id)
+    .bind(format!("{username} tự đặt mật khẩu lần đầu"))
+    .bind(json!({ "username": username, "password_set": false }))
+    .bind(json!({ "username": username, "password_set": true }))
+    .execute(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+    Ok(to_auth_user(row))
 }
 
 pub async fn find_user_id(pool: &PgPool, username: &str) -> Result<Option<Uuid>, sqlx::Error> {

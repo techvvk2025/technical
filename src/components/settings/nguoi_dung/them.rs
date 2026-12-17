@@ -13,9 +13,10 @@ use super::chung::{
 
 type Input = (String, String, String, String, String, String);
 
-/// `on_created` gets (full name, username, temporary password).
+/// Creates an account WITHOUT a password: the user sets it at first sign-in. `refresh` reloads the table.
+/// The outcome (toast + reload) is reported from inside the action, so it still shows when the dialog was closed early.
 #[component]
-pub(super) fn CreateAccountModal(on_close: Callback<()>, on_created: Callback<(String, String, String)>) -> impl IntoView {
+pub(super) fn CreateAccountModal(on_close: Callback<()>, refresh: RwSignal<u32>) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
     let username = RwSignal::new(String::new());
     let full_name = RwSignal::new(String::new());
@@ -29,15 +30,23 @@ pub(super) fn CreateAccountModal(on_close: Callback<()>, on_created: Callback<(S
 
     // 1) create the account, 2) (if a department was chosen) create the new department, 3) put the account in it.
     // Account first: a duplicate username must not leave an orphan department behind. A failure after step 1 is
-    // returned next to the result so the temporary password is never lost.
+    // returned next to the result so it is reported to the user.
     let action = Action::new(move |input: &Input| {
         let (username, full_name, role, dept, new_name, new_code) = input.clone();
         async move {
-            let r = create_account(username, full_name, role).await?;
-            if !r.ok || dept.is_empty() {
-                return Ok::<(AccountResult, Option<String>), ServerFnError>((r, None));
+            let r = match create_account(username, full_name, role).await {
+                Ok(r) => r,
+                Err(e) => {
+                    toasts.push(false, NETWORK_ERROR);
+                    return Err::<(AccountResult, Option<String>), ServerFnError>(e);
+                }
+            };
+            if !r.ok {
+                toasts.push(false, r.message.clone());
+                return Ok((r, None));
             }
-            let dept_error = async {
+            let dept_error = if dept.is_empty() { None } else {
+                async {
                 if r.user_id.is_empty() {
                     return Some("không lấy được mã tài khoản mới".to_string());
                 }
@@ -54,25 +63,22 @@ pub(super) fn CreateAccountModal(on_close: Callback<()>, on_created: Callback<(S
                     Ok(m) => Some(m.message),
                     Err(_) => Some(NETWORK_ERROR.to_string()),
                 }
+                }
+                .await
+            };
+            // Report here, not in an Effect: the dialog may already be closed (x pressed while creating)
+            toasts.push(true, r.message.clone());
+            if let Some(e) = &dept_error {
+                toasts.push(false, format!("Đã tạo tài khoản nhưng chưa xếp được vào bộ phận: {e}"));
             }
-            .await;
+            refresh.update(|n| *n += 1);
             Ok((r, dept_error))
         }
     });
     let pending = action.pending();
 
     Effect::new(move |_| match action.value().get() {
-        Some(Ok((r, dept_error))) if r.ok => {
-            toasts.push(true, r.message.clone());
-            if let Some(e) = dept_error {
-                toasts.push(false, format!("Đã tạo tài khoản nhưng chưa xếp được vào bộ phận: {e}"));
-            }
-            on_created.run((
-                full_name.get_untracked().trim().to_string(),
-                username.get_untracked().trim().to_lowercase(),
-                r.temp_password.clone(),
-            ));
-        }
+        Some(Ok((r, _))) if r.ok => on_close.run(()),
         Some(Ok((r, _))) => error.set(Some(r.message)),
         Some(Err(_)) => error.set(Some(NETWORK_ERROR.to_string())),
         None => {}
