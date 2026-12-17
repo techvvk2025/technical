@@ -50,6 +50,102 @@ pub fn read_chosen_file(
     }
 }
 
+/// Copies `text` to the system clipboard and reports the outcome through `done(true|false)`.
+/// `false` when the browser has no clipboard API (plain http, old browser) or refuses the write. Nothing is logged.
+/// The Clipboard bindings of web-sys are unstable, so the call goes through `Reflect`. Server side: `done(false)`.
+pub fn copy_text(text: &str, done: impl FnOnce(bool) + 'static) {
+    #[cfg(feature = "hydrate")]
+    {
+        use leptos::wasm_bindgen::{JsCast, JsValue};
+        use web_sys::js_sys::{Function, Promise, Reflect};
+
+        let write = || -> Option<Promise> {
+            let navigator = Reflect::get(&window(), &JsValue::from_str("navigator")).ok()?;
+            let clipboard = Reflect::get(&navigator, &JsValue::from_str("clipboard")).ok()?;
+            if clipboard.is_undefined() || clipboard.is_null() {
+                return None;
+            }
+            let write_text: Function = Reflect::get(&clipboard, &JsValue::from_str("writeText")).ok()?.dyn_into().ok()?;
+            write_text.call1(&clipboard, &JsValue::from_str(text)).ok()?.dyn_into::<Promise>().ok()
+        };
+        match write() {
+            Some(promise) => leptos::task::spawn_local(async move {
+                done(wasm_bindgen_futures::JsFuture::from(promise).await.is_ok());
+            }),
+            None => done(false),
+        }
+    }
+    #[cfg(not(feature = "hydrate"))]
+    {
+        let _ = text;
+        done(false);
+    }
+}
+
+/// Why a chosen key file was not read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PickError {
+    /// The file name does not end with the wanted extension (case-insensitive).
+    WrongType,
+    /// Bigger than `max_bytes`.
+    TooLarge,
+    Unreadable,
+}
+
+/// A file chosen in an `<input type="file">`: name, size in bytes and UTF-8 text.
+#[derive(Clone, Debug)]
+pub struct PickedFile {
+    pub name: String,
+    pub bytes: u64,
+    pub text: String,
+}
+
+/// Reads the file chosen in the `<input type="file">` that fired `ev`, after checking the extension (`ext` like `.json`)
+/// and the size (`max_bytes`) from the file's metadata, before its content is read. The input is cleared afterwards so the
+/// same file can be chosen again. `Ok(None)` = nothing chosen. Browser only; on the server `on_done` is never called.
+pub fn read_picked_file(
+    ev: leptos::ev::Event,
+    ext: &'static str,
+    max_bytes: f64,
+    on_done: impl FnOnce(Result<Option<PickedFile>, PickError>) + 'static,
+) {
+    #[cfg(feature = "hydrate")]
+    {
+        use wasm_bindgen_futures::JsFuture;
+
+        let input = leptos::prelude::event_target::<web_sys::HtmlInputElement>(&ev);
+        let Some(file) = input.files().and_then(|files| files.get(0)) else {
+            on_done(Ok(None));
+            return;
+        };
+        input.set_value("");
+        let name = file.name();
+        if !name.to_lowercase().ends_with(ext) {
+            on_done(Err(PickError::WrongType));
+            return;
+        }
+        if file.size() > max_bytes {
+            on_done(Err(PickError::TooLarge));
+            return;
+        }
+        let bytes = file.size() as u64;
+        leptos::task::spawn_local(async move {
+            let result = match JsFuture::from(file.text()).await {
+                Ok(value) => match value.as_string() {
+                    Some(text) => Ok(Some(PickedFile { name, bytes, text })),
+                    None => Err(PickError::Unreadable),
+                },
+                Err(_) => Err(PickError::Unreadable),
+            };
+            on_done(result);
+        });
+    }
+    #[cfg(not(feature = "hydrate"))]
+    {
+        let _ = (ev, ext, max_bytes, on_done);
+    }
+}
+
 /// Đánh dấu trang đã hydrate xong (CSS dùng để tắt thanh tải lúc khởi động). Chỉ chạy trên trình duyệt.
 pub fn mark_hydrated() {
     #[cfg(feature = "hydrate")]

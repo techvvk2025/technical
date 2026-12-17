@@ -1,6 +1,7 @@
 //! Hằng class, hàm thuần dùng chung cho tab Nguồn dữ liệu (ô chọn từ URL, luật chấm màu, nhãn).
 
 use leptos::prelude::*;
+use crate::api::google_keys::GoogleKeyItem;
 use crate::api::sheet_sources::SheetSourceItem;
 use crate::ho_so::api::SettingsView as HoSoSettings;
 use crate::sua_chua::api::SettingsView as SuaChuaSettings;
@@ -110,10 +111,11 @@ pub(super) enum AppTab {
     Mr,
     LichTiec,
     HoSo,
+    CaiDat,
 }
 
 impl AppTab {
-    pub(super) const ALL: [AppTab; 4] = [AppTab::BaoTri, AppTab::Mr, AppTab::LichTiec, AppTab::HoSo];
+    pub(super) const ALL: [AppTab; 5] = [AppTab::BaoTri, AppTab::Mr, AppTab::LichTiec, AppTab::HoSo, AppTab::CaiDat];
 
     pub(super) fn key(self) -> &'static str {
         match self {
@@ -121,6 +123,7 @@ impl AppTab {
             AppTab::Mr => "mr",
             AppTab::LichTiec => "lich-tiec",
             AppTab::HoSo => "ho-so",
+            AppTab::CaiDat => "cai-dat",
         }
     }
 
@@ -130,6 +133,7 @@ impl AppTab {
             AppTab::Mr => "MAINTENANCE REQUIRED",
             AppTab::LichTiec => "Lịch tiệc",
             AppTab::HoSo => "Hồ sơ",
+            AppTab::CaiDat => "Cài đặt",
         }
     }
 }
@@ -201,6 +205,21 @@ pub(super) fn dot_for_hoso(s: &HoSoSettings) -> Dot {
         Dot::Yellow
     } else {
         Dot::Green
+    }
+}
+
+/// Chấm nút Cài đặt: không đọc được danh sách khóa ⇒ None (xám); chưa có khóa nào hoặc có khóa đang lỗi ⇒ đỏ; còn lại xanh.
+pub(super) fn dot_for_keys<E>(r: &Result<Vec<GoogleKeyItem>, E>) -> Option<Dot> {
+    let list = r.as_ref().ok()?;
+    Some(if list.is_empty() || list.iter().any(|k| !k.last_error.is_empty()) { Dot::Red } else { Dot::Green })
+}
+
+/// Chữ nhắc (title) của chấm đỏ nút Cài đặt.
+pub(super) fn keys_dot_title<E>(r: &Result<Vec<GoogleKeyItem>, E>) -> Option<&'static str> {
+    match r {
+        Ok(l) if l.is_empty() => Some("chưa có khóa"),
+        Ok(l) if l.iter().any(|k| !k.last_error.is_empty()) => Some("có khóa lỗi"),
+        _ => None,
     }
 }
 
@@ -321,6 +340,42 @@ mod tests {
         assert_eq!(dot_for_hoso(&hs), Dot::Yellow);
         hs.folder = "b".into();
         assert_eq!(dot_for_hoso(&hs), Dot::Green);
+    }
+
+    fn key(error: &str) -> GoogleKeyItem {
+        GoogleKeyItem {
+            id: "k".into(),
+            name: "Khóa".into(),
+            email: "a@fake.test".into(),
+            is_default: true,
+            ok: if error.is_empty() { Some(true) } else { Some(false) },
+            last_ok_at: String::new(),
+            last_error: error.into(),
+            error_since: String::new(),
+            fail_count: 0,
+            apps: vec![],
+            uploaded_at: String::new(),
+            uploaded_by_name: String::new(),
+        }
+    }
+
+    #[test]
+    fn dot_keys_branches() {
+        let err: Result<Vec<GoogleKeyItem>, ()> = Err(());
+        assert_eq!(dot_for_keys(&err), None);
+        assert_eq!(dot_for_keys::<()>(&Ok(vec![])), Some(Dot::Red));
+        assert_eq!(dot_for_keys::<()>(&Ok(vec![key("")])), Some(Dot::Green));
+        assert_eq!(dot_for_keys::<()>(&Ok(vec![key(""), key("invalid_grant")])), Some(Dot::Red));
+        assert_eq!(keys_dot_title::<()>(&Ok(vec![])), Some("chưa có khóa"));
+        assert_eq!(keys_dot_title::<()>(&Ok(vec![key("x")])), Some("có khóa lỗi"));
+        assert_eq!(keys_dot_title::<()>(&Ok(vec![key("")])), None);
+    }
+
+    #[test]
+    fn o_cai_dat_from_search() {
+        assert_eq!(o_from_search("?tab=sources&o=cai-dat"), AppTab::CaiDat);
+        assert_eq!(AppTab::ALL.last(), Some(&AppTab::CaiDat));
+        assert_eq!(AppTab::CaiDat.label(), "Cài đặt");
     }
 
     #[test]
