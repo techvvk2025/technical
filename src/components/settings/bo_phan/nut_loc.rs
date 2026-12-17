@@ -53,17 +53,20 @@ pub(super) fn NutLocBoPhan(counts: Counts, filter: RwSignal<DeptFilter>, unassig
         }
     })
     .collect_view();
+    // Phone: the link is its own line under the (sideways scrolling) filter row; desktop: same row, pushed right
     view! {
-        <div
-            role="group"
-            aria-label="Lọc theo trạng thái"
-            class="mb-3 flex items-center gap-1.5 overflow-x-auto py-0.5 md:flex-wrap md:gap-2 md:overflow-visible"
-        >
-            {buttons}
+        <div class="mb-3 flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between">
+            <div
+                role="group"
+                aria-label="Lọc theo trạng thái"
+                class="flex items-center gap-1.5 overflow-x-auto py-0.5 md:flex-wrap md:gap-2 md:overflow-visible"
+            >
+                {buttons}
+            </div>
             {(unassigned > 0).then(|| view! {
                 <a
                     href="/settings?tab=users&bo_phan=chua-phan"
-                    class="flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-[#fff1d6] px-3 text-[13px] font-semibold text-ui-warn-ink no-underline md:ml-auto md:min-h-10 md:rounded-[10px]"
+                    class="flex min-h-9 items-center self-start whitespace-nowrap rounded-full bg-[#fff1d6] px-3 text-[13px] font-semibold text-ui-warn-ink no-underline md:min-h-10 md:self-auto md:rounded-[10px]"
                 >
                     {format!("{unassigned} người chưa phân bộ phận ›")}
                 </a>

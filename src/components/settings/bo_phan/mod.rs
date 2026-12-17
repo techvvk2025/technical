@@ -40,6 +40,33 @@ pub fn DepartmentsPanel() -> impl IntoView {
     let menu_open = RwSignal::new(None::<String>);
     let form = RwSignal::new(None::<Option<DepartmentItem>>); // Some(None) = add
     let confirm = RwSignal::new(None::<(DepartmentItem, Confirm)>);
+    // Click outside any "⋯" menu (or scrolling the page) closes the open menu; a click on another "⋯" is inside
+    // `[data-menu-root]`, so that button opens its own menu at once.
+    Effect::new(move |_| {
+        use leptos::wasm_bindgen::JsCast;
+        let click = window_event_listener(leptos::ev::click, move |e| {
+            if menu_open.get_untracked().is_none() {
+                return;
+            }
+            let inside = e
+                .target()
+                .and_then(|t| t.dyn_into::<leptos::web_sys::Element>().ok())
+                .map(|el| el.closest("[data-menu-root]").ok().flatten().is_some())
+                .unwrap_or(false);
+            if !inside {
+                menu_open.set(None);
+            }
+        });
+        let scroll = window_event_listener(leptos::ev::scroll, move |_| {
+            if menu_open.get_untracked().is_some() {
+                menu_open.set(None);
+            }
+        });
+        on_cleanup(move || {
+            click.remove();
+            scroll.remove();
+        });
+    });
     let bump = Callback::new(move |_: ()| refresh.update(|n| *n += 1));
 
     let on_create = Callback::new(move |_: ()| form.set(Some(None)));

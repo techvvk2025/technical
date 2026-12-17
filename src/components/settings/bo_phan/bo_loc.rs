@@ -43,9 +43,10 @@ pub(super) fn visible(list: Vec<DepartmentItem>, folded: &str, f: DeptFilter) ->
         .collect()
 }
 
-/// Active accounts that belong to no department.
+/// Accounts that belong to no department, locked ones included: the number must equal the rows the Người dùng tab
+/// shows after the "chưa phân" link (that tab lists every account).
 pub(super) fn unassigned(accounts: &[AccountItem]) -> usize {
-    accounts.iter().filter(|a| a.is_active && a.department_id.is_empty()).count()
+    accounts.iter().filter(|a| a.department_id.is_empty()).count()
 }
 
 /// The 7 palette colours, plus `current` at the end when it is none of them (old data).
@@ -136,8 +137,8 @@ mod tests {
     }
 
     #[test]
-    fn unassigned_skips_locked_and_assigned() {
+    fn unassigned_counts_locked_skips_assigned() {
         let list = vec![account(true, ""), account(true, ""), account(false, ""), account(true, "d1")];
-        assert_eq!(unassigned(&list), 2);
+        assert_eq!(unassigned(&list), 3);
     }
 }
