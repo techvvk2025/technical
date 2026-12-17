@@ -1,9 +1,9 @@
-//! Khung đăng nhập của các trang Lịch tiệc (`Protected`, `NotFound`) và hàm đổi lỗi thành chữ.
+//! Khung đăng nhập của các trang Lịch tiệc (`Protected`) và hàm đổi lỗi thành chữ.
 
 use leptos::prelude::*;
 use crate::components::app_header::AppShell;
 use crate::event_visual::api::*;
-use leptos_router::components::{Redirect, A};
+use leptos_router::components::Redirect;
 
 pub(super) fn err_text(e: &ServerFnError) -> String {
     match e {
@@ -12,17 +12,9 @@ pub(super) fn err_text(e: &ServerFnError) -> String {
     }
 }
 
-#[component]
-fn NotFound() -> impl IntoView {
-    view! {
-        <div class="center-wrap">
-            <div class="panel">
-                <h1 class="glitch" data-text="404">"404"</h1>
-                <p>"Tín hiệu bị mất. Trang này không tồn tại."</p>
-                <A href="/events">"« Về lịch tiệc"</A>
-            </div>
-        </div>
-    }
+/// Lỗi tải dữ liệu: chỉ Admin thấy chữ lỗi, người khác không thấy gì (luật J4).
+pub(super) fn load_error(e: &ServerFnError, is_admin: bool) -> impl IntoView {
+    is_admin.then(|| view! { <p class="text-sm text-ui-danger">{err_text(e)}</p> })
 }
 
 /// Trang chỉ cho người đã đăng nhập (và tùy chọn: chỉ admin).
@@ -33,7 +25,7 @@ pub(super) fn Protected(#[prop(optional)] admin: bool, children: ChildrenFn) -> 
     // trước khi dựng view con, nếu không các Resource bên trong sẽ không truy cập được ngữ cảnh.
     let owner = Owner::current().expect("Protected phải nằm trong một Owner");
     view! {
-        <Suspense fallback=|| view! { <p class="loading">"ĐANG KẾT NỐI…"</p> }>
+        <Suspense fallback=|| ()>
             {move || {
                 let children = children.clone();
                 let owner = owner.clone();

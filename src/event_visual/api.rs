@@ -204,6 +204,8 @@ pub struct Party {
 pub struct PartyMonth {
     pub month: MonthView,
     pub parties: Vec<Party>,
+    /// YYYY-MM-DD: nearest day AFTER today that has a Banquet row (any month); `None` when there is none.
+    pub next_party: Option<String>,
 }
 
 /// Một phiếu BEO trong Lịch Tuần.
