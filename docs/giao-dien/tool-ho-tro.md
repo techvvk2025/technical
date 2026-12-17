@@ -5,6 +5,7 @@
 ## Đã chốt
 
 - **Không có thẻ ở trang chủ.** Tool hỗ trợ chỉ nằm ở menu trái. Chỉ ai được cấp quyền mới thấy.
+- **Chỉ có trên máy tính.** Điện thoại không hiện mục Tool hỗ trợ (cả menu lẫn các trang tạo mẫu, danh sách mã, in tem, lịch sử), vì khi làm cần so nhiều nội dung.
 - **Tool hỗ trợ chứa nhiều tool.** Mỗi tool là một **mục con trong menu trái** dưới Tool hỗ trợ. Hiện chỉ có mục "Mã QR thiết bị".
 - **Mẫu QR:** nội dung không cố định. Người dùng tự tạo nhiều mẫu QR khác nhau. Mỗi mẫu được làm theo các bước:
   1. **Chọn nguồn ngay trong Tool hỗ trợ** (không qua Quản trị): database → bảng chính, rồi chọn cột làm mã (VD: Mã thiết bị).
