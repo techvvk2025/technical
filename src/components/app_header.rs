@@ -4,7 +4,7 @@ use leptos_router::components::A;
 use leptos_router::hooks::use_location;
 
 use super::icons::{Icon, IconKind};
-use super::nav::{active_section, sub_item_active, sub_items, MAINTENANCE_SUB, SECTIONS, SETTINGS_SECTION};
+use super::nav::{active_section, effective_tab, settings_href, sub_item_active, sub_items_for, MAINTENANCE_SUB, SECTIONS, SETTINGS_SECTION};
 use crate::api::auth::logout;
 use crate::browser::hard_navigate;
 use crate::home::config::APP_NAME;
@@ -101,7 +101,10 @@ fn section_has_items(index: usize, apps: AppsContext, features: FeaturesContext)
 }
 
 /// Đường dẫn của mục chính. BẢO TRÌ mở mục con đầu tiên còn dùng được (không phải lúc nào cũng là Tổng quan).
-fn section_href(index: usize, default: &'static str, apps: AppsContext, features: FeaturesContext) -> &'static str {
+fn section_href(index: usize, default: &'static str, apps: AppsContext, features: FeaturesContext, admin: bool) -> &'static str {
+    if index == SETTINGS_SECTION {
+        return settings_href(admin);
+    }
     if index == 1 {
         return MAINTENANCE_SUB.iter().find(|it| nav_item_visible(apps, features, it.href)).map(|it| it.href).unwrap_or(default);
     }
@@ -171,9 +174,9 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                 <Suspense fallback=|| ()>
                     {move || {
                         let p = path.get();
-                        let tab = tab_from_search(&search.get());
-                        let current = active_section(&p);
                         let admin = is_admin_user(user);
+                        let tab = effective_tab(tab_from_search(&search.get()), admin);
+                        let current = active_section(&p);
                         visible_sections(user, apps, features)
                             .into_iter()
                             .map(|i| {
@@ -184,9 +187,9 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                                 } else {
                                     "font-semibold text-ui-ink-2 hover:bg-ui-chip-soft hover:text-ui-ink"
                                 };
-                                // Sub items of the open section (QUẢN TRỊ sub items are for admins only)
+                                // Sub items of the open section (QUẢN TRỊ sub items depend on role)
                                 let subs = if open {
-                                    let items = if current == Some(SETTINGS_SECTION) && !admin { &[][..] } else { sub_items(current) };
+                                    let items = sub_items_for(current, admin);
                                     let links = items
                                         .iter()
                                         .filter(|it| nav_item_visible(apps, features, it.href))
@@ -214,7 +217,7 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                                 };
                                 view! {
                                     <A
-                                        href=section_href(i, s.href, apps, features)
+                                        href=section_href(i, s.href, apps, features, admin)
                                         attr:class=format!("flex min-h-10 items-center rounded-lg px-3 text-[13px] tracking-[0.04em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2 {cls}")
                                     >
                                         {s.label}
@@ -286,16 +289,16 @@ fn BottomNav() -> impl IntoView {
                 <Suspense fallback=|| ()>
                     {move || {
                         let p = path.get();
-                        let tab = tab_from_search(&search.get());
-                        let current = active_section(&p);
                         let admin = is_admin_user(user);
+                        let tab = effective_tab(tab_from_search(&search.get()), admin);
+                        let current = active_section(&p);
                         let sections = visible_sections(user, apps, features);
                         let (label, icon) = match current {
                             Some(i) => (SECTIONS[i].label, SECTIONS[i].icon),
                             None => ("ỨNG DỤNG", IconKind::Apps),
                         };
-                        // Mục con của ứng dụng đang mở (QUẢN TRỊ chỉ dành cho quản trị viên)
-                        let subs = if current == Some(SETTINGS_SECTION) && !admin { &[][..] } else { sub_items(current) };
+                        // Mục con của ứng dụng đang mở (QUẢN TRỊ: theo vai trò)
+                        let subs = sub_items_for(current, admin);
                         let tabs = subs
                             .iter()
                             .filter(|it| nav_item_visible(apps, features, it.href))
@@ -327,7 +330,7 @@ fn BottomNav() -> impl IntoView {
                                         .map(|i| {
                                             // Sao chép sang biến cục bộ: view không được giữ tham chiếu tới `sections`
                                             let s = &SECTIONS[*i];
-                                            let (href, label, icon) = (section_href(*i, s.href, apps, features), s.label, s.icon);
+                                            let (href, label, icon) = (section_href(*i, s.href, apps, features, admin), s.label, s.icon);
                                             let cls = if Some(*i) == current {
                                                 "bg-ui-accent-bg text-ui-accent"
                                             } else {

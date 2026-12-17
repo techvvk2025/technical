@@ -20,8 +20,8 @@ pub const SECTIONS: [Section; 6] = [
     // LỊCH TIỆC thay cho hai mục LỊCH và BANQUET cũ: bên trong có hai thẻ Lịch Tháng (Google Sheet) và Lịch Tuần (mail BEO).
     Section { label: "LỊCH TIỆC", href: "/events", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
     Section { label: "HỒ SƠ", href: "/ho-so", admin_only: false, app: Some("hoso"), icon: IconKind::Folder },
-    // Quản trị = Cài đặt (phần lõi, luôn có): người dùng, nhật ký, nguồn Google Sheet, quét mail, ứng dụng đều là các tab trong /settings.
-    Section { label: "QUẢN TRỊ", href: "/settings", admin_only: true, app: None, icon: IconKind::Settings },
+    // Quản trị = Cài đặt (phần lõi, luôn có). Mọi người thấy mục này; mục con theo vai trò (xem `sub_items_for`).
+    Section { label: "QUẢN TRỊ", href: "/settings", admin_only: false, app: None, icon: IconKind::Settings },
 ];
 
 pub struct SubItem {
@@ -42,18 +42,29 @@ pub const MAINTENANCE_SUB: [SubItem; 6] = [
     SubItem { label: "Lịch sử sửa chữa", href: "/maintenance/repairs" },
 ];
 
-/// Hàng menu con của QUẢN TRỊ (chỉ ADMIN) = các tab của trang Cài đặt. Tab được chọn theo `?tab=<khóa>` trên URL
+/// Hàng menu con của QUẢN TRỊ cho ADMIN = các tab của trang Cài đặt. Tab được chọn theo `?tab=<khóa>` trên URL
 /// nên đường dẫn mở thẳng được một tab, và menu trên máy tính lẫn thanh dưới điện thoại dùng chung danh sách này.
-pub const SETTINGS_TABS: [SubItem; 8] = [
+pub const SETTINGS_TABS: [SubItem; 6] = [
     SubItem { label: "Tài khoản của tôi", href: "/settings?tab=account" },
     SubItem { label: "Người dùng", href: "/settings?tab=users" },
     SubItem { label: "Bộ phận", href: "/settings?tab=departments" },
     SubItem { label: "Nhật ký thay đổi", href: "/settings?tab=audit" },
-    SubItem { label: "Nhật ký tải dữ liệu", href: "/settings?tab=exports" },
-    SubItem { label: "Nhật ký đăng nhập", href: "/settings?tab=logins" },
     SubItem { label: "Nguồn dữ liệu", href: "/settings?tab=sources" },
-    SubItem { label: "Ứng dụng", href: "/settings?tab=apps" },
+    SubItem { label: "Cài đặt ứng dụng", href: "/settings?tab=apps" },
 ];
+
+/// Menu con của QUẢN TRỊ cho người không phải ADMIN: chỉ "Tài khoản của tôi".
+pub const MEMBER_SETTINGS_TABS: [SubItem; 1] = [SubItem { label: "Tài khoản của tôi", href: "/settings?tab=account" }];
+
+/// Đường dẫn mục chính QUẢN TRỊ: ADMIN vào tab mặc định, người khác vào thẻ tài khoản.
+pub fn settings_href(admin: bool) -> &'static str {
+    if admin { "/settings" } else { "/settings?tab=account" }
+}
+
+/// Tab đang chọn sau khi áp quyền: người không phải ADMIN luôn ở tab `account`.
+pub fn effective_tab(tab: Option<String>, admin: bool) -> Option<String> {
+    if admin { tab } else { Some("account".to_string()) }
+}
 
 /// Tab mặc định khi URL không có `?tab=` hoặc khóa không hợp lệ.
 pub const DEFAULT_SETTINGS_TAB: &str = "users";
@@ -113,6 +124,14 @@ pub fn sub_items(section: Option<usize>) -> &'static [SubItem] {
     }
 }
 
+/// Như `sub_items` nhưng QUẢN TRỊ chọn danh sách theo vai trò.
+pub fn sub_items_for(section: Option<usize>, admin: bool) -> &'static [SubItem] {
+    match section {
+        Some(SETTINGS_SECTION) if !admin => &MEMBER_SETTINGS_TABS,
+        s => sub_items(s),
+    }
+}
+
 /// Mục nào đang được chọn: đúng đường dẫn, hoặc là trang con (ví dụ /equipment/ABC).
 pub fn is_active(current: &str, href: &str) -> bool {
     current == href || current.starts_with(&format!("{href}/"))
@@ -149,6 +168,8 @@ mod tests {
         assert_eq!(settings_tab_key(None), "users");
         assert_eq!(settings_tab_key(Some("sources")), "sources");
         assert_eq!(settings_tab_key(Some("khong-co")), "users");
+        assert_eq!(settings_tab_key(Some("exports")), "users");
+        assert_eq!(settings_tab_key(Some("logins")), "users");
         let sources = SETTINGS_TABS.iter().find(|t| t.href.ends_with("tab=sources")).unwrap();
         assert!(sub_item_active("/settings", Some("sources"), sources));
         assert!(!sub_item_active("/settings", None, sources));
@@ -176,7 +197,18 @@ mod tests {
         assert!(!MAINTENANCE_SUB.iter().any(|s| s.href.contains("facility")), "Sửa chữa đã thành thẻ chính");
         // QUẢN TRỊ: hàng menu con là các tab của /settings
         assert_eq!(SECTIONS[SETTINGS_SECTION].href, "/settings");
-        assert_eq!(sub_items(Some(SETTINGS_SECTION)).len(), 8);
+        let admin_tabs = [
+            ("Tài khoản của tôi", "/settings?tab=account"),
+            ("Người dùng", "/settings?tab=users"),
+            ("Bộ phận", "/settings?tab=departments"),
+            ("Nhật ký thay đổi", "/settings?tab=audit"),
+            ("Nguồn dữ liệu", "/settings?tab=sources"),
+            ("Cài đặt ứng dụng", "/settings?tab=apps"),
+        ];
+        assert_eq!(sub_items(Some(SETTINGS_SECTION)).len(), 6);
+        for (s, (label, href)) in SETTINGS_TABS.iter().zip(admin_tabs) {
+            assert_eq!((s.label, s.href), (label, href));
+        }
         for i in [Some(0), Some(2), Some(3), Some(4), None] {
             assert!(sub_items(i).is_empty());
         }
@@ -184,7 +216,22 @@ mod tests {
         assert_eq!(SECTIONS[2].href, "/sua-chua");
         assert_eq!(SECTIONS[3].label, "LỊCH TIỆC");
         assert_eq!(SECTIONS[4].href, "/ho-so");
-        assert!(SECTIONS[SETTINGS_SECTION].admin_only);
+        assert!(!SECTIONS[SETTINGS_SECTION].admin_only);
         assert!(!SECTIONS[0].admin_only);
+    }
+
+    #[test]
+    fn member_settings_menu() {
+        let m = sub_items_for(Some(SETTINGS_SECTION), false);
+        assert_eq!(m.len(), 1);
+        assert_eq!((m[0].label, m[0].href), ("Tài khoản của tôi", "/settings?tab=account"));
+        assert_eq!(sub_items_for(Some(SETTINGS_SECTION), true).len(), 6);
+        assert_eq!(sub_items_for(Some(1), false).len(), 6);
+        assert_eq!(settings_href(false), "/settings?tab=account");
+        assert_eq!(settings_href(true), "/settings");
+        assert_eq!(effective_tab(Some("users".into()), false), Some("account".into()));
+        assert_eq!(effective_tab(None, false), Some("account".into()));
+        assert_eq!(effective_tab(Some("users".into()), true), Some("users".into()));
+        assert!(sub_item_active("/settings", effective_tab(Some("users".into()), false).as_deref(), &MEMBER_SETTINGS_TABS[0]));
     }
 }
