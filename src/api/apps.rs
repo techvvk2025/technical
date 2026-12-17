@@ -175,7 +175,8 @@ pub async fn set_app_enabled(key: String, enabled: bool) -> Result<MutationResul
 }
 
 #[server]
-pub async fn set_app_roles(key: String, roles: Vec<String>) -> Result<MutationResult, ServerFnError> {
+// One line on purpose (tests/app_isolation.rs scans lines starting with `#[server`); `#[server(default)]` because serde_qs omits empty lists from the form (TASK-255).
+pub async fn set_app_roles(key: String, #[server(default)] roles: Vec<String>) -> Result<MutationResult, ServerFnError> {
     use crate::api::auth::require_admin;
     use crate::server::apps::{self, AppError};
     use crate::server::db;
@@ -211,7 +212,8 @@ pub async fn set_feature_enabled(key: String, enabled: bool) -> Result<MutationR
 }
 
 #[server]
-pub async fn set_feature_roles(key: String, roles: Vec<String>) -> Result<MutationResult, ServerFnError> {
+// One line on purpose (tests/app_isolation.rs scans lines starting with `#[server`); `#[server(default)]` because serde_qs omits empty lists from the form (TASK-255).
+pub async fn set_feature_roles(key: String, #[server(default)] roles: Vec<String>) -> Result<MutationResult, ServerFnError> {
     use crate::api::auth::require_admin;
     use crate::server::apps::{self, AppError};
     use crate::server::db;
@@ -228,7 +230,8 @@ pub async fn set_feature_roles(key: String, roles: Vec<String>) -> Result<Mutati
 
 /// Đặt bộ phận được dùng một tính năng. `all = true` = mọi bộ phận (bỏ giới hạn); ngược lại chỉ các bộ phận trong danh sách.
 #[server]
-pub async fn set_feature_departments(key: String, department_ids: Vec<String>, all: bool) -> Result<MutationResult, ServerFnError> {
+// One line on purpose (tests/app_isolation.rs scans lines starting with `#[server`); `#[server(default)]` because serde_qs omits empty lists from the form (TASK-255).
+pub async fn set_feature_departments(key: String, #[server(default)] department_ids: Vec<String>, all: bool) -> Result<MutationResult, ServerFnError> {
     use crate::api::auth::require_admin;
     use crate::server::apps::AppError;
     use crate::server::{db, feature_scope};
@@ -314,4 +317,43 @@ pub async fn preview_features_of(user_id: String) -> Result<Vec<String>, ServerF
         .await
         .map_err(db_error)?
         .ok_or_else(|| ServerFnError::new("Không tìm thấy tài khoản"))
+}
+
+#[cfg(all(test, feature = "ssr"))]
+mod wire_tests {
+    use super::*;
+    use serde::{de::DeserializeOwned, Serialize};
+
+    // Server functions send their arguments as a form (serde_qs): an empty list is not sent at all,
+    // so every list argument needs #[server(default)] (bug: "Tất cả bộ phận" -> HTTP 500, TASK-255).
+    fn roundtrip<T: Serialize + DeserializeOwned>(v: &T) -> T {
+        let wire = serde_qs::to_string(v).unwrap();
+        serde_qs::Config::new(5, false).deserialize_str(&wire).unwrap_or_else(|e| panic!("{wire:?}: {e}"))
+    }
+
+    #[test]
+    fn feature_departments_survive_the_form_encoding() {
+        let back = roundtrip(&SetFeatureDepartments { key: "x".into(), department_ids: vec![], all: true });
+        assert!(back.department_ids.is_empty() && back.all && back.key == "x");
+        let ids = vec!["a".to_string(), "b".to_string()];
+        let back = roundtrip(&SetFeatureDepartments { key: "x".into(), department_ids: ids.clone(), all: false });
+        assert_eq!(back.department_ids, ids);
+        assert!(!back.all);
+    }
+
+    #[test]
+    fn app_roles_survive_the_form_encoding() {
+        let back = roundtrip(&SetAppRoles { key: "x".into(), roles: vec![] });
+        assert!(back.roles.is_empty() && back.key == "x");
+        let back = roundtrip(&SetAppRoles { key: "x".into(), roles: vec!["EDITOR".into()] });
+        assert_eq!(back.roles, vec!["EDITOR".to_string()]);
+    }
+
+    #[test]
+    fn feature_roles_survive_the_form_encoding() {
+        let back = roundtrip(&SetFeatureRoles { key: "x".into(), roles: vec![] });
+        assert!(back.roles.is_empty() && back.key == "x");
+        let back = roundtrip(&SetFeatureRoles { key: "x".into(), roles: vec!["EDITOR".into(), "VIEWER".into()] });
+        assert_eq!(back.roles, vec!["EDITOR".to_string(), "VIEWER".to_string()]);
+    }
 }
