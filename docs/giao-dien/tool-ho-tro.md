@@ -1,6 +1,6 @@
-# Tool hỗ trợ (dự án tương lai — CHƯA LÀM)
+# Tool hỗ trợ (dự án tương lai — CHƯA VIẾT CODE)
 
-> **Không vẽ, không viết code phần này.** Chỉ bắt đầu khi mọi phần đang làm tới nay đã chốt xong và người dùng ra lệnh bắt đầu. File này chỉ lưu các ý đã chốt (17/12/2026).
+> **Bản vẽ làm bình thường; chưa viết code phần này.** Code chỉ bắt đầu khi mọi phần đang làm tới nay đã chốt xong và người dùng ra lệnh bắt đầu. File này chỉ lưu các ý đã chốt (17/12/2026).
 
 ## Đã chốt
 
