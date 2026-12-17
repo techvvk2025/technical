@@ -7,16 +7,31 @@ use crate::api::sheet_sources::{create_sheet_source, test_sheet_source, update_s
 use super::chung::{CANCEL_CLASS, ERROR_CLASS, INPUT_CLASS, LABEL_CLASS, NETWORK_ERROR, SUBMIT_CLASS, kind_label};
 use super::ket_qua_kiem_tra::CheckResultView;
 
+/// Thêm nguồn mới (loại chọn sẵn từ nhóm, không đổi được) hoặc sửa nguồn có sẵn.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum FormTarget {
+    New(String),
+    Edit(SheetSourceItem),
+}
+
 #[component]
 pub(super) fn SourceFormModal(
-    item: Option<SheetSourceItem>,
+    target: FormTarget,
     on_close: Callback<()>,
     on_saved: Callback<()>,
 ) -> impl IntoView {
+    let item = match &target {
+        FormTarget::Edit(i) => Some(i.clone()),
+        FormTarget::New(_) => None,
+    };
+    let initial_kind = match &target {
+        FormTarget::New(k) => k.clone(),
+        FormTarget::Edit(i) => i.kind.clone(),
+    };
     let toasts = expect_context::<Toasts>();
     let editing_id = item.as_ref().map(|i| i.id.clone());
     let is_edit = editing_id.is_some();
-    let kind = RwSignal::new(item.as_ref().map(|i| i.kind.clone()).unwrap_or_else(|| "equipment".to_string()));
+    let kind = RwSignal::new(initial_kind);
     let label = RwSignal::new(item.as_ref().map(|i| i.label.clone()).unwrap_or_default());
     let sheet_input = RwSignal::new(item.as_ref().map(|i| i.sheet_id.clone()).unwrap_or_default());
     let range = RwSignal::new(item.as_ref().map(|i| i.sheet_range.clone()).unwrap_or_else(|| "A:Z".to_string()));
@@ -99,12 +114,22 @@ pub(super) fn SourceFormModal(
             <div class="space-y-4">
                 <label class="block">
                     <span class=LABEL_CLASS>"Loại dữ liệu"</span>
-                    <select
-                        class=INPUT_CLASS
-                        on:change=move |ev| kind.set(event_target_value(&ev))
-                    >
-                        {kind_options}
-                    </select>
+                    {if is_edit {
+                        view! {
+                            <select class=INPUT_CLASS on:change=move |ev| kind.set(event_target_value(&ev))>
+                                {kind_options}
+                            </select>
+                        }
+                        .into_any()
+                    } else {
+                        // Loại đã chọn từ nhóm đang bấm "+ Thêm nguồn": không cho đổi
+                        view! {
+                            <p class="flex h-11 items-center rounded-xl border border-white/10 bg-white/5 px-3.5 text-sm text-white" data-testid="source-kind">
+                                {kind_label(&kind.get_untracked())}
+                            </p>
+                        }
+                        .into_any()
+                    }}
                 </label>
                 {move || (kind.get() == "banquet").then(|| view! {
                     <p class="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs text-slate-300">

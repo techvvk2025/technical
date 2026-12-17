@@ -1,0 +1,271 @@
+//! Hằng class, hàm thuần dùng chung cho tab Nguồn dữ liệu (ô chọn từ URL, luật chấm màu, nhãn).
+
+use crate::api::sheet_sources::SheetSourceItem;
+use crate::ho_so::api::SettingsView as HoSoSettings;
+use crate::sua_chua::api::SettingsView as SuaChuaSettings;
+
+pub(super) const INPUT_CLASS: &str = "h-11 w-full rounded-xl border border-white/10 bg-slate-900/70 px-3.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 disabled:opacity-60";
+
+pub(super) const LABEL_CLASS: &str = "mb-1.5 block text-xs font-medium text-slate-300";
+
+pub(super) const ERROR_CLASS: &str = "rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-sm text-rose-200";
+
+pub(super) const CANCEL_CLASS: &str = "h-10 rounded-xl border border-white/10 px-4 text-sm text-slate-300 transition hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-60";
+
+pub(super) const SUBMIT_CLASS: &str = "h-10 rounded-xl bg-cyan-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60";
+
+pub(super) const ROW_PRIMARY_CLASS: &str = "h-9 rounded-lg bg-cyan-400 px-3 text-xs font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60";
+
+pub(super) const DANGER_CLASS: &str = "h-10 rounded-xl bg-rose-300 px-5 text-sm font-semibold text-slate-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-60";
+
+pub(super) const SMALL_BTN_CLASS: &str = "h-9 rounded-lg border border-white/10 px-3 text-xs text-slate-200 transition hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-60";
+
+/// Lưới 5 cột của hàng nguồn và hàng tiêu đề cột (Nguồn · Trạng thái · Tự đồng bộ · Lần gần nhất · nút).
+pub(super) const ROW_GRID: &str = "grid grid-cols-[minmax(170px,2fr)_90px_minmax(170px,1.2fr)_minmax(220px,2.2fr)_270px] items-start gap-x-4";
+
+pub(super) const NETWORK_ERROR: &str = "Không kết nối được máy chủ. Vui lòng thử lại.";
+
+pub(super) fn kind_label(kind: &str) -> &'static str {
+    match kind {
+        "equipment" => "Danh sách thiết bị",
+        "maintenance_log" => "Lịch sử bảo trì",
+        "repair_log" => "Lịch sử sửa chữa",
+        "banquet" => "Lịch Banquet",
+        _ => "Khác",
+    }
+}
+
+/// ID dài rút gọn cho dễ nhìn: `1AbCdE…xYz9`. ID chỉ gồm ký tự ASCII (đã kiểm tra ở server).
+/// Chu kỳ tự đồng bộ cho người đọc.
+pub(super) fn interval_label(m: i32) -> String {
+    match m {
+        m if m < 60 => format!("Mỗi {m} phút"),
+        m if m % 1440 == 0 => format!("Mỗi {} ngày", m / 1440),
+        m if m % 60 == 0 => format!("Mỗi {} giờ", m / 60),
+        m => format!("Mỗi {m} phút"),
+    }
+}
+
+/// Các chu kỳ cho chọn (phút), khớp `server::sync_schedule::INTERVAL_CHOICES` (file đó chỉ có trên server).
+pub(super) const INTERVAL_CHOICES: [i32; 9] = [5, 15, 30, 60, 180, 360, 720, 1440, 10080];
+
+pub(super) fn short_id(id: &str) -> String {
+    let chars: Vec<char> = id.chars().collect();
+    if chars.len() <= 14 {
+        return id.to_string();
+    }
+    let head: String = chars[..6].iter().collect();
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("{head}…{tail}")
+}
+
+/// Ô (ứng dụng) đang chọn trong tab Nguồn dữ liệu, lưu ở `?o=` trên URL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum AppTab {
+    BaoTri,
+    Mr,
+    LichTiec,
+    HoSo,
+}
+
+impl AppTab {
+    pub(super) const ALL: [AppTab; 4] = [AppTab::BaoTri, AppTab::Mr, AppTab::LichTiec, AppTab::HoSo];
+
+    pub(super) fn key(self) -> &'static str {
+        match self {
+            AppTab::BaoTri => "bao-tri",
+            AppTab::Mr => "mr",
+            AppTab::LichTiec => "lich-tiec",
+            AppTab::HoSo => "ho-so",
+        }
+    }
+
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            AppTab::BaoTri => "Bảo trì",
+            AppTab::Mr => "MAINTENANCE REQUIRED",
+            AppTab::LichTiec => "Lịch tiệc",
+            AppTab::HoSo => "Hồ sơ",
+        }
+    }
+}
+
+/// Đọc `o` từ chuỗi query (có hoặc không có dấu `?` đầu). Thiếu hoặc lạ ⇒ Bảo trì.
+pub(super) fn o_from_search(search: &str) -> AppTab {
+    let value = search
+        .trim_start_matches('?')
+        .split('&')
+        .find_map(|kv| kv.strip_prefix("o="))
+        .unwrap_or("");
+    AppTab::ALL.into_iter().find(|t| t.key() == value).unwrap_or(AppTab::BaoTri)
+}
+
+/// Màu chấm trên nút ứng dụng.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Dot {
+    Red,
+    Yellow,
+    Green,
+}
+
+impl Dot {
+    pub(super) fn class(self) -> &'static str {
+        match self {
+            Dot::Red => "bg-ui-danger",
+            Dot::Yellow => "bg-ui-warn-ink",
+            Dot::Green => "bg-ui-ok",
+        }
+    }
+
+    pub(super) fn word(self) -> &'static str {
+        match self {
+            Dot::Red => "có nguồn lỗi",
+            Dot::Yellow => "cần chú ý",
+            Dot::Green => "ổn",
+        }
+    }
+}
+
+/// Chấm của ô dùng nguồn Google Sheet. Chỉ tính nguồn đang bật.
+/// Đỏ: đồng bộ hoặc kiểm tra gần nhất lỗi. Vàng: có nguồn bật chưa đồng bộ lần nào, hoặc chưa có nguồn bật loại bắt buộc.
+pub(super) fn dot_for_sheets(items: &[SheetSourceItem], kinds: &[&str], required_kind: Option<&str>) -> Dot {
+    let active: Vec<&SheetSourceItem> = items.iter().filter(|i| i.is_active && kinds.contains(&i.kind.as_str())).collect();
+    if active.iter().any(|i| i.last_sync_ok == Some(false) || i.last_check_ok == Some(false)) {
+        return Dot::Red;
+    }
+    let missing_required = required_kind.is_some_and(|k| !active.iter().any(|i| i.kind == k));
+    if active.iter().any(|i| i.last_sync_at.is_empty()) || missing_required {
+        return Dot::Yellow;
+    }
+    Dot::Green
+}
+
+/// Chấm ô MAINTENANCE REQUIRED.
+pub(super) fn dot_for_mr(s: &SuaChuaSettings) -> Dot {
+    if s.last_sync_ok == Some(false) {
+        Dot::Red
+    } else if s.sheet.trim().is_empty() || s.last_sync_at.is_none() {
+        Dot::Yellow
+    } else {
+        Dot::Green
+    }
+}
+
+/// Chấm ô Hồ sơ.
+pub(super) fn dot_for_hoso(s: &HoSoSettings) -> Dot {
+    if s.sheet.trim().is_empty() || s.folder.trim().is_empty() {
+        Dot::Yellow
+    } else {
+        Dot::Green
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn src(kind: &str, active: bool) -> SheetSourceItem {
+        SheetSourceItem {
+            id: "i".into(),
+            kind: kind.into(),
+            label: "l".into(),
+            sheet_id: "s".into(),
+            sheet_range: "A:Z".into(),
+            header_row: 1,
+            is_active: active,
+            last_check_at: String::new(),
+            last_check_ok: None,
+            last_check_message: String::new(),
+            sync_interval_minutes: None,
+            last_sync_at: "01/01/2026 10:00".into(),
+            last_sync_ok: Some(true),
+            last_sync_message: String::new(),
+            last_sync_auto: false,
+            next_sync_at: String::new(),
+        }
+    }
+
+    fn mr_blank() -> SuaChuaSettings {
+        SuaChuaSettings {
+            sheet: String::new(),
+            tab: String::new(),
+            folder: String::new(),
+            interval_minutes: None,
+            last_sync_at: None,
+            last_sync_ok: None,
+            last_sync_message: None,
+            last_sync_auto: false,
+            next_sync_at: None,
+            dirty: 0,
+            pending_photos: 0,
+            sa_email: None,
+            categories: vec![],
+            areas: vec![],
+        }
+    }
+
+    fn hs_blank() -> HoSoSettings {
+        HoSoSettings { sheet: String::new(), tab: String::new(), folder: String::new(), soon_days: 30, sa_email: None }
+    }
+
+    const BT: [&str; 3] = ["equipment", "maintenance_log", "repair_log"];
+
+    #[test]
+    fn dot_sheets_branches() {
+        let ok = vec![src("equipment", true)];
+        assert_eq!(dot_for_sheets(&ok, &BT, Some("equipment")), Dot::Green);
+        let mut sync_bad = src("maintenance_log", true);
+        sync_bad.last_sync_ok = Some(false);
+        assert_eq!(dot_for_sheets(&[src("equipment", true), sync_bad.clone()], &BT, Some("equipment")), Dot::Red);
+        let mut check_bad = src("repair_log", true);
+        check_bad.last_check_ok = Some(false);
+        assert_eq!(dot_for_sheets(&[src("equipment", true), check_bad], &BT, Some("equipment")), Dot::Red);
+        // lỗi nhưng nguồn tắt ⇒ không đỏ
+        sync_bad.is_active = false;
+        assert_eq!(dot_for_sheets(&[src("equipment", true), sync_bad], &BT, Some("equipment")), Dot::Green);
+        // nguồn bật chưa đồng bộ
+        let mut fresh = src("repair_log", true);
+        fresh.last_sync_at.clear();
+        fresh.last_sync_ok = None;
+        assert_eq!(dot_for_sheets(&[src("equipment", true), fresh], &BT, Some("equipment")), Dot::Yellow);
+        // thiếu nhóm bắt buộc (hoặc không có nguồn nào)
+        assert_eq!(dot_for_sheets(&[src("repair_log", true)], &BT, Some("equipment")), Dot::Yellow);
+        assert_eq!(dot_for_sheets(&[], &BT, Some("equipment")), Dot::Yellow);
+        assert_eq!(dot_for_sheets(&[src("equipment", false)], &BT, Some("equipment")), Dot::Yellow);
+        // nguồn khác loại bị bỏ qua
+        let mut other = src("banquet", true);
+        other.last_sync_ok = Some(false);
+        assert_eq!(dot_for_sheets(&[src("equipment", true), other.clone()], &BT, Some("equipment")), Dot::Green);
+        assert_eq!(dot_for_sheets(&[other], &["banquet"], Some("banquet")), Dot::Red);
+    }
+
+    #[test]
+    fn dot_mr_and_hoso() {
+        let mut mr = mr_blank();
+        assert_eq!(dot_for_mr(&mr), Dot::Yellow);
+        mr.sheet = "abc".into();
+        assert_eq!(dot_for_mr(&mr), Dot::Yellow);
+        mr.last_sync_at = Some("x".into());
+        mr.last_sync_ok = Some(true);
+        assert_eq!(dot_for_mr(&mr), Dot::Green);
+        mr.last_sync_ok = Some(false);
+        assert_eq!(dot_for_mr(&mr), Dot::Red);
+        let mut hs = hs_blank();
+        assert_eq!(dot_for_hoso(&hs), Dot::Yellow);
+        hs.sheet = "a".into();
+        assert_eq!(dot_for_hoso(&hs), Dot::Yellow);
+        hs.folder = "b".into();
+        assert_eq!(dot_for_hoso(&hs), Dot::Green);
+    }
+
+    #[test]
+    fn o_from_search_cases() {
+        assert_eq!(o_from_search(""), AppTab::BaoTri);
+        assert_eq!(o_from_search("?tab=sources"), AppTab::BaoTri);
+        assert_eq!(o_from_search("?tab=sources&o=mr"), AppTab::Mr);
+        assert_eq!(o_from_search("tab=sources&o=lich-tiec"), AppTab::LichTiec);
+        assert_eq!(o_from_search("?o=ho-so&tab=sources"), AppTab::HoSo);
+        assert_eq!(o_from_search("?o=la"), AppTab::BaoTri);
+        assert_eq!(o_from_search("?foo=o=mr"), AppTab::BaoTri);
+    }
+}
