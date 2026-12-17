@@ -2,7 +2,7 @@
 //! Desktop (md+): dim backdrop over the whole screen, card centred. Phone (G2): the frame sits between the top bar and
 //! the bottom nav (both stay visible), page-coloured background, white card with 12/8/12px margins.
 //! Pure display: the page decides when to build it (`{move || open.get().then(|| view! { <Dialog ..> })}`), so every
-//! opening is a fresh form. It reads no Resource.
+//! opening is a fresh form. It reads no Resource. Esc closes the top-most open dialog (`close_on_escape`).
 
 use leptos::prelude::*;
 
@@ -33,6 +33,58 @@ impl DialogSize {
     }
 }
 
+/// Pure stack of open dialogs (ids in opening order). Kept separate so it can be unit-tested.
+#[cfg_attr(feature = "ssr", allow(dead_code))] // only the browser build uses it; tests cover it on ssr
+mod escape_stack {
+    pub fn push(stack: &mut Vec<u64>, id: u64) {
+        stack.push(id)
+    }
+    pub fn remove(stack: &mut Vec<u64>, id: u64) {
+        stack.retain(|x| *x != id)
+    }
+    pub fn is_top(stack: &[u64], id: u64) -> bool {
+        stack.last() == Some(&id)
+    }
+}
+
+#[cfg(not(feature = "ssr"))]
+thread_local! {
+    static OPEN: std::cell::RefCell<Vec<u64>> = const { std::cell::RefCell::new(Vec::new()) };
+    static NEXT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Esc closes the dialog exactly like its x button, only when it is the top-most open dialog and nothing inside it
+/// already used the key (e.g. an open suggestion list calls prevent_default). Removed when the dialog is disposed.
+/// Call it from the body of a dialog component (browser only; a dialog is never built on the server).
+pub fn close_on_escape(on_close: Callback<()>) {
+    #[cfg(not(feature = "ssr"))]
+    {
+        let id = NEXT.with(|n| {
+            let v = n.get() + 1;
+            n.set(v);
+            v
+        });
+        OPEN.with(|s| escape_stack::push(&mut s.borrow_mut(), id));
+        let handle = window_event_listener(leptos::ev::keydown, move |ev| {
+            if ev.key() != "Escape" || ev.default_prevented() || ev.is_composing() {
+                return;
+            }
+            if !OPEN.with(|s| escape_stack::is_top(&s.borrow(), id)) {
+                return;
+            }
+            ev.prevent_default();
+            // The dialog may already be disposed (TASK-208 rule): try_run does not panic.
+            on_close.try_run(());
+        });
+        on_cleanup(move || {
+            handle.remove();
+            OPEN.with(|s| escape_stack::remove(&mut s.borrow_mut(), id));
+        });
+    }
+    #[cfg(feature = "ssr")]
+    let _ = on_close;
+}
+
 /// Width: `size` if given, else `narrow` = 440px (confirmation boxes), else 560px (forms). The body is `children`
 /// and pads itself.
 #[component]
@@ -47,6 +99,7 @@ pub fn Dialog(
         .unwrap_or(if narrow { DialogSize::Narrow } else { DialogSize::Form })
         .max_width_class();
     let aria_title = title.clone();
+    close_on_escape(on_close);
     // Phone: top of the frame = bottom of the top bar as measured once when the dialog is built (0 when scrolled past).
     // Effects run only in the browser, and a dialog is only built after a click, so this never touches hydration.
     let top = RwSignal::new(0.0_f64);
@@ -96,7 +149,27 @@ pub fn DialogActions(children: Children) -> impl IntoView {
 
 #[cfg(test)]
 mod tests {
-    use super::DialogSize;
+    use super::{escape_stack as st, DialogSize};
+
+    #[test]
+    fn escape_stack_top_only() {
+        let mut s = Vec::new();
+        st::push(&mut s, 1);
+        st::push(&mut s, 2);
+        assert!(st::is_top(&s, 2) && !st::is_top(&s, 1));
+        st::remove(&mut s, 2);
+        assert!(st::is_top(&s, 1));
+        st::remove(&mut s, 99);
+        assert_eq!(s, vec![1]);
+        st::push(&mut s, 2);
+        st::push(&mut s, 3);
+        st::remove(&mut s, 2);
+        assert!(st::is_top(&s, 3));
+        st::remove(&mut s, 3);
+        assert!(st::is_top(&s, 1));
+        st::remove(&mut s, 1);
+        assert!(!st::is_top(&s, 1));
+    }
 
     #[test]
     fn width_classes() {

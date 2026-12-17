@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use crate::components::ui::day::parse_iso;
 use crate::components::ui::{
     provide_period_years, use_period_query, CardError, CardFrame, CardLoadError, LoadError, CardLoading, CardNote, CardProgress, CardStat, CardStats, DateInput,
-    DeviceChoice, DevicePicker, PeriodSelect, SectionCard, StatTile,
+    DeviceChoice, DevicePicker, Dialog, PeriodSelect, SectionCard, StatTile,
 };
 use crate::state::UserContext;
 
@@ -47,6 +47,9 @@ fn PreviewBody() -> impl IntoView {
         .collect();
     let picked = RwSignal::new(None::<DeviceChoice>);
     let picker_invalid = RwSignal::new(false);
+    // Nested dialogs demo (Esc closes only the top-most one). Both are built only after a click.
+    let dlg_a = RwSignal::new(false);
+    let dlg_b = RwSignal::new(false);
 
     view! {
         <div class="flex flex-col gap-6">
@@ -118,6 +121,30 @@ fn PreviewBody() -> impl IntoView {
                         None => "Đã chọn: (chưa chọn)".to_string(),
                     }}
                 </p>
+            </section>
+
+            <section class="flex max-w-sm flex-col gap-2">
+                <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Cửa sổ (Esc đóng cửa sổ trên cùng)"</h2>
+                <div>
+                    <button type="button" id="mau-mo-cua-so" class="rounded-lg border border-ui-line-strong bg-ui-surface px-3 py-2 text-[13px]" on:click=move |_| dlg_a.set(true)>
+                        "Mở cửa sổ"
+                    </button>
+                </div>
+                {move || dlg_a.get().then(|| view! {
+                    <Dialog title="Cửa sổ A" on_close=Callback::new(move |_| { dlg_b.set(false); dlg_a.set(false); })>
+                        <div class="flex flex-col gap-3 p-4">
+                            <p class="m-0 text-sm">"Cửa sổ ngoài."</p>
+                            <button type="button" id="mau-mo-cua-so-con" class="rounded-lg border border-ui-line-strong px-3 py-2 text-[13px]" on:click=move |_| dlg_b.set(true)>
+                                "Mở cửa sổ con"
+                            </button>
+                        </div>
+                    </Dialog>
+                })}
+                {move || dlg_b.get().then(|| view! {
+                    <Dialog title="Cửa sổ B" narrow=true on_close=Callback::new(move |_| dlg_b.set(false))>
+                        <p class="m-0 p-4 text-sm">"Cửa sổ con."</p>
+                    </Dialog>
+                })}
             </section>
 
             <section class="flex flex-col gap-2">
