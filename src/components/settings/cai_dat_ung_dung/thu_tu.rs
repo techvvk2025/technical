@@ -62,6 +62,9 @@ pub const ORDER: &[(&str, &[Row])] = &[
 /// Keys that exist in the data but are not shown in the table (still stored; only the row is hidden).
 pub const HIDDEN: &[&str] = &["maintenance.import", "events.pdf", "events.sync", "hoso.settings", "suachua.settings"];
 
+/// Apps that never appear (mail scanning lives under Nguồn dữ liệu).
+pub const HIDDEN_APPS: &[&str] = &["mail"];
+
 /// The four app tabs: (value of `o` in the URL, app key). The first one is the default.
 pub const TABS: [(&str, &str); 4] = [("bao-tri", "maintenance"), ("mr", "suachua"), ("lich-tiec", "events"), ("ho-so", "hoso")];
 

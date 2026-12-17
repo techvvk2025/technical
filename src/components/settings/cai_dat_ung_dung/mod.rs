@@ -13,6 +13,7 @@ mod khoi_dien_thoai;
 mod ngoai_le;
 mod o_ung_dung;
 mod thu_tu;
+mod xem_thu;
 
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
@@ -24,7 +25,8 @@ use self::hang_ung_dung::HangUngDung;
 use self::khoi_dien_thoai::KhoiDienThoai;
 use self::o_ung_dung::OUngDung;
 use self::thu_tu::{o_from_search, rows_for, AppTab};
-use crate::api::apps::{list_apps_admin, list_feature_overrides, AppAdminItem};
+use self::xem_thu::XemThu;
+use crate::api::apps::{list_apps_admin, list_feature_overrides, preview_features_of, AppAdminItem};
 use crate::api::departments::list_departments;
 use crate::api::settings::list_accounts;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
@@ -46,8 +48,18 @@ pub fn AppsPanel() -> impl IntoView {
             }
         },
     );
-    // Person chosen in "Xem thử như…" (the result frame arrives in the next commit)
+    // "Xem thử như…": the chosen person (empty = none) and the result for that person
     let person = RwSignal::new(String::new());
+    let preview = Resource::new(
+        move || (person.get(), version.get()),
+        |(id, _)| async move {
+            if id.is_empty() {
+                Ok(None)
+            } else {
+                preview_features_of(id).await.map(Some)
+            }
+        },
+    );
     // Router-level handle (Copy); parsed when read, no Memo
     let search = use_location().search;
     let toasts = expect_context::<Toasts>();
@@ -65,6 +77,23 @@ pub fn AppsPanel() -> impl IntoView {
                 {move || Suspend::new(async move {
                     let data = scope.await;
                     view! { <DauTrang accounts=data.accounts person=person /> }
+                })}
+            </Transition>
+            <Transition fallback=|| ()>
+                {move || Suspend::new(async move {
+                    let keys = preview.await;
+                    match keys {
+                        Ok(Some(keys)) => {
+                            let items = list.await;
+                            let data = scope.await;
+                            match items {
+                                Ok(items) => view! { <XemThu apps=items scope=data person=person keys=keys /> }.into_any(),
+                                Err(_) => ().into_any(),
+                            }
+                        }
+                        Ok(None) => ().into_any(),
+                        Err(e) => view! { <ErrorNotice title="Không xem thử được." message=e.to_string() /> }.into_any(),
+                    }
                 })}
             </Transition>
             <Transition fallback=|| view! { <TableSkeleton /> }>
