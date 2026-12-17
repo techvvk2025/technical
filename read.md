@@ -22,7 +22,7 @@ Quy tắc quyết định. Hàm gộp duy nhất là `evaluate` (`src/server/app
 1. ADMIN luôn được.
 2. App hoặc tính năng đang **tắt** thì chặn mọi người khác (kể cả khi có ngoại lệ "luôn hiện").
 3. Ngoại lệ theo người (`feature_user_overrides`, bắt buộc có lý do): "luôn ẩn" chặn; "luôn hiện" cho dùng, bất kể vai trò và bộ phận.
-4. Không có ngoại lệ: đúng vai trò của app, đúng vai trò của tính năng, và nếu tính năng có `allowed_departments` mà người đó đã có bộ phận thì phải thuộc bộ phận được phép (người chưa có bộ phận chỉ xét vai trò). `min_role` trong code vẫn do từng hàm server tự kiểm.
+4. Không có ngoại lệ: đúng vai trò của app, đúng vai trò của tính năng, và nếu tính năng có `allowed_departments` thì phải thuộc bộ phận được phép; người chưa có bộ phận bị chặn (QT15, TASK-180). `min_role` trong code vẫn do từng hàm server tự kiểm.
 
 Phần dưới là bản mô tả gốc theo công tắc + vai trò (vẫn đúng ở các bước 1, 2, 4):
 
