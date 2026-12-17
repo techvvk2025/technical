@@ -30,7 +30,11 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
   - in tem QR cho nhiều mã (mã QR + mã + tên);
   - tải ảnh QR của từng mã.
 - **Quét mã QR** (trên điện thoại) mở danh sách form của mẫu, theo mã vừa quét.
-  - **Phải đăng nhập.** Chưa đăng nhập thì hiện trang đăng nhập, xong vào thẳng danh sách form của mã.
+- **Đăng nhập chọn theo từng form:**
+  - **Form hệ thống (có sẵn):** luôn bắt buộc đăng nhập, khóa, không đổi được.
+  - **Form tự tạo:** người tạo **bắt buộc phải chọn** Bắt buộc / Không cần, không có giá trị sẵn. Chưa chọn thì ô báo đỏ "Chưa chọn đăng nhập" và Lưu mẫu không bấm được.
+  - **Chọn Không cần:** hiện hộp cảnh báo (ai có mã cũng xem và gửi được form, kể cả người ngoài). Phải tick "Tôi hiểu" mới bấm được Xác nhận; bấm Hủy thì ô quay về "— Chọn —".
+  - **Quét khi chưa đăng nhập:** chỉ thấy form Không cần, kèm nút "Đăng nhập để thấy thêm". Đăng nhập xong vào thẳng danh sách form của mã.
 - **Lưu lịch sử,** không đưa số ra trang chủ:
   - lịch sử quét: ai quét, lúc nào, mã nào, mẫu nào;
   - lịch sử tạo / sửa / xóa mẫu và form;
@@ -40,3 +44,5 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
 
 - `ToolHoTro_TaoMau`: tạo mẫu, nguồn Google Sheet.
 - `ToolHoTro_TaoMau_Database`: tạo mẫu, nguồn Database.
+- `ToolHoTro_TaoMau_ChuaChonDangNhap`: form tự tạo chưa chọn đăng nhập, Lưu mẫu bị khóa.
+- `ToolHoTro_TaoMau_CanhBaoDangNhap`: hộp cảnh báo khi chọn Không cần đăng nhập.
