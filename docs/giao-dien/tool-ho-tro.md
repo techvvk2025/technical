@@ -22,9 +22,12 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
   - **Ô hiện dữ liệu:** lấy từ nguồn theo mã vừa quét, chỉ xem (VD: tên thiết bị, vị trí).
   - **Ô nhập:** chữ, số, ngày, chọn danh sách, tick, ảnh.
   - **Bảng lịch sử:** nhiều dòng của một bảng theo mã (VD: các lần sửa chữa).
-- **Nơi lưu dữ liệu form tự tạo:** người tạo form chọn một trong hai cách:
-  - lưu vào bảng kết quả riêng của form, chọn database để lưu;
-  - ghi vào bảng có sẵn, ghép từng ô nhập vào một cột.
+- **Nơi lưu dữ liệu form tự tạo:** người tạo form chọn **loại nơi lưu: Database hoặc Google Sheet**, rồi chọn một trong hai cách:
+  - lưu vào bảng (hoặc trang tính) kết quả riêng của form;
+  - ghi vào bảng (hoặc trang tính) có sẵn, ghép từng ô nhập vào một cột.
+- **Lưu vào Google Sheet có tần suất ghi:** Mọi lúc (ghi ngay khi gửi) / 15 phút / 1 giờ / 1 ngày.
+  - Không chọn Mọi lúc thì dữ liệu gửi trong lúc chờ được **giữ tạm ở database do người tạo form chọn**. Đến giờ thì ghi sang Sheet rồi xóa bản tạm.
+  - **Ghi lỗi** (mất quyền, Sheet bị xóa…): giữ nguyên bản tạm, lần sau tự thử lại. Tool hỗ trợ báo lỗi kèm mã tra cứu và nút Thử lại. Form vẫn nhận gửi bình thường.
 - **Mục "Mã QR thiết bị":**
   - danh sách mã QR theo mẫu, lọc có điều kiện;
   - in tem QR cho nhiều mã (mã QR + mã + tên);
