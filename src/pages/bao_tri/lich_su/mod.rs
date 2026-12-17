@@ -36,13 +36,14 @@ pub(crate) fn page_query(q: PlanQuery) -> PlanQuery {
     PlanQuery { status: PlanStatus::All, calendar: false, ..q }
 }
 
-/// Only decides whether the Add button and the Delete column show; the server checks the permission on every write.
-pub(crate) fn can_edit_history(
+/// Only decides whether the Add button shows; the server checks the permission on every write. The Delete column follows
+/// `HistoryPageData::can_delete` (feature `maintenance.history_delete`, decided by the server).
+pub(crate) fn can_add_history(
     user: &Result<Option<CurrentUser>, ServerFnError>,
     features: &Result<Vec<String>, ServerFnError>,
 ) -> bool {
     let is_editor = matches!(user, Ok(Some(u)) if u.can_edit());
-    is_editor && matches!(features, Ok(list) if list.iter().any(|k| k == "maintenance.history_edit"))
+    is_editor && matches!(features, Ok(list) if list.iter().any(|k| k == "maintenance.history_add"))
 }
 
 #[component]
@@ -97,7 +98,7 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                         {Suspend::new(async move {
                             let u = user.0.await;
                             let f = features.0.await;
-                            can_edit_history(&u, &f)
+                            can_add_history(&u, &f)
                                 .then(|| {
                                     view! {
                                         <button
@@ -236,14 +237,17 @@ mod tests {
     }
 
     #[test]
-    fn edit_needs_editor_role_and_feature() {
-        let edit = features(&["maintenance.history_view", "maintenance.history_edit"]);
+    fn add_needs_editor_role_and_feature() {
+        let edit = features(&["maintenance.history_view", "maintenance.history_add"]);
+        // delete alone does not show the Add button, and the old merged key no longer does
+        let delete_only = features(&["maintenance.history_view", "maintenance.history_delete", "maintenance.history_edit"]);
+        assert!(!can_add_history(&user("EDITOR"), &delete_only));
         let view_only = features(&["maintenance.history_view"]);
-        assert!(can_edit_history(&user("ADMIN"), &edit));
-        assert!(can_edit_history(&user("EDITOR"), &edit));
-        assert!(!can_edit_history(&user("VIEWER"), &edit));
-        assert!(!can_edit_history(&user("EDITOR"), &view_only));
-        assert!(!can_edit_history(&Ok(None), &edit));
+        assert!(can_add_history(&user("ADMIN"), &edit));
+        assert!(can_add_history(&user("EDITOR"), &edit));
+        assert!(!can_add_history(&user("VIEWER"), &edit));
+        assert!(!can_add_history(&user("EDITOR"), &view_only));
+        assert!(!can_add_history(&Ok(None), &edit));
     }
 
     #[test]

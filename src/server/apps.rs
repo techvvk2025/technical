@@ -118,6 +118,23 @@ pub async fn snapshot(pool: &PgPool) -> Result<Snapshot, sqlx::Error> {
     .await?;
     let override_rows: Vec<(String, Uuid, String)> =
         sqlx::query_as("SELECT feature_key, user_id, mode FROM feature_user_overrides").fetch_all(pool).await?;
+    let snap = build_snapshot(app_rows, feature_rows, department_rows, override_rows);
+    if let Ok(mut c) = CACHE.write() {
+        *c = Some((Instant::now(), snap.clone()));
+    }
+    Ok(snap)
+}
+
+/// Builds the snapshot from the stored rows (pure, unit tested). Rows of keys outside the catalogue are ignored.
+/// Keys in `UNMANAGED_APPS` / `UNMANAGED_FEATURES` (no row in "Cài đặt ứng dụng") keep the code defaults: their stored
+/// switch, roles and per-person exceptions are ignored so nobody is locked by a value no screen can change. Their
+/// department limits are still read (the app row can set and clear them).
+fn build_snapshot(
+    app_rows: Vec<(String, bool, Vec<String>)>,
+    feature_rows: Vec<(String, bool, Vec<String>)>,
+    department_rows: Vec<(String, Vec<Uuid>)>,
+    override_rows: Vec<(String, Uuid, String)>,
+) -> Snapshot {
     let mut snap = Snapshot {
         apps: APPS.iter().map(|a| (a.key.to_string(), Setting::default_for(a))).collect(),
         features: FEATURES.iter().map(|f| (f.key.to_string(), Setting::default_for_feature(f))).collect(),
@@ -129,24 +146,21 @@ pub async fn snapshot(pool: &PgPool) -> Result<Snapshot, sqlx::Error> {
         }
     }
     for (key, user_id, mode) in override_rows {
-        if snap.features.contains_key(&key) {
+        if snap.features.contains_key(&key) && !apps::UNMANAGED_FEATURES.contains(&key.as_str()) {
             snap.overrides.entry(key).or_default().insert(user_id, mode == "SHOW");
         }
     }
     for (key, enabled, allowed_roles) in app_rows {
-        if snap.apps.contains_key(&key) {
+        if snap.apps.contains_key(&key) && !apps::UNMANAGED_APPS.contains(&key.as_str()) {
             snap.apps.insert(key, Setting { enabled, allowed_roles });
         }
     }
     for (key, enabled, allowed_roles) in feature_rows {
-        if snap.features.contains_key(&key) {
+        if snap.features.contains_key(&key) && !apps::UNMANAGED_FEATURES.contains(&key.as_str()) {
             snap.features.insert(key, Setting { enabled, allowed_roles });
         }
     }
-    if let Ok(mut c) = CACHE.write() {
-        *c = Some((Instant::now(), snap.clone()));
-    }
-    Ok(snap)
+    snap
 }
 
 /// Người đang được xét quyền.
@@ -652,6 +666,33 @@ mod tests {
         snap.features.insert(f.into(), setting(true, &["ADMIN", "EDITOR", "VIEWER"]));
         snap.apps.insert("maintenance".into(), setting(false, &["ADMIN", "EDITOR", "VIEWER"]));
         assert!(!can(&snap, &editor(11, Some(bep)), f), "app đang tắt vẫn chặn");
+    }
+
+    #[test]
+    fn unmanaged_keys_ignore_stored_switch_roles_and_exceptions() {
+        let uid = Uuid::from_u128(5);
+        let rows = |k: &str| vec![(k.to_string(), false, Vec::<String>::new())];
+        let snap = build_snapshot(
+            rows("mail"),
+            [rows("events.pdf"), rows("maintenance.import"), rows("events.week")].concat(),
+            vec![("events.pdf".to_string(), vec![Uuid::from_u128(1)])],
+            vec![("events.pdf".to_string(), uid, "HIDE".to_string()), ("events.week".to_string(), uid, "HIDE".to_string())],
+        );
+        // unmanaged: code defaults, exception dropped
+        assert_eq!(snap.apps["mail"], Setting::default_for(apps::find("mail").unwrap()));
+        assert_eq!(snap.features["events.pdf"], Setting::default_for_feature(apps::find_feature("events.pdf").unwrap()));
+        assert!(snap.overrides.get("events.pdf").is_none());
+        let viewer = Who { id: uid, role: "VIEWER", department: Some(Uuid::from_u128(1)) };
+        assert!(can(&snap, &viewer, "events.pdf"), "disabled/HIDE stored on an unmanaged key no longer locks the person");
+        // department limit of an unmanaged key still applies
+        let other = Who { id: Uuid::from_u128(6), role: "VIEWER", department: Some(Uuid::from_u128(2)) };
+        assert!(!can(&snap, &other, "events.pdf"));
+        // managed keys keep their stored values
+        assert!(!snap.features["events.week"].enabled);
+        assert_eq!(snap.overrides["events.week"][&uid], false);
+        assert!(!can(&snap, &viewer, "events.week"));
+        // admin-only unmanaged keys stay admin-only by default
+        assert!(!can(&snap, &viewer, "maintenance.import"));
     }
 
     #[test]

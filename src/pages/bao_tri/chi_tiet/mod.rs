@@ -12,7 +12,7 @@ use leptos::prelude::*;
 use leptos_router::hooks::{use_navigate, use_params_map};
 
 use super::thiet_bi::an_thiet_bi::AnThietBi;
-use super::thiet_bi::can_edit_equipment;
+use super::thiet_bi::equipment_perms;
 use super::thiet_bi::form_thiet_bi::{FormMode, FormThietBi};
 use crate::api::sheet_sync::equipment_maintenance_log;
 use crate::api::equipment::{equipment_filter_options, get_equipment_detail, EquipmentInput};
@@ -69,6 +69,7 @@ fn ChiTiet(code: String) -> impl IntoView {
                     let result = detail.await;
                     let u = user.0.await;
                     let f = features.0.await;
+                    let perms = equipment_perms(&u, &f);
                     match result {
                         Ok(Some(d)) => view! {
                             <DauTrang
@@ -76,7 +77,8 @@ fn ChiTiet(code: String) -> impl IntoView {
                                 name=d.name
                                 group_name=d.group_name
                                 type_label=d.type_label
-                                can_edit=can_edit_equipment(&u, &f)
+                                can_update=perms.update
+                                can_hide=perms.hide
                                 on_edit=Callback::new(move |_| edit_open.set(true))
                                 on_hide=Callback::new(move |_| hide_open.set(true))
                             />

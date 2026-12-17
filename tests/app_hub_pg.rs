@@ -74,6 +74,7 @@ async fn app_hub_toggles_apps_independently() {
         .route("/", get(ok))
         .route("/settings", get(ok))
         .route("/dashboard", get(ok))
+        .route("/equipment", get(ok))
         .route("/equipment/{id}", get(ok))
         .route("/events", get(ok))
         .route("/events/admin", get(ok))
@@ -182,10 +183,11 @@ async fn app_hub_toggles_apps_independently() {
     apps::set_enabled(&pool, admin_id, "maintenance", true).await.unwrap();
     assert_eq!(c.status("GET", "/dashboard", &viewer_tok).await.0, 200);
 
-    // 4. Đổi quyền "Quét mail": mở cho EDITOR. Editor vào được trang, viewer vẫn bị chặn, app khác không bị ảnh hưởng
+    // 4. App "Quét mail" không còn ô nào trong Cài đặt ứng dụng (TASK-150/151): giá trị lưu trong database bị bỏ qua, luôn
+    //    theo mặc định của code (chỉ ADMIN) để không ai bị khoá bởi giá trị không chỉnh được. Dòng vẫn được ghi (nhật ký).
     apps::set_roles(&pool, admin_id, "mail", &["EDITOR".to_string()]).await.unwrap();
     assert_eq!(c.status("GET", "/events/admin", &viewer_tok).await.0, 303);
-    assert_eq!(c.status("GET", "/events/admin", &editor_tok).await.0, 200);
+    assert_eq!(c.status("GET", "/events/admin", &editor_tok).await.0, 303, "mail: giá trị lưu bị bỏ qua");
     assert_eq!(c.status("GET", "/events/admin", &admin_tok).await.0, 200);
     assert_eq!(c.status("GET", "/events", &viewer_tok).await.0, 200, "app Lịch tiệc không bị ảnh hưởng");
 
@@ -205,29 +207,34 @@ async fn app_hub_toggles_apps_independently() {
     // 7. Khởi động lại (ensure_defaults) không ghi đè cài đặt đã đổi
     apps::ensure_defaults(&pool).await.unwrap();
     let map = apps::settings(&pool).await.unwrap();
-    assert_eq!(map["mail"].allowed_roles, vec!["EDITOR".to_string()]);
+    assert_eq!(map["mail"].allowed_roles, vec!["ADMIN".to_string()], "mail: luôn theo mặc định của code");
+    let stored: Vec<String> = sqlx::query_scalar("SELECT unnest(allowed_roles) FROM app_settings WHERE app_key = 'mail'")
+        .fetch_all(&pool).await.unwrap();
+    assert_eq!(stored, vec!["EDITOR".to_string()], "giá trị đã lưu vẫn còn trong database (chỉ bị bỏ qua khi xét quyền)");
 
     // 8. Công tắc theo tính năng
     let fmap = apps::feature_settings(&pool).await.unwrap();
     assert_eq!(fmap.len(), maintenance_dashboard::apps::FEATURES.len());
     assert!(fmap.values().all(|f| f.enabled));
-    assert_eq!(fmap["maintenance.history_edit"].allowed_roles, vec!["ADMIN".to_string(), "EDITOR".to_string()]);
+    assert_eq!(fmap["maintenance.history_add"].allowed_roles, vec!["ADMIN".to_string(), "EDITOR".to_string()]);
     assert_eq!(fmap["maintenance.sheet_sync"].allowed_roles, vec!["ADMIN".to_string()]);
     assert_eq!(fmap["maintenance.overview"].allowed_roles.len(), 3);
 
-    // 8a. Tắt "Xem thiết bị": chỉ đúng tính năng này bị chặn, trừ quản trị viên
+    // 8a. Tắt "Danh sách thiết bị": chỉ đúng tính năng này bị chặn, trừ quản trị viên
     let audit_before: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'app'")
         .fetch_one(&pool).await.unwrap();
     apps::set_feature_enabled(&pool, admin_id, "maintenance.equipment_view", false).await.unwrap();
-    assert_eq!(c.status("GET", "/equipment/A1", &admin_tok).await.0, 200, "admin vẫn xem được");
+    assert_eq!(c.status("GET", "/equipment", &admin_tok).await.0, 200, "admin vẫn xem được");
     assert_eq!(c.status("POST", "/api/maintenance/list_equipment123", &admin_tok).await.0, 200);
     for tok in [&admin_tok, &editor_tok, &viewer_tok] {
         if tok == &admin_tok {
             assert_eq!(c.status("GET", "/dashboard", tok).await.0, 200);
             continue;
         }
-        let (s, loc) = c.status("GET", "/equipment/A1", tok).await;
+        let (s, loc) = c.status("GET", "/equipment", tok).await;
         assert_eq!((s, loc.as_str()), (303, "/apps?app=maintenance&why=off&feature=maintenance.equipment_view"));
+        // TASK-151: trang chi tiết là tính năng riêng, không bị chặn theo Danh sách thiết bị
+        assert_eq!(c.status("GET", "/equipment/A1", tok).await.0, 200);
         assert_eq!(c.status("POST", "/api/maintenance/list_equipment123", tok).await.0, 403);
         // các tính năng khác của cùng app và các app khác vẫn chạy
         assert_eq!(c.status("GET", "/dashboard", tok).await.0, 200);
@@ -240,18 +247,18 @@ async fn app_hub_toggles_apps_independently() {
     assert_eq!(c.status("GET", "/equipment/A1", &viewer_tok).await.0, 200);
 
     // 8b. Đổi vai trò: bỏ EDITOR khỏi "Ghi nhận thực hiện" thì chỉ quản trị viên còn dùng được
-    apps::set_feature_roles(&pool, admin_id, "maintenance.history_edit", &[]).await.unwrap();
+    apps::set_feature_roles(&pool, admin_id, "maintenance.history_add", &[]).await.unwrap();
     assert_eq!(c.status("POST", "/api/maintenance/add_history_entry123", &editor_tok).await.0, 403);
     assert_eq!(c.status("POST", "/api/maintenance/add_history_entry123", &admin_tok).await.0, 200);
-    apps::set_feature_roles(&pool, admin_id, "maintenance.history_edit", &["EDITOR".to_string()]).await.unwrap();
+    apps::set_feature_roles(&pool, admin_id, "maintenance.history_add", &["EDITOR".to_string()]).await.unwrap();
     assert_eq!(c.status("POST", "/api/maintenance/add_history_entry123", &editor_tok).await.0, 200);
 
     // 8c. Không mở rộng quyền vượt mức code cho phép: VIEWER bị bỏ khỏi tính năng EDITOR trở lên
-    apps::set_feature_roles(&pool, admin_id, "maintenance.history_edit", &["EDITOR".to_string(), "VIEWER".to_string()])
+    apps::set_feature_roles(&pool, admin_id, "maintenance.history_add", &["EDITOR".to_string(), "VIEWER".to_string()])
         .await
         .unwrap();
     let fmap = apps::feature_settings(&pool).await.unwrap();
-    assert_eq!(fmap["maintenance.history_edit"].allowed_roles, vec!["EDITOR".to_string()]);
+    assert_eq!(fmap["maintenance.history_add"].allowed_roles, vec!["EDITOR".to_string()]);
     assert_eq!(c.status("POST", "/api/maintenance/add_history_entry123", &viewer_tok).await.0, 403);
     // Đồng bộ Google Sheet chỉ dành cho quản trị viên: thử cấp cho EDITOR thì bị bỏ, EDITOR vẫn không mở được
     apps::set_feature_roles(&pool, admin_id, "maintenance.sheet_sync", &["EDITOR".to_string()]).await.unwrap();
@@ -279,7 +286,7 @@ async fn app_hub_toggles_apps_independently() {
     // 8g. Nhật ký: đúng số thay đổi thật; đặt lại đúng giá trị cũ không ghi thêm
     let audit_after: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'app'")
         .fetch_one(&pool).await.unwrap();
-    // tắt+bật equipment_view (2), history_edit: []→(đổi)→[EDITOR]→[EDITOR,VIEWER] lọc còn [EDITOR] (không đổi) = 2,
+    // tắt+bật equipment_view (2), history_add: []→(đổi)→[EDITOR]→[EDITOR,VIEWER] lọc còn [EDITOR] (không đổi) = 2,
     // sheet_sync (1), events.stage tắt+bật (2), app events tắt+bật (2)
     assert_eq!(audit_after - audit_before, 2 + 2 + 1 + 2 + 2);
     apps::set_feature_enabled(&pool, admin_id, "events.stage", true).await.unwrap();
@@ -291,5 +298,5 @@ async fn app_hub_toggles_apps_independently() {
     apps::ensure_defaults(&pool).await.unwrap();
     let fmap = apps::feature_settings(&pool).await.unwrap();
     assert!(fmap["maintenance.sheet_sync"].allowed_roles.is_empty(), "vai trò thấp hơn mức tối thiểu đã bị bỏ");
-    assert_eq!(fmap["maintenance.history_edit"].allowed_roles, vec!["EDITOR".to_string()]);
+    assert_eq!(fmap["maintenance.history_add"].allowed_roles, vec!["EDITOR".to_string()]);
 }
