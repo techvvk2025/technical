@@ -2,10 +2,10 @@
 
 use leptos::prelude::*;
 
-use super::equipment_table::{ErrorNotice, TableSkeleton};
-use super::form::TextField;
-use super::modal::Modal;
-use super::toast::Toasts;
+use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
+use crate::components::form::TextField;
+use crate::components::modal::Modal;
+use crate::components::toast::Toasts;
 use crate::api::departments::{
     create_department, delete_department, list_departments, set_department_active, update_department, DepartmentItem,
 };
