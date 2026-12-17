@@ -1,4 +1,4 @@
-//! "Hướng dẫn cài đặt" của một nhóm nguồn: 6 bước + lưu ý riêng, kèm email tài khoản dịch vụ và nút Chép.
+//! "Hướng dẫn cài đặt" của một nhóm nguồn: 6 bước + lưu ý riêng. Email để chia sẻ ghi ở dòng nguồn, không ghi ở đây.
 
 use leptos::prelude::*;
 
@@ -77,30 +77,17 @@ fn notes_for(kind: &str) -> &'static [&'static str] {
     }
 }
 
-#[component]
-fn EmailChep(email: String) -> impl IntoView {
-    let copied = RwSignal::new(false);
-    let text = email.clone();
-    view! {
-        <span class="mt-1 flex flex-wrap items-center gap-2">
-            <span class="select-all break-all font-mono text-sm text-cyan-300" data-testid="sa-email">{email}</span>
-            <button
-                type="button"
-                class="h-8 rounded-lg border border-white/10 px-3 text-xs text-slate-200 transition hover:bg-white/5 hover:text-white"
-                on:click=move |_| {
-                    crate::browser::copy_text(&text, |_| {});
-                    copied.set(true);
-                }
-            >
-                {move || if copied.get() { "Đã chép" } else { "Chép" }}
-            </button>
-        </span>
+/// Bước 2: (quyền cần cấp, đuôi giải thích). Lịch Banquet chỉ đọc nên cấp Người xem; các nhóm khác còn ghi lại vào sheet.
+fn share_step(kind: &str) -> (&'static str, Option<&'static str>) {
+    match kind {
+        "banquet" => ("Người xem", None),
+        _ => ("Người chỉnh sửa", Some(" (ứng dụng đọc và ghi vào sheet)")),
     }
 }
 
-/// Hướng dẫn cài đặt một nhóm. `email` = email tài khoản dịch vụ (`None` = máy chủ chưa cấu hình khóa).
+/// Hướng dẫn cài đặt một nhóm.
 #[component]
-pub(super) fn HuongDan(kind: &'static str, email: Option<String>) -> impl IntoView {
+pub(super) fn HuongDan(kind: &'static str) -> impl IntoView {
     let columns = columns_for(kind);
     let step1 = if columns.is_empty() {
         view! { <span>"Mở file Google Sheet lịch Banquet; các cột C đến G chứa ngày, giờ, sự kiện, số khách, sảnh (xem Lưu ý)."</span> }.into_any()
@@ -117,27 +104,19 @@ pub(super) fn HuongDan(kind: &'static str, email: Option<String>) -> impl IntoVi
         }
         .into_any()
     };
-    let share = match email {
-        Some(email) => view! {
-            <span>
-                "Mở file, bấm Chia sẻ, thêm email tài khoản dịch vụ dưới đây với quyền "<b class="text-white">"Người chỉnh sửa"</b>":"
-                <EmailChep email=email />
-            </span>
-        }
-        .into_any(),
-        None => view! {
-            <span class="text-amber-300" role="alert">
-                "Chưa đọc được khóa tài khoản dịch vụ (biến GOOGLE_SA_KEY_JSON hoặc GOOGLE_SA_KEY_FILE) nên chưa có email để chia sẻ."
-            </span>
-        }
-        .into_any(),
+    let (role, role_note) = share_step(kind);
+    let share = view! {
+        <span>
+            "Mở sheet → Chia sẻ → thêm email ghi ở dòng nguồn (email của khóa mà ứng dụng đang dùng, đổi khóa ở tab Cài đặt thì email đổi theo), quyền "
+            <b class="text-white">{role}</b>{role_note}"."
+        </span>
     };
     let notes = notes_for(kind).iter().map(|n| view! { <li>{*n}</li> }).collect_view();
     view! {
         <div class="mb-3 rounded-2xl border border-white/10 bg-slate-900/60 p-4 text-sm text-slate-300" data-testid="huong-dan">
             <ol class="list-decimal space-y-2 pl-5">
                 <li><b class="text-white">"Chuẩn bị sheet. "</b>{step1}</li>
-                <li><b class="text-white">"Chia sẻ sheet. "</b>{share}</li>
+                <li><b class="text-white">"Chia sẻ sheet cho tài khoản dịch vụ. "</b>{share}</li>
                 <li><b class="text-white">"Thêm nguồn. "</b>"Bấm \"+ Thêm nguồn\" ở nhóm này, dán ID hoặc nguyên đường link của file, ghi tên tab (hoặc A:Z) và số hàng tiêu đề."</li>
                 <li><b class="text-white">"Kiểm tra. "</b>"Bấm \"Kiểm tra kết nối\" để chắc ứng dụng đọc được sheet và thấy đủ cột."</li>
                 <li><b class="text-white">"Đồng bộ lần đầu. "</b>"Bấm \"Đồng bộ\", xem trước dữ liệu rồi xác nhận để lưu vào ứng dụng."</li>
@@ -158,6 +137,19 @@ mod tests {
     fn columns_match_parser() {
         for (name, kind) in [("equipment", Kind::Equipment), ("maintenance_log", Kind::MaintenanceLog), ("repair_log", Kind::RepairLog)] {
             assert_eq!(columns_for(name), expected_headers(kind).as_slice(), "kind {name}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod share_tests {
+    use super::*;
+
+    #[test]
+    fn share_step_text() {
+        assert_eq!(share_step("banquet"), ("Người xem", None));
+        for kind in ["equipment", "maintenance_log", "repair_log"] {
+            assert_eq!(share_step(kind), ("Người chỉnh sửa", Some(" (ứng dụng đọc và ghi vào sheet)")), "{kind}");
         }
     }
 }

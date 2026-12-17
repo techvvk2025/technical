@@ -3,14 +3,15 @@
 use leptos::prelude::*;
 use crate::api::sheet_sources::SheetSourceItem;
 use crate::event_visual::ui::{MailScanPanel, MatchPanel};
-use super::chung::ROW_GRID;
+use super::chung::{ShareInfo, ROW_GRID};
 use super::form_nguon::FormTarget;
 use super::nhom_nguon::NhomNguon;
 
 #[component]
 pub(super) fn OLichTiec(
     items: Vec<SheetSourceItem>,
-    email: Option<String>,
+    share: Option<ShareInfo>,
+    keys_failed: bool,
     form_open: RwSignal<Option<FormTarget>>,
     delete_target: RwSignal<Option<SheetSourceItem>>,
     sync_target: RwSignal<Option<SheetSourceItem>>,
@@ -30,7 +31,8 @@ pub(super) fn OLichTiec(
                     kind="banquet"
                     title="Lịch tiệc (Google Sheet)"
                     items=items
-                    email=email
+                    share=share
+                    keys_failed=keys_failed
                     form_open=form_open
                     delete_target=delete_target
                     sync_target=sync_target

@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 use crate::api::sheet_sources::SheetSourceItem;
-use super::chung::{SUBMIT_CLASS, kind_label};
+use super::chung::{OpenGuides, ShareInfo, SUBMIT_CLASS, kind_label};
 use super::form_nguon::FormTarget;
 use super::hang_nguon::HangNguon;
 use super::huong_dan::HuongDan;
@@ -13,7 +13,8 @@ pub(super) fn NhomNguon(
     /// Tên hiển thị của nhóm (mặc định = tên loại).
     #[prop(optional)] title: Option<&'static str>,
     items: Vec<SheetSourceItem>,
-    email: Option<String>,
+    share: Option<ShareInfo>,
+    keys_failed: bool,
     form_open: RwSignal<Option<FormTarget>>,
     delete_target: RwSignal<Option<SheetSourceItem>>,
     sync_target: RwSignal<Option<SheetSourceItem>>,
@@ -22,7 +23,17 @@ pub(super) fn NhomNguon(
     let on_sync = Callback::new(move |i: SheetSourceItem| sync_target.set(Some(i)));
     let on_edit = Callback::new(move |i: SheetSourceItem| form_open.set(Some(FormTarget::Edit(i))));
     let on_delete = Callback::new(move |i: SheetSourceItem| delete_target.set(Some(i)));
-    let guide_open = RwSignal::new(false);
+    // "Hướng dẫn cài đặt" mở/đóng: trạng thái nằm ở ngoài nhóm để làm mới danh sách không làm hướng dẫn tự đóng
+    let guides = expect_context::<OpenGuides>();
+    let guide_open = Signal::derive(move || guides.0.with(|v| v.contains(&kind)));
+    let toggle_guide = move |_| {
+        guides.0.update(|v| match v.iter().position(|k| *k == kind) {
+            Some(p) => {
+                v.remove(p);
+            }
+            None => v.push(kind),
+        })
+    };
 
     let in_group: Vec<SheetSourceItem> = items.into_iter().filter(|i| i.kind == kind).collect();
     let count = in_group.len();
@@ -31,7 +42,7 @@ pub(super) fn NhomNguon(
     } else {
         in_group
             .into_iter()
-            .map(|item| view! { <HangNguon item=item on_edit=on_edit on_delete=on_delete on_sync=on_sync on_changed=on_changed /> })
+            .map(|item| view! { <HangNguon item=item on_edit=on_edit on_delete=on_delete on_sync=on_sync on_changed=on_changed share=share.clone() keys_failed=keys_failed /> })
             .collect_view()
             .into_any()
     };
@@ -46,7 +57,7 @@ pub(super) fn NhomNguon(
                         type="button"
                         class="text-xs text-cyan-300 transition hover:text-cyan-200"
                         aria-expanded=move || guide_open.get().to_string()
-                        on:click=move |_| guide_open.update(|o| *o = !*o)
+                        on:click=toggle_guide
                     >
                         {move || if guide_open.get() { "Hướng dẫn cài đặt ▴" } else { "Hướng dẫn cài đặt ▾" }}
                     </button>
@@ -55,7 +66,7 @@ pub(super) fn NhomNguon(
                     "+ Thêm nguồn"
                 </button>
             </div>
-            {move || guide_open.get().then(|| view! { <HuongDan kind=kind email=email.clone() /> })}
+            {move || guide_open.get().then(|| view! { <HuongDan kind=kind /> })}
             {body}
         </section>
     }

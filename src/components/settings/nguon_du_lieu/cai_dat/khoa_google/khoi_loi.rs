@@ -5,7 +5,8 @@ use leptos::prelude::*;
 use crate::api::google_keys::GoogleKeyItem;
 use super::super::chung::app_labels;
 
-const ROW: &str = "grid gap-0.5 py-1 md:grid-cols-[150px_minmax(0,1fr)] md:gap-3";
+// `minmax(0,1fr)` in the one-column phone layout too: a long Google error wraps instead of widening the grid
+const ROW: &str = "grid grid-cols-[minmax(0,1fr)] gap-0.5 py-1 md:grid-cols-[150px_minmax(0,1fr)] md:gap-3";
 const ROW_LABEL: &str = "text-[11px] font-semibold text-ui-muted md:text-xs md:font-normal";
 
 fn step(n: u8, bold: &'static str, rest: &'static str) -> impl IntoView {
@@ -47,8 +48,8 @@ pub(super) fn KhoiLoi(
                 })}
                 <div class=ROW>
                     <span class=ROW_LABEL>"Nội dung lỗi"</span>
-                    <span>
-                        <span class="break-words rounded-md border border-dashed border-[#c9c6be] bg-ui-surface px-1.5 py-0.5 font-mono text-xs" data-testid="loi-noi-dung">
+                    <span class="min-w-0">
+                        <span class="break-all rounded-md border border-dashed border-[#c9c6be] bg-ui-surface px-1.5 py-0.5 font-mono text-xs" data-testid="loi-noi-dung">
                             {item.last_error.clone()}
                         </span>
                     </span>

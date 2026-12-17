@@ -460,8 +460,7 @@ pub async fn preview(pool: &PgPool, raw: &str, replacing: Option<Uuid>) -> Resul
 
 /// Ask Google for a token with this key. Error = text for the user (real Google message, no key content).
 async fn try_token(k: &ParsedKey) -> Result<(), String> {
-    let client = reqwest::Client::builder().timeout(Duration::from_secs(20)).build().map_err(|_| "Lỗi hệ thống.".to_string())?;
-    match request_token(&client, &k.client_email, &k.private_key, &k.token_uri, READONLY_SCOPE).await {
+    match request_token(&k.client_email, &k.private_key, &k.token_uri, READONLY_SCOPE).await {
         Ok(_) => Ok(()),
         Err(TokenFail::BadPem) => Err(KeyJsonError::BadPrivateKey.message().to_string()),
         Err(TokenFail::Network) => Err("Không kết nối được Google. Thử lại sau.".to_string()),

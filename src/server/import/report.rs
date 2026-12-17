@@ -22,6 +22,8 @@ pub enum IssueCode {
     MissingColumn,
     WrongSheet,
     Unreadable,
+    /// The app's Google key is missing or rejected (not a problem of the sheet itself).
+    KeyError,
     MissingValue,
     HiddenEquipment,
     #[default]
@@ -29,7 +31,7 @@ pub enum IssueCode {
 }
 
 impl IssueCode {
-    pub const ALL: [IssueCode; 13] = [
+    pub const ALL: [IssueCode; 14] = [
         IssueCode::MissingId,
         IssueCode::UnknownId,
         IssueCode::BadDate,
@@ -40,6 +42,7 @@ impl IssueCode {
         IssueCode::MissingColumn,
         IssueCode::WrongSheet,
         IssueCode::Unreadable,
+        IssueCode::KeyError,
         IssueCode::MissingValue,
         IssueCode::HiddenEquipment,
         IssueCode::Other,
@@ -57,6 +60,7 @@ impl IssueCode {
             IssueCode::MissingColumn => "missing_column",
             IssueCode::WrongSheet => "wrong_sheet",
             IssueCode::Unreadable => "unreadable",
+            IssueCode::KeyError => "key_error",
             IssueCode::MissingValue => "missing_value",
             IssueCode::HiddenEquipment => "hidden_equipment",
             IssueCode::Other => "other",

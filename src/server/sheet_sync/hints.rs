@@ -14,6 +14,7 @@ pub fn hint(code: IssueCode) -> &'static str {
         IssueCode::MissingColumn => "Đổi tiêu đề cột trong sheet cho đúng tên cột bắt buộc (giữ nguyên chữ), hoặc thêm cột còn thiếu, rồi bấm Kiểm tra lại.",
         IssueCode::WrongSheet => "Sheet đang trỏ tới không đúng loại. Kiểm tra lại Sheet ID và tên tab của nguồn này trong Sửa nguồn.",
         IssueCode::Unreadable => "Kiểm tra Sheet ID, tên tab và việc đã chia sẻ sheet cho tài khoản dịch vụ chưa, rồi bấm Kiểm tra lại.",
+        IssueCode::KeyError => "Khóa Google của ứng dụng đang lỗi hoặc chưa có, nên chưa đọc được sheet. Vào tab Cài đặt, mục Khóa Google: thêm hoặc thay khóa, rồi bấm Kiểm tra lại.",
         IssueCode::MissingValue => "Điền giá trị còn thiếu vào ô này rồi đồng bộ lại.",
         IssueCode::HiddenEquipment => "Thiết bị này đang ẩn trong ứng dụng nên bị bỏ qua. Đổi ID trong sheet hoặc nhờ quản trị khôi phục thiết bị.",
         IssueCode::Other => "Xem lại ô này trong sheet rồi đồng bộ lại.",

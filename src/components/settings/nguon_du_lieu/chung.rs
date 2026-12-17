@@ -1,8 +1,8 @@
 //! Hằng class, hàm thuần dùng chung cho tab Nguồn dữ liệu (ô chọn từ URL, luật chấm màu, nhãn).
 
 use leptos::prelude::*;
-use crate::api::google_keys::GoogleKeyItem;
-use crate::api::sheet_sources::SheetSourceItem;
+use crate::api::google_keys::{AppKeyItem, GoogleKeyItem};
+use crate::api::sheet_sources::{SheetCheckResult, SheetSourceItem};
 use crate::ho_so::api::SettingsView as HoSoSettings;
 use crate::sua_chua::api::SettingsView as SuaChuaSettings;
 
@@ -65,6 +65,15 @@ pub(super) fn short_id(id: &str) -> String {
 #[derive(Clone, Copy)]
 pub(super) struct OpenDetails(pub RwSignal<Vec<String>>);
 
+/// Các nhóm đang mở "Hướng dẫn cài đặt" (theo loại nguồn). Giữ ở ngoài nhóm để làm mới danh sách không làm hướng dẫn tự đóng.
+#[derive(Clone, Copy)]
+pub(super) struct OpenGuides(pub RwSignal<Vec<&'static str>>);
+
+/// Kết quả "Kiểm tra kết nối" vừa chạy, theo id nguồn. Giữ ở ngoài hàng để làm mới danh sách (đổi chu kỳ của hàng khác...)
+/// không làm mất kết quả của các hàng còn lại.
+#[derive(Clone, Copy)]
+pub(super) struct CheckResults(pub RwSignal<std::collections::HashMap<String, SheetCheckResult>>);
+
 /// Tên tab của vùng đọc ("Sheet1!A:Z" -> "Sheet1"); rỗng nếu vùng không ghi tab (đọc tab đầu).
 pub(super) fn tab_of(range: &str) -> String {
     match range.split_once('!') {
@@ -89,9 +98,11 @@ pub(super) fn cell_column(cell: &str) -> String {
 }
 
 /// Nhãn khớp cột của một nguồn: `None` nếu chưa có kết quả; `Some((ổn?, chữ))`.
-pub(super) fn match_label(item: &SheetSourceItem) -> Option<(bool, String)> {
+/// `key_error`: the key of the app is failing, so an unreadable sheet is the key's fault, not the sheet's.
+pub(super) fn match_label(item: &SheetSourceItem, key_error: bool) -> Option<(bool, String)> {
     if item.header_unreadable {
-        return Some((false, "Không đọc được sheet".to_string()));
+        let text = if key_error { "Khóa của ứng dụng bị lỗi" } else { "Không đọc được sheet" };
+        return Some((false, text.to_string()));
     }
     let (expected, matched) = (item.header_expected?, item.header_matched?);
     if item.missing_required.is_empty() {
@@ -101,6 +112,51 @@ pub(super) fn match_label(item: &SheetSourceItem) -> Option<(bool, String)> {
         ))
     } else {
         Some((false, format!("Thiếu cột {}", item.missing_required.join(", "))))
+    }
+}
+
+/// Link của chữ lỗi khóa và của "thêm ở tab Cài đặt": mục A (Khóa Google) của tab Cài đặt.
+pub(super) const KEYS_TAB_HREF: &str = "/settings?tab=sources&o=cai-dat&muc=a";
+
+/// Chữ thay câu lỗi của lượt đồng bộ/kiểm tra khi lỗi do khóa của ứng dụng.
+pub(super) const KEY_ERROR_TEXT: &str = "Khóa của ứng dụng bị lỗi — xem tab Cài đặt";
+
+/// Khóa của ứng dụng đang dùng, để ghi ở dòng nguồn (TASK-217).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct ShareInfo {
+    pub key_name: String,
+    pub email: String,
+    /// Khóa đang có lỗi (`last_error`): lượt lỗi của nguồn ghi "Khóa của ứng dụng bị lỗi".
+    pub key_error: bool,
+}
+
+/// Khóa mà ứng dụng `app` (`maintenance`, `events`, ...) đang dùng: khóa đã chọn riêng, hoặc khóa Mặc định.
+/// `None` = không có khóa nào dùng được (chưa có khóa). Dùng chung cho các ô MR / Hồ sơ / Năng Lượng / Dữ liệu chung.
+pub(crate) fn share_for(app: &str, keys: &[GoogleKeyItem], app_keys: &[AppKeyItem]) -> Option<ShareInfo> {
+    let picked = app_keys
+        .iter()
+        .find(|a| a.app == app)
+        .and_then(|a| a.key_id.as_deref())
+        .and_then(|id| keys.iter().find(|k| k.id == id));
+    // A pick that points to a deleted key falls back to the Default key (as the server does)
+    let key = picked.or_else(|| keys.iter().find(|k| k.is_default))?;
+    Some(ShareInfo { key_name: key.name.clone(), email: key.email.clone(), key_error: !key.last_error.is_empty() })
+}
+
+/// Câu hiện ở cột "Lần gần nhất" cho một lượt (đồng bộ / kiểm tra).
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum LineMsg {
+    Plain(String),
+    /// Lượt lỗi và khóa của ứng dụng đang lỗi: link "✖ Khóa của ứng dụng bị lỗi — xem tab Cài đặt".
+    KeyError,
+}
+
+/// Lượt lỗi (`ok == Some(false)`) khi khóa của ứng dụng đang lỗi ⇒ `KeyError`; còn lại giữ câu gốc.
+pub(super) fn shown_message(ok: Option<bool>, message: &str, key_error: bool) -> LineMsg {
+    if ok == Some(false) && key_error {
+        LineMsg::KeyError
+    } else {
+        LineMsg::Plain(message.to_string())
     }
 }
 
@@ -159,9 +215,10 @@ pub(super) enum Dot {
 impl Dot {
     pub(super) fn class(self) -> &'static str {
         match self {
-            Dot::Red => "bg-ui-danger",
-            Dot::Yellow => "bg-ui-warn-ink",
-            Dot::Green => "bg-ui-ok",
+            // Colours of the mockup dots (red / amber / green clearly apart); the white ring keeps them visible on the selected (teal) button
+            Dot::Red => "bg-[#c2410c] ring-1 ring-white",
+            Dot::Yellow => "bg-[#c98a00] ring-1 ring-white",
+            Dot::Green => "bg-[#2f8f57] ring-1 ring-white",
         }
     }
 
@@ -257,16 +314,17 @@ mod tests {
         assert_eq!(sheet_url("SID", Some(77), "D37"), "https://docs.google.com/spreadsheets/d/SID/edit#gid=77&range=D37");
         assert_eq!(sheet_url("SID", None, "D37"), "https://docs.google.com/spreadsheets/d/SID/edit");
         let mut i = src("equipment", true);
-        assert_eq!(match_label(&i), None);
+        assert_eq!(match_label(&i, false), None);
         i.header_expected = Some(8);
         i.header_matched = Some(8);
-        assert_eq!(match_label(&i), Some((true, "Đủ 8/8 cột".to_string())));
+        assert_eq!(match_label(&i, false), Some((true, "Đủ 8/8 cột".to_string())));
         i.header_matched = Some(7);
-        assert_eq!(match_label(&i).unwrap().1, "Đủ cột bắt buộc · 7/8 cột");
+        assert_eq!(match_label(&i, false).unwrap().1, "Đủ cột bắt buộc · 7/8 cột");
         i.missing_required = vec!["NGÀY BẢO TRÌ".into()];
-        assert_eq!(match_label(&i), Some((false, "Thiếu cột NGÀY BẢO TRÌ".to_string())));
+        assert_eq!(match_label(&i, false), Some((false, "Thiếu cột NGÀY BẢO TRÌ".to_string())));
         i.header_unreadable = true;
-        assert_eq!(match_label(&i), Some((false, "Không đọc được sheet".to_string())));
+        assert_eq!(match_label(&i, false), Some((false, "Không đọc được sheet".to_string())));
+        assert_eq!(match_label(&i, true), Some((false, "Khóa của ứng dụng bị lỗi".to_string())));
     }
 
     fn mr_blank() -> SuaChuaSettings {
@@ -387,5 +445,45 @@ mod tests {
         assert_eq!(o_from_search("?o=ho-so&tab=sources"), AppTab::HoSo);
         assert_eq!(o_from_search("?o=la"), AppTab::BaoTri);
         assert_eq!(o_from_search("?foo=o=mr"), AppTab::BaoTri);
+    }
+
+    fn named_key(id: &str, name: &str, email: &str, is_default: bool, error: &str) -> GoogleKeyItem {
+        GoogleKeyItem { id: id.into(), name: name.into(), email: email.into(), is_default, last_error: error.into(), ..key(error) }
+    }
+
+    fn app_key(app: &str, key_id: Option<&str>) -> AppKeyItem {
+        AppKeyItem { app: app.into(), label: app.into(), key_id: key_id.map(String::from), effective_key_id: None }
+    }
+
+    #[test]
+    fn share_for_picks_key() {
+        let k1 = named_key("k1", "Khóa chính", "e1@fake.test", true, "");
+        let k2 = named_key("k2", "Khóa Hồ sơ", "e2@fake.test", false, "");
+        let keys = vec![k1.clone(), k2.clone()];
+        let apps = vec![app_key("maintenance", None), app_key("events", Some("k2"))];
+        // Default key
+        let s = share_for("maintenance", &keys, &apps).unwrap();
+        assert_eq!((s.key_name.as_str(), s.email.as_str(), s.key_error), ("Khóa chính", "e1@fake.test", false));
+        // Own pick
+        let s = share_for("events", &keys, &apps).unwrap();
+        assert_eq!((s.key_name.as_str(), s.email.as_str()), ("Khóa Hồ sơ", "e2@fake.test"));
+        // An app without a row also uses the Default key
+        assert_eq!(share_for("hoso", &keys, &apps).unwrap().email, "e1@fake.test");
+        // A pick that points to a deleted key falls back to the Default key
+        let stale = vec![app_key("events", Some("gone"))];
+        assert_eq!(share_for("events", &keys, &stale).unwrap().email, "e1@fake.test");
+        // No key at all
+        assert_eq!(share_for("maintenance", &[], &apps), None);
+        // Failing key
+        let bad = vec![named_key("k1", "Khóa chính", "e1@fake.test", true, "invalid_grant")];
+        assert!(share_for("maintenance", &bad, &[]).unwrap().key_error);
+    }
+
+    #[test]
+    fn shown_message_by_key_state() {
+        assert_eq!(shown_message(Some(false), "Sheet chưa được chia sẻ", true), LineMsg::KeyError);
+        assert_eq!(shown_message(Some(false), "Sheet chưa được chia sẻ", false), LineMsg::Plain("Sheet chưa được chia sẻ".into()));
+        assert_eq!(shown_message(Some(true), "12 dòng", true), LineMsg::Plain("12 dòng".into()));
+        assert_eq!(shown_message(None, "", true), LineMsg::Plain(String::new()));
     }
 }

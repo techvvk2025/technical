@@ -19,6 +19,9 @@ use crate::server::sync_lock::{self, SyncTarget};
 
 /// Rows kept per run, cell content length, message length.
 pub const MAX_ROWS: usize = 200;
+/// `row_no` of the marker row stored when more than `MAX_ROWS` row problems were found (RV-3-01). Not a problem itself:
+/// every count and list filters `row_no > 0`.
+pub const CUT_MARK_ROW: i32 = -1;
 pub const MAX_CONTENT: usize = 200;
 pub const MAX_MESSAGE: usize = 500;
 
@@ -42,12 +45,14 @@ impl RunKind {
 pub struct RunReport {
     pub header: Option<HeaderReport>,
     pub issues: Vec<IssueDto>,
+    /// The run found more row problems than it carries (the preview already keeps only 200): `save` adds the cut marker.
+    pub truncated: bool,
 }
 
 impl RunReport {
     /// A refused run (nothing readable or wrong sheet): one whole-source problem.
     pub fn refusal(message: &str, code: IssueCode, header: Option<HeaderReport>) -> Self {
-        Self { header, issues: vec![whole_source(message, code)] }
+        Self { header, issues: vec![whole_source(message, code)], truncated: false }
     }
 
     /// From a finished (or previewed) run: its row problems, plus a whole-source line when the run was refused.
@@ -57,7 +62,7 @@ impl RunReport {
             issues.push(whole_source(&p.message, IssueCode::Other));
         }
         issues.extend(p.issues.iter().filter(|i| i.severity != "INFO").cloned());
-        Self { header, issues }
+        Self { header, issues, truncated: p.issues_truncated }
     }
 }
 
@@ -94,7 +99,7 @@ pub fn target_of(kind: &str) -> Option<SyncTarget> {
 fn header_json(run: RunKind, report: &RunReport) -> Option<serde_json::Value> {
     let mut v = match &report.header {
         Some(h) => serde_json::to_value(h).unwrap_or_else(|_| serde_json::json!({})),
-        None if report.issues.iter().any(|i| i.code == IssueCode::Unreadable.as_str()) => serde_json::json!({ "unreadable": true }),
+        None if report.issues.iter().any(|i| i.code == IssueCode::Unreadable.as_str() || i.code == IssueCode::KeyError.as_str()) => serde_json::json!({ "unreadable": true }),
         None => return None,
     };
     v["run_kind"] = serde_json::json!(run.as_str());
@@ -129,13 +134,31 @@ pub async fn save(
     let mut contents: Vec<Option<String>> = Vec::new();
     let mut messages = Vec::new();
     let mut codes = Vec::new();
-    for i in report.issues.iter().filter(|i| i.severity == "ERROR" || i.severity == "WARNING").take(MAX_ROWS) {
+    let mut row_problems = 0usize;
+    let mut truncated = report.truncated;
+    for i in report.issues.iter().filter(|i| i.severity == "ERROR" || i.severity == "WARNING") {
+        // Whole-source lines (line 0) always stay; at most MAX_ROWS row problems, and a marker when there were more
+        if i.line > 0 {
+            if row_problems >= MAX_ROWS {
+                truncated = true;
+                continue;
+            }
+            row_problems += 1;
+        }
         levels.push(i.severity.clone());
         rows.push(i.line.min(i32::MAX as usize) as i32);
         cells.push((!i.cell.is_empty()).then(|| cut(&i.cell, 20)));
         contents.push((!i.content.is_empty()).then(|| cut(&i.content, MAX_CONTENT)));
         messages.push(cut(&i.message, MAX_MESSAGE));
         codes.push(if i.code.is_empty() { "other".to_string() } else { cut(&i.code, 40) });
+    }
+    if truncated {
+        levels.push("WARNING".to_string());
+        rows.push(CUT_MARK_ROW);
+        cells.push(None);
+        contents.push(None);
+        messages.push("Còn lỗi khác chưa lưu".to_string());
+        codes.push("other".to_string());
     }
     // The UPDATE also tells us the source still exists (the FK would reject the insert otherwise).
     let streak_ok = streak.unwrap_or(true);
@@ -228,9 +251,15 @@ pub async fn record_outcome(
     save_quiet(pool, src.id, &src.kind, RunKind::Sync, auto, commit.then_some(ok), &report).await;
 }
 
+/// Code of a refusal where the sheet could not be read: `KeyError` when the cause is the app's Google key
+/// (the message is the `SheetError::BadKey` text), else `Unreadable`.
+pub fn unreadable_code(message: &str) -> IssueCode {
+    if message == crate::server::sheets::BAD_KEY_MESSAGE { IssueCode::KeyError } else { IssueCode::Unreadable }
+}
+
 /// The sheet could not be read at all (permission, wrong ID, empty): one whole-source problem, no header.
 pub async fn record_unreadable(pool: &PgPool, src: &SheetSourceRow, auto: bool, commit: bool, message: &str) {
-    let report = RunReport::refusal(message, IssueCode::Unreadable, None);
+    let report = RunReport::refusal(message, unreadable_code(message), None);
     save_quiet(pool, src.id, &src.kind, RunKind::Sync, auto, commit.then_some(false), &report).await;
 }
 

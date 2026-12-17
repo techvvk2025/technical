@@ -23,12 +23,14 @@ pub(super) fn MenuKhoa(
     let ctx = expect_context::<KeysCtx>();
     let open = RwSignal::new(false);
     let is_default = item.is_default;
-    // Esc closes the menu (the listener is removed when the row goes away)
-    let _esc = window_event_listener(leptos::ev::keydown, move |ev| {
+    // Esc closes the menu. The listener lives on `window`, so it is removed explicitly when the row goes away
+    // (the handle does not remove itself when dropped).
+    let esc = window_event_listener(leptos::ev::keydown, move |ev| {
         if ev.key() == "Escape" {
             open.try_set(false);
         }
     });
+    on_cleanup(move || esc.remove());
 
     let id = item.id.clone();
     let name = item.name.clone();

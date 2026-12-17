@@ -6,8 +6,8 @@ use crate::api::sheet_sources::SheetSourceItem;
 use super::chung::match_label;
 
 #[component]
-pub(super) fn NhanKhopCot(item: SheetSourceItem, open: Signal<bool>, on_toggle: Callback<()>) -> impl IntoView {
-    match_label(&item).map(|(ok, text)| render(&item, ok, text, open, on_toggle))
+pub(super) fn NhanKhopCot(item: SheetSourceItem, open: Signal<bool>, on_toggle: Callback<()>, #[prop(optional)] key_error: bool) -> impl IntoView {
+    match_label(&item, key_error).map(|(ok, text)| render(&item, ok, text, open, on_toggle))
 }
 
 fn render(item: &SheetSourceItem, ok: bool, text: String, open: Signal<bool>, on_toggle: Callback<()>) -> impl IntoView {

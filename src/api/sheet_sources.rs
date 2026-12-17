@@ -431,7 +431,7 @@ pub async fn test_sheet_source(
         }
         Err(e) => {
             let m = sheets::user_message(&e, &sheet_id, &range, sheets::service_account_email(app).as_deref());
-            report = crate::server::source_issues::RunReport::refusal(&m, crate::server::import::report::IssueCode::Unreadable, None);
+            report = crate::server::source_issues::RunReport::refusal(&m, crate::server::source_issues::unreadable_code(&m), None);
             SheetCheckResult::failure(m)
         }
     };
