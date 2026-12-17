@@ -157,6 +157,15 @@ pub async fn record(pool: &PgPool, username: &str, ip: &str, success: bool) -> R
     Ok(())
 }
 
+/// Marker "username" for failed first-password attempts: counted per IP only, never per account name.
+/// It can never be a real account name (`validate_username` forbids `#`), so nobody can be locked out by it.
+pub const SETUP_MARKER: &str = "#setup";
+
+/// Record a failed first-password attempt against the IP only (see `SETUP_MARKER`).
+pub async fn record_ip_failure(pool: &PgPool, ip: &str) -> Result<(), sqlx::Error> {
+    record(pool, SETUP_MARKER, ip, false).await
+}
+
 pub async fn locked_usernames(pool: &PgPool) -> Result<HashMap<String, f64>, sqlx::Error> {
     let rows: Vec<(String, f64)> = sqlx::query_as(LOCKED_SQL)
         .bind(WINDOW_MINUTES as i32)
@@ -193,6 +202,12 @@ pub async fn purge_old(pool: &PgPool) -> Result<u64, sqlx::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn setup_marker_is_never_a_valid_username() {
+        assert!(crate::server::auth::users::validate_username(SETUP_MARKER).is_err());
+        assert_eq!(normalize_username(SETUP_MARKER), SETUP_MARKER);
+    }
 
     #[test]
     fn usernames_are_normalized() {
