@@ -65,7 +65,7 @@ pub fn KeHoachNamPage() -> impl IntoView {
                 {move || Suspend::new(async move {
                     match data.await {
                         Ok(Some(d)) => view! {
-                            <NutTrangThai counts=d.counts active=d.filter.status q=q path=PATH />
+                            <NutTrangThai counts=d.counts active=d.filter.status q=q path=PATH upcoming=true />
                             <BangKeHoachNam data=d q=q />
                         }
                         .into_any(),

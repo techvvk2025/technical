@@ -1,4 +1,4 @@
-//! Shared logic of the annual plan page and the monthly calendar page: the numbers of the 4 status pills, the status
+//! Shared logic of the annual plan page and the monthly calendar page: the numbers of the status pills, the status
 //! filter, paging and the filter-box choices. The pure functions need no database.
 //!
 //! Counting model (same as the overview and the home card): one "job" = one device x one calendar month
@@ -24,7 +24,7 @@ pub fn counts(devices: &[Device], months: &[(NaiveDate, NaiveDate)], today: Naiv
         match job.state {
             JobState::Late => counts.overdue += 1,
             JobState::Done => counts.done += 1,
-            JobState::Upcoming => {}
+            JobState::Upcoming => counts.upcoming += 1,
         }
         // jobs come in device order, so a repeated index is always the last one pushed
         if with_job.last() != Some(&job.device) {
@@ -42,6 +42,7 @@ pub fn keep(c: &Computed, status: PlanStatus, need_job: bool) -> bool {
     match status {
         PlanStatus::All => !need_job || c.cells.iter().any(|x| !x.is_empty()),
         PlanStatus::Plan => c.cells.iter().any(|x| !x.is_empty()),
+        PlanStatus::Upcoming => c.cells.iter().any(|x| matches!(x, PlanCell::Due { overdue: false, .. })),
         PlanStatus::Overdue => c.cells.iter().any(|x| matches!(x, PlanCell::Due { overdue: true, .. })),
         PlanStatus::Done => c.cells.iter().any(|x| matches!(x, PlanCell::Done { .. })),
     }
@@ -145,9 +146,10 @@ mod tests {
         let devices = table();
         let (c, _) = counts(&devices, &december(), today());
         let overview = period_counts(devices.clone(), &december(), today());
-        assert_eq!((c.done, c.overdue), (overview.done, overview.late));
+        assert_eq!((c.done, c.overdue, c.upcoming), (overview.done, overview.late, overview.upcoming));
+        assert_eq!(c.plan, c.done + c.upcoming + c.overdue);
         assert_eq!(c.plan, overview.done + overview.upcoming + overview.late);
-        assert_eq!((c.plan, c.done, c.overdue), (6, 3, 2));
+        assert_eq!((c.plan, c.done, c.overdue, c.upcoming), (6, 3, 2, 1));
     }
 
     #[test]
@@ -159,7 +161,8 @@ mod tests {
             let p = period_counts(devices.clone(), &month_cells(Period { ky: Ky::Quarter(q), year: 2026 }), today());
             (done, late, upcoming) = (done + p.done, late + p.late, upcoming + p.upcoming);
         }
-        assert_eq!((c.done, c.overdue, c.plan), (done, late, done + late + upcoming));
+        assert_eq!((c.done, c.overdue, c.upcoming, c.plan), (done, late, upcoming, done + late + upcoming));
+        assert_eq!(c.plan, c.done + c.upcoming + c.overdue);
     }
 
     #[test]
@@ -197,6 +200,28 @@ mod tests {
     }
 
     #[test]
+    fn upcoming_filter_never_shows_more_devices_than_the_pill_counts_jobs() {
+        let devices = table();
+        let months = auto_plan::month_ranges(2026);
+        let (c, _) = counts(&devices, &months, today());
+        let items = compute(devices, &months, today());
+        let shown = items.iter().filter(|x| keep(x, PlanStatus::Upcoming, false)).count() as i64;
+        assert!(shown <= c.upcoming, "{shown} devices vs {} jobs", c.upcoming);
+        assert!(shown > 0);
+    }
+
+    #[test]
+    fn past_year_has_no_upcoming_and_next_year_no_overdue() {
+        let devices = table();
+        let (past, _) = counts(&devices, &auto_plan::month_ranges(2025), today());
+        assert_eq!(past.upcoming, 0);
+        assert_eq!(past.plan, past.done + past.overdue);
+        let (next, _) = counts(&devices, &auto_plan::month_ranges(2027), today());
+        assert_eq!(next.overdue, 0);
+        assert_eq!(next.plan, next.upcoming + next.done);
+    }
+
+    #[test]
     fn due_today_is_overdue_in_the_status_filter() {
         // C: last 15/11, monthly: due 15/12 = today, not done
         let c = device("C", 1, Some(d(2026, 11, 15)), vec![]);
@@ -208,6 +233,8 @@ mod tests {
         let dd = compute(vec![device("D", 1, Some(d(2026, 11, 16)), vec![])], &december(), today());
         assert!(keep(&dd[0], PlanStatus::Plan, true));
         assert!(!keep(&dd[0], PlanStatus::Overdue, true));
+        assert!(keep(&dd[0], PlanStatus::Upcoming, true));
+        assert!(!keep(&items[0], PlanStatus::Upcoming, true));
         // G: no history, never has a job
         let g = compute(vec![device("G", 6, None, vec![])], &december(), today());
         assert!(!keep(&g[0], PlanStatus::All, true));

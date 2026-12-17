@@ -70,7 +70,7 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
     let HistoryPageData { items, total, page, page_size, can_edit, .. } = data;
     let empty = items.is_empty();
     // Column widths in % (sum 100). The spec has Ngày 8 / Kỳ kế tiếp 8 / Xóa 3, too narrow for "dd/mm/yyyy" and the Xóa button.
-    let content_width = if can_edit { "w-[19%]" } else { "w-[25%]" };
+    let content_width = if can_edit { "w-[17%]" } else { "w-[23%]" };
 
     let table_rows = items
         .iter()
@@ -215,7 +215,7 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
                             <th scope="col" class=format!("{TH} w-[7%]")>"ID"</th>
                             <th scope="col" class=format!("{TH} w-[13%]")>"Tên thiết bị"</th>
                             <th scope="col" class=format!("{TH} w-[9%]")>"Loại"</th>
-                            <th scope="col" class=format!("{TH} w-[8%]")>"Nhóm"</th>
+                            <th scope="col" class=format!("{TH} w-[10%]")>"Nhóm"</th>
                             <th scope="col" class=format!("{TH} w-[8%]")>"Hình thức"</th>
                             <th scope="col" class=format!("{TH} {content_width}")>"Nội dung"</th>
                             <th scope="col" class=format!("{TH} w-[11%]")>"Người thực hiện"</th>

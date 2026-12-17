@@ -65,6 +65,7 @@ pub fn FormBaoTri(
     let toasts = expect_context::<Toasts>();
     let chosen = RwSignal::new(None::<DeviceChoice>);
     let device_bad = RwSignal::new(false);
+    let max_day = today.clone().unwrap_or_default();
     let date = RwSignal::new(today.clone().unwrap_or_default());
     let date_bad = RwSignal::new(false);
     let form = RwSignal::new(String::new());
@@ -139,7 +140,7 @@ pub fn FormBaoTri(
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div class=LABEL>
                         <label for="bt-ngay">"Ngày bảo trì"</label>
-                        <DateInput value=date invalid=date_bad id="bt-ngay" />
+                        <DateInput value=date invalid=date_bad id="bt-ngay" max=max_day />
                     </div>
                     <label class=LABEL>
                         <span>"Hình thức"</span>

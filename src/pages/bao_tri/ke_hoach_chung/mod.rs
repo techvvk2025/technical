@@ -1,5 +1,5 @@
 //! Blocks shared by the Maintenance pages whose filters live on the URL (annual plan, monthly calendar, maintenance
-//! history): the Loại / Nhóm filter, the 4 status pills, the year box and the page buttons. All filters live on the URL; a block receives plain values plus a
+//! history): the Loại / Nhóm filter, the status pills, the year box and the page buttons. All filters live on the URL; a block receives plain values plus a
 //! Copy handle on the URL and rewrites the URL when something changes (`go_to`).
 
 pub mod bo_loc;
