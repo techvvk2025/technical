@@ -110,6 +110,9 @@ pub struct AccountItem {
     pub role: String,
     pub must_change_password: bool,
     pub is_active: bool,
+    /// Chưa đặt mật khẩu (Admin vừa tạo hoặc vừa đặt lại): người dùng tự đặt ở lần đăng nhập tới.
+    #[serde(default)]
+    pub password_unset: bool,
     /// Chuỗi rỗng = chưa từng đăng nhập.
     pub last_login: String,
     pub created: String,
@@ -126,19 +129,18 @@ pub struct AccountItem {
     pub open_repairs: i64,
 }
 
-/// Kết quả tạo tài khoản hoặc đặt lại mật khẩu. `temp_password` chỉ có khi thành công và chỉ hiện một lần.
+/// Kết quả tạo tài khoản hoặc đặt lại mật khẩu. Không có mật khẩu: người dùng tự đặt ở lần đăng nhập đầu.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AccountResult {
     pub ok: bool,
     pub message: String,
-    pub temp_password: String,
     /// Id of the account just created (empty on failure and on password reset).
     pub user_id: String,
 }
 
 impl AccountResult {
     pub fn failure(message: impl Into<String>) -> Self {
-        Self { ok: false, message: message.into(), temp_password: String::new(), user_id: String::new() }
+        Self { ok: false, message: message.into(), user_id: String::new() }
     }
 }
 
@@ -433,9 +435,10 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
 
     let me = require_admin().await?;
     let pool = db::pool();
-    type Row = (Uuid, String, String, String, bool, bool, Option<String>, String, Option<Uuid>, Option<String>, Option<String>, bool, i64);
+    type Row = (Uuid, String, String, String, bool, bool, bool, Option<String>, String, Option<Uuid>, Option<String>, Option<String>, bool, i64);
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT u.id, u.username, u.full_name, u.role, u.must_change_password, u.is_active, \
+                (u.password_hash = '!unset'), \
                 to_char(last_login_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), \
                 to_char(u.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY'), \
                 u.department_id, d.name, d.color, u.is_department_head, \
@@ -451,7 +454,7 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
     Ok(rows
         .into_iter()
         .map(
-            |(id, username, full_name, role, must_change_password, is_active, last_login, created, dept_id, dept_name, dept_color, is_head, open_repairs)| {
+            |(id, username, full_name, role, must_change_password, is_active, password_unset, last_login, created, dept_id, dept_name, dept_color, is_head, open_repairs)| {
                 let lock_minutes = locked
                     .get(&username)
                     .map(|secs| throttle::minutes_left(*secs))
@@ -464,6 +467,7 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
                     role,
                     must_change_password,
                     is_active,
+                    password_unset,
                     last_login: last_login.unwrap_or_default(),
                     created,
                     lock_minutes,
@@ -478,7 +482,7 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
         .collect())
 }
 
-/// Tạo tài khoản mới. Chỉ Admin. Mật khẩu tạm chỉ được trả về một lần này.
+/// Tạo tài khoản mới (không mật khẩu). Chỉ Admin.
 #[server]
 pub async fn create_account(
     username: String,
@@ -487,7 +491,7 @@ pub async fn create_account(
 ) -> Result<AccountResult, ServerFnError> {
     use crate::api::auth::require_admin;
     use crate::api::validate::{check_full_name, check_username};
-    use crate::server::auth::users::{create_user, find_user_id, Role, UserError};
+    use crate::server::auth::users::{create_user, Role, UserError};
     use crate::server::db;
 
     let Ok(admin) = require_admin().await else {
@@ -504,17 +508,11 @@ pub async fn create_account(
         return Ok(AccountResult::failure(m));
     }
     match create_user(db::pool(), Some(admin.id), &username, &full_name, role).await {
-        Ok(temp_password) => {
-            // The client needs the new id to put the account into a department; a failed lookup leaves it empty
-            // (the password is still returned so it is never lost).
-            let user_id = find_user_id(db::pool(), &username)
-                .await
-                .ok()
-                .flatten()
-                .map(|id| id.to_string())
-                .unwrap_or_default();
-            Ok(AccountResult { ok: true, message: format!("Đã tạo tài khoản {username}"), temp_password, user_id })
-        }
+        Ok(user_id) => Ok(AccountResult {
+            ok: true,
+            message: format!("Đã tạo tài khoản {username}. Người dùng tự đặt mật khẩu ở lần đăng nhập đầu."),
+            user_id: user_id.to_string(),
+        }),
         Err(UserError::Db(e)) => Err(db_error(e)),
         Err(e) => Ok(AccountResult::failure(e.to_string())),
     }
@@ -580,7 +578,7 @@ pub async fn set_account_active(user_id: String, active: bool) -> Result<Mutatio
     }
 }
 
-/// Đặt lại mật khẩu cho người khác. Chỉ Admin. Mật khẩu tạm chỉ được trả về một lần này.
+/// Đặt lại mật khẩu của người khác = đưa về chưa đặt (người dùng tự đặt lại). Chỉ Admin.
 #[server]
 pub async fn reset_account_password(user_id: String) -> Result<AccountResult, ServerFnError> {
     use crate::api::auth::require_admin;
@@ -596,10 +594,9 @@ pub async fn reset_account_password(user_id: String) -> Result<AccountResult, Se
         Err(m) => return Ok(AccountResult::failure(m)),
     };
     match admin::reset_password(db::pool(), me.id, id).await {
-        Ok((username, temp_password)) => Ok(AccountResult {
+        Ok(username) => Ok(AccountResult {
             ok: true,
-            message: format!("Đã đặt lại mật khẩu của {username}"),
-            temp_password,
+            message: format!("Đã đặt lại mật khẩu của {username}."),
             user_id: String::new(),
         }),
         Err(UserError::Db(e)) => Err(db_error(e)),
@@ -867,8 +864,7 @@ mod tests {
     fn failure_results_carry_no_password() {
         let r = AccountResult::failure("lỗi");
         assert!(!r.ok);
-        assert!(r.temp_password.is_empty());
-    }
+            }
 
     #[cfg(feature = "ssr")]
     #[test]

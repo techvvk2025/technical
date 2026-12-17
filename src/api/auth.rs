@@ -53,15 +53,22 @@ pub struct AuthResponse {
     pub ok: bool,
     pub message: String,
     pub must_change_password: bool,
+    /// The account has no password yet: the client must show the "set first password" step.
+    #[serde(default)]
+    pub needs_password_setup: bool,
 }
 
 impl AuthResponse {
     pub fn success(must_change_password: bool) -> Self {
-        Self { ok: true, message: String::new(), must_change_password }
+        Self { ok: true, message: String::new(), must_change_password, needs_password_setup: false }
     }
 
     pub fn failure(message: impl Into<String>) -> Self {
-        Self { ok: false, message: message.into(), must_change_password: false }
+        Self { ok: false, message: message.into(), must_change_password: false, needs_password_setup: false }
+    }
+
+    pub fn needs_setup() -> Self {
+        Self { ok: false, message: String::new(), must_change_password: false, needs_password_setup: true }
     }
 }
 
@@ -192,6 +199,13 @@ pub async fn login(username: String, password: String) -> Result<AuthResponse, S
         return Ok(AuthResponse::failure(throttle::locked_message(minutes)));
     }
 
+    // 1b. Tài khoản chưa đặt mật khẩu: báo giao diện mở bước "đặt mật khẩu lần đầu". Không tạo phiên, không ghi lần thử.
+    //     Đánh đổi (Tuấn chấp nhận, msg 21000): trạng thái "chưa đặt" của một tên đăng nhập bị lộ cho người gõ tên đó;
+    //     đặt kiểm tra SAU bước khóa tạm nên tên đang bị khóa không lộ thêm.
+    if username.len() <= throttle::MAX_USERNAME_BYTES && users::is_unset(pool, &username).await.map_err(db_error)? {
+        return Ok(AuthResponse::needs_setup());
+    }
+
     // 2. Chuỗi quá dài chắc chắn là sai: không tốn công băm
     let user = if username.len() > throttle::MAX_USERNAME_BYTES || password.len() > throttle::MAX_PASSWORD_BYTES {
         None
@@ -214,6 +228,64 @@ pub async fn login(username: String, password: String) -> Result<AuthResponse, S
         .map_err(db_error)?;
     append_cookie(&http::session_cookie(&token))?;
     Ok(AuthResponse::success(user.must_change_password))
+}
+
+/// Người dùng tự đặt mật khẩu lần đầu (tài khoản chưa có mật khẩu). Công khai như `login` (chưa có phiên),
+/// nên mọi nhánh sai đều đi qua giới hạn thử `throttle` (theo tên + theo IP).
+/// Thành công: đăng nhập luôn bằng phiên mới. Không bao giờ ghi/log mật khẩu.
+#[server]
+pub async fn setup_first_password(
+    username: String,
+    new_password: String,
+    confirm_password: String,
+) -> Result<AuthResponse, ServerFnError> {
+    use crate::server::auth::password::validate_new_password;
+    use crate::server::auth::throttle::{self, Decision};
+    use crate::server::auth::{http, session, users};
+    use crate::server::db;
+
+    const NOT_ALLOWED: &str = "Sai tên đăng nhập hoặc mật khẩu.";
+    let pool = db::pool();
+    let attempted = throttle::normalize_username(&username);
+    let ip = request_ip().await;
+
+    if let Decision::Locked { minutes } = throttle::check(pool, &attempted, &ip).await.map_err(db_error)? {
+        return Ok(AuthResponse::failure(throttle::locked_message(minutes)));
+    }
+    if username.len() > throttle::MAX_USERNAME_BYTES
+        || new_password.len() > throttle::MAX_PASSWORD_BYTES
+        || confirm_password.len() > throttle::MAX_PASSWORD_BYTES
+    {
+        throttle::record(pool, &attempted, &ip, false).await.map_err(db_error)?;
+        return Ok(AuthResponse::failure(NOT_ALLOWED));
+    }
+    // Lỗi nhập liệu (không khớp / quá yếu) không tính là lần dò sai
+    if new_password != confirm_password {
+        return Ok(AuthResponse::failure("Mật khẩu xác nhận không khớp."));
+    }
+    if let Err(message) = validate_new_password(&new_password, &attempted) {
+        return Ok(AuthResponse::failure(message));
+    }
+
+    let user = match users::set_first_password(pool, &attempted, &new_password).await {
+        Ok(Some(user)) => user,
+        Ok(None) => {
+            throttle::record(pool, &attempted, &ip, false).await.map_err(db_error)?;
+            return Ok(AuthResponse::failure(NOT_ALLOWED));
+        }
+        Err(users::UserError::Db(e)) => return Err(db_error(e)),
+        Err(e) => return Ok(AuthResponse::failure(e.to_string())),
+    };
+    throttle::record(pool, &attempted, &ip, true).await.map_err(db_error)?;
+
+    let token = session::create(pool, user.id).await.map_err(db_error)?;
+    sqlx::query("UPDATE users SET last_login_at = now() WHERE id = $1")
+        .bind(user.id)
+        .execute(pool)
+        .await
+        .map_err(db_error)?;
+    append_cookie(&http::session_cookie(&token))?;
+    Ok(AuthResponse::success(false))
 }
 
 #[server]

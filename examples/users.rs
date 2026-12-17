@@ -11,7 +11,7 @@ use maintenance_dashboard::server::auth::throttle;
 const USAGE: &str = "\
 Cách dùng:
   cargo run --features ssr --example users -- create --username <tên> --name \"<họ tên>\" --role <ADMIN|EDITOR|VIEWER>
-  cargo run --features ssr --example users -- bulk      (đọc data/users.csv, ghi data/mat_khau_tam.csv)
+  cargo run --features ssr --example users -- bulk      (đọc data/users.csv; tài khoản mới tự đặt mật khẩu)
   cargo run --features ssr --example users -- reset --username <tên>
   cargo run --features ssr --example users -- list
   cargo run --features ssr --example users -- unlock --username <tên>   (mở khóa đăng nhập tạm thời)";
@@ -50,14 +50,13 @@ async fn run() -> Result<(), String> {
             let role_text = flag_value(&args, "--role").ok_or("Thiếu --role")?;
             let role = Role::parse(&role_text).ok_or("--role phải là ADMIN, EDITOR hoặc VIEWER")?;
 
-            let temp = create_user(&pool, None, &username, &name, role)
+            create_user(&pool, None, &username, &name, role)
                 .await
                 .map_err(|e| e.to_string())?;
             println!("\nĐã tạo tài khoản.");
             println!("  Tên đăng nhập : {}", username.trim().to_lowercase());
             println!("  Vai trò       : {}", role.as_str());
-            println!("  Mật khẩu tạm  : {temp}");
-            println!("\nMật khẩu này chỉ hiện MỘT LẦN. Người dùng phải đổi ở lần đăng nhập đầu tiên.");
+            println!("\nTài khoản chưa có mật khẩu: người dùng tự đặt ở lần đăng nhập đầu tiên trên trang /login.");
         }
 
         "reset" => {
@@ -107,7 +106,7 @@ async fn run() -> Result<(), String> {
             })?;
             let rows = read_rows(&bytes)?;
 
-            let mut results: Vec<(String, String, String, String)> = Vec::new();
+            let mut results: Vec<(String, String, String)> = Vec::new();
             let mut failed = 0;
             for (i, row) in rows.iter().enumerate() {
                 if is_blank(row) {
@@ -124,9 +123,9 @@ async fn run() -> Result<(), String> {
                     continue;
                 };
                 match create_user(&pool, None, &username, &name, role).await {
-                    Ok(temp) => {
+                    Ok(_) => {
                         println!("  Đã tạo {username} ({})", role.as_str());
-                        results.push((username, name, role.as_str().to_string(), temp));
+                        results.push((username, name, role.as_str().to_string()));
                     }
                     Err(UserError::AlreadyExists(u)) => {
                         println!("  Bỏ qua {u}: đã tồn tại");
@@ -139,16 +138,7 @@ async fn run() -> Result<(), String> {
             }
 
             if !results.is_empty() {
-                let output = data_dir().join("mat_khau_tam.csv");
-                let mut writer = csv::Writer::from_writer(vec![0xEF, 0xBB, 0xBF]); // BOM để Excel đọc đúng tiếng Việt
-                writer.write_record(["username", "ho_ten", "vai_tro", "mat_khau_tam"]).map_err(|e| e.to_string())?;
-                for (u, n, r, p) in &results {
-                    writer.write_record([u, n, r, p]).map_err(|e| e.to_string())?;
-                }
-                let bytes = writer.into_inner().map_err(|e| e.to_string())?;
-                std::fs::write(&output, bytes).map_err(|e| e.to_string())?;
-                println!("\nĐã ghi mật khẩu tạm vào {}", output.display());
-                println!("Gửi cho từng người rồi XÓA file này.");
+                println!("\nCác tài khoản mới chưa có mật khẩu: mỗi người tự đặt ở lần đăng nhập đầu tiên trên trang /login.");
             }
             println!("\nTạo mới: {} | lỗi: {failed}", results.len());
         }
