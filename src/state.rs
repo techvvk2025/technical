@@ -74,6 +74,18 @@ pub fn app_visible(apps: AppsContext, key: Option<&str>) -> bool {
     }
 }
 
+/// Pure core of [`app_disabled`]: the list holds this app and it is switched off.
+pub fn disabled_in(list: &[AppCard], key: &str) -> bool {
+    list.iter().any(|a| a.key == key && !a.enabled)
+}
+
+/// True only when the app is known to be switched off (only admins receive such cards).
+/// Loading, error, `None` key or unknown app all give false so the menu never flickers a label.
+pub fn app_disabled(apps: AppsContext, key: Option<&str>) -> bool {
+    let Some(key) = key else { return false };
+    matches!(apps.0.get(), Some(Ok(list)) if disabled_in(&list, key))
+}
+
 /// Các tính năng người dùng được dùng (khóa trong `apps::FEATURES`). Tính năng bị tắt hoặc không đủ quyền thì ẩn.
 #[derive(Clone, Copy)]
 pub struct FeaturesContext(pub Resource<Result<Vec<String>, ServerFnError>>);
@@ -112,6 +124,19 @@ pub fn nav_item_visible(apps: AppsContext, features: FeaturesContext, href: &str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn card(key: &str, enabled: bool) -> AppCard {
+        AppCard { key: key.into(), name: key.into(), description: String::new(), icon: String::new(), href: String::new(), enabled }
+    }
+
+    #[test]
+    fn disabled_in_only_for_listed_switched_off_apps() {
+        let list = vec![card("hoso", false), card("events", true)];
+        assert!(disabled_in(&list, "hoso"));
+        assert!(!disabled_in(&list, "events"));
+        assert!(!disabled_in(&list, "missing"));
+        assert!(!disabled_in(&[], "hoso"));
+    }
 
     #[test]
     fn year_follows_vietnam_time() {

@@ -8,7 +8,7 @@ use super::nav::{active_section, effective_tab, settings_href, sub_item_active, 
 use crate::api::auth::logout;
 use crate::browser::hard_navigate;
 use crate::home::config::APP_NAME;
-use crate::state::{app_has_feature, app_visible, nav_item_visible, AppsContext, FeaturesContext, UserContext};
+use crate::state::{app_disabled, app_has_feature, app_visible, nav_item_visible, AppsContext, FeaturesContext, UserContext};
 
 /// Shared page frame after login: sidebar (desktop) or top bar + bottom bar (phone), then the page content.
 #[component]
@@ -215,12 +215,14 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                                 } else {
                                     None
                                 };
+                                let off = app_disabled(apps, s.app);
                                 view! {
                                     <A
                                         href=section_href(i, s.href, apps, features, admin)
-                                        attr:class=format!("flex min-h-10 items-center rounded-lg px-3 text-[13px] tracking-[0.04em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2 {cls}")
+                                        attr:class=format!("flex min-h-10 items-center gap-2 rounded-lg px-3 text-[13px] tracking-[0.04em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2 {cls}")
                                     >
                                         {s.label}
+                                        {off.then(|| view! { <span class="ml-auto rounded-full bg-ui-warn-bg px-1.5 py-px text-[10px] font-semibold normal-case tracking-normal text-ui-warn-ink">"Đang tắt"</span> })}
                                     </A>
                                     {subs}
                                 }
@@ -319,6 +321,7 @@ fn BottomNav() -> impl IntoView {
                             })
                             .collect_view();
                         let has_tabs = !subs.is_empty();
+                        let current_off = current.is_some_and(|i| app_disabled(apps, SECTIONS[i].app));
                         view! {
                             {move || open.get().then(|| view! {
                                 <div
@@ -331,6 +334,7 @@ fn BottomNav() -> impl IntoView {
                                             // Sao chép sang biến cục bộ: view không được giữ tham chiếu tới `sections`
                                             let s = &SECTIONS[*i];
                                             let (href, label, icon) = (section_href(*i, s.href, apps, features, admin), s.label, s.icon);
+                                            let off = app_disabled(apps, s.app);
                                             let cls = if Some(*i) == current {
                                                 "bg-ui-accent-bg text-ui-accent"
                                             } else {
@@ -343,6 +347,7 @@ fn BottomNav() -> impl IntoView {
                                                 >
                                                     <Icon kind=icon class="size-5" />
                                                     {label}
+                                                    {off.then(|| view! { <span class="ml-auto rounded-full bg-ui-warn-bg px-1.5 py-px text-[10px] font-semibold normal-case tracking-normal text-ui-warn-ink">"Đang tắt"</span> })}
                                                 </A>
                                             }
                                         })
@@ -363,6 +368,9 @@ fn BottomNav() -> impl IntoView {
                                 >
                                     <Icon kind=icon class="size-5" />
                                     <span>{label}</span>
+                                    {current_off.then(|| view! {
+                                        <span class="size-1.5 shrink-0 rounded-full bg-ui-warn-ink" title="Đang tắt" aria-label="Đang tắt"></span>
+                                    })}
                                     <Icon kind=IconKind::ChevronUp class="size-4" />
                                 </button>
                                 {has_tabs.then(|| view! {
