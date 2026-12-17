@@ -1,15 +1,22 @@
 //! Tab "Người dùng" trong Cài đặt: bảng tài khoản và các cửa sổ thao tác (mỗi cửa sổ một file).
 
+mod bo_loc;
 mod chung;
 mod dat_lai;
+mod dau_trang;
 mod hang;
 mod khoa;
 mod mat_khau_tam;
+mod menu_thao_tac;
+mod nhan;
+mod nut_loc;
 mod sua;
+mod the_dien_thoai;
 mod them;
 mod xoa;
 
 use leptos::prelude::*;
+use leptos_router::hooks::use_location;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::toast::Toasts;
 use crate::api::settings::{list_accounts, AccountItem, unlock_account_login};
@@ -21,11 +28,54 @@ use self::dat_lai::ResetPasswordModal;
 use self::khoa::ToggleActiveModal;
 use self::xoa::DeleteAccountModal;
 use self::hang::AccountRow;
+use self::bo_loc::{chip_counts, dept_from_search, filtered, StatusChip};
+use self::dau_trang::DauTrangNguoiDung;
+use self::nut_loc::NutLocTrangThai;
+use self::the_dien_thoai::TheTaiKhoan;
+use crate::components::ui::text_fold::fold;
 
 #[component]
 pub fn AccountsPanel() -> impl IntoView {
     let refresh = RwSignal::new(0u32);
     let accounts = Resource::new(move || refresh.get(), |_| list_accounts());
+
+    // Filters live in the browser; they are panel-level signals so a reload after an action keeps them.
+    let text = RwSignal::new(String::new());
+    let role = RwSignal::new(String::new());
+    // Read once, in the component body (same value on the server and in the browser)
+    let search = use_location().search;
+    let dept = RwSignal::new(dept_from_search(&search.get_untracked()));
+    let chip = RwSignal::new(StatusChip::All);
+    // Id of the account whose "⋯" menu is open (one at a time)
+    let menu_open = RwSignal::new(None::<String>);
+
+    // Click outside any "⋯" menu (or scrolling the page) closes the open menu. A click on another "⋯" is inside
+    // `[data-menu-root]`, so it is not closed here and that button opens its own menu at once.
+    Effect::new(move |_| {
+        use leptos::wasm_bindgen::JsCast;
+        let click = window_event_listener(leptos::ev::click, move |e| {
+            if menu_open.get_untracked().is_none() {
+                return;
+            }
+            let inside = e
+                .target()
+                .and_then(|t| t.dyn_into::<leptos::web_sys::Element>().ok())
+                .map(|el| el.closest("[data-menu-root]").ok().flatten().is_some())
+                .unwrap_or(false);
+            if !inside {
+                menu_open.set(None);
+            }
+        });
+        let scroll = window_event_listener(leptos::ev::scroll, move |_| {
+            if menu_open.get_untracked().is_some() {
+                menu_open.set(None);
+            }
+        });
+        on_cleanup(move || {
+            click.remove();
+            scroll.remove();
+        });
+    });
 
     let create_open = RwSignal::new(false);
     let editing = RwSignal::new(None::<AccountItem>);
@@ -58,60 +108,55 @@ pub fn AccountsPanel() -> impl IntoView {
         unlock_action.dispatch(item.id.clone());
     });
     view! {
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm text-slate-400">
-                <Transition fallback=|| ()>
-                    {move || {
-                        accounts.get().and_then(|r| r.ok()).map(|list| {
-                            let total = list.len();
-                            let active = list.iter().filter(|a| a.is_active).count();
-                            let waiting = list.iter().filter(|a| a.must_change_password && a.is_active).count();
-                            let never = list.iter().filter(|a| a.last_login.is_empty() && a.is_active).count();
-                            format!(
-                                "{total} tài khoản · {active} đang hoạt động · {waiting} chờ đổi mật khẩu tạm · {never} chưa từng đăng nhập"
-                            )
-                        })
-                    }}
-                </Transition>
-            </p>
-            <button
-                type="button"
-                class="inline-flex h-9 items-center gap-2 rounded-full bg-cyan-400 px-4 text-xs font-semibold text-slate-950 transition hover:bg-cyan-300"
-                on:click=move |_| create_open.set(true)
-            >
-                "+ Thêm tài khoản"
-            </button>
-        </div>
+        <DauTrangNguoiDung accounts=accounts text=text role=role dept=dept on_create=Callback::new(move |_| create_open.set(true)) />
+
+        <Transition fallback=|| view! { <div class="mb-2 h-10"></div> }>
+            {move || {
+                accounts.get().and_then(|r| r.ok()).map(|list| {
+                    let t = fold(text.get().trim());
+                    let counts = chip_counts(&list, &t, &role.get(), &dept.get());
+                    view! { <NutLocTrangThai counts=counts chip=chip /> }
+                })
+            }}
+        </Transition>
 
         <Transition fallback=|| view! { <TableSkeleton /> }>
             {move || {
                 accounts.get().map(|result| match result {
                     Ok(list) => {
+                        let t = fold(text.get().trim());
+                        let list = filtered(list, &t, &role.get(), &dept.get(), chip.get());
+                        let cards = list
+                            .iter()
+                            .cloned()
+                            .map(|item| {
+                                view! { <TheTaiKhoan item=item menu_open=menu_open on_edit=on_edit on_reset=on_reset on_toggle=on_toggle on_unlock=on_unlock on_delete=on_delete /> }
+                            })
+                            .collect_view();
                         let rows = list
                             .into_iter()
                             .map(|item| {
-                                view! { <AccountRow item=item on_edit=on_edit on_reset=on_reset on_toggle=on_toggle on_unlock=on_unlock on_delete=on_delete /> }
+                                view! { <AccountRow item=item menu_open=menu_open on_edit=on_edit on_reset=on_reset on_toggle=on_toggle on_unlock=on_unlock on_delete=on_delete /> }
                             })
                             .collect_view();
                         view! {
-                            <div class="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60">
-                                <div class="sticky-head overflow-auto md:max-h-[calc(100dvh-11rem)]">
-                                    <table class="w-full min-w-[48rem] text-sm">
-                                        <thead class="bg-white/[0.03] text-xs uppercase tracking-wide text-slate-400">
-                                            <tr>
-                                                <th class="px-3 py-3 text-left font-medium">"Họ tên"</th>
-                                                <th class="px-3 py-3 text-left font-medium">"Tên đăng nhập"</th>
-                                                <th class="px-3 py-3 text-left font-medium">"Vai trò"</th>
-                                                <th class="px-3 py-3 text-left font-medium">"Bộ phận"</th>
-                                                <th class="px-3 py-3 text-left font-medium">"Trạng thái"</th>
-                                                <th class="px-3 py-3 text-left font-medium">"Đăng nhập gần nhất"</th>
-                                                <th class="px-3 py-3"></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>{rows}</tbody>
-                                    </table>
-                                </div>
+                            <div class="mt-2 hidden overflow-x-auto rounded-xl border border-ui-line bg-ui-surface md:block">
+                                <table class="w-full text-sm">
+                                    <thead>
+                                        <tr class="text-left text-xs font-semibold text-ui-muted">
+                                            <th class="whitespace-nowrap px-2 py-1.5 font-semibold">"Họ tên"</th>
+                                            <th class="whitespace-nowrap px-2 py-1.5 font-semibold">"Tên đăng nhập"</th>
+                                            <th class="whitespace-nowrap px-2 py-1.5 font-semibold">"Vai trò"</th>
+                                            <th class="whitespace-nowrap px-2 py-1.5 font-semibold">"Bộ phận"</th>
+                                            <th class="whitespace-nowrap px-2 py-1.5 font-semibold">"Trạng thái"</th>
+                                            <th class="whitespace-nowrap px-2 py-1.5 font-semibold">"Đăng nhập gần nhất"</th>
+                                            <th class="sticky right-0 bg-ui-surface px-2 py-1.5"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>{rows}</tbody>
+                                </table>
                             </div>
+                            <div class="mt-2 flex flex-col gap-2 md:hidden">{cards}</div>
                         }
                         .into_any()
                     }
