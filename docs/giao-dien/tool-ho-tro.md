@@ -56,7 +56,7 @@ Khi viết code tạo mã QR phải đạt đủ 3 yếu tố:
 2. **Độ tin cậy cao.**
 3. **Tốc độ phản hồi nhanh.**
 
-Hướng đề xuất (chưa duyệt, chưa viết code):
+Hướng làm (đã duyệt 17/12/2026, chưa viết code):
 - **Tạo mã ngay trong app (server Rust)**, không gọi dịch vụ tạo QR bên ngoài. [Suy luận] Dịch vụ ngoài có thể chèn quảng cáo hoặc logo, giới hạn lượt, chậm, hay ngừng chạy; tạo trong app thì không phụ thuộc mạng ngoài.
 - **Ảnh QR dạng SVG** (in tem nét ở mọi cỡ), có thêm PNG khi tải ảnh.
 - **Mức sửa lỗi** của mã đủ cao để tem bị bẩn, trầy vẫn quét được; mã chỉ chứa đường dẫn ngắn tới app kèm mã, không chứa dữ liệu thiết bị.
