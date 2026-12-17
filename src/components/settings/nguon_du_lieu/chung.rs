@@ -182,6 +182,7 @@ mod tests {
             last_sync_message: String::new(),
             last_sync_auto: false,
             next_sync_at: String::new(),
+            ..Default::default()
         }
     }
 

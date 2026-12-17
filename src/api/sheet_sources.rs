@@ -7,7 +7,7 @@ use crate::api::equipment::MutationResult;
 
 pub const KINDS: [&str; 4] = ["equipment", "maintenance_log", "repair_log", "banquet"];
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SheetSourceItem {
     pub id: String,
     pub kind: String,
