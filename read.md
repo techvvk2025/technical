@@ -288,7 +288,7 @@ Một chiều **sheet → ứng dụng** đối với các nguồn trong `sheet_
 
 **Cấu hình**
 - Mỗi nguồn là một dòng `sheet_sources` (`kind`, `label`, `sheet_id`, `sheet_range` mặc định `A:Z` gồm cả tên tab nếu có, `header_row` mặc định 1, `is_active`; mỗi `label` và mỗi cặp `sheet_id`+`sheet_range` là duy nhất), quản lý ở Cài đặt → Nguồn dữ liệu (`src/server/sheet_sources.rs`).
-- Khóa Service Account: biến `GOOGLE_SA_KEY_JSON` (nội dung JSON) hoặc `GOOGLE_SA_KEY_FILE` (đường dẫn). Trên Render dùng `GOOGLE_SA_KEY_JSON` (`sync: false` trong `render.yaml`). Phải là khóa dạng **JSON**, không phải P12. Sheet phải được chia sẻ cho email của Service Account.
+- Khóa Service Account: lưu trong database (bảng `google_keys`, nhập ở QUẢN TRỊ › Nguồn dữ liệu › Cài đặt › A. Khóa Google; nhiều khóa, mỗi ứng dụng chọn một, không chọn = khóa Mặc định). Không còn đọc biến môi trường (TASK-219). Phải là khóa dạng **JSON**, không phải P12. Sheet phải được chia sẻ cho email của Service Account. Tiến trình tự nạp lại khóa khi một nơi khác dùng chung database đổi khóa (kiểm tối đa mỗi 20 giây khi đang dùng khóa).
 - **Repo công khai**: không đưa ID sheet thật, `.env`, khóa vào code, SQL hay git. `.env`, `secrets/`, `data/` đã nằm trong `.gitignore`.
 - `GOOGLE_SHEETS_API_BASE` chỉ dùng cho test (máy chủ giả).
 

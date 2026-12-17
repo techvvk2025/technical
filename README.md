@@ -133,9 +133,8 @@ Service Account là "tài khoản robot" của Google. Ứng dụng dùng nó đ
 3. **IAM & Admin → Service Accounts → Create service account** → đặt tên → bỏ qua phần cấp vai trò → **Done**.
 4. Bấm vào Service Account vừa tạo → thẻ **Keys** → **Add key → Create new key** → chọn **JSON** → file `.json` được tải về.
 5. > ⚠ File này **là mật khẩu**: không gửi qua chat/email, không đưa vào repo.
-6. **Máy mình:** tạo thư mục `secrets` ở gốc repo (cạnh `Cargo.toml`), chép file vào và đặt tên `google-sa.json`; trong `.env` ghi `GOOGLE_SA_KEY_FILE=secrets/google-sa.json`. Thư mục `secrets/` đã bị `.gitignore` chặn.
-7. **Render:** mở file bằng Notepad, chọn tất cả, chép **toàn bộ** nội dung, dán vào biến `GOOGLE_SA_KEY_JSON` (không cần nháy). Nếu đặt `GOOGLE_SA_KEY_JSON` trong `.env` thì phải để **một dòng** và bọc bằng nháy đơn `'…'`.
-8. Email của Service Account (dạng `…@….iam.gserviceaccount.com`) hiện ở đầu **QUẢN TRỊ → Nguồn dữ liệu** sau khi app chạy. Dùng email này để chia sẻ file ([A5](#a5-chuẩn-bị-google-sheet-và-thư-mục-drive)).
+6. **Thêm khóa vào app:** đăng nhập Admin → **QUẢN TRỊ › Nguồn dữ liệu › Cài đặt › A. Khóa Google › + Thêm khóa** → chọn file `.json` vừa tải (hoặc dán nội dung). Khóa lưu trong database (không nằm trong `.env`, không nằm trong repo). Máy mình và Render dùng database khác nhau thì thêm khóa ở mỗi nơi.
+7. Email của Service Account (dạng `…@….iam.gserviceaccount.com`) hiện ở tab **Cài đặt** (mục A) và ở từng nguồn trong **QUẢN TRỊ → Nguồn dữ liệu**. Dùng email này để chia sẻ file ([A5](#a5-chuẩn-bị-google-sheet-và-thư-mục-drive)).
 
 ### A5. Chuẩn bị Google Sheet và thư mục Drive
 
@@ -158,11 +157,11 @@ Ghi chú:
 
 ### A6. Hộp thư nhận phiếu BEO (tuỳ chọn)
 
-Chỉ cần nếu dùng **Lịch tuần** của Lịch tiệc. App đọc hộp thư POP3 bằng các biến `MAIL_*` ([A7](#a7-file-env-và-các-biến-môi-trường)), chỉ lấy mail có tiêu đề bắt đầu bằng `MAIL_SUBJECT_PREFIX` (mặc định `[beo.np.vvk]`) và đọc file PDF phiếu.
+Chỉ cần nếu dùng **Lịch tuần** của Lịch tiệc. App đọc hộp thư POP3 theo cấu hình ở **QUẢN TRỊ › Nguồn dữ liệu › Cài đặt › E. Cài đặt server** (máy chủ, cổng, bảo mật, tài khoản, mật khẩu, tiền tố tiêu đề, số ngày lấy mail lần đầu; có nút **Kiểm tra kết nối**). Chỉ lấy mail có tiêu đề bắt đầu bằng tiền tố đã cấu hình (mặc định `[beo.np.vvk]`) và đọc file PDF phiếu.
 
 - App **không tự quét theo lịch**. Admin bấm **Quét ngay** hoặc **Quét mail mới (3 ngày gần đây)** ở **QUẢN TRỊ → Nguồn dữ liệu → Mail**.
-- Lần quét đầu lấy mail trong `MAIL_INITIAL_SINCE_DAYS` ngày gần nhất (mặc định 7).
-- Không dùng mail thì để trống `MAIL_HOST`.
+- Lần quét đầu lấy mail trong số ngày gần nhất đã đặt ở mục E (mặc định 7).
+- Không dùng mail thì không cần cấu hình gì ở mục E.
 
 ### A7. File .env và các biến môi trường
 
@@ -172,32 +171,29 @@ File `.env` ở gốc repo chứa cấu hình **cho máy mình**. Trên Render t
 2. Mở `.env` bằng Notepad (`notepad .env`) và điền theo bảng dưới.
 3. ⚠ `.env` đã bị `.gitignore` chặn; **không gửi file này cho ai**, không dán nội dung vào chat.
 
-Biến đã đặt sẵn trong terminal/hệ điều hành **thắng** giá trị trong `.env` (app đọc `.env` nhưng không ghi đè biến có sẵn).
+`.env` chỉ có **3 biến** ở bảng dưới. Biến đã đặt sẵn trong terminal/hệ điều hành **thắng** giá trị trong `.env` (app đọc `.env` nhưng không ghi đè biến có sẵn).
 
 | Biến | Loại | Mặc định | Ý nghĩa |
 |---|---|---|---|
 | `DATABASE_URL` | **Bắt buộc** | — | Chuỗi kết nối PostgreSQL (Neon). Thiếu thì app thoát với "Thiếu biến môi trường DATABASE_URL" |
 | `ADMIN_USERNAME` | Bắt buộc **khi bảng `users` còn trống** | — | Tên ADMIN đầu tiên; tự đổi thành chữ thường; 3–32 ký tự `a-z 0-9 . _ -` |
 | `ADMIN_PASSWORD` | Bắt buộc khi `users` trống | — | 10–128 ký tự; không chứa tên đăng nhập; không toàn chữ số/toàn một ký tự; không chứa mẫu dễ đoán (`password`, `matkhau`, `qwerty`, `12345678`, `admin123`, `changeme`…). Đã có người dùng thì **không đọc nữa** |
-| `GOOGLE_SA_KEY_JSON` | Tuỳ chọn (cần cho mọi tính năng Google) | — | Cả nội dung file JSON khoá. **Ưu tiên** hơn `GOOGLE_SA_KEY_FILE`. Có giá trị mà JSON hỏng ⇒ coi như **không có khoá** (không thử file) |
-| `GOOGLE_SA_KEY_FILE` | Tuỳ chọn (nên dùng trên máy mình) | — | Đường dẫn file JSON khoá, tính từ gốc repo (vd `secrets/google-sa.json`) hoặc đường dẫn đầy đủ |
-| `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_RANGE` | **Không còn dùng** | — | Giữ trống. Lịch Banquet nay khai báo ở **Nguồn dữ liệu** |
-| `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD` | Bắt buộc nếu dùng quét mail | — | Hộp thư POP3. Thiếu ⇒ "Chưa cấu hình MAIL_HOST trên server." |
-| `MAIL_TLS` | Tuỳ chọn | `ssl` | `ssl` / `starttls` (hoặc `stls`) / `none` (hoặc `plain`) |
-| `MAIL_PORT` | Tuỳ chọn | 995 nếu `ssl`, 110 nếu khác | Cổng POP3 |
-| `MAIL_SUBJECT_PREFIX` | Tuỳ chọn | `[beo.np.vvk]` | Chỉ lấy mail có tiêu đề bắt đầu bằng chuỗi này |
-| `MAIL_ACCEPT_INVALID_CERTS` | Tuỳ chọn | `false` | `true`/`1`/`yes` = chấp nhận chứng chỉ TLS sai (chỉ khi máy chủ mail nội bộ) |
-| `MAIL_INITIAL_SINCE_DAYS` | Tuỳ chọn | `7` | Lần quét đầu lấy mail bao nhiêu ngày gần đây |
-| `COOKIE_SECURE` | Tuỳ chọn | `false` | `true` = cookie đăng nhập có cờ Secure và gửi HSTS. **Render: `true`. Máy mình (http): `false`** |
-| `TRUST_PROXY`, `CLIENT_IP_HEADER` | Tuỳ chọn | `false`, trống | Lấy IP người dùng từ tiêu đề (Render: `true` và `cf-connecting-ip`). **Không bật ở máy mình** |
-| `APP_ENV` | Tuỳ chọn | (không phải production) | `production` = tắt WebSocket tự tải lại của chế độ phát triển |
-| `CSP_MODE` | Tuỳ chọn | `report` | Chính sách nội dung: `report` chỉ báo ở Console, `enforce` chặn, `off` tắt |
-| `RUST_LOG` | Tuỳ chọn | `info` | Mức log |
 | `PORT` | Render tự đặt | — | Có `PORT` thì app nghe trên `0.0.0.0:PORT`; không có thì dùng `127.0.0.1:3000` |
-| `DB_IDLE_TIMEOUT_SECS` | Chỉ để thử | `240` (chấp nhận 5–3600) | Đóng kết nối rỗi trước khi Neon cắt |
-| `TEST_DATABASE_URL` | Chỉ cho test | — | Database cho test tích hợp. ⚠ Test chạy `DROP SCHEMA public CASCADE` ([B5](#b5-chạy-kiểm-thử-test)) |
-| `GOOGLE_SHEETS_API_BASE`, `GOOGLE_DRIVE_API_BASE` | Chỉ cho test | API thật của Google | Trỏ sang máy Google giả khi test. **Không đặt** khi chạy thật |
 | `LEPTOS_*` (6 biến) | Đặt sẵn trong `Dockerfile` | | Không sửa trên Render |
+
+**Giá trị kỹ thuật cố định trong code** (từ TASK-219, không còn là biến môi trường; là giá trị đang chạy trên Render):
+
+| Việc | Giá trị cố định |
+|---|---|
+| Cookie đăng nhập và HSTS | Có cờ `Secure` + HSTS, **trừ khi** địa chỉ truy cập (Host) là `localhost`, `127.0.0.1` hoặc `[::1]` (máy mình chạy http) — khi đó không `Secure`, không HSTS |
+| Địa chỉ IP người dùng | Kết nối đến từ chính máy (loopback) ⇒ dùng địa chỉ kết nối, không tin tiêu đề; kết nối từ nơi khác (proxy của Render) ⇒ tin tiêu đề `cf-connecting-ip` |
+| Chính sách nội dung (CSP) | Chỉ báo (`Content-Security-Policy-Report-Only`); bản debug (`cargo leptos watch`) thêm WebSocket tự tải lại, bản release thì không |
+| Mức log | `info` |
+| Đóng kết nối rỗi của pool | 240 giây (Neon cắt sau ~300 giây) |
+
+**Biến chỉ cho kiểm thử** (không ghi vào `.env.example`, không đặt khi chạy thật): `TEST_DATABASE_URL`, `GOOGLE_SHEETS_API_BASE`, `GOOGLE_DRIVE_API_BASE`, `FAKE_*`.
+
+> Các biến cũ `GOOGLE_SA_KEY_JSON`, `GOOGLE_SA_KEY_FILE`, `MAIL_*`, `GOOGLE_SHEET_ID/RANGE`, `APP_ENV`, `COOKIE_SECURE`, `TRUST_PROXY`, `CLIENT_IP_HEADER`, `CSP_MODE`, `RUST_LOG`, `DB_IDLE_TIMEOUT_SECS` **không còn được đọc**: còn đặt hay đã xóa trên Render đều không ảnh hưởng.
 
 ### A8. Tài khoản Admin đầu tiên và người dùng
 
@@ -233,7 +229,7 @@ Luật khi viết migration mới (người phát triển):
 ### A10. Danh sách kiểm tra sau khi khởi tạo
 
 - [ ] Neon có 2 branch: một cho web, một (`dev`) cho máy mình.
-- [ ] Khoá JSON để ở `secrets/google-sa.json` (máy) và trong biến `GOOGLE_SA_KEY_JSON` (Render).
+- [ ] Khoá JSON đã thêm ở **Cài đặt › A. Khóa Google** (mỗi database một lần: máy mình và Render).
 - [ ] Đã bật **Google Sheets API** và **Google Drive API** trong đúng project của khoá.
 - [ ] Đã chia sẻ đủ file/thư mục cho email Service Account, đúng quyền ([A5](#a5-chuẩn-bị-google-sheet-và-thư-mục-drive)).
 - [ ] `.env` đủ biến bắt buộc; Render đủ biến ([C3](#c3-biến-môi-trường-trên-render)).
@@ -306,8 +302,8 @@ Lần đầu: `git clone https://github.com/<tài-khoản-GitHub>/tech-gop-new.g
 2. `DATABASE_URL` = chuỗi của branch **`dev`** trên Neon ([A3](#a3-tạo-database-neon)). Cách khác: PostgreSQL cài trên máy (Windows: bộ cài tại https://www.postgresql.org/download/windows/, tạo database `tech_dev` bằng pgAdmin; macOS: `brew install postgresql@17` rồi `createdb tech_dev`), chuỗi dạng `postgres://postgres:<mật-khẩu>@localhost:5432/tech_dev`.
    Cách Neon `dev` đơn giản hơn nên được khuyên.
 3. `ADMIN_USERNAME`, `ADMIN_PASSWORD`: theo quy tắc ở [A7](#a7-file-env-và-các-biến-môi-trường).
-4. `COOKIE_SECURE=false`; **không** bật `TRUST_PROXY`; `MAIL_*` để trống nếu không dùng quét mail.
-5. Khoá Google: `GOOGLE_SA_KEY_FILE=secrets/google-sa.json` (dấu `/` dùng được trên Windows; đường dẫn tính từ thư mục chạy lệnh = gốc repo). Đường dẫn tuyệt đối nên viết dạng `C:/Users/ten/…/google-sa.json` (dùng `/` để tránh lỗi dấu `\` trong `.env`; chưa chạy thử trên Windows).
+4. Không cần biến nào khác: cookie, HSTS, IP và mức log đã cố định trong code (máy mình chạy http ở `localhost`/`127.0.0.1` thì app tự bỏ cờ Secure và HSTS).
+5. Khoá Google và cấu hình mail: thêm trên giao diện, ở **QUẢN TRỊ › Nguồn dữ liệu › Cài đặt** của database máy mình ([A4](#a4-lấy-khóa-google-service-account)). Không cần file `secrets/` hay biến nào trong `.env`.
 6. Lưu file đúng tên `.env` (Notepad có thể tự thêm `.txt` — xem [E2](#e2-lỗi-khi-chạy-trên-máy-mình-bước-b)).
 
 ### B4. Chạy và mở app
@@ -392,24 +388,28 @@ Chọn một trong hai cách (tên nút trên Render có thể khác chút theo 
 
 ### C3. Biến môi trường trên Render
 
-Vào service → **Environment**. Đổi biến xong lưu lại; Render tự khởi động lại.
+Vào service → **Environment**. Đổi biến xong lưu lại; Render tự khởi động lại. Chỉ cần **3 biến** (nhập tay, đánh dấu `sync: false` trong `render.yaml`):
 
-| Nhóm | Biến | Giá trị |
-|---|---|---|
-| **Phải nhập tay** | `DATABASE_URL` | Chuỗi Neon của branch **web** ([A3](#a3-tạo-database-neon)) |
-| | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Admin đầu tiên ([A8](#a8-tài-khoản-admin-đầu-tiên-và-người-dùng)); chỉ dùng khi bảng `users` trống |
-| | `GOOGLE_SA_KEY_JSON` | Cả nội dung file JSON khoá ([A4](#a4-lấy-khóa-google-service-account)) |
-| | `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD` | Chỉ khi dùng quét mail |
-| **Có sẵn trong `render.yaml`** | `APP_ENV` | `production` |
-| | `COOKIE_SECURE` | `true` |
-| | `TRUST_PROXY` | `true` |
-| | `CLIENT_IP_HEADER` | `cf-connecting-ip` |
-| | `CSP_MODE` | `report` |
-| | `RUST_LOG` | `info` |
-| | `MAIL_PORT`, `MAIL_TLS`, `MAIL_SUBJECT_PREFIX`, `MAIL_ACCEPT_INVALID_CERTS`, `MAIL_INITIAL_SINCE_DAYS` | Mặc định như bảng [A7](#a7-file-env-và-các-biến-môi-trường) |
-| **Không đặt** | `PORT` | Render tự đặt |
-| | `GOOGLE_SA_KEY_FILE`, `TEST_DATABASE_URL`, `GOOGLE_*_API_BASE` | Chỉ dùng trên máy mình/test |
-| | `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_RANGE` | Không còn dùng — để trống |
+| Biến | Giá trị |
+|---|---|
+| `DATABASE_URL` | Chuỗi Neon của branch **web** ([A3](#a3-tạo-database-neon)) |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Admin đầu tiên ([A8](#a8-tài-khoản-admin-đầu-tiên-và-người-dùng)); chỉ dùng khi bảng `users` trống |
+
+`PORT` do Render tự đặt, không nhập. Khóa Google, cấu hình mail nhập ở **QUẢN TRỊ › Nguồn dữ liệu › Cài đặt**.
+
+#### Dọn các biến cũ trên service đã chạy (làm đúng THỨ TỰ này)
+
+Service chạy từ trước TASK-219 còn các biến cũ. Từ bản TASK-219 app **không đọc** chúng nữa, nên xóa hay giữ đều chạy được. Nhưng **chưa xóa vội**: nếu phải quay về bản cũ (trước TASK-215/218) thì bản cũ cần lại các biến này.
+
+1. **Trước khi deploy:** mở `/settings?tab=sources&o=cai-dat` trên Render. Mục **A. Khóa Google** có khóa ("Khóa chính" hoặc khóa đã thêm) trạng thái ✔; mục **E. Cài đặt server** có cấu hình Mail, bấm **Kiểm tra kết nối** ✔. **Thiếu thì dừng**: thêm khóa/cấu hình trên giao diện trước.
+2. **Deploy** bản TASK-219 (push `main`). **Chưa xóa biến nào.**
+3. Sau khi bản mới chạy: đăng nhập lại được; **Đồng bộ** một nguồn Bảo trì ✔; **Quét mail mới** ✔ (hoặc **Kiểm tra kết nối** ✔).
+4. Lúc đó mới xóa trên Render (tab Environment, xóa **một lần** rồi lưu để chỉ khởi động lại một lần): `GOOGLE_SA_KEY_JSON`, `GOOGLE_SA_KEY_FILE` (nếu có), `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_RANGE`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_TLS`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_SUBJECT_PREFIX`, `MAIL_ACCEPT_INVALID_CERTS`, `MAIL_INITIAL_SINCE_DAYS`, `APP_ENV`, `COOKIE_SECURE`, `TRUST_PROXY`, `CLIENT_IP_HEADER`, `CSP_MODE`, `RUST_LOG`, `DB_IDLE_TIMEOUT_SECS` (nếu có). **Giữ** `DATABASE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`.
+5. Sau khi khởi động lại: lặp lại bước 3.
+
+Máy mình: `.env` chỉ giữ 3 biến, sau khi đã thêm khóa + mail trên giao diện của database máy mình.
+
+> Rollback sau khi đã xóa biến: nếu phải quay về bản **trước TASK-215/218** thì đặt lại `GOOGLE_SA_KEY_JSON`, `MAIL_*` và các biến kỹ thuật (`APP_ENV=production`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`, `CLIENT_IP_HEADER=cf-connecting-ip`, `CSP_MODE=report`, `RUST_LOG=info`) trước. Quay về bản TASK-215/218 (trước 219) thì khóa/mail đã nằm trong database nên không cần biến cho khóa và mail, chỉ cần 6 biến kỹ thuật như trên.
 
 ### C4. Auto-Deploy, Manual Deploy, xem Events và Logs
 
@@ -467,7 +467,7 @@ Giữ thức (tuỳ chọn, cách làm thường dùng, **chưa kiểm chứng**
 ### C11. Bảo mật
 
 - Không commit `.env`; không đưa file khoá Google (JSON/private key) vào frontend hay vào repo; không gửi `DATABASE_URL` hoặc mật khẩu mail cho người khác.
-- `GOOGLE_SA_KEY_JSON` chỉ nằm ở biến môi trường của Render.
+- Khoá Google và mật khẩu mail chỉ nằm trong database (không bao giờ hiện lại trên giao diện sau khi lưu), không nằm trong biến môi trường.
 - Repo **công khai**: không ghi Sheet ID, email thật, địa chỉ Render thật hay tên khách vào code/README/SQL.
 - Đăng nhập: khoá tạm sau 5 lần sai cho một tên hoặc 30 lần cho một địa chỉ IP trong 15 phút; phiên đăng nhập 7 ngày.
 
@@ -857,7 +857,7 @@ Cách dùng: tìm **bước** bạn đang làm (A khởi tạo, B máy mình, C 
 | "Không thể khởi tạo ADMIN: Database chưa có tài khoản. Cần cấu hình ADMIN_USERNAME." (hoặc "… ADMIN_PASSWORD.") | Database trống mà thiếu biến | Xem `.env` / Environment | Thêm biến theo [A8](#a8-tài-khoản-admin-đầu-tiên-và-người-dùng) |
 | "Không thể khởi tạo ADMIN: Mật khẩu không được chứa tên đăng nhập" (hoặc "…chỉ gồm chữ số", "…toàn ký tự giống nhau", "Mật khẩu chứa mẫu quá dễ đoán…", "…ít nhất 10 ký tự") | Mật khẩu vi phạm quy tắc | Đối chiếu bảng [A7](#a7-file-env-và-các-biến-môi-trường) | Đặt `ADMIN_PASSWORD` mạnh hơn |
 | Đã đổi `ADMIN_PASSWORD` nhưng mật khẩu cũ vẫn dùng / mật khẩu mới không vào được | Biến chỉ dùng khi bảng `users` **trống** | SQL: `SELECT username, role FROM users;` | Đặt lại bằng lệnh `reset` ([B6](#b6-quản-lý-tài-khoản-bằng-dòng-lệnh)) hoặc ở QUẢN TRỊ → Người dùng |
-| QUẢN TRỊ → Nguồn dữ liệu có khung vàng "Chưa đọc được khóa Service Account (biến GOOGLE_SA_KEY_JSON hoặc GOOGLE_SA_KEY_FILE)…" | Sai đường dẫn file; JSON trong `.env` không nằm trên một dòng hoặc dùng nháy kép; `GOOGLE_SA_KEY_JSON` có giá trị hỏng nên file bị bỏ qua | Máy mình: file có đúng tại `secrets\google-sa.json` không; mở file có chữ `"client_email"` không | Sửa theo [A4](#a4-lấy-khóa-google-service-account); dùng **một** cách (JSON hoặc file); khởi động lại app |
+| QUẢN TRỊ → Nguồn dữ liệu báo khóa Google lỗi (✖ "Khóa của ứng dụng bị lỗi") hoặc chưa có khóa | Chưa thêm khóa, khóa bị xóa/vô hiệu, hoặc JSON hỏng | **Cài đặt › A. Khóa Google**: khóa có trạng thái lỗi không; bấm **Kiểm tra** | Thêm/đổi khóa ở tab Cài đặt ([A4](#a4-lấy-khóa-google-service-account)); không cần khởi động lại app |
 | "Dự án Google Cloud của khóa này chưa bật Google Sheets API…" (hoặc "…Google Drive API") | API chưa bật trong **đúng project** của khoá | Mở file JSON, xem `project_id`; vào Google Cloud project đó → Library | Bật API. Chia sẻ lại sheet **không** hết lỗi này |
 | "Sheet chưa được chia sẻ cho Service Account. Mở sheet, bấm Chia sẻ, thêm email … với quyền Người xem." (Hồ sơ/Sửa chữa: "Chưa có quyền với Google Sheet… Người chỉnh sửa") | Chưa chia sẻ, hoặc quyền thấp hơn cần | Mở Sheet → Chia sẻ: có email Service Account không, quyền gì | Chia sẻ đúng email, đúng quyền ([A5](#a5-chuẩn-bị-google-sheet-và-thư-mục-drive)) |
 | "File này là Excel (.xlsx) lưu trên Drive, không phải Google Sheet gốc…" | File tải lên là Excel | Mở file trên Drive: có đuôi .xlsx | Tệp → Lưu dưới dạng Google Trang tính, dùng ID file mới |
@@ -880,7 +880,7 @@ Cách dùng: tìm **bước** bạn đang làm (A khởi tạo, B máy mình, C 
 | Hết dung lượng ổ đĩa khi build | Thư mục `target\` có thể 3–11 GB | Xem dung lượng ổ | `cargo clean` hoặc xoá thư mục `target` |
 | Máy treo hoặc tiến trình bị tắt khi build | Thiếu RAM | — | Windows: `$env:CARGO_BUILD_JOBS = "1"; $env:CARGO_INCREMENTAL = "0"` rồi build lại; macOS: `CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 cargo leptos watch` |
 | Test báo lỗi lạ khi chạy song song | Test database dùng chung một database | — | Thêm `-- --test-threads=1` |
-| Đăng nhập xong lại bị đẩy về `/login` trên máy mình | `COOKIE_SECURE=true` khi chạy bằng http (một số trình duyệt bỏ cookie) — có thể | Xem `.env` | Đặt `COOKIE_SECURE=false`, chạy lại |
+| Đăng nhập xong lại bị đẩy về `/login` trên máy mình | Truy cập bằng địa chỉ khác `localhost`/`127.0.0.1` qua http (vd IP trong mạng LAN): app coi là web thật nên đặt cookie `Secure`, trình duyệt bỏ cookie trên http | Thanh địa chỉ có đang là `http://<IP-khác>` không | Mở app bằng `http://127.0.0.1:3000` hoặc `http://localhost:3000` |
 | Trang trên máy không đổi sau khi sửa | `cargo leptos watch` chưa build xong hoặc có lỗi đỏ | Xem terminal | Đợi `listening on`, sửa lỗi nếu có, rồi F5 |
 | "Chạy migration thất bại: … was previously applied but has been modified" chỉ ở máy mình | File trong `migrations\` bị đổi (xuống dòng CRLF hoặc sửa) | `git status` thấy `migrations/` bị sửa | `git checkout -- migrations/` lấy lại bản gốc; không sửa `.gitattributes` |
 | `git pull` báo conflict / "would be overwritten" | Có sửa đổi cục bộ trùng file | `git status` | Dừng, **không xoá file/Discard**, chụp màn hình gửi nhóm ([B2](#b2-lấy-code-và-đồng-bộ-code-mới)) |
@@ -904,7 +904,7 @@ Render chỉ chuyển người dùng sang bản mới khi app đã in `listening
 | Web báo 502 / "Service unavailable" kéo dài trên 5 phút | App đang khởi động lại hoặc sập | Events/Logs | Manual Deploy → Deploy latest commit; gửi nhóm nếu vẫn lỗi |
 | Đồng bộ tự động không chạy đúng giờ | Web đang ngủ ([C6](#c6-gói-miễn-phí-tự-ngủ-và-cách-giữ-thức)); hoặc nguồn đang Tắt/chu kỳ "Tắt" | Nguồn dữ liệu → "Lần tới" và "Lần gần nhất" | Chờ web thức (chạy bù) hoặc đặt UptimeRobot |
 | Đổi biến môi trường mà không thấy tác dụng | Chưa lưu/chưa khởi động lại; `ADMIN_*` chỉ dùng khi `users` trống | Events có deploy mới sau khi lưu không | Lưu lại và chờ khởi động |
-| Đăng nhập sai vài lần là cả công ty bị khoá / sai địa chỉ IP | `TRUST_PROXY`/`CLIENT_IP_HEADER` sai | QUẢN TRỊ → Nhật ký đăng nhập: cột IP có giống nhau cho mọi người không | Đặt `TRUST_PROXY=true`, `CLIENT_IP_HEADER=cf-connecting-ip` trên Render |
+| Đăng nhập sai vài lần là cả công ty bị khoá / sai địa chỉ IP | Proxy không gửi tiêu đề `cf-connecting-ip` (app tin đúng tiêu đề này khi kết nối không phải từ chính máy) | QUẢN TRỊ → Nhật ký đăng nhập: cột IP có giống nhau cho mọi người / là "unknown" không | Kiểm tra service đứng sau Cloudflare/Render như thường lệ; báo nhóm Code Together nếu đổi nhà cung cấp (hằng số trong code `CLIENT_IP_HEADER`) |
 
 ### E4. Lỗi khi sử dụng (bước D)
 
@@ -919,7 +919,7 @@ Render chỉ chuyển người dùng sang bản mới khi app đã in `listening
 | Đồng bộ: "Sheet chưa được chia sẻ…", "…chưa bật Google Sheets API…", "File này là Excel (.xlsx)…" | Xem [E1](#e1-lỗi-khi-khởi-tạo-bước-a) | Nút **Kiểm tra kết nối** trên thẻ nguồn | Làm theo [E1](#e1-lỗi-khi-khởi-tạo-bước-a) |
 | "Không tìm thấy sheet có ID …. Kiểm tra lại link hoặc ID." | Sai ID/link | So với thanh địa chỉ của Sheet | Dán lại nguyên link |
 | "Tên tab hoặc vùng đọc không đúng: …" | Tên tab sai chính tả/đã đổi (app đã tự tìm tab gần đúng, không phân biệt hoa/thường, dấu) | Mở Sheet xem tên tab thật | Sửa ô "Tên tab / vùng đọc" |
-| "Khóa Service Account (GOOGLE_SA_KEY_JSON) thiếu hoặc sai." | Khoá hỏng/hết hiệu lực | E1 dòng khung vàng | Tạo khoá mới ([A4](#a4-lấy-khóa-google-service-account)) |
+| "Khóa Service Account thiếu hoặc sai." | Khoá hỏng/hết hiệu lực | E1 dòng khung vàng | Thêm khóa mới ở **Cài đặt › A. Khóa Google** ([A4](#a4-lấy-khóa-google-service-account)) |
 | "Sheet không có dữ liệu trong vùng …" | Vùng đọc trống | Mở tab/vùng đó | Sửa tab/vùng |
 | Đồng bộ thiết bị báo thiếu cột bắt buộc | Tiêu đề thiếu `ID THIẾT BỊ`, `NHÓM THIẾT BỊ` hoặc `TÊN THIẾT BỊ`, hoặc "Hàng tiêu đề" sai | Xem ô "Hàng tiêu đề" và dòng tiêu đề thật | Sửa tiêu đề/ô hàng tiêu đề |
 | "Đang có một lượt đồng bộ khác cho loại dữ liệu này (tự động hoặc người khác vừa bấm). Vui lòng thử lại sau ít phút." | Có lượt khác đang chạy cùng loại dữ liệu | Nhật ký thay đổi / "Lần gần nhất" | Chờ 1–3 phút rồi bấm lại |
@@ -932,7 +932,7 @@ Render chỉ chuyển người dùng sang bản mới khi app đã in `listening
 | Nguồn ghi "Lượt tự động dừng: … Hãy đồng bộ tay và xác nhận." | Lượt tự động gặp thay đổi lớn nên dừng | "Lần gần nhất" của nguồn | Bấm Đồng bộ tay, xem và tick xác nhận |
 | Đồng bộ Banquet xoá dòng ngoài ý muốn | Mỗi lần **thay toàn bộ** lịch theo sheet | Hộp xem trước "SẼ BỊ XÓA" | Sửa sheet đủ dòng rồi đồng bộ lại |
 | Lịch tuần "Không có dữ liệu" | Tiệc ngoài ±30 ngày, hoặc chưa quét mail | Admin xem Nguồn dữ liệu → Mail | Bấm **Quét ngay** |
-| Quét mail: "Chưa cấu hình MAIL_HOST trên server." hoặc lỗi đăng nhập POP3/chứng chỉ | Thiếu/sai `MAIL_*` | `.env`/Environment ([A7](#a7-file-env-và-các-biến-môi-trường)) | Điền đủ `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`; chứng chỉ nội bộ: `MAIL_ACCEPT_INVALID_CERTS=true` |
+| Quét mail: "Chưa cấu hình mail — mở tab Cài đặt → E. Cài đặt server." hoặc lỗi đăng nhập POP3/chứng chỉ | Chưa có/sai cấu hình mail | **Cài đặt › E. Cài đặt server**, bấm **Kiểm tra kết nối** | Điền đủ máy chủ, tài khoản, mật khẩu; chứng chỉ nội bộ: bật "chấp nhận chứng chỉ không hợp lệ" |
 | "Chưa có PDF cho tiệc này. Admin quét lại từ ngày cần xem (trang Quản trị) để lưu PDF." | Phiếu quét trước khi có tính năng lưu PDF | — | Nguồn dữ liệu → Mail → **Quét lại từ ngày** |
 | Hồ sơ: "Chưa khai báo nguồn dữ liệu cho Hồ sơ kỹ thuật. Admin vào Cài đặt → Nguồn dữ liệu → Hồ sơ kỹ thuật…" | Chưa nhập Sheet/Drive | — | Admin khai báo ([D7](#d7-hồ-sơ-kỹ-thuật)) |
 | Hồ sơ: "Dòng này trong Sheet vừa bị đổi … Tải lại trang rồi thử lại, chưa có gì bị ghi." | Sheet đổi giữa lúc mở và lúc lưu | — | Tải lại trang, làm lại |
