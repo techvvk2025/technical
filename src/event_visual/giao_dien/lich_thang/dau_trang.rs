@@ -4,10 +4,10 @@
 use super::super::chung::thousands;
 use crate::event_visual::api::*;
 use leptos::prelude::*;
-use leptos_router::components::A;
 use leptos_router::hooks::use_navigate;
 use leptos_router::NavigateOptions;
 
+// Plain `<a>` (the router still handles the click): `<A>` would set aria-current="page" because only the path is compared.
 const NAV_BTN: &str = "flex size-10 items-center justify-center rounded-lg border border-ui-line-strong bg-ui-surface text-sm text-ui-ink! no-underline hover:bg-ui-chip-soft max-md:size-[38px]";
 
 #[component]
@@ -44,9 +44,9 @@ pub(super) fn DauTrang(month: MonthView, sel: RwSignal<u32>, today_day: Option<u
                 </span>
                 <div class="max-md:order-3 max-md:grid max-md:w-full max-md:grid-cols-[38px_minmax(0,1fr)_38px_auto] max-md:items-center max-md:gap-1.5 md:contents">
                     <div role="group" aria-label="Chọn tháng" class="max-md:contents md:order-1 md:flex md:items-center md:gap-1">
-                        <A href=format!("/events?y={}&m={}", month.prev.0, month.prev.1) attr:class=NAV_BTN attr:aria-label="Tháng trước">
+                        <a href=format!("/events?y={}&m={}", month.prev.0, month.prev.1) class=NAV_BTN aria-label="Tháng trước">
                             "‹"
-                        </A>
+                        </a>
                         <span class="relative flex min-h-10 items-center justify-center rounded-lg border border-ui-line-strong bg-ui-surface px-3.5 text-sm font-semibold max-md:min-h-[38px]">
                             {format!("Tháng {mon}/{year} ▾")}
                             <input
@@ -57,9 +57,9 @@ pub(super) fn DauTrang(month: MonthView, sel: RwSignal<u32>, today_day: Option<u
                                 on:change=on_pick
                             />
                         </span>
-                        <A href=format!("/events?y={}&m={}", month.next.0, month.next.1) attr:class=NAV_BTN attr:aria-label="Tháng sau">
+                        <a href=format!("/events?y={}&m={}", month.next.0, month.next.1) class=NAV_BTN aria-label="Tháng sau">
                             "›"
-                        </A>
+                        </a>
                     </div>
                     <button
                         type="button"

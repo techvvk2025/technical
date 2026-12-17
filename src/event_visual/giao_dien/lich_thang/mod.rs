@@ -40,7 +40,8 @@ pub fn LichThangPage() -> impl IntoView {
                             Err(e) => {
                                 // Only an Admin sees the error (I4/J4); everyone else gets an empty area.
                                 let show = errors_visible(user).await;
-                                view! { <LoadError show title="Không tải được lịch tiệc" message=err_text(&e)/> }.into_any()
+                                // `ErrorNotice` uses the dark-theme palette (rose-200 on rose-400/10), only readable inside `.theme-warm`; the message line is rose-200/80 (contrast 4.45), so force full opacity (6.0).
+                                view! { <div class="theme-warm [&_p]:text-rose-200!"><LoadError show title="Không tải được lịch tiệc" message=err_text(&e)/></div> }.into_any()
                             }
                         }
                     })}
