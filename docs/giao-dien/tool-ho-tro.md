@@ -75,8 +75,21 @@ Hướng làm (đã duyệt 17/12/2026, chưa viết code):
 - `ToolHoTro_TaoForm`: tạo form tự tạo, lưu Google Sheet (tần suất ghi, giữ tạm).
 - `ToolHoTro_TaoForm_Database`: tạo form tự tạo, lưu Database (ghi ngay).
 - `ToolHoTro_LichSu`: Lịch sử mã đã tạo, tab Tạo tool (các bản, xem chi tiết, so 2 bản, Tạo bản sao / Khôi phục).
+- `ToolHoTro_LichSu_QuetMa`: Lịch sử mã đã tạo, tab Quét mã.
+- `ToolHoTro_LichSu_InTai`: Lịch sử mã đã tạo, tab In tem / tải ảnh (kết quả đọc lại từng mã).
 
 ## Khung đã vẽ (chờ chốt)
 
-- `ToolHoTro_LichSu_QuetMa`: Lịch sử mã đã tạo, tab Quét mã.
-- `ToolHoTro_LichSu_InTai`: Lịch sử mã đã tạo, tab In tem / tải ảnh (kết quả đọc lại từng mã).
+Máy tính:
+- `Nav`: thêm mục **TOOL HỖ TRỢ** (trước Quản trị) với 2 mục con: Tạo mã QR code, Lịch sử mã đã tạo. Các khung Tool hỗ trợ dùng mục này.
+- `ToolHoTro_MauQR`: trang Tạo mã QR code: danh sách mẫu QR và form tự tạo, nút + Tạo mẫu, trạng thái ghi dữ liệu của form.
+- `ToolHoTro_MauQR_LoiGhi`: form ghi Sheet bị lỗi: báo lỗi, mã tra cứu, dữ liệu giữ tạm, Thử lại.
+- `ToolHoTro_MaQR`: danh sách mã của một mẫu: lọc có điều kiện, tick chọn, tải PNG / SVG từng mã, In tem / Tải ảnh nhiều mã.
+- `ToolHoTro_InTem`: in tem: cài đặt tem, kiểm tra đọc lại, xem trước trang in, đồng ý mẫu rồi mới In.
+
+Điện thoại (quét mã, không có thanh ứng dụng dưới cùng):
+- `MQuetQR_ChonForm`: quét xong, đã đăng nhập: danh sách form theo quyền.
+- `MQuetQR_ChonForm_ChuaDangNhap`: chưa đăng nhập: chỉ form Không cần, nút Đăng nhập để thấy thêm.
+- `MQuetQR_DangNhap`: đăng nhập, xong vào thẳng danh sách form của mã.
+- `MQuetQR_Form`: điền form tự tạo (ô hiện dữ liệu, ô nhập, bảng lịch sử).
+- `MQuetQR_DaGui`: đã gửi, cho biết lúc ghi vào Sheet.

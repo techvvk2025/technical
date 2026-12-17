@@ -1674,6 +1674,105 @@
       "w": 1280,
       "x": 8160,
       "y": 38200
+    },
+    "ToolHoTro_LichSu_QuetMa.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Tạo mã QR code: Lịch sử mã đã tạo (tab Quét mã) – máy tính",
+      "w": 1280,
+      "x": 9520,
+      "y": 38200
+    },
+    "ToolHoTro_LichSu_InTai.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Tạo mã QR code: Lịch sử mã đã tạo (tab In tem / tải ảnh) – máy tính",
+      "w": 1280,
+      "x": 10880,
+      "y": 38200
+    },
+    "ToolHoTro_MauQR.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Tạo mã QR code: Tạo mã QR code (danh sách mẫu và form) – máy tính",
+      "w": 1280,
+      "x": 12240,
+      "y": 38200
+    },
+    "ToolHoTro_MauQR_LoiGhi.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Tạo mã QR code: Tạo mã QR code (form ghi lỗi) – máy tính",
+      "w": 1280,
+      "x": 13600,
+      "y": 38200
+    },
+    "ToolHoTro_MaQR.dc.html": {
+      "expand": "fill",
+      "h": 760,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Tạo mã QR code: danh sách mã của mẫu – máy tính",
+      "w": 1280,
+      "x": 14960,
+      "y": 38200
+    },
+    "ToolHoTro_InTem.dc.html": {
+      "expand": "fill",
+      "h": 760,
+      "is_interactive": true,
+      "title": "Tool hỗ trợ – Tạo mã QR code: In tem – máy tính",
+      "w": 1280,
+      "x": 16320,
+      "y": 38200
+    },
+    "MQuetQR_ChonForm.dc.html": {
+      "expand": "fill",
+      "h": 844,
+      "is_interactive": true,
+      "title": "Quét mã QR: chọn form (đã đăng nhập) – điện thoại",
+      "w": 390,
+      "x": 0,
+      "y": 40700
+    },
+    "MQuetQR_ChonForm_ChuaDangNhap.dc.html": {
+      "expand": "fill",
+      "h": 844,
+      "is_interactive": true,
+      "title": "Quét mã QR: chọn form (chưa đăng nhập) – điện thoại",
+      "w": 390,
+      "x": 470,
+      "y": 40700
+    },
+    "MQuetQR_DangNhap.dc.html": {
+      "expand": "fill",
+      "h": 844,
+      "is_interactive": true,
+      "title": "Quét mã QR: đăng nhập – điện thoại",
+      "w": 390,
+      "x": 940,
+      "y": 40700
+    },
+    "MQuetQR_Form.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "is_interactive": true,
+      "title": "Quét mã QR: điền form tự tạo – điện thoại",
+      "w": 390,
+      "x": 1410,
+      "y": 40700
+    },
+    "MQuetQR_DaGui.dc.html": {
+      "expand": "fill",
+      "h": 844,
+      "is_interactive": true,
+      "title": "Quét mã QR: đã gửi – điện thoại",
+      "w": 390,
+      "x": 1880,
+      "y": 40700
     }
   },
   "createdOnFiles": {
@@ -1915,7 +2014,18 @@
     "ToolHoTro_TaoMau_CanhBaoDangNhap.dc.html",
     "ToolHoTro_TaoForm.dc.html",
     "ToolHoTro_TaoForm_Database.dc.html",
-    "ToolHoTro_LichSu.dc.html"
+    "ToolHoTro_LichSu.dc.html",
+    "ToolHoTro_LichSu_QuetMa.dc.html",
+    "ToolHoTro_LichSu_InTai.dc.html",
+    "ToolHoTro_MauQR.dc.html",
+    "ToolHoTro_MauQR_LoiGhi.dc.html",
+    "ToolHoTro_MaQR.dc.html",
+    "ToolHoTro_InTem.dc.html",
+    "MQuetQR_ChonForm.dc.html",
+    "MQuetQR_ChonForm_ChuaDangNhap.dc.html",
+    "MQuetQR_DangNhap.dc.html",
+    "MQuetQR_Form.dc.html",
+    "MQuetQR_DaGui.dc.html"
   ],
   "pages": [],
   "title": "Bản mẫu: Trang chủ tổng và dashboard 4 ứng dụng"
