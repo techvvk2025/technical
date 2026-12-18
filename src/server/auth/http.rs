@@ -23,24 +23,25 @@ pub fn session_token(headers: &HeaderMap) -> Option<String> {
     None
 }
 
-/// Thêm cờ Secure khi chạy HTTPS thật (đặt COOKIE_SECURE=true trong môi trường deploy).
-fn secure_flag() -> &'static str {
-    match std::env::var("COOKIE_SECURE") {
-        Ok(v) if v.eq_ignore_ascii_case("true") => "; Secure",
-        _ => "",
+/// Secure flag: always, except when the request Host is this machine (plain http on localhost) - TASK-219.
+fn secure_flag(host: Option<&str>) -> &'static str {
+    if crate::server::security::is_loopback_host(host) {
+        ""
+    } else {
+        "; Secure"
     }
 }
 
-pub fn session_cookie(token: &str) -> String {
+pub fn session_cookie(token: &str, host: Option<&str>) -> String {
     format!(
         "{COOKIE_NAME}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}{}",
         SESSION_DAYS * 86_400,
-        secure_flag()
+        secure_flag(host)
     )
 }
 
-pub fn clear_cookie() -> String {
-    format!("{COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{}", secure_flag())
+pub fn clear_cookie(host: Option<&str>) -> String {
+    format!("{COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{}", secure_flag(host))
 }
 
 #[cfg(test)]
@@ -70,8 +71,21 @@ mod tests {
 
     #[test]
     fn cookie_is_http_only() {
-        let c = session_cookie(&"a".repeat(64));
+        let c = session_cookie(&"a".repeat(64), Some("app.example"));
         assert!(c.contains("HttpOnly") && c.contains("SameSite=Lax") && c.contains("Path=/"));
-        assert!(clear_cookie().contains("Max-Age=0"));
+        assert!(clear_cookie(Some("app.example")).contains("Max-Age=0"));
+    }
+
+    #[test]
+    fn secure_flag_follows_the_host() {
+        let t = "a".repeat(64);
+        for h in [Some("tech-gop-new-55hr.onrender.com"), Some("127.0.0.1.evil.com"), None] {
+            assert!(session_cookie(&t, h).ends_with("; Secure"), "{h:?}");
+            assert!(clear_cookie(h).ends_with("; Secure"), "{h:?}");
+        }
+        for h in ["localhost:3000", "127.0.0.1:3000", "[::1]:3000"] {
+            assert!(!session_cookie(&t, Some(h)).contains("Secure"), "{h}");
+            assert!(!clear_cookie(Some(h)).contains("Secure"), "{h}");
+        }
     }
 }

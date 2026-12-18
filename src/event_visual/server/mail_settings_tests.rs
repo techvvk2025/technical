@@ -4,7 +4,6 @@
 use super::*;
 use crate::event_visual::api::MailSettingsInput;
 use sqlx::postgres::PgPoolOptions;
-use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
@@ -23,11 +22,6 @@ fn cfg() -> MailConfig {
     }
 }
 
-fn vars(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
-    let m: HashMap<String, String> = pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-    move |k| m.get(k).cloned()
-}
-
 fn input(password: &str) -> MailSettingsInput {
     MailSettingsInput {
         host: "mail.example.test".into(),
@@ -42,35 +36,6 @@ fn input(password: &str) -> MailSettingsInput {
 }
 
 // ---- pure ----
-
-#[test]
-fn from_vars_defaults_like_the_old_code() {
-    let full = [("MAIL_HOST", "h"), ("MAIL_USER", "u"), ("MAIL_PASSWORD", "p")];
-    let (c, p) = from_vars(vars(&full)).unwrap();
-    assert_eq!((c.port, c.tls.as_str(), c.subject_prefix.as_str(), c.initial_days, c.accept_invalid_certs), (995, "ssl", "[beo.np.vvk]", 7, false));
-    assert_eq!(p, "p");
-    // missing password / host / user => nothing to import
-    assert!(from_vars(vars(&[("MAIL_HOST", "h"), ("MAIL_USER", "u")])).is_none());
-    assert!(from_vars(vars(&[("MAIL_HOST", "h"), ("MAIL_PASSWORD", "p")])).is_none());
-    assert!(from_vars(vars(&[("MAIL_USER", "u"), ("MAIL_PASSWORD", "p")])).is_none());
-    assert!(from_vars(vars(&[("MAIL_HOST", "  "), ("MAIL_USER", "u"), ("MAIL_PASSWORD", "p")])).is_none());
-    // unknown TLS => ssl; port empty => 110 for none/starttls, 995 for ssl
-    let with = |extra: &[(&str, &str)]| {
-        let mut v = full.to_vec();
-        v.extend_from_slice(extra);
-        from_vars(vars(&v)).unwrap().0
-    };
-    assert_eq!(with(&[("MAIL_TLS", "weird")]).tls, "ssl");
-    assert_eq!(with(&[("MAIL_TLS", "none")]).port, 110);
-    assert_eq!(with(&[("MAIL_TLS", "STLS")]).tls, "starttls");
-    assert_eq!(with(&[("MAIL_TLS", "plain")]).tls, "none");
-    assert_eq!(with(&[("MAIL_PORT", "")]).port, 995);
-    assert_eq!(with(&[("MAIL_PORT", "abc")]).port, 995);
-    assert_eq!(with(&[("MAIL_PORT", "143"), ("MAIL_TLS", "none")]).port, 143);
-    assert!(with(&[("MAIL_ACCEPT_INVALID_CERTS", "Yes")]).accept_invalid_certs);
-    assert_eq!(with(&[("MAIL_INITIAL_SINCE_DAYS", "30")]).initial_days, 30);
-    assert_eq!(with(&[("MAIL_SUBJECT_PREFIX", "[x]")]).subject_prefix, "[x]");
-}
 
 #[test]
 fn validate_cases() {
@@ -108,12 +73,24 @@ fn internal_addresses_are_blocked() {
     for s in [
         "127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1", "169.254.169.254", "0.0.0.0", "100.64.0.1",
         "255.255.255.255", "224.0.0.1", "::1", "::", "fe80::1", "fc00::1", "fd12::1", "::ffff:127.0.0.1", "::ffff:10.0.0.1",
+        // IPv6 carrying an IPv4 address (QA-1-01 TASK-218)
+        "64:ff9b::7f00:1", "64:ff9b::a00:1", "64:ff9b::a9fe:a9fe", "64:ff9b::c0a8:101", "64:ff9b:1::1", "::127.0.0.1", "::10.0.0.1",
+        "::8.8.8.8", "::2", "2002:7f00:1::1", "2002:a00:1::", "2002:a9fe:a9fe::1", "198.18.0.1", "198.19.255.255", "240.0.0.1",
     ] {
         assert!(is_internal_ip(s.parse().unwrap()), "{s} phải bị chặn");
     }
-    for s in ["8.8.8.8", "1.1.1.1", "172.32.0.1", "172.15.0.1", "100.128.0.1", "2606:4700::1111"] {
+    for s in ["8.8.8.8", "1.1.1.1", "172.32.0.1", "172.15.0.1", "100.128.0.1", "2606:4700::1111", "64:ff9b::808:808", "2002:808:808::1", "198.17.0.1", "198.20.0.1"] {
         assert!(!is_internal_ip(s.parse().unwrap()), "{s} phải được phép");
     }
+}
+
+#[test]
+fn timeout_errors_are_readable() {
+    use super::super::mail::io_message;
+    for k in [std::io::ErrorKind::WouldBlock, std::io::ErrorKind::TimedOut] {
+        assert_eq!(io_message(&std::io::Error::from(k)), "Hết thời gian chờ (máy chủ mail không trả lời)");
+    }
+    assert!(!io_message(&std::io::Error::from(std::io::ErrorKind::ConnectionReset)).is_empty());
 }
 
 // ---- fake POP3 server ----
@@ -193,6 +170,23 @@ fn check_blocking_against_fake_server() {
     assert!(cmds.iter().any(|c| c == "STAT"));
 }
 
+#[test]
+fn endless_greeting_line_is_cut() {
+    // RV-1-03 TASK-218: a server that never ends its status line must not make us buffer without limit
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        if let Ok((mut s, _)) = listener.accept() {
+            let junk = vec![b'x'; 64 * 1024];
+            let _ = s.write_all(b"+OK ");
+            let _ = s.write_all(&junk);
+            std::thread::sleep(std::time::Duration::from_millis(300));
+        }
+    });
+    let err = super::super::mail::check_blocking(&fake_cfg(port, "x")).unwrap_err();
+    assert!(err.contains("dòng quá dài"), "{err}");
+}
+
 // ---- PG ----
 
 async fn fresh_pool() -> Option<PgPool> {
@@ -203,7 +197,6 @@ async fn fresh_pool() -> Option<PgPool> {
     let pool = PgPoolOptions::new().max_connections(6).connect(&url).await.expect("kết nối database thử");
     sqlx::raw_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").execute(&pool).await.unwrap();
     crate::server::db::run_migrations(&pool).await.expect("chạy migration");
-    invalidate();
     Some(pool)
 }
 
@@ -216,21 +209,6 @@ async fn admin(pool: &PgPool) -> Uuid {
 
 async fn count(pool: &PgPool, sql: &str) -> i64 {
     sqlx::query_scalar(sql).fetch_one(pool).await.unwrap()
-}
-
-#[tokio::test]
-async fn bootstrap_imports_once() {
-    let Some(pool) = fresh_pool().await else { return };
-    assert!(!bootstrap_with(&pool, None).await.unwrap());
-    assert_eq!(count(&pool, "SELECT count(*) FROM server_settings").await, 0);
-    let env = from_vars(vars(&[("MAIL_HOST", "h.example.test"), ("MAIL_USER", "u"), ("MAIL_PASSWORD", FAKE_PASSWORD)]));
-    assert!(bootstrap_with(&pool, env.clone()).await.unwrap());
-    assert!(!bootstrap_with(&pool, env).await.unwrap(), "lần 2 không nhập lại");
-    assert_eq!(count(&pool, "SELECT count(*) FROM server_settings").await, 1);
-    assert_eq!(count(&pool, "SELECT count(*) FROM maintenance_history WHERE entity_type = 'mail_server' AND user_id IS NULL").await, 1);
-    let (c, p) = load(&pool).await.unwrap().unwrap();
-    assert_eq!((c.port, c.tls.as_str(), c.host.as_str(), p.as_str()), (995, "ssl", "h.example.test", FAKE_PASSWORD));
-    assert_eq!(count(&pool, &format!("SELECT count(*) FROM maintenance_history WHERE before_data::text LIKE '%{FAKE_PASSWORD}%' OR after_data::text LIKE '%{FAKE_PASSWORD}%' OR summary LIKE '%{FAKE_PASSWORD}%'")).await, 0);
 }
 
 #[tokio::test]
@@ -247,7 +225,7 @@ async fn save_keeps_or_replaces_password_and_never_logs_it() {
     i.host = "other.example.test".into();
     save(&pool, Some(boss), &i).await.unwrap();
     assert_eq!(secret(pool.clone()).await, FAKE_PASSWORD);
-    assert_eq!(load(&pool).await.unwrap().unwrap().0.host, "other.example.test", "nhớ tạm đã được xóa khi lưu");
+    assert_eq!(load(&pool).await.unwrap().unwrap().0.host, "other.example.test", "đọc thẳng database, không nhớ tạm");
     // a new password replaces
     save(&pool, Some(boss), &input("MkGia-218-moi")).await.unwrap();
     assert_eq!(secret(pool.clone()).await, "MkGia-218-moi");
@@ -276,7 +254,8 @@ async fn view_has_no_password_and_save_resets_the_check() {
     let v = view(&pool).await.unwrap();
     assert!(!v.configured && !v.has_password);
     save(&pool, None, &input(FAKE_PASSWORD)).await.unwrap();
-    record_check(&pool, true, "Kết nối được (2 thư trong hộp thư)").await;
+    let at = load_stamped(&pool).await.unwrap().unwrap().2;
+    assert!(record_check(&pool, true, "Kết nối được (2 thư trong hộp thư)", at).await);
     let v = view(&pool).await.unwrap();
     assert!(v.configured && v.has_password);
     assert_eq!(v.last_check_ok, Some(true));
@@ -285,6 +264,23 @@ async fn view_has_no_password_and_save_resets_the_check() {
     save(&pool, None, &input("")).await.unwrap();
     let v = view(&pool).await.unwrap();
     assert_eq!((v.last_check_ok, v.last_check_label.as_str()), (None, ""), "lưu xong về 'Chưa kiểm tra'");
+}
+
+#[tokio::test]
+async fn late_check_result_does_not_overwrite_a_newer_config() {
+    let Some(pool) = fresh_pool().await else { return };
+    save(&pool, None, &input(FAKE_PASSWORD)).await.unwrap();
+    let old_at = load_stamped(&pool).await.unwrap().unwrap().2;
+    // the Admin saves a new config while the old one is still being checked
+    let mut i = input("");
+    i.host = "new.example.test".into();
+    save(&pool, None, &i).await.unwrap();
+    assert!(!record_check(&pool, true, "kết quả của cấu hình cũ", old_at).await, "kết quả cũ phải bị bỏ");
+    let v = view(&pool).await.unwrap();
+    assert_eq!((v.last_check_ok, v.last_check_label.as_str()), (None, ""), "cấu hình mới vẫn 'Chưa kiểm tra'");
+    let new_at = load_stamped(&pool).await.unwrap().unwrap().2;
+    assert!(record_check(&pool, true, "ok", new_at).await);
+    assert_eq!(view(&pool).await.unwrap().last_check_ok, Some(true));
 }
 
 /// Scan + check go through the global pool, so they live in ONE test (one runtime).

@@ -64,7 +64,7 @@ pub fn decide(user_failures: i64, user_secs: f64, ip_failures: i64, ip_secs: f64
 
 /// Chọn địa chỉ IP của người dùng.
 /// - `trust_proxy = false`: địa chỉ của kết nối trực tiếp (chạy trên máy bạn, không qua proxy).
-/// - `trust_proxy = true`: chỉ tin MỘT tiêu đề do proxy tin cậy đặt (biến CLIENT_IP_HEADER, ví dụ `cf-connecting-ip` trên Render).
+/// - `trust_proxy = true`: chỉ tin MỘT tiêu đề do proxy tin cậy đặt (`cf-connecting-ip` trên Render).
 ///   Tiêu đề thiếu hoặc không phải một địa chỉ IP thì trả "unknown" (tắt giới hạn theo IP, giữ giới hạn theo tên đăng nhập).
 ///   KHÔNG dùng X-Forwarded-For: nhiều proxy (gồm Render) NỐI THÊM vào giá trị người gửi tự khai,
 ///   nên phần tử đầu giả mạo được còn phần tử cuối là IP của proxy.
@@ -78,21 +78,15 @@ pub fn pick_ip(trust_proxy: bool, header_value: Option<&str>, peer: Option<IpAdd
     peer.map(|ip| ip.to_string()).unwrap_or_else(|| "unknown".to_string())
 }
 
+/// The one header trusted for the client IP when the connection comes from a proxy (Render sits behind Cloudflare).
+const CLIENT_IP_HEADER: &str = "cf-connecting-ip";
+
 /// Địa chỉ IP của yêu cầu hiện tại.
-/// Khi chạy sau proxy ở môi trường thật: TRUST_PROXY=true và CLIENT_IP_HEADER=<tên tiêu đề>.
+/// Kết nối đến từ chính máy này (loopback: chạy trên máy bạn, không qua proxy) thì dùng địa chỉ kết nối và KHÔNG tin tiêu đề.
+/// Kết nối từ nơi khác (proxy của Render) thì chỉ tin tiêu đề `cf-connecting-ip` (xem `pick_ip`).
 pub fn client_ip(headers: &HeaderMap, peer: Option<IpAddr>) -> String {
-    let trust = std::env::var("TRUST_PROXY")
-        .map(|v| v.eq_ignore_ascii_case("true"))
-        .unwrap_or(false);
-    let header_name = std::env::var("CLIENT_IP_HEADER")
-        .unwrap_or_default()
-        .trim()
-        .to_lowercase();
-    let value = if header_name.is_empty() {
-        None
-    } else {
-        headers.get(header_name.as_str()).and_then(|v| v.to_str().ok())
-    };
+    let trust = peer.is_some_and(|ip| !ip.is_loopback());
+    let value = headers.get(CLIENT_IP_HEADER).and_then(|v| v.to_str().ok());
     pick_ip(trust, value, peer)
 }
 
@@ -242,6 +236,27 @@ mod tests {
         assert_eq!(decide(0, 0.0, 99, 300.0, false), Decision::Allowed);
         // Cả hai cùng vượt: lấy thời gian dài hơn
         assert_eq!(decide(5, 120.0, 30, 840.0, true), Decision::Locked { minutes: 14 });
+    }
+
+    #[test]
+    fn client_ip_trusts_the_header_only_behind_a_proxy() {
+        let mut h = HeaderMap::new();
+        h.insert(CLIENT_IP_HEADER, "203.0.113.7".parse().unwrap());
+        let lo: IpAddr = "127.0.0.1".parse().unwrap();
+        let lo6: IpAddr = "::1".parse().unwrap();
+        let proxy: IpAddr = "10.0.0.5".parse().unwrap();
+        // peer on this machine: forged header ignored
+        assert_eq!(client_ip(&h, Some(lo)), "127.0.0.1");
+        assert_eq!(client_ip(&h, Some(lo6)), "::1");
+        // peer elsewhere (Render proxy): header wins
+        assert_eq!(client_ip(&h, Some(proxy)), "203.0.113.7");
+        // no header from a proxy peer / unknown peer
+        assert_eq!(client_ip(&HeaderMap::new(), Some(proxy)), "unknown");
+        assert_eq!(client_ip(&h, None), "unknown");
+        // junk header
+        let mut bad = HeaderMap::new();
+        bad.insert(CLIENT_IP_HEADER, "abc".parse().unwrap());
+        assert_eq!(client_ip(&bad, Some(proxy)), "unknown");
     }
 
     #[test]

@@ -2,17 +2,18 @@
 //!
 //! - Phần thường nằm ở cột `config` (JSON), mật khẩu nằm riêng ở cột `secret`.
 //! - Mật khẩu không bao giờ được trả ra API, ghi log hay ghi vào nhật ký thay đổi.
-//! - Cấu hình được nhớ tạm trong bộ nhớ; lưu cấu hình thì xóa nhớ tạm.
-//! - Đây là chỗ DUY NHẤT còn đọc biến `MAIL_*` (nhập một lần ở lần khởi động đầu; TASK-219 sẽ bỏ).
+//! - Không nhớ tạm trong bộ nhớ: mỗi lần quét/kiểm tra đọc thẳng database (một truy vấn nhỏ), nên nhiều nơi dùng chung
+//!   Neon (máy Tuấn, service Render khác) luôn thấy cấu hình mới nhất (RV-1-01 TASK-218, sửa ở TASK-219).
+//! - Không còn đọc biến `MAIL_*` (TASK-219): cấu hình chỉ nhập ở tab Cài đặt.
 
 use super::internal;
 use crate::event_visual::api::{MailSettingsInput, MailSettingsView};
 use serde::{Deserialize, Serialize};
+use chrono::{DateTime, Utc};
 use sqlx::types::Uuid;
 use sqlx::PgPool;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::RwLock;
 
+#[cfg(test)]
 pub const DEFAULT_PREFIX: &str = "[beo.np.vvk]";
 const GENERIC_DB_ERROR: &str = "Lỗi hệ thống, vui lòng thử lại.";
 
@@ -29,39 +30,25 @@ pub struct MailConfig {
     pub accept_invalid_certs: bool,
 }
 
-/// `None` = chưa nạp; `Some(None)` = đã nạp, chưa có cấu hình.
-type Cached = Option<Option<(MailConfig, String)>>;
-static CACHE: RwLock<Cached> = RwLock::new(None);
-static GENERATION: AtomicU64 = AtomicU64::new(0);
-
-/// Xóa nhớ tạm (sau khi lưu, hoặc trong test).
-pub fn invalidate() {
-    GENERATION.fetch_add(1, Ordering::SeqCst);
-    *CACHE.write().unwrap_or_else(|e| e.into_inner()) = None;
-}
-
 /// Cấu hình + mật khẩu hiện tại; `None` nếu chưa cấu hình.
 pub async fn load(pool: &PgPool) -> Result<Option<(MailConfig, String)>, sqlx::Error> {
-    if let Some(v) = CACHE.read().unwrap_or_else(|e| e.into_inner()).clone() {
-        return Ok(v);
-    }
-    let gen = GENERATION.load(Ordering::SeqCst);
-    let row: Option<(serde_json::Value, Option<String>)> =
-        sqlx::query_as("SELECT config, secret FROM server_settings WHERE kind = 'mail'").fetch_optional(pool).await?;
-    let value = match row {
-        Some((cfg, secret)) => match serde_json::from_value::<MailConfig>(cfg) {
-            Ok(c) => Some((c, secret.unwrap_or_default())),
+    Ok(load_stamped(pool).await?.map(|(c, p, _)| (c, p)))
+}
+
+/// Như `load`, kèm dấu thời gian `updated_at` của dòng cấu hình (để `record_check` biết kết quả kiểm tra thuộc bản nào).
+pub async fn load_stamped(pool: &PgPool) -> Result<Option<(MailConfig, String, DateTime<Utc>)>, sqlx::Error> {
+    let row: Option<(serde_json::Value, Option<String>, DateTime<Utc>)> =
+        sqlx::query_as("SELECT config, secret, updated_at FROM server_settings WHERE kind = 'mail'").fetch_optional(pool).await?;
+    Ok(match row {
+        Some((cfg, secret, at)) => match serde_json::from_value::<MailConfig>(cfg) {
+            Ok(c) => Some((c, secret.unwrap_or_default(), at)),
             Err(_) => {
                 tracing::error!("mail_settings: cột config không đọc được");
                 None
             }
         },
         None => None,
-    };
-    if GENERATION.load(Ordering::SeqCst) == gen {
-        *CACHE.write().unwrap_or_else(|e| e.into_inner()) = Some(value.clone());
-    }
-    Ok(value)
+    })
 }
 
 fn has_control(s: &str) -> bool {
@@ -182,22 +169,30 @@ pub async fn save(pool: &PgPool, actor: Option<Uuid>, input: &MailSettingsInput)
         .await
         .map_err(db)?;
     tx.commit().await.map_err(db)?;
-    invalidate();
     Ok(())
 }
 
 /// Lưu kết quả lần kiểm tra kết nối gần nhất (message đã cắt, đã che mật khẩu bởi người gọi).
-pub async fn record_check(pool: &PgPool, ok: bool, message: &str) {
+/// `config_at` = `updated_at` của cấu hình đã được kiểm: nếu Admin lưu cấu hình mới trong lúc đang kiểm (tối đa 25 giây)
+/// thì dòng đã đổi `updated_at`, kết quả của cấu hình cũ KHÔNG ghi đè trạng thái "Chưa kiểm tra" của cấu hình mới.
+/// Trả `true` nếu đã ghi.
+pub async fn record_check(pool: &PgPool, ok: bool, message: &str, config_at: DateTime<Utc>) -> bool {
     let msg: String = message.chars().take(300).collect();
-    if let Err(e) = sqlx::query(
-        "UPDATE server_settings SET last_check_at = now(), last_check_ok = $1, last_check_message = $2 WHERE kind = 'mail'",
+    match sqlx::query(
+        "UPDATE server_settings SET last_check_at = now(), last_check_ok = $1, last_check_message = $2 \
+         WHERE kind = 'mail' AND updated_at = $3",
     )
     .bind(ok)
     .bind(msg)
+    .bind(config_at)
     .execute(pool)
     .await
     {
-        tracing::error!("mail_settings: không lưu được kết quả kiểm tra: {e}");
+        Ok(r) => r.rows_affected() > 0,
+        Err(e) => {
+            tracing::error!("mail_settings: không lưu được kết quả kiểm tra: {e}");
+            false
+        }
     }
 }
 
@@ -241,71 +236,6 @@ pub async fn view(pool: &PgPool) -> Result<MailSettingsView, sqlx::Error> {
         last_check_label: label,
         last_check_message: message.unwrap_or_default(),
     })
-}
-
-/// Đọc cấu hình từ một bộ biến (thuần, để test). Cần MAIL_HOST, MAIL_USER, MAIL_PASSWORD khác rỗng.
-pub fn from_vars(get: impl Fn(&str) -> Option<String>) -> Option<(MailConfig, String)> {
-    let val = |k: &str| get(k).filter(|v| !v.trim().is_empty());
-    let or = |k: &str, d: &str| val(k).unwrap_or_else(|| d.to_string());
-    let host = val("MAIL_HOST")?;
-    let user = val("MAIL_USER")?;
-    let password = val("MAIL_PASSWORD")?;
-    let tls = match or("MAIL_TLS", "ssl").to_lowercase().as_str() {
-        "starttls" | "stls" => "starttls",
-        "none" | "plain" => "none",
-        _ => "ssl",
-    };
-    let default_port = if tls == "ssl" { "995" } else { "110" };
-    Some((
-        MailConfig {
-            host,
-            port: or("MAIL_PORT", default_port).parse().unwrap_or(995),
-            tls: tls.to_string(),
-            user,
-            subject_prefix: or("MAIL_SUBJECT_PREFIX", DEFAULT_PREFIX),
-            initial_days: or("MAIL_INITIAL_SINCE_DAYS", "7").parse().unwrap_or(7),
-            accept_invalid_certs: matches!(or("MAIL_ACCEPT_INVALID_CERTS", "false").to_lowercase().as_str(), "true" | "1" | "yes"),
-        },
-        password,
-    ))
-}
-
-/// Đọc từ biến môi trường của tiến trình (chỗ duy nhất còn đọc `MAIL_*`).
-pub fn from_env() -> Option<(MailConfig, String)> {
-    from_vars(|k| std::env::var(k).ok())
-}
-
-/// Nhập cấu hình cho trước nếu chưa có dòng `mail`. Trả `true` nếu đã nhập.
-pub async fn bootstrap_with(pool: &PgPool, env: Option<(MailConfig, String)>) -> Result<bool, sqlx::Error> {
-    let Some((cfg, password)) = env else { return Ok(false) };
-    if let Err(m) = validate(&cfg) {
-        tracing::warn!("mail_settings: cấu hình trong biến môi trường không hợp lệ ({m}), không nhập");
-        return Ok(false);
-    }
-    let config_json = serde_json::to_value(&cfg).unwrap_or_default();
-    let mut tx = pool.begin().await?;
-    let inserted = sqlx::query(
-        "INSERT INTO server_settings (kind, config, secret) VALUES ('mail', $1, $2) ON CONFLICT (kind) DO NOTHING",
-    )
-    .bind(&config_json)
-    .bind(&password)
-    .execute(&mut *tx)
-    .await?
-    .rows_affected();
-    if inserted == 0 {
-        return Ok(false);
-    }
-    let mut after = config_json;
-    after["password_changed"] = serde_json::Value::Bool(true);
-    audit(&mut tx, None, "CREATE", "Nhập cấu hình mail từ biến môi trường".into(), None, after).await?;
-    tx.commit().await?;
-    invalidate();
-    Ok(true)
-}
-
-/// Lần khởi động đầu: chưa có dòng `mail` mà biến `MAIL_*` đủ ⇒ nhập một lần.
-pub async fn bootstrap_from_env(pool: &PgPool) -> Result<bool, sqlx::Error> {
-    bootstrap_with(pool, from_env()).await
 }
 
 /// Dùng ở server fn: đổi lỗi DB thành câu chung.

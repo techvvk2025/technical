@@ -255,8 +255,44 @@ pub fn key_stamp(app: GoogleApp) -> Option<(Uuid, i32)> {
     resolve(&c, app).map(|k| (k.id, k.version))
 }
 
+/// Cheap text fingerprint of everything the cache is built from (ids, versions, default flag, app picks).
+/// Another process sharing the same database (a second Render service, the owner's machine) changes it by saving a key.
+async fn fingerprint(pool: &PgPool) -> Result<String, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT coalesce((SELECT string_agg(id::text || ':' || version::text || ':' || is_default::text, ',' ORDER BY id) FROM google_keys), '') \
+         || '|' || coalesce((SELECT string_agg(app || ':' || coalesce(key_id::text, ''), ',' ORDER BY app) FROM app_google_keys), '')",
+    )
+    .fetch_one(pool)
+    .await
+}
+
+/// How often at most a process compares its cache with the database (RV-1-01 TASK-218, same limit as TASK-215).
+const FRESH_EVERY: Duration = Duration::from_secs(20);
+static FRESH: Mutex<(Option<Instant>, String)> = Mutex::new((None, String::new()));
+
+/// Before using a key: if another process changed the keys in the shared database, reload the cache.
+/// Costs one small query at most every 20 s, and only while keys are being used (so a sleeping Neon is not kept awake).
+/// Errors are ignored (the cache stays as it is).
+pub async fn ensure_fresh() {
+    let Some(pool) = pool_handle() else { return };
+    {
+        let mut f = FRESH.lock().unwrap_or_else(|e| e.into_inner());
+        if f.0.is_some_and(|t| t.elapsed() < FRESH_EVERY) {
+            return;
+        }
+        f.0 = Some(Instant::now());
+    }
+    let Ok(now) = fingerprint(&pool).await else { return };
+    let same = FRESH.lock().unwrap_or_else(|e| e.into_inner()).1 == now;
+    if !same {
+        reload(&pool).await;
+    }
+}
+
 /// (Re)load every key and the app picks from the database into memory and remember the pool for status writes.
 pub async fn load_all(pool: &PgPool) -> Result<(), sqlx::Error> {
+    // Read the fingerprint BEFORE the rows: a change in between only makes the next check reload once more.
+    let fp = fingerprint(pool).await?;
     let rows: Vec<(Uuid, String, i32, bool, bool)> =
         sqlx::query_as("SELECT id, key_json, version, is_default, last_error IS NOT NULL FROM google_keys").fetch_all(pool).await?;
     let picks: Vec<(String, Uuid)> = sqlx::query_as("SELECT app, key_id FROM app_google_keys WHERE key_id IS NOT NULL").fetch_all(pool).await?;
@@ -289,6 +325,7 @@ pub async fn load_all(pool: &PgPool) -> Result<(), sqlx::Error> {
         }
     }
     *CACHE.write().unwrap_or_else(|e| e.into_inner()) = cache;
+    *FRESH.lock().unwrap_or_else(|e| e.into_inner()) = (Some(Instant::now()), fp);
     *POOL.write().unwrap_or_else(|e| e.into_inner()) = Some(pool.clone());
     Ok(())
 }
@@ -299,12 +336,19 @@ async fn reload(pool: &PgPool) {
     }
 }
 
+/// Tests only: let the next `ensure_fresh` compare with the database at once.
+#[cfg(test)]
+pub fn expire_fresh_for_test() {
+    FRESH.lock().unwrap_or_else(|e| e.into_inner()).0 = None;
+}
+
 /// Tests only: forget every key and the pool.
 #[cfg(test)]
 pub fn clear_for_test() {
     *CACHE.write().unwrap_or_else(|e| e.into_inner()) = Cache::default();
     STATE.lock().unwrap_or_else(|e| e.into_inner()).clear();
     *POOL.write().unwrap_or_else(|e| e.into_inner()) = None;
+    *FRESH.lock().unwrap_or_else(|e| e.into_inner()) = (None, String::new());
 }
 
 // ---------------------------------------------------------------------------
@@ -809,54 +853,6 @@ pub async fn set_app_key(pool: &PgPool, actor: Uuid, app: GoogleApp, key_id: Opt
     tx.commit().await.map_err(db_err)?;
     reload(pool).await;
     Ok(())
-}
-
-// ---------------------------------------------------------------------------
-// Startup: import the key from the old environment variables (once)
-// ---------------------------------------------------------------------------
-
-/// Old setup: GOOGLE_SA_KEY_JSON, else the file named by GOOGLE_SA_KEY_FILE.
-fn env_key_text() -> Option<String> {
-    if let Ok(raw) = std::env::var("GOOGLE_SA_KEY_JSON") {
-        if !raw.trim().is_empty() {
-            return Some(raw);
-        }
-    }
-    let path = std::env::var("GOOGLE_SA_KEY_FILE").ok()?;
-    std::fs::read_to_string(path).ok()
-}
-
-/// If the database never had a key and the old environment variables hold a valid one, import it as "Khóa chính" (Default),
-/// so production keeps working on the first start of this version. Runs at most once: after any key activity
-/// (even a delete) the change log has a `google_key` row, so the variables are never read again.
-/// Returns whether a key was imported.
-pub async fn bootstrap_from_env(pool: &PgPool) -> Result<bool, sqlx::Error> {
-    let Some(raw) = env_key_text() else { return Ok(false) };
-    let Ok(k) = parse_and_check(&raw) else {
-        tracing::warn!("google_keys: khóa trong biến môi trường không hợp lệ, không nhập");
-        return Ok(false);
-    };
-    let mut tx = pool.begin().await?;
-    lock(&mut tx).await?;
-    let empty: bool = sqlx::query_scalar(
-        "SELECT NOT EXISTS (SELECT 1 FROM google_keys) AND NOT EXISTS (SELECT 1 FROM maintenance_history WHERE entity_type = 'google_key')",
-    )
-    .fetch_one(&mut *tx)
-    .await?;
-    if !empty {
-        return Ok(false);
-    }
-    let summary = format!("Nhập khóa Google từ biến môi trường: \"Khóa chính\" ({})", k.client_email);
-    match insert_key_tx(&mut tx, None, "Khóa chính", &raw, &k, summary, "env").await {
-        Ok(_) => {
-            tx.commit().await?;
-            Ok(true)
-        }
-        Err(m) => {
-            tracing::warn!("google_keys: nhập khóa từ biến môi trường thất bại: {m}");
-            Ok(false)
-        }
-    }
 }
 
 #[cfg(test)]

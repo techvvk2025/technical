@@ -38,7 +38,7 @@ pub(crate) struct Config {
     initial_days: i64,
 }
 
-/// Đọc cấu hình mail từ database (có nhớ tạm). Chưa cấu hình ⇒ lỗi nhắc mở tab Cài đặt.
+/// Đọc cấu hình mail từ database . Chưa cấu hình ⇒ lỗi nhắc mở tab Cài đặt.
 async fn config() -> Result<Config, ServerFnError> {
     let loaded = super::mail_settings::load(&pool()).await.map_err(internal)?;
     let Some((c, password)) = loaded else {
@@ -79,12 +79,27 @@ pub(crate) fn is_internal_ip(ip: std::net::IpAddr) -> bool {
                 || v.is_documentation()
                 || o[0] == 0
                 || (o[0] == 100 && (64..=127).contains(&o[1])) // CGNAT 100.64.0.0/10
+                || (o[0] == 198 && (o[1] & 0xfe) == 18) // benchmarking 198.18.0.0/15
+                || o[0] >= 240 // reserved 240.0.0.0/4
         }
         IpAddr::V6(v) => {
             if let Some(m) = v.to_ipv4_mapped() {
                 return is_internal_ip(IpAddr::V4(m));
             }
             let seg = v.segments();
+            let embedded = |hi: u16, lo: u16| IpAddr::V4(std::net::Ipv4Addr::new((hi >> 8) as u8, hi as u8, (lo >> 8) as u8, lo as u8));
+            // IPv4-compatible ::a.b.c.d (/96, deprecated, no legitimate use): block the whole range
+            if seg[..6].iter().all(|x| *x == 0) {
+                return true;
+            }
+            // NAT64 64:ff9b::/96 (RFC 6052): judge the IPv4 address in the last 32 bits; 64:ff9b:1::/48 (local-use NAT64) is blocked
+            if seg[0] == 0x64 && seg[1] == 0xff9b {
+                return seg[2] == 1 || (seg[2..6].iter().all(|x| *x == 0) && is_internal_ip(embedded(seg[6], seg[7])));
+            }
+            // 6to4 2002::/16: the IPv4 address sits in bits 16..48
+            if seg[0] == 0x2002 && is_internal_ip(embedded(seg[1], seg[2])) {
+                return true;
+            }
             v.is_loopback()
                 || v.is_unspecified()
                 || v.is_multicast()
@@ -95,6 +110,18 @@ pub(crate) fn is_internal_ip(ip: std::net::IpAddr) -> bool {
 }
 
 // ------------------------------------------------------------ POP3 tối giản
+
+/// Maximum length of one status/command-reply line (RFC 1939 allows 512 bytes; a hostile server must not make us buffer more).
+const MAX_STATUS_LINE: u64 = 4096;
+
+/// Readable text for an I/O error (the OS text for a timeout is "Resource temporarily unavailable (os error 35)").
+pub(crate) fn io_message(e: &std::io::Error) -> String {
+    use std::io::ErrorKind;
+    match e.kind() {
+        ErrorKind::WouldBlock | ErrorKind::TimedOut => "Hết thời gian chờ (máy chủ mail không trả lời)".to_string(),
+        _ => e.to_string(),
+    }
+}
 
 trait Stream: Read + Write {}
 
@@ -142,7 +169,7 @@ impl Pop3 {
                 }
             })?;
         let tcp = TcpStream::connect_timeout(&addr, StdDuration::from_secs(connect_secs))
-            .map_err(|e| fail(e.to_string()))?;
+            .map_err(|e| fail(io_message(&e)))?;
         tcp.set_read_timeout(Some(StdDuration::from_secs(io_secs))).ok();
         tcp.set_write_timeout(Some(StdDuration::from_secs(io_secs))).ok();
 
@@ -180,9 +207,12 @@ impl Pop3 {
     /// Đọc dòng trạng thái; trả phần sau "+OK".
     fn status(&mut self) -> Result<String, String> {
         let mut line = String::new();
-        let n = self.r.read_line(&mut line).map_err(|e| e.to_string())?;
+        let n = (&mut self.r).take(MAX_STATUS_LINE).read_line(&mut line).map_err(|e| io_message(&e))?;
         if n == 0 {
             return Err("kết nối bị ngắt".into());
+        }
+        if n as u64 >= MAX_STATUS_LINE && !line.ends_with('\n') {
+            return Err("máy chủ trả lời dòng quá dài".into());
         }
         let line = line.trim_end();
         match line.strip_prefix("+OK") {
@@ -193,9 +223,9 @@ impl Pop3 {
 
     fn cmd(&mut self, c: &str) -> Result<String, String> {
         let w = self.r.get_mut();
-        w.write_all(c.as_bytes()).map_err(|e| e.to_string())?;
-        w.write_all(b"\r\n").map_err(|e| e.to_string())?;
-        w.flush().map_err(|e| e.to_string())?;
+        w.write_all(c.as_bytes()).map_err(|e| io_message(&e))?;
+        w.write_all(b"\r\n").map_err(|e| io_message(&e))?;
+        w.flush().map_err(|e| io_message(&e))?;
         self.status()
     }
 
@@ -204,7 +234,7 @@ impl Pop3 {
         let mut out = Vec::new();
         loop {
             let mut line = Vec::new();
-            let n = self.r.read_until(b'\n', &mut line).map_err(|e| e.to_string())?;
+            let n = self.r.read_until(b'\n', &mut line).map_err(|e| io_message(&e))?;
             if n == 0 {
                 return Err("kết nối bị ngắt giữa chừng".into());
             }
@@ -262,14 +292,14 @@ pub(crate) fn check_blocking(cfg: &Config) -> Result<String, String> {
 /// Chạy Kiểm tra kết nối cho cấu hình đang lưu và ghi kết quả. Trả (thành công, thông điệp).
 pub async fn check_connection() -> (bool, String) {
     let pool = pool();
-    let loaded = match super::mail_settings::load(&pool).await {
+    let loaded = match super::mail_settings::load_stamped(&pool).await {
         Ok(v) => v,
         Err(e) => {
             tracing::error!("kiểm tra mail: {e}");
             return (false, "Lỗi hệ thống, vui lòng thử lại.".into());
         }
     };
-    let Some((c, password)) = loaded else {
+    let Some((c, password, config_at)) = loaded else {
         return (false, "Chưa cấu hình mail.".into());
     };
     let secret = password.clone();
@@ -289,7 +319,7 @@ pub async fn check_connection() -> (bool, String) {
         message = message.replace(&secret, "***");
     }
     let message: String = message.chars().take(300).collect();
-    super::mail_settings::record_check(&pool, ok, &message).await;
+    super::mail_settings::record_check(&pool, ok, &message, config_at).await;
     (ok, message)
 }
 
@@ -741,7 +771,15 @@ mod dev_tools {
     #[ignore]
     fn download_samples() {
         let _ = dotenvy::dotenv();
-        let (c, password) = crate::event_visual::server::mail_settings::from_env().expect("cần đặt MAIL_HOST, MAIL_USER, MAIL_PASSWORD");
+        // Mail settings come from the database (tab Cài đặt): needs DATABASE_URL of a database that has them saved.
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let (c, password) = rt
+            .block_on(async {
+                let url = std::env::var("DATABASE_URL").expect("DATABASE_URL");
+                let pool = sqlx::PgPool::connect(&url).await.expect("connect");
+                crate::event_visual::server::mail_settings::load(&pool).await.expect("read settings")
+            })
+            .expect("mail settings are not saved in this database");
         let cfg = to_config(c, password);
         let since = NaiveDate::from_ymd_opt(2026, 11, 25).unwrap();
         let got = fetch_blocking(&cfg, HashSet::new(), Some(since), false).unwrap();
