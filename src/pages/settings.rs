@@ -10,6 +10,7 @@ use crate::components::settings::cai_dat_ung_dung::AppsPanel;
 use crate::components::settings::nhat_ky_thay_doi::AuditPanel;
 use crate::components::settings::tai_khoan::TaiKhoanCuaToi;
 use crate::components::nav::settings_tab_key;
+use crate::components::ssr_once::reactive_view;
 use crate::components::settings::nguon_du_lieu::DataSourcesPanel;
 use crate::state::UserContext;
 
@@ -20,23 +21,27 @@ pub fn SettingsPage() -> impl IntoView {
     view! {
         // Không có tiêu đề trang: tên trang đã nằm ở menu (QUẢN TRỊ / tab đang chọn)
         // UserContext là Resource: phải đọc trong Suspense để server và client hydrate khớp nhau
+        // Direct `Suspend` (not `move ||`): the server builds the page once, not once per resolve pass
         <Suspense fallback=|| view! { <TableSkeleton /> }>
-            {move || match user.0.get() {
-                None => view! { <TableSkeleton /> }.into_any(),
-                Some(Ok(Some(u))) => {
-                    if u.is_admin() {
-                        view! { <AdminSettings user=u /> }.into_any()
-                    } else {
-                        view! { <TaiKhoanCuaToi user=u /> }.into_any()
+            {Suspend::new(async move {
+                match user.0.await {
+                    Ok(Some(u)) => {
+                        if u.is_admin() {
+                            view! { <AdminSettings user=u /> }.into_any()
+                        } else {
+                            view! { <TaiKhoanCuaToi user=u /> }.into_any()
+                        }
                     }
+                    // Role unknown (cannot be an Admin): a generic sentence only, no internal detail. Same
+                    // `ErrorNotice` colours, readable inside `.theme-warm`.
+                    _ => view! {
+                        <div class="rounded-2xl border border-rose-400/30 bg-rose-400/10 p-5 text-sm text-rose-200">
+                            "Không tải được thông tin tài khoản. Hãy tải lại trang."
+                        </div>
+                    }
+                    .into_any(),
                 }
-                _ => view! {
-                    <div class="rounded-2xl border border-rose-400/30 bg-rose-400/10 p-5 text-sm text-rose-200" role="alert">
-                        "Không tải được thông tin tài khoản. Hãy tải lại trang."
-                    </div>
-                }
-                .into_any(),
-            }}
+            })}
         </Suspense>
     }
 }
@@ -57,15 +62,17 @@ fn AdminSettings(user: CurrentUser) -> impl IntoView {
                 </div>
             })}
         </Suspense>
-        {move || {
-            match tab_key.get() {
-                "account" => view! { <TaiKhoanCuaToi user=user.clone() /> }.into_any(),
-                "audit" => view! { <AuditPanel /> }.into_any(),
-                "sources" => view! { <DataSourcesPanel /> }.into_any(),
-                "apps" => view! { <AppsPanel /> }.into_any(),
-                "departments" => view! { <DepartmentsPanel /> }.into_any(),
-                _ => view! { <AccountsPanel /> }.into_any(),
-            }
-        }}
+        {reactive_view(move || panel_for(tab_key.get(), user.clone()))}
+    }
+}
+
+fn panel_for(key: &'static str, user: CurrentUser) -> AnyView {
+    match key {
+        "account" => view! { <TaiKhoanCuaToi user=user /> }.into_any(),
+        "audit" => view! { <AuditPanel /> }.into_any(),
+        "sources" => view! { <DataSourcesPanel /> }.into_any(),
+        "apps" => view! { <AppsPanel /> }.into_any(),
+        "departments" => view! { <DepartmentsPanel /> }.into_any(),
+        _ => view! { <AccountsPanel /> }.into_any(),
     }
 }

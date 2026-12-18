@@ -6,6 +6,8 @@ use leptos::prelude::*;
 use crate::components::equipment_table::TableSkeleton;
 use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
+use crate::components::ui::{sees_errors, LoadError};
+use crate::state::UserContext;
 use crate::api::departments::{head_add_member, head_candidates, head_remove_member, my_department, MemberItem, OwnDepartment};
 
 const SMALL_BTN: &str = "rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-200 transition hover:bg-white/10 hover:text-white";
@@ -18,6 +20,7 @@ const NETWORK_ERROR: &str = "Không kết nối được máy chủ. Vui lòng t
 #[component]
 fn AddMemberModal(on_close: Callback<()>, on_done: Callback<()>) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
+    let user = expect_context::<UserContext>();
     let candidates = Resource::new(|| (), |_| head_candidates());
     let chosen = RwSignal::new(String::new());
     let error = RwSignal::new(None::<String>);
@@ -47,7 +50,11 @@ fn AddMemberModal(on_close: Callback<()>, on_done: Callback<()>) -> impl IntoVie
                             {list.into_iter().map(|c| view! { <option class="bg-slate-900" value=c.id.clone()>{format!("{} ({}) · {}", c.full_name, c.username, c.role)}</option> }).collect_view()}
                         </select>
                     }.into_any(),
-                    Err(_) => view! { <p class="text-sm text-rose-300">"Không tải được danh sách."</p> }.into_any(),
+                    Err(e) => {
+                        // Only an Admin sees a load error (TASK-161); everyone else gets an empty area
+                        let show = user.0.get().map(|u| sees_errors(&u)).unwrap_or(false);
+                        view! { <LoadError show=show title="Không tải được danh sách." message=e.to_string() /> }.into_any()
+                    }
                 })}
             </Transition>
             <p class=format!("mt-4 {ERROR_CLASS}") class:hidden=move || error.get().is_none() role="alert">{move || error.get()}</p>

@@ -84,7 +84,7 @@ pub(super) fn HangUngDung(tab: AppTab, item: AppAdminItem, scope: ScopeData, act
                 </span>
                 <span class="flex items-center gap-1.5">
                     <span class="text-ui-muted">"Bộ phận"</span>
-                    <ChonBoPhan label=label departments=scope.departments.clone() initial=initial busy=busy on_save=on_save />
+                    <ChonBoPhan label=label departments=scope.departments.clone() initial=initial busy=busy on_save=on_save align_end=true />
                 </span>
                 <span class="flex items-center gap-1.5">
                     <span class="text-ui-muted">{if enabled { "Đang bật" } else { "Đang tắt" }}</span>

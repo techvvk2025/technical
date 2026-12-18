@@ -17,6 +17,9 @@ pub(super) fn ChonBoPhan(
     initial: Option<Vec<String>>,
     busy: RwSignal<bool>,
     on_save: Callback<(Vec<String>, bool)>,
+    /// Align the box to the right edge of the button from 768px (button near the right edge of the card).
+    #[prop(optional)]
+    align_end: bool,
 ) -> impl IntoView {
     if departments.is_empty() {
         return view! {
@@ -49,6 +52,7 @@ pub(super) fn ChonBoPhan(
                                 initial=initial
                                 on_close=Callback::new(move |_| open.set(false))
                                 on_save=on_save
+                                align_end=align_end
                             />
                         </Suspense>
                     }
@@ -66,6 +70,7 @@ fn Hop(
     initial: Option<Vec<String>>,
     on_close: Callback<()>,
     on_save: Callback<(Vec<String>, bool)>,
+    align_end: bool,
 ) -> impl IntoView {
     let all = RwSignal::new(initial.is_none());
     let chosen = RwSignal::new(initial.clone().unwrap_or_default());
@@ -107,10 +112,11 @@ fn Hop(
             }
         })
         .collect_view();
+    let side = if align_end { "left-0 md:left-auto md:right-0" } else { "left-0" };
     view! {
         <div class="fixed inset-0 z-20" on:click=move |_| on_close.run(())></div>
         <div
-            class="absolute left-0 top-full z-30 mt-1 w-56 max-md:fixed max-md:inset-x-3 max-md:top-auto max-md:w-auto rounded-xl border border-ui-line bg-ui-surface p-3 text-left text-ui-ink shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
+            class=format!("absolute {side} top-full z-30 mt-1 w-56 max-md:fixed max-md:inset-x-3 max-md:top-auto max-md:w-auto rounded-xl border border-ui-line bg-ui-surface p-3 text-left text-ui-ink shadow-[0_8px_24px_rgba(0,0,0,0.15)]")
             role="dialog"
             aria-label="Chọn bộ phận"
         >
