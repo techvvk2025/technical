@@ -44,14 +44,14 @@ pub fn LichThangPage() -> impl IntoView {
             // keeps title, filters, [month, mode, Export].
             <header class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:flex md:flex-wrap md:justify-between md:gap-x-3">
                 <h1 class="m-0 whitespace-nowrap text-xl font-bold md:order-1 md:text-[28px]">"Lịch bảo trì tháng"</h1>
-                <Suspense fallback=|| view! { <BoLocPlaceholder /> }>
-                    {Suspend::new(async move {
-                        match options.await {
-                            Ok(o) => view! { <BoLocKeHoach types=o.types groups=o.groups q=q path=PATH /> }.into_any(),
-                            Err(_) => view! { <BoLocPlaceholder /> }.into_any(),
+                <Transition fallback=|| view! { <BoLocPlaceholder /> }>
+                    {move || Suspend::new(async move {
+                        match data.await {
+                            Ok(Some(d)) => view! { <BoLocKeHoach types=d.facets.types groups=d.facets.groups q=q path=PATH /> }.into_any(),
+                            _ => view! { <BoLocPlaceholder /> }.into_any(),
                         }
                     })}
-                </Suspense>
+                </Transition>
                 <div class="contents md:order-3 md:flex md:flex-wrap md:items-center md:gap-2">
                     <div class="order-3 col-span-2 flex gap-1.5 md:order-none md:col-auto md:contents">
                         <Suspense fallback=|| view! { <ChonThangPlaceholder /> }>
