@@ -40,6 +40,23 @@ body {
   --color-ui-late-bg: #fdeae2;
   --color-ui-late-ink: #9a3412;
   --color-ui-due-bg: #efeeea;
+  /* Lịch tiệc: màu buổi (sáng vàng, chiều tím), màu sảnh, màu vòng số tiệc, nhãn BEO (bản mẫu LichTiecThang) */
+  --color-ui-am: #e0a526;
+  --color-ui-am-ink: #8a5a00;
+  --color-ui-pm: #4b4f9c;
+  --color-ui-hall-felix-bg: #e3efee;
+  --color-ui-hall-felix-ink: #0b4f52;
+  --color-ui-hall-nora-bg: #ece9f7;
+  --color-ui-hall-nora-ink: #4b3f8f;
+  --color-ui-count-1-bg: #e3efee;
+  --color-ui-count-1-ink: #0b4f52;
+  --color-ui-count-2-bg: #fff1d6;
+  --color-ui-count-2-ink: #8a4b00;
+  --color-ui-count-3-bg: #fde2da;
+  --color-ui-count-3-ink: #9a3412;
+  --color-ui-beo-bg: #e5f2ea;
+  --color-ui-beo-ink: #1d5e37;
+  --color-ui-faint: #8a9098;
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
 
   /* `backwards` (không phải `both`): hết hiệu ứng phần tử trở về kiểu thường, không giữ `transform`.

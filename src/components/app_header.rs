@@ -4,7 +4,7 @@ use leptos_router::components::A;
 use leptos_router::hooks::use_location;
 
 use super::icons::{Icon, IconKind};
-use super::nav::{active_section, effective_tab, settings_href, sub_item_active, sub_items_for, MAINTENANCE_SUB, SECTIONS, SETTINGS_SECTION};
+use super::nav::{active_section, effective_tab, settings_href, sub_item_active, sub_item_exact, sub_items_for, MAINTENANCE_SUB, SECTIONS, SETTINGS_SECTION};
 use crate::api::auth::logout;
 use crate::browser::hard_navigate;
 use crate::home::config::APP_NAME;
@@ -202,6 +202,7 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                                             view! {
                                                 <A
                                                     href=it.href
+                                                    exact=sub_item_exact(it)
                                                     attr:class=format!("flex min-h-9 items-center rounded-md px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2 {scls}")
                                                 >
                                                     {it.label}
@@ -313,6 +314,7 @@ fn BottomNav() -> impl IntoView {
                                 view! {
                                     <A
                                         href=it.href
+                                        exact=sub_item_exact(it)
                                         attr:class=format!("min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] flex {cls}")
                                     >
                                         {it.label}

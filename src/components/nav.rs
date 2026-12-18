@@ -42,6 +42,16 @@ pub const MAINTENANCE_SUB: [SubItem; 6] = [
     SubItem { label: "Lịch sử sửa chữa", href: "/maintenance/repairs" },
 ];
 
+/// Sub menu shown under LỊCH TIỆC (Tổng quan and Check thiết bị are added by later tasks).
+pub const EVENTS_SUB: [SubItem; 2] = [
+    SubItem { label: "Lịch tuần", href: "/events/week" },
+    SubItem { label: "Lịch tháng", href: "/events" },
+];
+
+/// Menu items that are only active on exactly their own path, because a sibling item lives below them
+/// (`/events` = Lịch tháng must not light up on `/events/week`).
+const EXACT_SUB_HREFS: [&str; 1] = ["/events"];
+
 /// Hàng menu con của QUẢN TRỊ cho ADMIN = các tab của trang Cài đặt. Tab được chọn theo `?tab=<khóa>` trên URL
 /// nên đường dẫn mở thẳng được một tab, và menu trên máy tính lẫn thanh dưới điện thoại dùng chung danh sách này.
 pub const SETTINGS_TABS: [SubItem; 6] = [
@@ -78,10 +88,16 @@ pub fn settings_tab_key(tab: Option<&str>) -> &'static str {
         .unwrap_or(DEFAULT_SETTINGS_TAB)
 }
 
+/// Mục con chỉ được coi là "trang hiện tại" (aria-current) khi đúng đường dẫn của nó (xem `EXACT_SUB_HREFS`).
+pub fn sub_item_exact(it: &SubItem) -> bool {
+    EXACT_SUB_HREFS.contains(&it.href)
+}
+
 /// Mục con có đang được chọn không. Mục dạng `/settings?tab=...` so cả khóa tab; mục thường chỉ so đường dẫn.
 pub fn sub_item_active(path: &str, tab: Option<&str>, it: &SubItem) -> bool {
     match it.href.split_once("?tab=") {
         Some((base, key)) => is_active(path, base) && settings_tab_key(tab) == key,
+        None if EXACT_SUB_HREFS.contains(&it.href) => path.trim_end_matches('/') == it.href,
         None => is_active(path, it.href),
     }
 }
@@ -119,6 +135,7 @@ pub fn active_section(path: &str) -> Option<usize> {
 pub fn sub_items(section: Option<usize>) -> &'static [SubItem] {
     match section {
         Some(1) => &MAINTENANCE_SUB,
+        Some(3) => &EVENTS_SUB,
         Some(SETTINGS_SECTION) => &SETTINGS_TABS,
         _ => &[],
     }
@@ -209,15 +226,33 @@ mod tests {
         for (s, (label, href)) in SETTINGS_TABS.iter().zip(admin_tabs) {
             assert_eq!((s.label, s.href), (label, href));
         }
-        for i in [Some(0), Some(2), Some(3), Some(4), None] {
+        for i in [Some(0), Some(2), Some(4), None] {
             assert!(sub_items(i).is_empty());
         }
+        let ev: Vec<_> = sub_items(Some(3)).iter().map(|s| (s.label, s.href)).collect();
+        assert_eq!(ev, [("Lịch tuần", "/events/week"), ("Lịch tháng", "/events")]);
         assert_eq!(SECTIONS[2].label, "MAINTENANCE REQUIRED");
         assert_eq!(SECTIONS[2].href, "/sua-chua");
         assert_eq!(SECTIONS[3].label, "LỊCH TIỆC");
         assert_eq!(SECTIONS[4].href, "/ho-so");
         assert!(!SECTIONS[SETTINGS_SECTION].admin_only);
         assert!(!SECTIONS[0].admin_only);
+    }
+
+    #[test]
+    fn events_sub_menu_lights_exactly_one_item() {
+        let (week, month) = (&EVENTS_SUB[0], &EVENTS_SUB[1]);
+        assert!(sub_item_exact(month) && !sub_item_exact(week));
+        assert!(!sub_item_exact(&MAINTENANCE_SUB[0]));
+        assert!(sub_item_active("/events/week", None, week));
+        assert!(!sub_item_active("/events/week", None, month));
+        assert!(sub_item_active("/events", None, month));
+        assert!(sub_item_active("/events/", None, month));
+        assert!(!sub_item_active("/events", None, week));
+        for p in ["/events/12", "/events/12/stage", "/events/12/xem-beo"] {
+            assert!(!sub_item_active(p, None, week), "{p}");
+            assert!(!sub_item_active(p, None, month), "{p}");
+        }
     }
 
     #[test]

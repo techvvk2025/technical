@@ -217,14 +217,25 @@ pub async fn party_month(year: Option<i32>, month: Option<u32>) -> Result<PartyM
     let mv = month_view(year, month).await?;
     let first = NaiveDate::from_ymd_opt(mv.year, mv.month, 1).ok_or_else(|| ServerFnError::new("Tháng không hợp lệ."))?;
     let last = first + Duration::days(i64::from(mv.days_in_month) - 1);
-    let (bq, beos, links) = load_range(first, last).await?;
+    let db = pool();
+    let ((bq, beos, links), next) = tokio::try_join!(load_range(first, last), next_party_after(&db, today_vn()))?;
     let mut parties = build_parties(&bq, &beos, &links);
     let ids: Vec<i64> = parties.iter().filter_map(|p| p.beo.as_ref().map(|b| b.id)).collect();
     let infos = stage_info::load(&ids).await?;
     for p in &mut parties {
         p.skew = p.beo.as_ref().and_then(|b| infos.get(&b.id)).and_then(StageInfo::skew_key);
     }
-    Ok(PartyMonth { month: mv, parties })
+    let next_party = next.map(|d| d.format("%Y-%m-%d").to_string());
+    Ok(PartyMonth { month: mv, parties, next_party })
+}
+
+/// Nearest day strictly after `today` that has a Banquet row (any month).
+pub(super) async fn next_party_after(pool: &sqlx::PgPool, today: NaiveDate) -> Result<Option<NaiveDate>, ServerFnError> {
+    sqlx::query_scalar("SELECT min(event_date) FROM banquet_events WHERE event_date > $1")
+        .bind(today)
+        .fetch_one(pool)
+        .await
+        .map_err(internal)
 }
 
 pub async fn beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWeek, ServerFnError> {
@@ -563,5 +574,42 @@ mod tests {
         let t = day_totals(&[c]).unwrap();
         assert!(t.stage.is_none());
         assert_eq!(t.catwalk.unwrap().large, [2, 0]);
+    }
+
+    // ---- PostgreSQL thật, chỉ chạy khi có TEST_DATABASE_URL (schema riêng `t_next_party`). Dữ liệu giả.
+    #[tokio::test]
+    async fn next_party_is_the_nearest_day_after_today_in_any_month() {
+        let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+            eprintln!("bỏ qua: không có TEST_DATABASE_URL");
+            return;
+        };
+        let admin = sqlx::postgres::PgPoolOptions::new().max_connections(1).connect(&url).await.unwrap();
+        sqlx::raw_sql("DROP SCHEMA IF EXISTS t_next_party CASCADE; CREATE SCHEMA t_next_party").execute(&admin).await.unwrap();
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .after_connect(|c, _| {
+                Box::pin(async move {
+                    sqlx::query("SET search_path TO t_next_party").execute(&mut *c).await?;
+                    Ok(())
+                })
+            })
+            .connect(&url)
+            .await
+            .unwrap();
+        sqlx::raw_sql(include_str!("../../../migrations/0008_event_visual.sql")).execute(&pool).await.unwrap();
+
+        let today = NaiveDate::from_ymd_opt(2026, 12, 15).unwrap();
+        assert_eq!(next_party_after(&pool, today).await.unwrap(), None); // empty table
+        let add = |d: NaiveDate| sqlx::query("INSERT INTO banquet_events (event_date, event_name) VALUES ($1, 'Tiệc thử')").bind(d);
+        add(today - Duration::days(2)).execute(&pool).await.unwrap();
+        add(today).execute(&pool).await.unwrap(); // today itself is not "next"
+        assert_eq!(next_party_after(&pool, today).await.unwrap(), None); // only past + today
+        add(today + Duration::days(40)).execute(&pool).await.unwrap(); // next month
+        assert_eq!(next_party_after(&pool, today).await.unwrap(), Some(today + Duration::days(40)));
+        add(today + Duration::days(5)).execute(&pool).await.unwrap();
+        assert_eq!(next_party_after(&pool, today).await.unwrap(), Some(today + Duration::days(5)));
+
+        drop(pool);
+        sqlx::raw_sql("DROP SCHEMA t_next_party CASCADE").execute(&admin).await.unwrap();
     }
 }

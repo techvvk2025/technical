@@ -5,7 +5,6 @@ use crate::event_visual::api::*;
 use leptos_router::components::A;
 use leptos_router::hooks::use_query_map;
 use super::khung::{Protected, err_text};
-use super::tab_lich::CalTabs;
 use super::khoi_ngay::{DayBlock, PastDay};
 
 // ---------------------------------------------------------------- Lịch Tuần
@@ -23,7 +22,6 @@ pub fn LichTuanPage() -> impl IntoView {
     view! {
         <Protected>
             <div class="lt">
-                <CalTabs week=true/>
                 <Transition fallback=|| view! { <p class="loading">"ĐANG TẢI LỊCH TUẦN…"</p> }>
                     {move || Suspend::new(async move {
                         match data.await {
