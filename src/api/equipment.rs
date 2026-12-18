@@ -137,6 +137,8 @@ pub struct EquipmentRows {
     pub page_size: i64,
     /// Bộ lọc máy chủ đã dùng (trang và cỡ trang đã được kẹp): bảng dựng URL sắp xếp/trang từ giá trị thuần này.
     pub filter: EquipmentFilter,
+    /// Values of the four filter boxes that still have rows, given the search box and the other three boxes (TASK-211).
+    pub facets: FilterOptions,
 }
 
 impl EquipmentRows {
@@ -289,8 +291,28 @@ pub fn sort_column(key: &str) -> &'static str {
     }
 }
 
+/// A filter box that can be left out when building the WHERE clause of its own list of values.
+#[cfg(feature = "ssr")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Facet {
+    Group,
+    Type,
+    Location,
+    Frequency,
+}
+
 #[cfg(feature = "ssr")]
 pub(crate) fn push_filters(qb: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>, f: &EquipmentFilter) {
+    push_filters_except(qb, f, None)
+}
+
+/// Same WHERE as the table query, minus the box `skip` (the search text always applies).
+#[cfg(feature = "ssr")]
+pub(crate) fn push_filters_except(
+    qb: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>,
+    f: &EquipmentFilter,
+    skip: Option<Facet>,
+) {
     qb.push(" WHERE e.deleted_at IS NULL");
 
     let search = crate::server::import::text::clean(&f.search);
@@ -302,16 +324,16 @@ pub(crate) fn push_filters(qb: &mut sqlx::QueryBuilder<'_, sqlx::Postgres>, f: &
         qb.push(" OR coalesce(e.model_code, '') ILIKE ").push_bind(pattern);
         qb.push(")");
     }
-    if !f.group.is_empty() {
+    if !f.group.is_empty() && skip != Some(Facet::Group) {
         qb.push(" AND g.name = ").push_bind(f.group.clone());
     }
-    if !f.type_label.is_empty() {
+    if !f.type_label.is_empty() && skip != Some(Facet::Type) {
         qb.push(" AND e.type_label = ").push_bind(f.type_label.clone());
     }
-    if !f.location.is_empty() {
+    if !f.location.is_empty() && skip != Some(Facet::Location) {
         qb.push(" AND e.location = ").push_bind(f.location.clone());
     }
-    if !f.frequency.is_empty() {
+    if !f.frequency.is_empty() && skip != Some(Facet::Frequency) {
         qb.push(" AND e.frequency_label = ").push_bind(f.frequency.clone());
     }
 }
@@ -547,7 +569,37 @@ mod tests {
             model_code: None,
             frequency_label: String::new(),
         };
-        EquipmentRows { items: vec![item; items], total, page, page_size: 25, filter: EquipmentFilter::default() }
+        EquipmentRows { items: vec![item; items], total, page, page_size: 25, filter: EquipmentFilter::default(), facets: FilterOptions { groups: vec![], types: vec![], locations: vec![], frequencies: vec![] } }
+    }
+
+    #[cfg(feature = "ssr")]
+    #[test]
+    fn push_filters_except_leaves_out_only_the_skipped_box() {
+        let f = EquipmentFilter {
+            search: "bom".into(),
+            group: "G".into(),
+            type_label: "T".into(),
+            location: "L".into(),
+            frequency: "6 tháng".into(),
+            ..Default::default()
+        };
+        let sql = |skip| {
+            let mut qb = sqlx::QueryBuilder::<sqlx::Postgres>::new("");
+            push_filters_except(&mut qb, &f, skip);
+            qb.sql().to_string()
+        };
+        let none = sql(None);
+        assert!(none.contains("g.name =") && none.contains("e.type_label =") && none.contains("e.location =") && none.contains("e.frequency_label ="));
+        let no_group = sql(Some(Facet::Group));
+        assert!(!no_group.contains("g.name =") && no_group.contains("ILIKE") && no_group.contains("e.type_label ="));
+        assert!(!sql(Some(Facet::Type)).contains("e.type_label ="));
+        assert!(!sql(Some(Facet::Location)).contains("e.location ="));
+        assert!(!sql(Some(Facet::Frequency)).contains("e.frequency_label ="));
+        assert_eq!(none, {
+            let mut qb = sqlx::QueryBuilder::<sqlx::Postgres>::new("");
+            push_filters(&mut qb, &f);
+            qb.sql().to_string()
+        });
     }
 
     #[test]
