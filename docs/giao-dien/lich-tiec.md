@@ -17,8 +17,8 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Chữ:** đổi chữ in hoa ở nút và tiêu đề thành chữ thường (ví dụ "XEM PHIẾU BEO ›" → "Xem phiếu BEO ›").
 - **Màu buổi:** sáng màu vàng, chiều màu tím (viền trái thẻ, vạch trong ô lịch).
 - **Màu sảnh:** FELIX nền xanh, NORA nền tím.
-- **Menu Lịch tiệc:** Tổng quan · Lịch tuần · Lịch tháng · Check thiết bị.
-  - Mục "Sân khấu & sàn" đã đổi tên thành "Check thiết bị". Code chưa có trang này.
+- **Menu Lịch tiệc:** Tổng quan · Lịch tuần · Lịch tháng · CHECKS-CC-DC.
+  - Mục "Sân khấu & sàn" đổi thành "Check thiết bị", rồi thành "CHECKS-CC-DC" (19/12/2026). Code chưa có trang này.
 - **Bỏ hai thẻ "LỊCH THÁNG / LỊCH TUẦN"** ở đầu trang, vì menu đã có.
 - **Quét mail BEO, nguồn Banquet, ghép Banquet ↔ BEO:** xem `quan-tri.md` → Nguồn dữ liệu → ô Lịch tiệc (đã chốt).
 
@@ -129,29 +129,36 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - Nút: ‹ Quay lại · Bỏ ghép · về tự động · Đóng · Chọn phiếu đã tích · đặt thủ công.
 - **Đã bỏ:** "· các phiếu BEO cùng ngày, xếp theo điểm khớp".
 
-### Check thiết bị (bản mẫu, code chưa có)
+### CHECKS-CC-DC (trước là "Check thiết bị") — giao diện đã chốt 19/12/2026, code chưa có
 
-Trang mới, mới vẽ mẫu. Sau này còn phải triển khai thêm.
+Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc không, theo 1 tiệc, 1 buổi, 1 ngày hoặc 1 tháng. Dữ liệu kho lấy từ nhiều nguồn hoặc nhập tay cố định. Bộ phận nào chỉ xem thiết bị của bộ phận đó.
 
-- **Đầu trang:** tiêu đề "Check thiết bị"; cùng hàng là ngày cần check: ‹ Thứ 2, 14/12/2026 ▾ › · Hôm nay.
-- **Bảng tính thiết bị:**
-  - Dòng: Sân khấu tấm 1,2×2,4 · Sân khấu tấm 1,2×1,2 · Catwalk tấm 1,2×2,4 · Loa full · Loa sub · Loa monitor · Sào đèn mặt · Sào đèn Top · Đèn beam · Đèn moving · Đèn lon.
-  - Cột: từng tiệc trong ngày, chia ca Sáng (vàng) / Chiều (tím), mỗi tiệc có sảnh, tên, loại sự kiện · Tổng sáng · Tổng chiều · Có trong kho · Kết quả chia 2 cột **☀ Sáng** và **☾ Chiều** ("Đủ" hoặc "Thiếu N"). Đã bỏ cột "Cần nhiều nhất" (C5, J12).
-- **Thông số tiêu chuẩn theo loại sự kiện:**
-  - Bảng nhập số lượng loa, xà đèn, đèn cho mỗi loại sự kiện (mẫu: Tiệc cưới, Hội nghị, Gala, Sinh nhật / thôi nôi).
-  - Nút: + Thêm loại sự kiện · Lưu.
-- **Nguồn dữ liệu (L5, đã chốt):**
-  - Số trong kho: nhập tay ở trang này.
-  - Loại sự kiện của tiệc: cột "Loại hình sự kiện" của phiếu BEO, khớp với tên trong bảng thông số.
-  - Thông số tiêu chuẩn: người có quyền "Nhập thông số tiêu chuẩn" (Cài đặt ứng dụng) nhập.
-  - Tiệc chưa có BEO: tính theo thông số của loại mặc định.
-- **Cách tính kết quả (C5, J12 — đã chốt):** so **Tổng sáng** với số trong kho, và **Tổng chiều** với số trong kho, riêng từng buổi. Báo cáo cho biết hôm đó đủ hay thiếu theo từng buổi; có thể sáng đủ mà chiều thiếu.
-  - [Suy luận] Số tấm sân khấu và catwalk lấy từ phiếu BEO của từng tiệc; thiết bị khác lấy theo thông số tiêu chuẩn của loại sự kiện. Chưa chốt, hỏi khi viết code.
-- **Sào đèn (C6, J11 — đã chốt):** tách 2 loại, mỗi loại đếm theo sào:
-  - **Sào đèn mặt** = 6 đèn moving, tính là 1 sào.
-  - **Sào đèn Top** = 5 đèn moving + 6 đèn beam 380W, tính là 1 sào.
-  - Sào **đếm riêng**, không trừ vào số đèn moving / beam trong kho. Kho có 12 sào mỗi loại (số mẫu); dùng sào nào đếm sào đó.
-- **Điện thoại (G3, đã chốt):** không vẽ riêng; theo chuẩn điện thoại chung (bảng cuộn ngang, nút rộng hết chiều ngang).
+- **Tên trên menu con LỊCH TIỆC và tiêu đề trang:** CHECKS-CC-DC.
+- **2 thẻ:** "Số lượng thiết bị dùng cho tiệc" · "Cài đặt".
+- **Khung máy tính:** `CheckThietBi` (thẻ 1), `CheckThietBi_CaiDat` (thẻ 2). Menu: `Nav`.
+
+**Thẻ 1. Số lượng thiết bị dùng cho tiệc**
+- **Ô lọc:** phạm vi **Tiệc · Buổi · Ngày · Tháng** · ‹ ngày ▾ › · Hôm nay · **Bộ phận** (Kỹ thuật / F&B / Kit / Tất cả bộ phận) · Xuất Excel, CSV.
+- **Chọn tiệc:** chọn 1 tiệc hoặc nhiều tiệc trong ngày; danh sách lấy từ BEO mới nhất bên Lịch tuần.
+- **Tiêu đề bảng co giãn** theo các tiệc được chọn (chia ☀ Sáng / ☾ Chiều). Cột **Tổng sáng** và **Tổng chiều** chỉ hiện khi đã chọn cả tiệc sáng lẫn tiệc chiều; không có thì không hiện.
+- **Dòng thiết bị** lấy theo Danh mục thiết bị ở thẻ Cài đặt; thiết bị đang **Ẩn** ở Cài đặt thì không hiện.
+- Cột còn lại: Có trong kho · Kết quả ☀ Sáng / ☾ Chiều ("Đủ" hoặc "Thiếu N"), so riêng từng buổi (đã chốt trước: C5, J12).
+
+**Thẻ 2. Cài đặt**
+- **Danh mục thiết bị:** nút **+ Thêm thiết bị** · Lưu. Cột: STT · Thiết bị · Bộ phận (nhãn màu: Kỹ thuật, F&B, Kit) · Có trong kho · **Cộng dự phòng %** (ô tích) · Hiện trên bảng (tích = Hiện, bỏ = Ẩn) · nút **Xóa** mỗi dòng.
+  - Thiết bị có tích "Cộng dự phòng %" thì cộng thêm % ở cột Dự phòng của bảng thông số khi tính thẻ 1; không tích thì không cộng.
+- **Thông số tiêu chuẩn theo loại sự kiện** (chuyển từ thẻ 1 sang): ô lọc Bộ phận · + Thêm loại sự kiện · Lưu.
+  - Cột đầu: **Loại sự kiện · Bộ phận · Số line sảnh** (chọn số 1/2/3) **· Số khách** (từ – đến) **· Dự phòng** (ô số, ký hiệu % in sẵn, để trống = 0).
+  - Các cột sau là thiết bị của bộ phận đang lọc (theo Danh mục thiết bị); bảng cuộn ngang.
+- **Sào đèn (C6, J11, đã chốt trước):** Sào đèn mặt = 6 đèn moving; Sào đèn Top = 5 đèn moving + 6 đèn beam 380W; đếm theo sào, không trừ vào số đèn trong kho.
+- **Số trên bản vẽ là mẫu:** 44 thiết bị, 8 dòng thông số, tên bộ phận F&B và Kit đều là mẫu để hình dung.
+
+**Còn chờ quyết định (hỏi kỹ trước khi viết code):**
+- Số tấm sân khấu, catwalk lấy từ phiếu BEO hay theo bảng thông số (bảng thông số hiện chưa có cột sân khấu, catwalk).
+- Chọn tiệc: cách hiểu hiện tại là vẫn hiện cột từng tiệc, chỉ cột Tổng phụ thuộc sáng/chiều.
+- Nguồn dữ liệu kho (nhập tay, Google Sheet, Excel, app Bảo trì, Dữ liệu chung), quyền sửa kho và thông số, cách tính theo buổi hay theo giờ.
+- Chưa vẽ: thẻ 1 ở phạm vi Buổi / Ngày / Tháng; thẻ 1 có cộng dự phòng và đủ danh mục mới; bản điện thoại (G3: theo chuẩn điện thoại chung); thanh dưới điện thoại vẫn ghi "Check thiết bị".
+- Bảng mới cần một nhóm dữ liệu (đề xuất nhóm "Kho thiết bị", app Lịch tiệc) theo quy tắc mục D Quản trị.
 
 ## 3. Điện thoại
 
