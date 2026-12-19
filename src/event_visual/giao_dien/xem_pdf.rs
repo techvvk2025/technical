@@ -63,7 +63,8 @@ fn PdfViewer(kind: PdfKindView) -> impl IntoView {
                                     {available
                                         .then(|| {
                                             view! {
-                                                <a class="btn" href=src.clone() target="_blank" rel="noopener">
+                                                // Điện thoại: tạm ẩn (L005, một số máy mở PDF toàn màn hình không có nút thoát)
+                                                <a class="btn max-md:hidden!" href=src.clone() target="_blank" rel="noopener">
                                                     "MỞ TOÀN MÀN HÌNH ↗"
                                                 </a>
                                                 <a class="btn" href=src.clone() download="">

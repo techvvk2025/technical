@@ -607,7 +607,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Chưa biết:** lỗi có xảy ra trên bản web thật không (database thử chưa cấu hình mail, chưa có dữ liệu tiệc). Cần người dùng mở ô Lịch tiệc trên bản web, bấm F12 → Console, chụp màn hình gửi lại.
 - **Cách sửa:** chưa làm; chờ người dùng đồng ý.
 
-### L005. Điện thoại: bấm "MỞ TOÀN MÀN HÌNH ↗" ở chi tiết tiệc (phiếu BEO) không có nút tắt, phải thoát ứng dụng — Chưa sửa (chờ người dùng cho biết cách mở app và đồng ý cách sửa)
+### L005. Điện thoại: bấm "MỞ TOÀN MÀN HÌNH ↗" ở chi tiết tiệc (phiếu BEO) không có nút tắt, phải thoát ứng dụng — Đã tạm sửa (ẩn nút trên điện thoại), chờ người dùng xác nhận
 
 - **Ngày ghi:** 19/12/2026, người dùng báo trên bản chạy chính.
 - **Nơi xảy ra:** Lịch tiệc › chi tiết tiệc › khung xem phiếu BEO › nút "MỞ TOÀN MÀN HÌNH ↗" (`src/event_visual/giao_dien/xem_pdf.rs:66`).
@@ -615,4 +615,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - [Suy luận] Khi mở app trong trình duyệt của Zalo/Facebook hoặc từ biểu tượng ngoài màn hình chính, cửa sổ mới có thể che hẳn app, người dùng không thấy đường quay lại. Chưa thử trên điện thoại thật.
 - **Không liên quan L004** (L004 là lỗi hydrate ở ô Lịch tiệc trong Quản trị).
 - **Cần người dùng:** mở app trên điện thoại bằng cách nào (trình duyệt Chrome/Safari, trong Zalo, hay biểu tượng ngoài màn hình chính) và ảnh chụp màn hình lúc bị kẹt.
-- **Cách sửa:** chưa làm; chờ người dùng chọn cách.
+- **Người dùng cho biết (19/12/2026):** chỉ một số điện thoại mở toàn màn hình thì không có nút thoát.
+- **Cách sửa tạm (người dùng yêu cầu 19/12/2026):** ẩn nút "MỞ TOÀN MÀN HÌNH ↗" khi màn hình hẹp hơn 768px (class `max-md:hidden!` ở `xem_pdf.rs`). Máy tính vẫn có nút. Điện thoại còn "« QUAY LẠI CHI TIẾT TIỆC" và "TẢI PDF ⬇". Đã kiểm bằng trình duyệt: rộng 1280px nút hiện, rộng 390px nút ẩn.
+- **Chưa sửa theo:** dòng chữ dưới khung PDF vẫn ghi "bấm MỞ TOÀN MÀN HÌNH hoặc TẢI PDF" (chờ người dùng quyết định).
+- **Đề xuất của người dùng (chưa làm, chưa có trên bản điện thoại):** trên điện thoại luôn giữ dòng tiêu đề của nội dung đang xem (khi đó mới mở lại nút toàn màn hình). Cần hỏi kỹ và được duyệt trước khi viết.
