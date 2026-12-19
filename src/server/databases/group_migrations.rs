@@ -124,9 +124,26 @@ fn sql_error(e: &sqlx::Error) -> String {
     }
 }
 
+/// Path of an update file as written in the repository (shown in the error, so the reader knows which file to open).
+pub fn file_path(code: &str, m: &GroupMigration) -> String {
+    format!("migrations_nhom/{code}/{:04}_{}.sql", m.version, m.name)
+}
+
+/// Line (from 1) of `sql` where Postgres says the error is, when it says so.
+fn error_line(e: &sqlx::Error, sql: &str) -> Option<usize> {
+    use sqlx::postgres::{PgDatabaseError, PgErrorPosition};
+    let d = e.as_database_error()?.try_downcast_ref::<PgDatabaseError>()?;
+    let pos = match d.position()? {
+        PgErrorPosition::Original(p) => p,
+        PgErrorPosition::Internal { .. } => return None,
+    };
+    Some(sql.chars().take(pos.saturating_sub(1)).filter(|c| *c == '\n').count() + 1)
+}
+
 /// Runs on `pool` (the database holding group `def`) the updates of `list` not run there yet. Ok = number run now.
+/// The error says where: file (and line), step, then the cause; the caller adds the database.
 pub async fn run_group(pool: &PgPool, def: &GroupDef, list: &[GroupMigration]) -> Result<usize, UpdateError> {
-    let conn_err = |e: sqlx::Error| UpdateError(format!("Không chạy được cập nhật: {}", sql_error(&e)));
+    let conn_err = |e: sqlx::Error| UpdateError(format!("Bước: kết nối database, đọc bản cập nhật đã chạy\nLỗi: {}", sql_error(&e)));
     let mut conn = pool.acquire().await.map_err(conn_err)?;
     ensure_table(&mut conn).await.map_err(conn_err)?;
     let done = records(&mut conn, def.code).await.map_err(conn_err)?;
@@ -135,8 +152,8 @@ pub async fn run_group(pool: &PgPool, def: &GroupDef, list: &[GroupMigration]) -
         if let Some((_, _, sum, _)) = done.iter().find(|(v, _, _, _)| *v == m.version) {
             if *sum != m.checksum {
                 return Err(UpdateError(format!(
-                    "Bản cập nhật số {} ({}) đã chạy trên database này nhưng file trong code đã bị sửa (checksum khác). Không sửa file đã chạy: trả lại file cũ, thay đổi mới viết thành file số mới.",
-                    m.version, m.name
+                    "File: {}\nBước: kiểm file đã chạy\nLỗi: bản cập nhật số {} đã chạy trên database này nhưng file trong code đã bị sửa (checksum khác). Không sửa file đã chạy: trả lại file cũ, thay đổi mới viết thành file số mới.",
+                    file_path(def.code, m), m.version
                 )));
             }
         }
@@ -148,7 +165,12 @@ pub async fn run_group(pool: &PgPool, def: &GroupDef, list: &[GroupMigration]) -
     }
     let mut ran = 0;
     for m in list.iter().filter(|m| !done.iter().any(|(v, _, _, _)| *v == m.version)) {
-        let fail = |e: sqlx::Error| UpdateError(format!("Bản cập nhật số {} ({}) lỗi, chưa chạy: {}", m.version, m.name, sql_error(&e)));
+        let path = file_path(def.code, m);
+        let fail_at = |step: &str, e: sqlx::Error| {
+            let line = if step == "chạy lệnh trong file" { error_line(&e, &m.sql).map(|l| format!(", dòng {l}")).unwrap_or_default() } else { String::new() };
+            UpdateError(format!("File: {path}{line}\nBước: {step}\nLỗi: bản cập nhật số {} chưa chạy: {}", m.version, sql_error(&e)))
+        };
+        let fail = |e: sqlx::Error| fail_at("ghi nhận bản cập nhật", e);
         let mut tx = pool.begin().await.map_err(conn_err)?;
         if m.version == 1 {
             // the starting structure: nothing runs, only checked
@@ -160,10 +182,13 @@ pub async fn run_group(pool: &PgPool, def: &GroupDef, list: &[GroupMigration]) -
                 }
             }
             if !missing.is_empty() {
-                return Err(UpdateError(format!("Database đang giữ nhóm thiếu bảng: {}. Chưa ghi nhận bản cập nhật số 1.", missing.join(", "))));
+                return Err(UpdateError(format!(
+                    "File: {path}\nBước: kiểm đủ bảng của nhóm\nLỗi: database đang giữ nhóm thiếu bảng: {}. Chưa ghi nhận bản cập nhật số 1.",
+                    missing.join(", ")
+                )));
             }
         } else {
-            sqlx::raw_sql(&m.sql).execute(&mut *tx).await.map_err(fail)?;
+            sqlx::raw_sql(&m.sql).execute(&mut *tx).await.map_err(|e| fail_at("chạy lệnh trong file", e))?;
         }
         sqlx::query("INSERT INTO _nhom_migrations (nhom, version, ten, checksum) VALUES ($1, $2, $3, $4)")
             .bind(def.code)
@@ -200,15 +225,26 @@ pub async fn apply(main: &PgPool, code: &str, list: &[GroupMigration]) -> Result
         return Err((String::new(), format!("Thư mục migrations_nhom/{code} không ứng với nhóm dữ liệu nào trong GROUPS.")));
     };
     let pool = routing::pool_or(code, main);
+    let place = match routing::database_of(code) {
+        None => super::transfer::MAIN_NAME.to_string(),
+        Some(id) => sqlx::query_scalar::<_, String>("SELECT name FROM data_databases WHERE id = $1")
+            .bind(id)
+            .fetch_optional(main)
+            .await
+            .ok()
+            .flatten()
+            .map(|n| format!("database phụ \"{n}\""))
+            .unwrap_or_else(|| "database phụ".to_string()),
+    };
     match run_group(&pool, def, list).await {
         Ok(n) => {
             routing::unblock(code);
             Ok(n)
         }
-        Err(UpdateError(text)) => {
+        Err(UpdateError(cause)) => {
             let lookup = fresh_lookup(code);
-            let place = if routing::on_main(code) { "database chính" } else { "database phụ" };
-            tracing::error!("cập nhật nhóm dữ liệu {code} ({place}) lỗi, mã tra cứu {lookup}: {text} | Nhóm chỉ xem cho đến khi sửa xong và khởi động lại.");
+            let text = format!("Ở: {place}\n{cause}");
+            tracing::error!("cập nhật nhóm dữ liệu {code} lỗi, mã tra cứu {lookup}: {} | Nhóm chỉ xem cho đến khi sửa xong và khởi động lại.", text.replace('\n', " · "));
             routing::block(code, &lookup, &text);
             Err((lookup, text))
         }
@@ -221,9 +257,10 @@ pub async fn run_all(main: &PgPool) -> usize {
     for code in groups_with_updates() {
         let list = match bundled_for(code) {
             Ok(l) => l,
-            Err(text) => {
+            Err(cause) => {
                 let lookup = fresh_lookup(code);
-                tracing::error!("cập nhật nhóm dữ liệu {code} lỗi, mã tra cứu {lookup}: {text}");
+                let text = format!("Ở: thư mục migrations_nhom/{code} trong code\nBước: đọc danh sách file cập nhật\nLỗi: {cause}");
+                tracing::error!("cập nhật nhóm dữ liệu {code} lỗi, mã tra cứu {lookup}: {}", text.replace('\n', " · "));
                 routing::block(code, &lookup, &text);
                 failed += 1;
                 continue;

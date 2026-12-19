@@ -159,10 +159,13 @@ async fn failed_update_makes_the_group_read_only() {
     let Some(w) = world().await else { return };
     run_all(&w.main).await;
     // SQL error: nothing of the update stays (one transaction), the group is read-only with a lookup code
-    let bad = tiec_list_with("ALTER TABLE events ADD COLUMN cot_thu TEXT; SELECT * FROM bang_khong_co;");
+    let bad = tiec_list_with("ALTER TABLE events ADD COLUMN cot_thu TEXT;\n-- dòng 2\nSELECT * FROM bang_khong_co;");
     let (lookup, text) = apply(&w.main, "tiec", &bad).await.unwrap_err();
     assert!(lookup.starts_with("U-") && lookup.len() == "U-20261219-0905-AB12".len(), "{lookup}");
-    assert!(text.contains("Bản cập nhật số 2 (thu_them_cot) lỗi"), "{text}");
+    // the error says where: database, file and line, step, cause
+    assert!(text.starts_with("Ở: Database chính\n"), "{text}");
+    assert!(text.contains("File: migrations_nhom/tiec/0002_thu_them_cot.sql, dòng 3\n"), "{text}");
+    assert!(text.contains("Bước: chạy lệnh trong file\n") && text.contains("bang_khong_co"), "{text}");
     assert!(!has_column(&w.main, "events", "cot_thu").await);
     assert_eq!(versions(&w.main, "tiec").await, vec![1]);
     let err = routing::writer("tiec").err().unwrap();
@@ -176,7 +179,7 @@ async fn failed_update_makes_the_group_read_only() {
     // an update already run whose file was changed afterwards: checksum error
     let changed = tiec_list_with("ALTER TABLE events ADD COLUMN ghi_chu_thu TEXT; -- sửa sau khi đã chạy");
     let (_, text) = apply(&w.main, "tiec", &changed).await.unwrap_err();
-    assert!(text.contains("checksum"), "{text}");
+    assert!(text.contains("checksum") && text.contains("File: migrations_nhom/tiec/0002_thu_them_cot.sql\nBước: kiểm file đã chạy"), "{text}");
     assert!(routing::writer("tiec").is_err());
     routing::unblock("tiec");
 
@@ -185,7 +188,7 @@ async fn failed_update_makes_the_group_read_only() {
     routing::extra_pool(dead, "postgres://nguoi_thu:mat_khau_thu@127.0.0.1:1/khong_co", 5).unwrap();
     routing::set("ho_so", Some(dead));
     let (lookup, text) = apply(&w.main, "ho_so", &bundled_for("ho_so").unwrap()).await.unwrap_err();
-    assert!(!text.contains("127.0.0.1") && !text.contains("mat_khau_thu") && text.contains("Không chạy được cập nhật"), "{text}");
+    assert!(!text.contains("127.0.0.1") && !text.contains("mat_khau_thu") && text.starts_with("Ở: database phụ\nBước: kết nối database"), "{text}");
     assert!(routing::writer("ho_so").err().unwrap().contains(&lookup));
     routing::set("ho_so", None);
     routing::unblock("ho_so");

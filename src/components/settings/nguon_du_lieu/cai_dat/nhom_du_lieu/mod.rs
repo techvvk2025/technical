@@ -126,7 +126,7 @@ fn update_error_line(g: &DataGroupItem) -> Option<impl IntoView> {
     Some(view! {
         <div class="mb-1 flex max-w-[320px] flex-col text-left text-[11px] text-ui-late-ink" data-testid="loi-cap-nhat" title=e.text.clone()>
             <span class="font-semibold">{format!("✖ Chưa cập nhật được cấu trúc dữ liệu, nhóm đang chỉ xem · Mã tra cứu {}", e.code)}</span>
-            <span>{e.text.clone()}</span>
+            <span class="whitespace-pre-line">{e.text.clone()}</span>
         </div>
     })
 }
