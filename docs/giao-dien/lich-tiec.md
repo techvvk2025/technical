@@ -163,6 +163,9 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
 - **Nhóm dữ liệu (Quản trị › Cài đặt mục D):** "Kho CC-DC cho sự kiện", thuộc app Lịch tiệc.
 - **Database riêng, bảng hiện ở đây (19/12/2026):** kho CC-DC nằm ở database riêng; bảng thiết bị vẫn hiện và sửa trong CHECKS-CC-DC (thẻ Cài đặt).
 - **ID thống nhất theo quy tắc Dữ liệu chung** (`quan-tri.md`, ô Dữ liệu chung): mỗi thiết bị / vật tư có ID cố định, giống nhau ở mọi database có nội dung tương tự; tìm kiếm, liên kết, chuyển dữ liệu đều theo ID này (không tạo ID mới khi chuyển).
+- **Kho CC-DC là bảng riêng** trong nhóm "Kho CC-DC cho sự kiện" (database riêng), dùng đúng quy tắc ID của Dữ liệu chung; không phải một Danh sách trong Dữ liệu chung (người dùng chọn 1b, 19/12/2026).
+- **ID do app tự tạo** sau khi kiểm tra trùng, theo một quy tắc đặt sẵn (quy tắc cụ thể: chờ chốt).
+- **Số line lấy từ ô VỊ TRÍ của BEO:** chữ "N LINE(S)" cho số line (ví dụ "NORA 3 - 4 LINES - TẦNG 2" = 4 line; "FELIX 3 2 LINE" = 2 line). Sảnh không ghi số line thì tra bảng sảnh (ví dụ GRAND FELIX = 9 line).
 - **Đồng ý vẽ tiếp:** thẻ 1 ở phạm vi Buổi / Ngày / Tháng; thẻ 1 có cộng dự phòng và đủ danh mục mới; bản điện thoại (G3: theo chuẩn điện thoại chung); đổi chữ "Check thiết bị" ở thanh dưới điện thoại thành CHECKS-CC-DC.
 
 ## 3. Điện thoại
