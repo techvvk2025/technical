@@ -1,0 +1,13 @@
+//! Quản trị › Nguồn dữ liệu › Cài đặt › C. Database (đợt 1 của mục C, D).
+//!
+//! Extra Postgres databases kept in `data_databases` (migration 0030). The main database is `DATABASE_URL` and is
+//! never a row. A database URL is a SECRET (it holds the password): it is only read in `store.rs`, never returned to a
+//! browser, never logged, never written to the change log.
+//!
+//! - `url.rs`   : read and check a `postgresql://…` address, provider name, "same database" test (pure, tested).
+//! - `probe.rs` : connect once and read version, used size and (when the server tells) the size limit.
+//! - `store.rs` : list / add / rename / delete / check, change log.
+
+pub mod probe;
+pub mod store;
+pub mod url;

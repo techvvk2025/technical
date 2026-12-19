@@ -428,6 +428,9 @@ cargo test --features ssr --lib --bins --tests -- --test-threads=1
 export TEST_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu   # Windows PowerShell: $env:TEST_DATABASE_URL = "..."
 cargo test --features ssr --lib --bins --tests -- --test-threads=1
 
+# Test mục C. Database cần thêm một database THỨ HAI (chỉ đọc, không xóa gì); thiếu biến này thì test đó tự bỏ qua
+export TEST_EXTRA_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu_2   # PowerShell: $env:TEST_EXTRA_DATABASE_URL = "..."
+
 # Kiểm tra bản chạy trên trình duyệt (wasm)
 cargo check --lib --no-default-features --features hydrate --target wasm32-unknown-unknown
 ```
@@ -548,3 +551,14 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
   ```
   git remote -v
   ```
+
+### L003. Trang Cài đặt báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật" sau khi thêm mục C. Database — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày:** 19/12/2026
+- **Nơi xảy ra:** nhánh `quan-tri-database` (repo `technical-dev`), chạy thử trên máy: Quản trị › Nguồn dữ liệu › ô **Cài đặt** (`/settings?tab=sources&o=cai-dat`). Chưa vào `main`, chưa lên Render.
+- **Dấu hiệu:** trang hiện đủ bảng nhưng thanh đen dưới cùng báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật. Tải lại trang"; bấm nút không có tác dụng.
+- **Thông báo lỗi:** trình duyệt (F12 → tab **Console**): `A hydration error occurred while trying to hydrate an element defined at src/components/settings/nguon_du_lieu/cai_dat/muc.rs:31:58` rồi `Unrecoverable hydration error`.
+- **Cách kiểm tra:** build bản `main` (chưa có mục C) chạy cùng database → không lỗi; bản có mục C → lỗi. Vậy lỗi do code mục C.
+- **Nguyên nhân:** danh sách database (`Resource`) được tạo bên trong `CaiDatPanel`. Máy chủ và trình duyệt đánh số các `Resource` theo thứ tự tạo; tạo muộn trong ô Cài đặt làm số thứ tự hai bên lệch nhau, trình duyệt không khớp được trang máy chủ gửi về.
+- **Cách sửa (đã được, kiểm bằng trình duyệt thật):** tạo danh sách database trong `DataSourcesPanel` (`src/components/settings/nguon_du_lieu/mod.rs`), ngay sau dòng tạo khóa Google (`KeysCtx`), và chỉ gọi máy chủ khi đang ở ô Cài đặt. `CaiDatPanel` chỉ lấy lại bằng `expect_context::<DbCtx>()`.
+- **Bài học:** `Resource` dùng chung cho cả trang Nguồn dữ liệu thì tạo ở `DataSourcesPanel`, không tạo trong ô con.

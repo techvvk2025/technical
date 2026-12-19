@@ -19,6 +19,7 @@ mod xoa_nguon;
 
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
+use crate::api::databases::list_databases;
 use crate::api::google_keys::{google_app_keys, list_google_keys};
 use crate::api::sheet_sources::{list_sheet_sources, SheetSourceItem};
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
@@ -28,7 +29,7 @@ use crate::ho_so::ui::HoSoSourcePanel;
 use crate::sua_chua::api::suachua_settings_get;
 use crate::sua_chua::ui::SuaChuaSourcePanel;
 use crate::components::ssr_once::reactive_view;
-use self::cai_dat::{CaiDatPanel, KeysCtx};
+use self::cai_dat::{CaiDatPanel, DbCtx, KeysCtx};
 use self::chung::{AppTab, CheckResults, OpenDetails, OpenGuides, o_from_search, share_for};
 use self::form_nguon::{FormTarget, SourceFormModal};
 use self::hang_nut::HangNutApp;
@@ -61,6 +62,14 @@ pub fn DataSourcesPanel() -> impl IntoView {
     // Đọc từ vị trí của router (không dùng use_query_map: memo của nó bị hủy khi khung 404 thay thế, xem app_header.rs)
     let search = use_location().search;
     let current = Signal::derive(move || o_from_search(&search.get()));
+    // Mục C. Database: tạo ở đây (cùng chỗ với KeysCtx) để thứ tự Resource giữa máy chủ và trình duyệt khớp nhau khi
+    // hydrate; chỉ gọi máy chủ khi đang ở ô Cài đặt (danh sách có kết nối thử tới từng database)
+    let db_rev = RwSignal::new(0u32);
+    let db_list = Resource::new(
+        move || (db_rev.get(), current.get() == AppTab::CaiDat),
+        |(_, on)| async move { if on { list_databases().await } else { Ok(Vec::new()) } },
+    );
+    provide_context(DbCtx { list: db_list, rev: db_rev });
 
     view! {
         <HangNutApp current=current list=list mr=mr hoso=hoso keys=keys />

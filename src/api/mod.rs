@@ -2,6 +2,7 @@ pub mod annual;
 pub mod apps;
 pub mod auth;
 pub mod dashboard;
+pub mod databases;
 pub mod departments;
 pub mod equipment;
 pub mod export;

@@ -29,7 +29,7 @@ Ngày lập: 19/12/2026. Repo `techvvk2025/technical-dev`, nhánh `main`, commit
 | Lịch tiệc › Check thiết bị | `src/components/nav.rs:45` ghi "added by later tasks"; `docs/giao-dien/lich-tiec.md` ghi còn thiếu nguồn dữ liệu |
 | Hồ sơ › Hướng dẫn vận hành | Không có trong code |
 | MAINTENANCE REQUIRED › Bổ sung thông tin (bản vẽ `BaoSua_BoSung`) | Code có trạng thái `NEED_INFO` (`src/sua_chua/server/repo.rs`) nhưng chưa có màn hình |
-| Quản trị › Cài đặt C. Database, D. Cài đặt database cho dữ liệu (kể cả luồng chuyển dữ liệu) | Không có; migration mới nhất `0029_server_settings.sql` (mục E) |
+| Quản trị › Cài đặt C. Database, D. Cài đặt database cho dữ liệu (kể cả luồng chuyển dữ liệu) | Mục C: đang viết trên nhánh `quan-tri-database` (migration `0030_data_databases.sql`), chưa vào main. Mục D: chưa có |
 | Quản trị › Dữ liệu chung (11 khung `NguonDuLieu_DLC_*`) | `src/components/settings/nguon_du_lieu/cai_dat/chung.rs:50` ghi chờ "TASK-199" |
 | Nguồn dữ liệu: "Ghi lên sheet" / Chờ duyệt ghi Sheet | Không có trong code |
 | Tool hỗ trợ (Tạo mã QR code) | Không có; đúng kế hoạch (dự án sau, `docs/giao-dien/tool-ho-tro.md`) |

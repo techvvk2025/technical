@@ -2,6 +2,7 @@ pub mod apps;
 pub mod assets;
 pub mod auto_plan;
 pub mod auth;
+pub mod databases;
 pub mod db;
 pub mod equipment;
 pub mod equipment_changes;

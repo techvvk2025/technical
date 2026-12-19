@@ -1,0 +1,62 @@
+//! "Đổi tên database" dialog (narrow, one field; same as "Đổi tên khóa").
+
+use leptos::prelude::*;
+
+use crate::api::databases::{rename_database, DatabaseItem};
+use crate::components::toast::Toasts;
+use crate::components::ui::{Dialog, DialogActions};
+use super::super::chung::{CANCEL_BTN, ERROR_BOX, FIELD, LABEL, MAIN_BTN, NETWORK_ERROR};
+use super::chung::DbCtx;
+
+#[component]
+pub(in super::super) fn DoiTenDb(item: DatabaseItem, on_close: Callback<()>) -> impl IntoView {
+    let toasts = expect_context::<Toasts>();
+    let ctx = expect_context::<DbCtx>();
+    let name = RwSignal::new(item.name.clone());
+    let error = RwSignal::new(None::<String>);
+    let id = item.id.clone();
+    let action = Action::new(move |new_name: &String| {
+        let id = id.clone();
+        let new_name = new_name.clone();
+        async move { rename_database(id, new_name).await }
+    });
+    let pending = action.pending();
+    Effect::new(move |_| match action.value().get() {
+        Some(Ok(r)) if r.ok => {
+            toasts.push(true, r.message);
+            ctx.rev.update(|n| *n += 1);
+            on_close.run(());
+        }
+        Some(Ok(r)) => error.set(Some(r.message)),
+        Some(Err(_)) => error.set(Some(NETWORK_ERROR.to_string())),
+        None => {}
+    });
+    let submit = move || {
+        let Some(value) = name.try_get_untracked() else { return };
+        let value = value.trim().to_string();
+        if value.is_empty() {
+            error.set(Some("Tên database không được để trống.".to_string()));
+            return;
+        }
+        error.set(None);
+        action.dispatch(value);
+    };
+    view! {
+        <Dialog title="Đổi tên database" on_close=on_close narrow=true>
+            <form class="flex flex-col gap-3.5 px-5 pb-5 pt-4" on:submit=move |ev| { ev.prevent_default(); submit(); }>
+                <label class="block">
+                    <span class=LABEL>"Tên database"</span>
+                    <input type="text" class=FIELD maxlength="80" autocomplete="off"
+                        prop:value=move || name.get() on:input=move |ev| name.set(event_target_value(&ev)) />
+                </label>
+                <p class=ERROR_BOX class:hidden=move || error.get().is_none() role="alert">{move || error.get()}</p>
+                <DialogActions>
+                    <button type="button" class=CANCEL_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
+                    <button type="submit" data-main="" class=MAIN_BTN disabled=move || pending.get()>
+                        {move || if pending.get() { "Đang lưu…" } else { "Lưu" }}
+                    </button>
+                </DialogActions>
+            </form>
+        </Dialog>
+    }
+}

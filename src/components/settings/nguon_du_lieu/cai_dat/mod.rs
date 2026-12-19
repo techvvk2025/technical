@@ -1,8 +1,9 @@
 //! Tab "Cài đặt" of Quản trị › Nguồn dữ liệu (`?o=cai-dat`, Admin only): lettered sections A–E, all closed on open.
-//! A (Google keys) and B (key per app) are TASK-216, E (servers: Mail) is TASK-218; C, D are added by their own tasks as more `MucCaiDat`.
+//! A (Google keys) and B (key per app) are TASK-216, C (databases) is in `database/`, E (servers: Mail) is TASK-218; D is added by its own task.
 //! `?muc=a..e` opens that section on load.
 
 mod chung;
+mod database;
 mod khoa_google;
 mod may_chu;
 mod muc;
@@ -12,13 +13,16 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_location;
 
 use self::chung::{muc_from_search, ADD_BTN, DeleteTarget, KeyDialog};
+use self::database::{db_count, Database, DoiTenDb, ThemDb, XoaDb};
 use self::khoa_google::{DoiTenKhoa, KhoaGoogle, ThemThayKhoa, XoaKhoa};
 use self::may_chu::MayChu;
 use self::muc::MucCaiDat;
 use self::ung_dung_khoa::UngDungKhoa;
+use crate::api::databases::DatabaseItem;
 use crate::api::google_keys::GoogleKeyItem;
 
 pub(super) use self::chung::KeysCtx;
+pub(super) use self::database::DbCtx;
 
 /// Number of keys next to the title of A. Reads `keys`, so it has its own `<Suspense>` (empty while loading).
 fn key_count(ctx: KeysCtx) -> ViewFn {
@@ -44,10 +48,26 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
     let muc = muc_from_search(&use_location().search.get_untracked());
     let open_a = RwSignal::new(muc == Some('a'));
     let open_b = RwSignal::new(muc == Some('b'));
+    let open_c = RwSignal::new(muc == Some('c'));
     let open_e = RwSignal::new(muc == Some('e'));
     let key_dialog = RwSignal::new(None::<KeyDialog>);
     let delete_dialog = RwSignal::new(None::<DeleteTarget>);
     let rename_dialog = RwSignal::new(None::<GoogleKeyItem>);
+    let db_ctx = expect_context::<DbCtx>();
+    let db_add = RwSignal::new(false);
+    let db_rename = RwSignal::new(None::<DatabaseItem>);
+    let db_delete = RwSignal::new(None::<DatabaseItem>);
+    let db_add_button = ViewFn::from(move || {
+        view! {
+            <Suspense fallback=|| ()>
+                {move || Suspend::new(async move {
+                    db_ctx.list.await.is_ok().then(|| view! {
+                        <button type="button" class=ADD_BTN on:click=move |_| db_add.set(true)>"+ Thêm database"</button>
+                    })
+                })}
+            </Suspense>
+        }
+    });
 
     // No "+ Thêm khóa" while the key list failed to load
     let add_button = ViewFn::from(move || {
@@ -73,6 +93,12 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
             </MucCaiDat>
             <MucCaiDat letter="B" title="Cài đặt ứng dụng dùng khóa" open=open_b>
                 <UngDungKhoa />
+            </MucCaiDat>
+            <MucCaiDat letter="C" title="Database" count=db_count(db_ctx) actions=db_add_button open=open_c>
+                <Database
+                    on_rename=Callback::new(move |d: DatabaseItem| db_rename.set(Some(d)))
+                    on_delete=Callback::new(move |d: DatabaseItem| db_delete.set(Some(d)))
+                />
             </MucCaiDat>
             <MucCaiDat letter="E" title="Cài đặt server" open=open_e>
                 <MayChu />
@@ -102,5 +128,8 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
                 <DoiTenKhoa item=item on_close=Callback::new(move |_| rename_dialog.set(None)) />
             })
         }}
+        {move || db_add.get().then(|| view! { <ThemDb on_close=Callback::new(move |_| db_add.set(false)) /> })}
+        {move || db_rename.get().map(|d| view! { <DoiTenDb item=d on_close=Callback::new(move |_| db_rename.set(None)) /> })}
+        {move || db_delete.get().map(|d| view! { <XoaDb item=d on_close=Callback::new(move |_| db_delete.set(None)) /> })}
     }
 }
