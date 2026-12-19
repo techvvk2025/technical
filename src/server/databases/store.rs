@@ -183,9 +183,12 @@ pub async fn rename(pool: &PgPool, actor: Option<Uuid>, id: Uuid, name: &str) ->
     Ok(format!("Đã đổi tên thành \"{name}\"."))
 }
 
-/// Remove a database from the list. Data on that server is not touched. (Phase 1: no group lives on an extra
-/// database yet, so every extra database can be removed; later phases refuse while it still holds a group.)
+/// Remove a database from the list. Data on that server is not touched. Refused while it holds a group, an old copy
+/// or a running move (`transfer::database_in_use`; the foreign keys of `data_group_locations` refuse it too).
 pub async fn delete(pool: &PgPool, actor: Option<Uuid>, id: Uuid) -> Result<String, String> {
+    if let Some(why) = super::transfer::database_in_use(pool, id).await? {
+        return Err(why);
+    }
     let mut tx = pool.begin().await.map_err(db_err)?;
     let row: Option<(String, String)> =
         sqlx::query_as("DELETE FROM data_databases WHERE id = $1 RETURNING name, host")
@@ -208,6 +211,7 @@ pub async fn delete(pool: &PgPool, actor: Option<Uuid>, id: Uuid) -> Result<Stri
     .await
     .map_err(db_err)?;
     tx.commit().await.map_err(db_err)?;
+    super::transfer::forget_database(id);
     Ok(format!("Đã xóa \"{name}\" khỏi danh sách."))
 }
 

@@ -140,8 +140,9 @@ fn short_text(r: &BanquetRow) -> String {
 /// Phạm vi các dòng `banquet_events` mà nguồn `$1` được so/xóa: dòng của chính nó, hoặc dòng không rõ nguồn
 /// (NULL, nguồn đã xóa, nguồn không còn là loại banquet). Dòng của nguồn Banquet khác đang tồn tại (kể cả đang tắt)
 /// không bao giờ bị đụng. Muốn "giữ mãi lịch của nguồn đã xóa" thì bỏ dòng `NOT EXISTS`.
-const SCOPE_SQL: &str = "(source_id = $1 OR source_id IS NULL \
-     OR NOT EXISTS (SELECT 1 FROM sheet_sources s WHERE s.id = banquet_events.source_id AND s.kind = 'banquet'))";
+/// `$2` = id của mọi nguồn loại banquet hiện có (đọc ở database chính trước: `banquet_events` thuộc nhóm "tiec", có
+/// thể nằm ở database khác, nên không hỏi `sheet_sources` trong cùng câu lệnh).
+const SCOPE_SQL: &str = "(source_id = $1 OR source_id IS NULL OR NOT (source_id = ANY($2::uuid[])))";
 
 /// Xem trước (`commit = false`: không ghi gì) hoặc đồng bộ thật (`commit = true`: xóa rồi nạp lại phần lịch của
 /// nguồn này trong `banquet_events`, trong một transaction). `values` là dữ liệu thô của sheet.
@@ -185,7 +186,18 @@ async fn run_rows_inner(
             "Không đọc được dòng nào có ngày hợp lệ trong sheet, giữ nguyên dữ liệu cũ.".to_string(),
         ));
     }
-    let mut tx = pool.begin().await?;
+    // `pool` = database chính (nguồn, nhật ký). Bảng lịch thuộc nhóm "tiec": đọc/ghi ở database của nhóm; ghi thật thì
+    // xin quyền ghi (bị từ chối khi nhóm đang chuyển dữ liệu: chỉ xem).
+    let banquet_sources: Vec<sqlx::types::Uuid> =
+        sqlx::query_scalar("SELECT id FROM sheet_sources WHERE kind = 'banquet'").fetch_all(pool).await?;
+    let writer = if commit {
+        Some(crate::server::databases::routing::writer_with("tiec", pool).map_err(SyncError::Blocked)?)
+    } else {
+        None
+    };
+    let data_pool = writer.as_ref().map(|w| w.pool.clone()).unwrap_or_else(|| crate::server::databases::routing::pool_or("tiec", pool));
+    let log_in_tx = writer.as_ref().is_none_or(|w| w.on_main);
+    let mut tx = data_pool.begin().await?;
     if !crate::server::sync_lock::try_xact(&mut tx, crate::server::sync_lock::SyncTarget::Banquet).await? {
         return Err(SyncError::Busy); // dropping tx rolls back
     }
@@ -194,6 +206,7 @@ async fn run_rows_inner(
          (source_id IS DISTINCT FROM $1) AS unknown FROM banquet_events WHERE {SCOPE_SQL}"
     ))
     .bind(src.id)
+    .bind(&banquet_sources)
     .fetch_all(&mut *tx)
     .await?;
     let unknown_total = existing_raw.iter().filter(|r| r.6).count();
@@ -213,6 +226,7 @@ async fn run_rows_inner(
     if commit {
         sqlx::query(&format!("DELETE FROM banquet_events WHERE {SCOPE_SQL}"))
             .bind(src.id)
+            .bind(&banquet_sources)
             .execute(&mut *tx)
             .await?;
         sqlx::query(
@@ -240,7 +254,7 @@ async fn run_rows_inner(
         if unknown_total > 0 {
             summary.push_str(&format!(", thay {unknown_total} dòng cũ chưa rõ nguồn"));
         }
-        sqlx::query(
+        let log = sqlx::query(
             "INSERT INTO maintenance_history (user_id, entity_type, entity_id, action, summary, after_data) \
              VALUES ($1, 'sheet_source', $2, 'IMPORT', $3, $4)",
         )
@@ -251,10 +265,19 @@ async fn run_rows_inner(
             "kind": "banquet", "rows": incoming.len(), "new": plan.new.len(),
             "unchanged": plan.unchanged, "removed": plan.removed.len(),
             "unknown_replaced": unknown_total,
-        }))
-        .execute(&mut *tx)
-        .await?;
-        tx.commit().await?;
+        }));
+        if log_in_tx {
+            // nhóm "tiec" ở database chính: lịch và nhật ký trong cùng một transaction như trước
+            log.execute(&mut *tx).await?;
+            tx.commit().await?;
+        } else {
+            // nhóm "tiec" ở database khác: ghi nhật ký (database chính) ngay sau khi lịch đã lưu
+            tx.commit().await?;
+            if let Err(e) = log.execute(pool).await {
+                tracing::error!("đồng bộ Banquet: đã lưu lịch nhưng chưa ghi được nhật ký thay đổi: {e}");
+            }
+        }
+        drop(writer);
     } else {
         tx.rollback().await?;
     }

@@ -4,6 +4,7 @@
 //! Admin bấm nhãn "khớp %" để xem từng tiêu chí và xác nhận hoặc đổi phiếu thủ công; người khác không thấy nhãn này.
 //! Mỗi thẻ/cửa sổ một file riêng (xem `pipelines/knowledge/tech-gop-new-ui-spec.md`).
 
+mod ccdc;
 mod chi_tiet_tiec;
 mod chung;
 mod khoi_ngay;
@@ -17,6 +18,7 @@ mod the_phieu_beo;
 mod the_tiec;
 mod xem_pdf;
 
+pub use ccdc::ChecksCcdcPage;
 pub use chi_tiet_tiec::EventPage;
 pub use lich_thang::LichThangPage;
 pub use lich_tuan::LichTuanPage;

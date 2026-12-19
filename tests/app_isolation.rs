@@ -25,6 +25,9 @@ fn app_of_event_fn(name: &str) -> Option<Option<&'static str>> {
         "load_week" | "load_banquet_month" | "load_party_month" | "load_beo_week" | "get_event" | "get_stage" => Some("events"),
         "match_detail" | "confirm_party_match" | "set_party_match" | "clear_party_match" | "match_overview" => Some("events"),
         "upcoming_banquet" | "events_summary" | "preview_banquet_sync" | "commit_banquet_sync" => Some("events"),
+        "ccdc_so_luong" | "ccdc_xuat_excel" | "ccdc_cai_dat" | "ccdc_luu_danh_muc" | "ccdc_xoa_thiet_bi" | "ccdc_luu_tieu_chuan" | "ccdc_luu_sanh" | "ccdc_nguoi_sua" => {
+            Some("events")
+        }
         "refresh_mail" | "scan_mail" => Some("mail"),
         "current_user" => None,
         // TASK-218: cấu hình mail nằm ở tab Cài đặt (phần lõi, chỉ Admin), không thuộc app nào
@@ -71,6 +74,7 @@ fn all_server_functions() -> Vec<Found> {
         .collect();
     files.sort();
     files.push(root.join("event_visual").join("api.rs"));
+    files.push(root.join("event_visual").join("api").join("ccdc.rs"));
     files.push(root.join("ho_so").join("api.rs"));
     files.push(root.join("sua_chua").join("api.rs"));
     let mut out = Vec::new();
@@ -92,7 +96,7 @@ fn every_server_function_has_the_prefix_of_its_app() {
         } else if f.file.ends_with("sua_chua/api.rs") {
             // mọi hàm server của gói Sửa chữa thuộc app "suachua"
             Some("suachua")
-        } else if f.file.ends_with("event_visual/api.rs") {
+        } else if f.file.ends_with("event_visual/api.rs") || f.file.ends_with("event_visual/api/ccdc.rs") {
             match app_of_event_fn(&f.name) {
                 Some(app) => app,
                 None => {

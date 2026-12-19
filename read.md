@@ -352,7 +352,7 @@ Toàn bộ Lịch tiệc nằm trong `src/event_visual/` và chỉ lộ ra ngoà
 `api` (hàm server `/api/events/...` + kiểu dữ liệu), `pages` (Lịch tháng, Lịch tuần, chi tiết, xem file BEO/layout, sân khấu), `ui` (thẻ trang chủ `UpcomingCard`/`MonthCard`, panel Cài đặt `MailScanPanel`/`MatchPanel`), `http` (`GET /events/{id}/pdf` và `/events/{id}/layout-pdf`), `sync` (đồng bộ Banquet, cho test). Các module còn lại (`app`, `party`, `home`, `settings`, `server`) là riêng tư.
 - Đã chuyển vào gói: thẻ Lịch tiệc của trang chủ (trước ở `src/home/blocks.rs`) → `event_visual/home.rs`; panel Mail và Ghép (trước ở `src/components/settings_mail.rs`) → `event_visual/settings.rs`.
 - Module khác dùng Lịch tiệc chỉ qua cửa: `use crate::event_visual::ui::{...}`, `crate::event_visual::pages::...`. Không với vào `event_visual::server`, `::party`, `::app`.
-- Gói chỉ được bám vào các module ngoài trong danh sách trắng (`ALLOWED_OUTWARD` ở `tests/lich_tiec_isolation.rs`): đăng nhập, kết nối database, khung đồng bộ Google Sheet, `AppHeader`, `ChartCard`, `fmt_int`.
+- Gói chỉ được bám vào các module ngoài trong danh sách trắng (`ALLOWED_OUTWARD` ở `tests/lich_tiec_isolation.rs`): đăng nhập, kết nối database, khung đồng bộ Google Sheet, `AppHeader`, `ChartCard`, `fmt_int`, và `server::databases` (từ nhánh `chuyen-du-lieu`: hỏi nhóm Tiệc đang ở database nào, chặn ghi khi đang chuyển).
 - CSS: `public/event-visual.css` chỉ có bộ chọn bắt đầu bằng `.event-visual` (file nạp cho cả ứng dụng nên không được có quy tắc trần); `style/tailwind.css` không được nhắc `.event-visual` hay `.lt-`.
 - `tests/lich_tiec_isolation.rs` canh cả bốn điều trên. Test hỏng nghĩa là ranh giới bị phá; muốn bám thêm một module ngoài thì thêm vào danh sách trắng và ghi lý do ở đây.
 - Thêm/sửa Lịch tiệc: sửa trong gói; thêm hàm server mới phải xếp vào app `events` (`src/apps.rs`, `tests/app_isolation.rs`).
@@ -370,7 +370,7 @@ Mã nằm hết trong `src/ho_so/`, lộ ra qua 4 cửa ở `src/ho_so/mod.rs`: 
 - Ghi ngược Sheet: chỉ ghi các ô cần (Ngày bắt đầu, Ngày kết thúc, Đơn giá nếu nhập, File dạng chip Drive; dòng mới: STT, Danh mục, Loại, Mức độ, Tần suất, ngày, đơn giá, File, Ghi chú). **Không bao giờ ghi cột Tình trạng** (công thức mảng đầu cột của Sheet). Ghi nhật ký ở bảng `ho_so_log` (chỉ thêm, có trigger chặn sửa/xóa).
 - `server/google.rs`: Sheets/Drive REST bằng Service Account (scope `spreadsheets` + `drive`); địa chỉ gốc đổi được bằng `GOOGLE_SHEETS_API_BASE`, `GOOGLE_DRIVE_API_BASE` (chỉ để thử với máy giả).
 - CSS: `public/ho-so.css`, mọi bộ chọn bắt đầu bằng `.ho-so`.
-- Test: `src/ho_so/**` (logic thuần, parse Sheet, luồng gia hạn/thêm mới trên máy Google giả `server/fake.rs`), `tests/ho_so_isolation.rs` (ranh giới + CSS), `tests/app_isolation.rs`, `tests/app_hub_pg.rs`. Chụp màn hình thử: `cargo test --features ssr --lib serve_fake_google_for_screenshots -- --ignored` (cần `FAKE_PORT`, `FAKE_PDF`).
+- Test: `src/ho_so/**` (logic thuần, parse Sheet, luồng gia hạn/thêm mới trên máy Google giả `server/fake.rs`), `tests/ho_so_isolation.rs` (ranh giới + CSS; danh sách trắng có thêm `server::databases` từ nhánh `chuyen-du-lieu` để tải file lên hỏi nhóm Hồ sơ ở database nào và bị chặn khi đang chuyển), `tests/app_isolation.rs`, `tests/app_hub_pg.rs`. Chụp màn hình thử: `cargo test --features ssr --lib serve_fake_google_for_screenshots -- --ignored` (cần `FAKE_PORT`, `FAKE_PDF`).
 - **Chưa kiểm chứng với Google thật** (chỉ máy giả): chip file trong Sheet hiển thị y hệt chip nhập tay; scope `drive` có thể rộng hơn mức cần; API ghi có bỏ qua danh sách chọn của Sheet không; PDF trong khung trên Chrome thật; giới hạn tải 20 MB trên Render.
 
 ## Sân khấu lệch, layout, số tấm, BIỂU NGỮ (14/12/2026, migration 0016)
@@ -434,7 +434,7 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 - Màn hình hiện **tên nhóm** (đổi được bằng ✎). Code dùng **mã nhóm** cố định và **tên bảng** tiếng Anh. Ba cách nối màn hình với code: dòng chữ nhỏ dưới tên nhóm là tên bảng; hộp ✎ hiện mã nhóm; bảng tra dưới đây.
 - Danh sách nhóm và bảng chỉ có một chỗ: `GROUPS` trong `src/api/databases.rs`. Test `every_table_has_a_group` (`src/server/databases/groups.rs`) báo lỗi nếu migration thêm bảng mới mà chưa xếp vào nhóm nào.
 - Tên đã đổi lưu ở bảng `data_groups` (migration `0032_data_groups.sql`); bấm "Về tên gốc" thì xóa dòng đó. Mỗi lần đổi ghi vào Nhật ký thay đổi (loại "Cài đặt").
-- Đợt 2 chỉ hiện và đổi tên; chuyển nhóm sang database khác là đợt 3–4, nút "Chuyển dữ liệu" đang mờ.
+- Đợt 2 hiện và đổi tên. Đợt 3–4 (nhánh `chuyen-du-lieu`, chờ người dùng duyệt): nhóm đọc/ghi ở database được chọn và nút "Chuyển dữ liệu", xem mục 9h.
 
 | Mã nhóm | Tên gốc | Ứng dụng | Bảng | Thư mục code chính |
 |---|---|---|---|---|
@@ -451,6 +451,62 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 
 "Thư mục code chính" là nơi đọc/ghi bảng nhiều nhất, không phải mọi file có nhắc tên bảng (tìm đủ: `grep -rnw "tên_bảng" src`).
 
+## 9h. Chuyển dữ liệu của nhóm sang database khác (mục D đợt 3–4, nhánh `chuyen-du-lieu`, chờ người dùng duyệt)
+
+**Nhóm nào chuyển được (phân tích khóa ngoại trong migration và câu SQL trong code, 19/12/2026):** một nhóm chỉ chuyển được khi không bảng nào của nó có khóa ngoại, JOIN hay nằm chung một câu SQL với bảng của nhóm khác; nếu không, khi hai nhóm ở hai database thì câu lệnh đó hỏng. Lý do chặn nằm ở `move_block` (`src/api/databases.rs`) và hiện dưới nút mờ.
+
+| Mã nhóm | Chuyển được? | Lý do |
+|---|---|---|
+| `tiec` | Được | Không khóa ngoại sang nhóm khác. Đồng bộ Banquet trước đây hỏi `sheet_sources` trong cùng câu lệnh và ghi `maintenance_history` cùng transaction: đã tách (đọc danh sách nguồn ở database chính trước; nhật ký ghi ở database chính, cùng transaction khi nhóm ở database chính, ngay sau khi lưu lịch khi nhóm ở database khác). Cài đặt mail (`server_settings`) đọc ở database chính. |
+| `ho_so` | Được | `ho_so_log` chỉ được ghi ở `src/ho_so/server/http.rs`; `user_id` không có khóa ngoại. `ho_so_settings` thuộc Hệ thống, ở database chính. |
+| `thiet_bi` | Không | `maintenance_executions`, `maintenance_plans`, `maintenance_schedules`, `facility_repairs` có khóa ngoại tới `equipment`; `api/equipment.rs`, `sheet_sync/db.rs`, `history.rs`, `auto_plan.rs`, `repair_history.rs`, `sua_chua/server/` đọc chung câu lệnh. |
+| `lich_su_bao_tri` | Không | Khóa ngoại tới `equipment`, `users`, `sheet_sources`; `plan_page.rs`, `period.rs` đọc chung câu lệnh với `repair_log_entries`. |
+| `lich_su_sua_chua` | Không | `repair_history.rs` (UNION với phiếu yêu cầu, thiết bị), `plan_page.rs`, `period.rs` đọc chung câu lệnh. |
+| `phieu_yeu_cau` | Không | Khóa ngoại tới `equipment`, `users`, `departments`. |
+| `huong_dan_van_hanh`, `so_lieu_nang_luong`, `bang_dung_chung` | Không | Chưa có bảng. |
+| `he_thong` | Không bao giờ | Luôn ở database chính. |
+
+**Cách chạy (code):**
+- `data_group_locations` (migration `0033_data_transfers.sql`): nhóm ở database nào (không có dòng = database chính), bản cũ còn giữ ở đâu. `data_transfers`: mỗi lần bấm Bắt đầu chuyển / Thử lại một dòng (tiến độ, số dòng, số dòng thiếu từng lần, mã tra cứu). Database đang giữ nhóm hoặc bản cũ không xóa được ở mục C.
+- `src/server/databases/routing.rs`: `pool(mã nhóm)` để đọc; `writer(mã nhóm)` phải lấy trước khi ghi và giữ đến khi ghi xong. Trong lúc chuyển, `writer` từ chối ngay ("Đang chuyển dữ liệu của nhóm này…, tạm thời chỉ xem"), nên máy chủ chặn ghi thật, không chỉ ẩn nút. Lúc khởi động `routing::load` đọc nhóm nào ở đâu; nếu không đọc được địa chỉ database của nhóm đã chuyển thì app dừng (chạy tiếp sẽ ghi nhầm vào database chính). Chỉ đúng khi app chạy **một** tiến trình (Render hiện như vậy).
+- `src/server/databases/transfer.rs`: chạy ở máy chủ (tokio), không cần trình duyệt mở. Khóa SHARE các bảng nguồn trong một transaction REPEATABLE READ → database đích: database phụ phải **chưa có** bảng nào của nhóm (app không bao giờ xóa bảng có sẵn), app tạo bảng theo đúng cấu trúc hiện tại ở nguồn (cột, mặc định, khóa, CHECK, khóa ngoại trong nhóm, index, trigger và hàm của trigger); database chính phải có bảng (do migration) và trống → chép bằng COPY, **giữ nguyên ID** từng dòng, sequence chạy tiếp sau ID lớn nhất → đếm dòng hai bên; lệch thì TRUNCATE bản chép và chép lại, tối đa 3 lần → đủ thì đổi nhóm sang database mới, bản cũ giữ lại.
+- Lỗi: xóa bản chép dở (database phụ: DROP các bảng vừa tạo; database chính: TRUNCATE), nhóm vẫn ở database cũ, mã tra cứu `E-YYYYMMDD-HHMM-XXXX` (giờ Việt Nam lúc lỗi + 4 ký tự đầu ID trong `data_transfers`). Máy chủ khởi động lại khi còn việc đang chạy: `transfer::recover` đổi thành lỗi, xóa bản chép dở, ghi nhật ký.
+- "Đã kiểm tra, xóa bản cũ": phải tích ô xác nhận; bản cũ ở database chính bị TRUNCATE (giữ bảng trống vì migration còn cần), ở database phụ bị DROP. Không lấy lại được.
+- Nhật ký thay đổi (loại Cài đặt, `data_group`): bắt đầu chuyển (UPDATE), chuyển xong (UPDATE), lỗi (UPDATE, có mã tra cứu), xóa bản cũ (DELETE). Không ghi địa chỉ database.
+- Thử lỗi khi chạy bản debug: biến `CHUYEN_DU_LIEU_GIA_LAP=thieu` (mỗi lần đếm thấy thiếu 9 dòng) và/hoặc `cham` (chờ 1,5 giây mỗi bảng). Bản release (Render) bỏ qua biến này.
+- Test: `src/server/databases/transfer_tests.rs` cần thêm `TEST_TARGET_DATABASE_URL` (database thử thứ hai, bị xóa sạch schema `public`).
+
+## 9i. Cập nhật cấu trúc theo nhóm dữ liệu: `migrations_nhom/` (mục D khung 1, nhánh `chuyen-du-lieu`, chờ người dùng duyệt)
+
+**Quy định:** bảng của nhóm **Tiệc** (`tiec`) và **Hồ sơ** (`ho_so`) **chỉ sửa qua `migrations_nhom/<mã nhóm>/`**, không viết vào `migrations/`. Từ bản 0034, `migrations/` chỉ dùng cho phần điều khiển (database chính). Test `control_migrations_leave_group_tables_alone` báo lỗi nếu migration số ≥ 34 trong `migrations/` nhắc tới bảng của nhóm có thư mục trong `migrations_nhom/`.
+
+- File: `migrations_nhom/<mã nhóm>/NNNN_ten.sql` (4 chữ số, gạch dưới, chữ thường không dấu), số liên tục từ 0001. Không sửa file đã chạy (app so checksum sha256); muốn đổi thì viết file số mới. `.gitattributes` giữ LF cho các file này.
+- `0001_cau_truc_ban_dau.sql` của mỗi nhóm chỉ là chú thích: cấu trúc hiện có là bản số 1. App chỉ ghi nhận bản số 1 khi database đang giữ nhóm có đủ bảng của nhóm; thiếu bảng là lỗi.
+- File được gói vào file chạy lúc biên dịch (`build.rs` → danh sách `FILES`), Render không cần thư mục này lúc chạy.
+- Mỗi database ghi các bản đã chạy vào `_nhom_migrations` (nhom, version, ten, checksum, chay_luc; khóa chính nhom + version). Database chính: tạo bằng `migrations/0034_nhom_migrations.sql` (bảng thuộc nhóm `he_thong`). Database phụ: app tạo khi cần (`TABLE_SQL`, cùng câu lệnh với 0034).
+- Khởi động (`src/main.rs`, sau `routing::load`): `group_migrations::run_all` chạy các bản chưa chạy **trên database đang giữ nhóm** (chính hoặc phụ), mỗi bản một transaction cùng dòng ghi vào `_nhom_migrations`. Bản cũ (database cũ còn giữ sau khi chuyển) không được cập nhật.
+- Lỗi (SQL, lệch checksum, thiếu bảng, không kết nối được): app vẫn chạy, **nhóm đó chỉ xem** (`routing::writer` từ chối, câu báo có mã tra cứu `U-YYYYMMDD-HHMM-XXXX`), không chuyển dữ liệu được; mục D hiện dòng "✖ Chưa cập nhật được cấu trúc dữ liệu, nhóm đang chỉ xem · Mã tra cứu …" kèm nguyên nhân. Log máy chủ có dòng `cập nhật nhóm dữ liệu <mã> (database chính|phụ) lỗi, mã tra cứu …` (không ghi địa chỉ database). Sửa lỗi rồi khởi động lại máy chủ.
+- Database đã chạy bản mới hơn code (code cũ chạy trên database dùng chung): chỉ ghi cảnh báo, nhóm vẫn ghi được (giống `migrations/`).
+- Chuyển dữ liệu: lúc tạo bảng ở đích, app chép luôn các dòng `_nhom_migrations` của nhóm từ nguồn sang đích (cùng transaction). Xóa bản chép dở / bản cũ: xóa bảng **và** các dòng `_nhom_migrations` của nhóm ở database đó.
+- Thay đổi so với 9h (người dùng chọn #5b): xóa bản cũ (và bản chép dở) trên database chính nay **DROP cả bảng**, không TRUNCATE. Đích là database chính: bảng của nhóm có sẵn thì phải trống, app xóa rồi tạo lại theo cấu trúc nguồn; không có thì tạo mới. Đích là database phụ: có sẵn bảng thì từ chối (như cũ). Sau khi xóa bảng ở database chính, mục D vẫn đọc dung lượng (bảng không có tính 0).
+- Code: `src/server/databases/group_migrations.rs` (+ `group_migrations_tests.rs`), `routing.rs` (`block`, `blocked`), `transfer.rs` (`prepare_target`, `remove_copy`), giao diện `cai_dat/nhom_du_lieu/mod.rs` (`update_error_line`), trường `update_error` của `DataGroupItem`.
+- Test thuần: tên file, file đóng gói đúng mẫu, 0034 khớp `TABLE_SQL`, mã tra cứu, `control_migrations_leave_group_tables_alone`. Test database (cần `TEST_DATABASE_URL` và `TEST_TARGET_DATABASE_URL`): ghi nhận bản 1; bản cập nhật giả chạy ở database phụ khi nhóm ở đó; lỗi → nhóm chỉ xem; chuyển dữ liệu chép bản ghi cập nhật; xóa bản cũ trên database chính xóa cả bảng; chuyển về lại database chính sau khi đã xóa bảng.
+
+## 9j. CHECKS-CC-DC: kiểm công cụ – dụng cụ cho tiệc (nhánh `checks-cc-dc`, chờ người dùng duyệt)
+
+Giao diện chốt ở `docs/giao-dien/lich-tiec.md` (mục CHECKS-CC-DC); nhóm dữ liệu ở `docs/giao-dien/quan-tri.md` mục D.
+
+- **Trang:** `/events/checks-cc-dc` (menu con LỊCH TIỆC), tính năng `events.ccdc` (quyền xem). Thẻ 1 "Số lượng thiết bị dùng cho tiệc", thẻ 2 "Cài đặt" (`?tab=cai-dat`). Resource của cả 2 thẻ tạo ở component trang (tránh lệch hydrate).
+- **BEO:** `crates/beo-parser` đọc ô 10 "KHÁCH ĐẢM BẢO", ô 11 "KHÁCH DỰ PHÒNG" (`guests_below`: số cùng dòng nhãn, không có thì ô gần nhất bên dưới trong 30pt). Cột mới `events.guests_guaranteed`, `events.guests_reserve` qua `migrations_nhom/tiec/0002_so_khach_beo.sql` (không qua `migrations/`, theo 9i). BEO nạp trước bản này chưa có số khách: nạp lại BEO để có.
+- **Nhóm dữ liệu mới `kho_cc_dc`** ("Kho CC-DC cho sự kiện", app Lịch tiệc, chuyển được): `migrations_nhom/kho_cc_dc/0001_tao_bang.sql` tạo 4 bảng, có sẵn 4 dòng sân khấu/catwalk. Quy tắc mới trong `group_migrations.rs`: bản số 1 chỉ kiểm tra khi file **chỉ có chú thích** (`is_comment_only`), còn lại chạy như bản thường (người dùng duyệt 11a). Test `every_table_has_a_group` quét thêm `migrations_nhom/*`.
+- **Bảng:** `ccdc_thiet_bi` (`an_id` UUID ẩn làm khóa, `ma` dạng `KT-CH-LF-00001`, tên, bộ phận theo mã bộ phận, kiểu đếm A/B, nguồn số, có trong kho, cộng dự phòng, hiện, stt) · `ccdc_tieu_chuan` (bộ phận, loại sự kiện, số line, khách từ–đến, dự phòng %) · `ccdc_tieu_chuan_so_luong` (khóa ngoại RESTRICT tới thiết bị: không xóa được thiết bị còn số lượng) · `ccdc_sanh` (tên không trùng, không phân biệt hoa thường). Người được sửa: `ccdc_nguoi_sua` ở database chính (`migrations/0035_ccdc_nguoi_sua.sql`, nhóm Hệ thống).
+- **Code:** máy chủ `src/event_visual/server/ccdc/` — `quyen.rs` (bảo mật, quyền 9a), `tinh.rs` (logic tính, không đụng database), `ma.rs` (tạo mã), `du_lieu.rs` (đọc/ghi database, nhật ký), `xuat.rs` (Excel), `mod.rs` (ghép từng thẻ). Hàm server `src/event_visual/api/ccdc.rs` (8 hàm, hàm nào cũng `require_user` rồi kiểm quyền bộ phận ở máy chủ). Giao diện `src/event_visual/giao_dien/ccdc/` (`so_luong.rs` thẻ 1, `cai_dat/` thẻ 2: `nguon.rs` ô 12, `danh_muc.rs`, `tieu_chuan.rs`, `sanh.rs` ô 14).
+- **Ghi:** mỗi lần Lưu một transaction qua `routing::writer("kho_cc_dc")` (nhóm đang chuyển hoặc lỗi cập nhật thì bị từ chối), xong ghi `maintenance_history` (Lịch tiệc, CREATE/UPDATE/DELETE), không ghi địa chỉ database. Xuất Excel/PDF không ghi nhật ký, không có cột ID.
+- **Tính số lượng:** số khách = đảm bảo + dự phòng; số line từ "N LINE(S)" ở ô Vị trí, không có thì bảng sảnh (GRAND FELIX = 9 cố định, sảnh khác nhập ở ô 14); dòng tiêu chuẩn khớp bộ phận + loại sự kiện (không phân biệt hoa thường) + số line + khoảng khách; cộng dự phòng % làm tròn lên; sân khấu/catwalk lấy số tấm đã tính. Không khớp thì tiệc đó không tính cho bộ phận đó và hiện ở dòng thông báo (10b-a, 10c-a đã duyệt).
+- **Test:** `tinh_tests.rs` (số line, tìm dòng, dự phòng, bảng Tiệc/Buổi/Ngày/Tháng, thông báo lọc theo bộ phận), `ma.rs`, `xuat.rs`, `quyen.rs`; database: `pg_tests.rs` (tạo mã, xóa bị từ chối, sảnh, đọc tiệc từ BEO, quyền đọc từ database), `group_migrations_tests::new_group_creates_its_tables_and_moves`, `events.rs` (lưu số khách); `beo-parser` `guests_*`; `tests/security_audit.rs::ccdc_functions_check_login_and_department_rights`.
+- **Kiểu riêng của trang:** `public/event-visual.css` có kiểu chung cho `label`, `input`, `select` (chữ giãn, ô to). Trang CHECKS-CC-DC bọc trong `.ccdc` và trả các thuộc tính đó về class Tailwind bằng `revert-layer`.
+- **Chưa làm:** ô 13 Nhóm thiết bị (phần nhóm trong mã tạm `CH`), bản điện thoại, nối "Có trong kho" với Danh sách thiết bị, đặt kiểu đếm A/B trên giao diện.
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.
@@ -465,6 +521,10 @@ cargo test --features ssr --lib --bins --tests -- --test-threads=1
 
 # Test mục C. Database cần thêm một database THỨ HAI (chỉ đọc, không xóa gì); thiếu biến này thì test đó tự bỏ qua
 export TEST_EXTRA_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu_2   # PowerShell: $env:TEST_EXTRA_DATABASE_URL = "..."
+
+# Test Chuyển dữ liệu (mục D đợt 3–4) cần thêm một database THỨ BA; test XÓA SẠCH schema public của nó. Thiếu biến này thì test đó tự bỏ qua
+export TEST_TARGET_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu_3   # PowerShell: $env:TEST_TARGET_DATABASE_URL = "..."
+# Test cập nhật theo nhóm (mục 9i, group_migrations_tests.rs) dùng cùng TEST_DATABASE_URL và TEST_TARGET_DATABASE_URL (cả hai bị XÓA SẠCH)
 
 # Kiểm tra bản chạy trên trình duyệt (wasm)
 cargo check --lib --no-default-features --features hydrate --target wasm32-unknown-unknown
@@ -587,7 +647,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
   git remote -v
   ```
 
-### L003. Trang Cài đặt báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật" sau khi thêm mục C. Database — Đã sửa, chờ người dùng xác nhận
+### L003. Trang Cài đặt báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật" sau khi thêm mục C. Database — Đã xong (người dùng xác nhận 19/12/2026)
 
 - **Ngày:** 19/12/2026
 - **Nơi xảy ra:** nhánh `quan-tri-database` (repo `technical-dev`), chạy thử trên máy: Quản trị › Nguồn dữ liệu › ô **Cài đặt** (`/settings?tab=sources&o=cai-dat`). Chưa vào `main`, chưa lên Render.
@@ -598,7 +658,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa (đã được, kiểm bằng trình duyệt thật):** tạo danh sách database trong `DataSourcesPanel` (`src/components/settings/nguon_du_lieu/mod.rs`), ngay sau dòng tạo khóa Google (`KeysCtx`), và chỉ gọi máy chủ khi đang ở ô Cài đặt. `CaiDatPanel` chỉ lấy lại bằng `expect_context::<DbCtx>()`.
 - **Bài học:** `Resource` dùng chung cho cả trang Nguồn dữ liệu thì tạo ở `DataSourcesPanel`, không tạo trong ô con.
 
-### L004. Ô Lịch tiệc báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật" — Chưa sửa (lỗi có sẵn trên `main`, chờ người dùng quyết định)
+### L004. Ô Lịch tiệc báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật" — Đã xong (người dùng xác nhận 19/12/2026: bản web thật không có lỗi này)
 
 - **Ngày phát hiện:** 19/12/2026, khi chạy thử nhánh `quan-tri-database` trên máy với database thử.
 - **Nơi xảy ra:** Quản trị › Nguồn dữ liệu › ô **Lịch tiệc** (`/settings?tab=sources&o=lich-tiec`).
@@ -606,6 +666,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách kiểm tra:** build bản `main` (commit `17c86c3`, chưa có mục C) chạy với cùng database thử → vẫn lỗi. Vậy lỗi có sẵn, không do nhánh `quan-tri-database`.
 - **Chưa biết:** lỗi có xảy ra trên bản web thật không (database thử chưa cấu hình mail, chưa có dữ liệu tiệc). Cần người dùng mở ô Lịch tiệc trên bản web, bấm F12 → Console, chụp màn hình gửi lại.
 - **Cách sửa:** chưa làm; chờ người dùng đồng ý.
+- **Kết luận (19/12/2026):** người dùng kiểm trên bản web thật, không thấy lỗi. Không sửa code. Lỗi chỉ thấy khi chạy với database thử còn trống; nếu sau này gặp lại thì mở lại mục này.
 
 ### L005. Điện thoại: bấm "MỞ TOÀN MÀN HÌNH ↗" ở chi tiết tiệc (phiếu BEO) không có nút tắt, phải thoát ứng dụng — Đã tạm sửa (ẩn nút trên điện thoại), chờ người dùng xác nhận
 
@@ -619,3 +680,77 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa tạm (người dùng yêu cầu 19/12/2026):** ẩn nút "MỞ TOÀN MÀN HÌNH ↗" khi màn hình hẹp hơn 768px (class `max-md:hidden!` ở `xem_pdf.rs`). Máy tính vẫn có nút. Điện thoại còn "« QUAY LẠI CHI TIẾT TIỆC" và "TẢI PDF ⬇". Đã kiểm bằng trình duyệt: rộng 1280px nút hiện, rộng 390px nút ẩn.
 - **Chưa sửa theo:** dòng chữ dưới khung PDF vẫn ghi "bấm MỞ TOÀN MÀN HÌNH hoặc TẢI PDF" (chờ người dùng quyết định).
 - **Đề xuất của người dùng (chưa làm, chưa có trên bản điện thoại):** trên điện thoại luôn giữ dòng tiêu đề của nội dung đang xem (khi đó mới mở lại nút toàn màn hình). Cần hỏi kỹ và được duyệt trước khi viết.
+
+### L006. Chạy bản local báo "Không kết nối được database: error with configuration: Thiếu biến môi trường DATABASE_URL" — Đang sửa (chờ người dùng thử)
+
+- **Ngày ghi:** 19/12/2026, khi người dùng chạy bản local ở `E:\technical-dev` sau khi merge `quan-tri-database` vào `main`.
+- **Thông báo do code nào in ra:** `src/server/db.rs:17`, khi không tìm thấy biến `DATABASE_URL`.
+- **Cách app đọc biến (đã kiểm trong code):** `src/main.rs:26` gọi `dotenvy::dotenv()`, đọc file `.env` ở thư mục đang chạy lệnh (hoặc thư mục cha). File `.env` nằm trong `.gitignore`, nên `git clone` và `git pull` không tải nó về.
+- [Suy luận] Nguyên nhân: thư mục `E:\technical-dev` chưa có file `.env`, hoặc app được chạy từ thư mục khác.
+- **Cách sửa đang hướng dẫn:** kiểm tra `Test-Path .env`; nếu chưa có thì `Copy-Item .env.example .env`, mở bằng `notepad .env`, điền `DATABASE_URL` (Neon branch riêng cho máy cá nhân), `ADMIN_USERNAME` trùng tài khoản admin muốn làm admin gốc, rồi chạy lại app trong `E:\technical-dev`.
+
+### L007. Chuyển dữ liệu: biên dịch báo "lifetime bound not satisfied" khi `tokio::spawn` việc chuyển — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, nhánh `chuyen-du-lieu`, khi viết `src/server/databases/transfer.rs`.
+- **Thông báo lỗi:** `error: lifetime bound not satisfied … this is a known limitation that will be removed in the future (see issue #100013)` tại dòng `tokio::spawn(...)`.
+- **Nguyên nhân (đã kiểm bằng cách bọc từng hàm):** trình biên dịch không chứng minh được `Send` qua các future lồng nhau có `&mut Transaction`; chỗ gây lỗi là `sqlx::raw_sql(stmt).execute(&mut *tx)` trong vòng lặp tạo bảng.
+- **Cách sửa:** các hàm phụ nhận `&mut PgConnection` thay cho `&mut Transaction`; tạo bảng bằng `sqlx::query(&stmt).persistent(false)`; bọc các future bằng `sendable(...)` (`Box::pin` kèm `Send`).
+
+### L008. Chuyển dữ liệu: "Thử lại" xong mà màn hình vẫn đọc lần chuyển lỗi trước — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, test `existing_table_on_target_is_never_dropped`.
+- **Hiện tượng:** hai lần chuyển bấm liền nhau có cùng `started_at` (test chạy rất nhanh), nên "lần mới nhất" sắp theo `started_at` chọn nhầm lần cũ.
+- **Cách sửa:** thêm cột `n` (số tăng dần) vào `data_transfers` (migration 0033 chưa lên main nên sửa thẳng), sắp theo `n`.
+
+### L009. Mục D: Console báo "reading a resource in `hydrate` mode outside a <Suspense/>" — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, chạy thử Playwright trên nhánh `chuyen-du-lieu`.
+- **Nơi:** bộ hẹn giờ 3 giây của mục D (đọc lại danh sách khi có nhóm đang chuyển) đọc thẳng Resource danh sách nhóm.
+- **Cách sửa:** trong `<Transition>` ghi "có nhóm đang chuyển" vào một signal; bộ hẹn giờ chỉ đọc signal. Khi việc chuyển kết thúc thì nạp lại cả mục C (chip "(bản cũ)"). Chạy lại: Console không còn lỗi.
+
+### L010. CHECKS-CC-DC: docs gộp vào nhánh code là bản cũ — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, nhánh `checks-cc-dc`.
+- **Hiện tượng:** `docs/giao-dien/lich-tiec.md` trên nhánh thiếu các mục đã chốt (1a, mẫu ID, ô BEO, bảng sảnh, lựa chọn trước khi code).
+- **Cách sửa:** lấy file từ nhánh `check-thiet-bi` (`git checkout check-thiet-bi -- docs/giao-dien/lich-tiec.md`), kiểm phần khác chỉ thêm dòng, không mất dòng nào.
+
+### L011. CHECKS-CC-DC: crate chính không có `regex` — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, khi viết đọc "N LINE(S)" trong `tinh.rs`.
+- **Thông báo lỗi:** `unresolved import regex`.
+- **Cách sửa:** tự tách chữ (tìm "LINE", lấy số đứng ngay trước), không thêm thư viện.
+
+### L012. CHECKS-CC-DC: test dùng `unwrap_err` báo thiếu `Debug` — Đã sửa, chờ người dùng xác nhận
+
+- **Thông báo lỗi:** `Doi doesn't implement Debug` (kiểu ghi thay đổi trong `du_lieu.rs`).
+- **Cách sửa:** thêm `#[derive(Debug)]`.
+
+### L013. CHECKS-CC-DC: menu con LỊCH TIỆC sai kích thước mảng — Đã sửa, chờ người dùng xác nhận
+
+- **Thông báo lỗi:** `expected an array with a size of 2, found one with a size of 3` (`EVENTS_SUB` trong `src/components/nav.rs`).
+- **Cách sửa:** đổi kiểu thành `[SubItem; 3]`, sửa test menu.
+
+### L014. CHECKS-CC-DC: đĩa đầy khi chạy toàn bộ test — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, máy thử (không phải Render).
+- **Thông báo lỗi:** `LLVM ERROR: IO failure on output stream: No space left on device`.
+- **Cách sửa:** xóa `target/debug/incremental` (6,4 GB, chỉ là bộ nhớ đệm biên dịch), chạy lại với `CARGO_INCREMENTAL=0`.
+
+### L015. CHECKS-CC-DC: test cách ly gói Lịch tiệc (`tests/lich_tiec_isolation.rs`) báo 2 lỗi — Đã sửa, chờ người dùng xác nhận
+
+- **Lỗi 1:** `tests/security_audit.rs` ghi nguyên chữ `crate::event_visual::server::ccdc::`, bị coi là đi cửa sau vào gói. **Sửa:** ghép chuỗi bằng `format!`.
+- **Lỗi 2:** `server/ccdc/pg_tests.rs` gọi `crate::api::databases` (không nằm trong danh sách được dùng). **Sửa:** thêm `group_migrations::run_bundled_on(pool, mã nhóm)` và gọi hàm này.
+- Chạy lại toàn bộ test: đạt.
+
+### L016. CHECKS-CC-DC: app thử không khởi động vì mật khẩu admin dễ đoán — Đã sửa, chờ người dùng xác nhận
+
+- **Nơi:** chạy app thử trên Postgres thử (cổng 5433).
+- **Nguyên nhân:** app từ chối `ADMIN_PASSWORD` quá ngắn/dễ đoán (đúng thiết kế).
+- **Cách sửa:** dùng mật khẩu thử dài hơn (chỉ trong script chạy thử, không đưa vào repo).
+
+### L017. CHECKS-CC-DC: ô chọn tiệc và ô Bộ phận hiện sai (chữ xếp dọc, giãn chữ, nhãn nổi) — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, ảnh chụp Playwright thẻ 1.
+- **Nguyên nhân:** `public/event-visual.css` đặt kiểu chung `.event-visual label` (cột dọc, giãn chữ) và `input, select` (viền, đệm, rộng tối thiểu 190px). File này không nằm trong lớp (layer) nên luôn thắng class Tailwind.
+- **Cách sửa:** bọc trang trong `.ccdc`, thêm quy tắc `revert-layer` cho các thuộc tính đó để lấy lại class Tailwind. Chụp lại: hàng chip và ô Bộ phận đúng bản vẽ.
+

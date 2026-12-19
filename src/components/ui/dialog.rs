@@ -93,6 +93,8 @@ pub fn Dialog(
     on_close: Callback<()>,
     #[prop(optional)] narrow: bool,
     #[prop(optional)] size: Option<DialogSize>,
+    /// No × in the title bar (a box whose only way out is its own button, e.g. "Đang chuyển dữ liệu").
+    #[prop(optional)] no_x: bool,
     children: Children,
 ) -> impl IntoView {
     let width = size
@@ -121,14 +123,16 @@ pub fn Dialog(
             >
                 <div class="flex items-center justify-between gap-3 border-b border-ui-line-soft px-3 py-2 md:px-5 md:py-4">
                     <h2 class="m-0 text-[17px] font-bold md:text-lg leading-snug">{title}</h2>
-                    <button
-                        type="button"
-                        aria-label="Đóng"
-                        class="flex size-[38px] shrink-0 items-center justify-center rounded-lg text-xl leading-none text-ui-ink-3 hover:bg-ui-chip-soft md:size-9"
-                        on:click=move |_| on_close.run(())
-                    >
-                        "×"
-                    </button>
+                    {(!no_x).then(|| view! {
+                        <button
+                            type="button"
+                            aria-label="Đóng"
+                            class="flex size-[38px] shrink-0 items-center justify-center rounded-lg text-xl leading-none text-ui-ink-3 hover:bg-ui-chip-soft md:size-9"
+                            on:click=move |_| on_close.run(())
+                        >
+                            "×"
+                        </button>
+                    })}
                 </div>
                 {children()}
             </div>

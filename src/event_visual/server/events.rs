@@ -265,8 +265,8 @@ pub async fn upsert(
     let row: Option<(bool,)> = sqlx::query_as(
         "INSERT INTO events (event_key, contract_no, appendix_no, revision, event_date, slot, \
             event_type, event_name, guide_info, setup_time, event_time, event_start, event_end, \
-            location, technical, pdf, banner, layout_code) \
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) \
+            location, technical, pdf, banner, layout_code, guests_guaranteed, guests_reserve) \
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) \
          ON CONFLICT (event_key) DO UPDATE SET \
             contract_no = EXCLUDED.contract_no, appendix_no = EXCLUDED.appendix_no, \
             revision = EXCLUDED.revision, event_date = EXCLUDED.event_date, slot = EXCLUDED.slot, \
@@ -276,6 +276,7 @@ pub async fn upsert(
             event_end = EXCLUDED.event_end, location = EXCLUDED.location, \
             technical = EXCLUDED.technical, pdf = COALESCE(EXCLUDED.pdf, events.pdf), \
             banner = EXCLUDED.banner, layout_code = EXCLUDED.layout_code, \
+            guests_guaranteed = EXCLUDED.guests_guaranteed, guests_reserve = EXCLUDED.guests_reserve, \
             updated_at = now() \
          WHERE events.revision <= EXCLUDED.revision \
          RETURNING (xmax = 0)",
@@ -298,6 +299,8 @@ pub async fn upsert(
     .bind(pdf)
     .bind(&b.banner)
     .bind(&b.layout_code)
+    .bind(b.guests_guaranteed)
+    .bind(b.guests_reserve)
     .fetch_optional(pool)
     .await?;
     Ok(match row {
@@ -379,6 +382,8 @@ mod tests {
             technical: String::new(),
             banner: String::new(),
             layout_code: None,
+            guests_guaranteed: Some(300),
+            guests_reserve: Some(20),
             warnings: vec![],
         }
     }
@@ -427,6 +432,7 @@ mod tests {
         for sql in [
             include_str!("../../../migrations/0008_event_visual.sql"),
             include_str!("../../../migrations/0016_stage_layout.sql"),
+            include_str!("../../../migrations_nhom/tiec/0002_so_khach_beo.sql"),
         ] {
             sqlx::raw_sql(sql).execute(&pool).await.ok()?;
         }
@@ -453,6 +459,9 @@ mod tests {
         let (id, banner, code): (i64, String, Option<String>) =
             sqlx::query_as("SELECT id, banner, layout_code FROM events").fetch_one(&pool).await.unwrap();
         assert_eq!((banner.as_str(), code.as_deref()), ("Phông màn sân khấu vôn trắng", Some("4766_667")));
+        let guests: (Option<i32>, Option<i32>) =
+            sqlx::query_as("SELECT guests_guaranteed, guests_reserve FROM events").fetch_one(&pool).await.unwrap();
+        assert_eq!(guests, (Some(300), Some(20)));
 
         let infos = super::super::stage_info::load_with(&pool, &[id]).await.unwrap();
         let i = &infos[&id];

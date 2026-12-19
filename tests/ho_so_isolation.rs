@@ -12,7 +12,8 @@ const DOORS: [&str; 4] = ["api", "pages", "ui", "http"];
 
 /// Phần còn lại của ứng dụng mà gói Hồ sơ kỹ thuật được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 9] = [
+const ALLOWED_OUTWARD: [&str; 10] = [
+    "server::databases", // nhóm dữ liệu nằm ở database nào + quyền ghi (chỉ xem khi đang chuyển dữ liệu, Cài đặt › D)
     "api::auth",   // người dùng của yêu cầu hiện tại (hàm server)
     "components::app_header",
     "server::auth", // phiên đăng nhập và vai trò

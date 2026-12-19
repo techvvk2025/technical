@@ -400,7 +400,7 @@ pub struct MailActionResult {
 #[server]
 pub async fn mail_settings_get() -> Result<MailSettingsView, ServerFnError> {
     crate::api::auth::require_root_admin().await?;
-    crate::event_visual::server::mail_settings::view(&crate::event_visual::server::pool())
+    crate::event_visual::server::mail_settings::view(&crate::event_visual::server::main_pool())
         .await
         .map_err(crate::event_visual::server::mail_settings::db_err)
 }
@@ -409,7 +409,7 @@ pub async fn mail_settings_get() -> Result<MailSettingsView, ServerFnError> {
 #[server]
 pub async fn mail_settings_save(input: MailSettingsInput) -> Result<MailActionResult, ServerFnError> {
     let admin = crate::api::auth::require_root_admin().await?;
-    let r = crate::event_visual::server::mail_settings::save(&crate::event_visual::server::pool(), Some(admin.id), &input).await;
+    let r = crate::event_visual::server::mail_settings::save(&crate::event_visual::server::main_pool(), Some(admin.id), &input).await;
     Ok(match r {
         Ok(()) => MailActionResult { ok: true, message: "Đã lưu cấu hình mail".into() },
         Err(message) => MailActionResult { ok: false, message },
@@ -565,3 +565,5 @@ pub async fn preview_banquet_sync(source_id: String) -> Result<crate::api::sheet
 pub async fn commit_banquet_sync(source_id: String) -> Result<crate::api::sheet_sync::SyncPreview, ServerFnError> {
     crate::event_visual::server::banquet::run_for_source(source_id, true).await
 }
+/// CHECKS-CC-DC: kiểu dữ liệu và hàm server của thẻ (file riêng `api/ccdc.rs`).
+pub mod ccdc;

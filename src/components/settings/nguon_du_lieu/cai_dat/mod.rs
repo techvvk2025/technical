@@ -18,7 +18,7 @@ use self::database::{db_count, Database, DoiTenDb, ThemDb, ThoiGianCho, XoaDb};
 use self::khoa_google::{DoiTenKhoa, KhoaGoogle, ThemThayKhoa, XoaKhoa};
 use self::may_chu::MayChu;
 use self::muc::MucCaiDat;
-use self::nhom_du_lieu::{DoiTenNhom, NhomDuLieu};
+use self::nhom_du_lieu::{ChuyenDuLieu, ChuyenLoi, ChuyenXongBanner, DangChuyen, DoiTenNhom, MoveDialog, NhomDuLieu, XoaBanCu};
 use self::ung_dung_khoa::UngDungKhoa;
 use crate::api::databases::{DataGroupItem, DatabaseItem};
 use crate::api::google_keys::GoogleKeyItem;
@@ -55,6 +55,7 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
     let open_c = RwSignal::new(muc == Some('c'));
     let open_d = RwSignal::new(muc == Some('d'));
     let group_rename = RwSignal::new(None::<DataGroupItem>);
+    let move_dialog = RwSignal::new(None::<MoveDialog>);
     let open_e = RwSignal::new(muc == Some('e'));
     let key_dialog = RwSignal::new(None::<KeyDialog>);
     let delete_dialog = RwSignal::new(None::<DeleteTarget>);
@@ -101,6 +102,7 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
             <MucCaiDat letter="B" title="Cài đặt ứng dụng dùng khóa" open=open_b>
                 <UngDungKhoa />
             </MucCaiDat>
+            <ChuyenXongBanner />
             <MucCaiDat letter="C" title="Database" count=db_count(db_ctx) actions=db_add_button open=open_c>
                 <Database
                     on_timeout=Callback::new(move |d: DatabaseItem| db_timeout.set(Some(d)))
@@ -109,7 +111,10 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
                 />
             </MucCaiDat>
             <MucCaiDat letter="D" title="Cài đặt database cho dữ liệu" open=open_d>
-                <NhomDuLieu on_rename=Callback::new(move |g: DataGroupItem| group_rename.set(Some(g))) />
+                <NhomDuLieu
+                    on_rename=Callback::new(move |g: DataGroupItem| group_rename.set(Some(g)))
+                    on_move=Callback::new(move |d: MoveDialog| move_dialog.set(Some(d)))
+                />
             </MucCaiDat>
             <MucCaiDat letter="E" title="Cài đặt server" open=open_e>
                 <MayChu />
@@ -144,5 +149,16 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
         {move || db_timeout.get().map(|d| view! { <ThoiGianCho item=d on_close=Callback::new(move |_| db_timeout.set(None)) /> })}
         {move || group_rename.get().map(|g| view! { <DoiTenNhom item=g on_close=Callback::new(move |_| group_rename.set(None)) /> })}
         {move || db_delete.get().map(|d| view! { <XoaDb item=d on_close=Callback::new(move |_| db_delete.set(None)) /> })}
+        {move || {
+            let close = Callback::new(move |_| move_dialog.set(None));
+            let progress = Callback::new(move |g: DataGroupItem| move_dialog.set(Some(MoveDialog::Progress(g))));
+            let failed = Callback::new(move |g: DataGroupItem| move_dialog.set(Some(MoveDialog::Failed(g))));
+            move_dialog.get().map(|d| match d {
+                MoveDialog::Start(g) => view! { <ChuyenDuLieu item=g on_close=close on_started=progress /> }.into_any(),
+                MoveDialog::Progress(g) => view! { <DangChuyen item=g on_close=close on_failed=failed /> }.into_any(),
+                MoveDialog::Failed(g) => view! { <ChuyenLoi item=g on_close=close on_retried=progress /> }.into_any(),
+                MoveDialog::DeleteOld(g) => view! { <XoaBanCu item=g on_close=close /> }.into_any(),
+            })
+        }}
     }
 }

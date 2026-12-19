@@ -29,6 +29,12 @@ pub struct Beo {
     pub banner: String,
     /// Dòng "Layout 4766_667" ở mục SẮP XẾP, dạng đã chuẩn hóa "4766_667"; `None` nếu phiếu không ghi.
     pub layout_code: Option<String>,
+    /// Ô 10 "KHÁCH ĐẢM BẢO" (số); `None` nếu phiếu không ghi hoặc không đọc được.
+    #[serde(default)]
+    pub guests_guaranteed: Option<i32>,
+    /// Ô 11 "KHÁCH DỰ PHÒNG" (số); `None` nếu phiếu không ghi hoặc không đọc được.
+    #[serde(default)]
+    pub guests_reserve: Option<i32>,
     /// Những trường không đọc được (hiển thị cho admin sau khi quét).
     pub warnings: Vec<String>,
 }
@@ -276,6 +282,9 @@ pub fn parse_items(items: &[Item]) -> Result<Beo, String> {
     let all_text = items.iter().map(|i| i.text.as_str()).collect::<Vec<_>>().join("\n");
     let layout_code = crate::arrange::find_layout_code(&all_text).map(|c| c.stored());
 
+    // ---- Ô 10 Khách đảm bảo, ô 11 Khách dự phòng (dùng cho CHECKS-CC-DC: số khách = đảm bảo + dự phòng) ----
+    let guests_guaranteed = guests_below(items, "KHÁCH ĐẢM BẢO");
+    let guests_reserve = guests_below(items, "KHÁCH DỰ PHÒNG");
 
     Ok(Beo {
         contract_no,
@@ -294,8 +303,49 @@ pub fn parse_items(items: &[Item]) -> Result<Beo, String> {
         technical,
         banner,
         layout_code,
+        guests_guaranteed,
+        guests_reserve,
         warnings,
     })
+}
+
+/// Số đầu tiên trong chữ: "300", "1.200 khách" → 1200; không có chữ số → `None`.
+pub fn first_number(text: &str) -> Option<i32> {
+    let start = text.find(|c: char| c.is_ascii_digit())?;
+    let mut digits = String::new();
+    let mut chars = text[start..].chars().peekable();
+    while let Some(c) = chars.next() {
+        if c.is_ascii_digit() {
+            digits.push(c);
+        } else if (c == '.' || c == ',') && chars.peek().is_some_and(|n| n.is_ascii_digit()) {
+            continue;
+        } else {
+            break;
+        }
+    }
+    digits.parse().ok()
+}
+
+/// Giá trị số của ô có nhãn `label` (ô 10, 11 của BEO): ghi ngay sau nhãn trên cùng đoạn chữ, hoặc nằm dưới nhãn
+/// trong cùng cột (gần nhãn nhất, trong khoảng 30 điểm).
+fn guests_below(items: &[Item], label: &str) -> Option<i32> {
+    let l = items.iter().find(|i| norm(&i.text).starts_with(label))?;
+    let rest: String = l.text.chars().skip(label.chars().count()).collect();
+    if let Some(n) = first_number(&rest) {
+        return Some(n);
+    }
+    let mut below: Vec<&Item> = items
+        .iter()
+        .filter(|i| {
+            i.page == l.page
+                && i.y < l.y - 2.0
+                && i.y > l.y - 30.0
+                && (center(i) - center(l)).abs() < 40.0
+                && i.text.chars().any(|c| c.is_ascii_digit())
+        })
+        .collect();
+    below.sort_by(|a, b| b.y.partial_cmp(&a.y).unwrap_or(std::cmp::Ordering::Equal));
+    below.first().and_then(|i| first_number(&i.text))
 }
 
 #[cfg(test)]
@@ -340,6 +390,38 @@ mod tests {
         assert!(!b.technical.contains("Xuất hóa đơn"));
         assert!(!b.technical.contains("Xem phần thực đơn"));
         assert!(b.warnings.is_empty(), "{:?}", b.warnings);
+    }
+
+    fn item(x0: f64, x1: f64, y: f64, text: &str) -> Item {
+        Item { page: 1, x0, x1, y, size: 9.0, text: text.to_string() }
+    }
+
+    /// Ô 10 / 11: số nằm dưới nhãn trong cùng cột; số của cột bên cạnh không bị lấy nhầm.
+    #[test]
+    fn guests_cells_below_labels() {
+        let items = vec![
+            item(100.0, 180.0, 500.0, "KHÁCH ĐẢM BẢO"),
+            item(220.0, 300.0, 500.0, "KHÁCH DỰ PHÒNG"),
+            item(320.0, 380.0, 500.0, "SỐ BÀN"),
+            item(130.0, 150.0, 485.0, "300"),
+            item(250.0, 270.0, 485.0, "20"),
+            item(340.0, 360.0, 485.0, "32"),
+            // dòng dưới nữa (hàng kế tiếp của phiếu) không được lấy
+            item(130.0, 150.0, 440.0, "999"),
+        ];
+        assert_eq!(guests_below(&items, "KHÁCH ĐẢM BẢO"), Some(300));
+        assert_eq!(guests_below(&items, "KHÁCH DỰ PHÒNG"), Some(20));
+    }
+
+    #[test]
+    fn guests_cells_same_line_or_missing() {
+        let items = vec![item(100.0, 220.0, 500.0, "KHÁCH ĐẢM BẢO: 1.200 khách"), item(250.0, 330.0, 500.0, "KHÁCH DỰ PHÒNG")];
+        assert_eq!(guests_below(&items, "KHÁCH ĐẢM BẢO"), Some(1200));
+        assert_eq!(guests_below(&items, "KHÁCH DỰ PHÒNG"), None);
+        assert_eq!(guests_below(&items, "KHÔNG CÓ"), None);
+        assert_eq!(first_number("khoảng 1,500 khách"), Some(1500));
+        assert_eq!(first_number("30."), Some(30));
+        assert_eq!(first_number("không"), None);
     }
 }
 

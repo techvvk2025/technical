@@ -43,9 +43,10 @@ pub const MAINTENANCE_SUB: [SubItem; 6] = [
 ];
 
 /// Sub menu shown under LỊCH TIỆC (Tổng quan and Check thiết bị are added by later tasks).
-pub const EVENTS_SUB: [SubItem; 2] = [
+pub const EVENTS_SUB: [SubItem; 3] = [
     SubItem { label: "Lịch tuần", href: "/events/week" },
     SubItem { label: "Lịch tháng", href: "/events" },
+    SubItem { label: "CHECKS-CC-DC", href: "/events/checks-cc-dc" },
 ];
 
 /// Menu items that are only active on exactly their own path, because a sibling item lives below them
@@ -230,7 +231,7 @@ mod tests {
             assert!(sub_items(i).is_empty());
         }
         let ev: Vec<_> = sub_items(Some(3)).iter().map(|s| (s.label, s.href)).collect();
-        assert_eq!(ev, [("Lịch tuần", "/events/week"), ("Lịch tháng", "/events")]);
+        assert_eq!(ev, [("Lịch tuần", "/events/week"), ("Lịch tháng", "/events"), ("CHECKS-CC-DC", "/events/checks-cc-dc")]);
         assert_eq!(SECTIONS[2].label, "MAINTENANCE REQUIRED");
         assert_eq!(SECTIONS[2].href, "/sua-chua");
         assert_eq!(SECTIONS[3].label, "LỊCH TIỆC");
