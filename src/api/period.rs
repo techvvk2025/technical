@@ -57,8 +57,11 @@ pub async fn period_years(app: String) -> Result<PeriodYears, ServerFnError> {
         // Technical records live in Google Drive; the database has no record dates.
         _ => None,
     };
+    // Lịch tiệc's tables belong to the data group "tiec", which may live on another database (Cài đặt › D)
+    let events_pool = crate::server::databases::routing::pool_or("tiec", pool);
+    let read_pool = if app == "events" { &events_pool } else { pool };
     let earliest = match earliest_sql {
-        Some(sql) => sqlx::query_scalar::<_, Option<i32>>(sql).fetch_one(pool).await.map_err(db_error)?,
+        Some(sql) => sqlx::query_scalar::<_, Option<i32>>(sql).fetch_one(read_pool).await.map_err(db_error)?,
         None => None,
     };
     Ok(PeriodYears { years: year_range(earliest, today.year), today })

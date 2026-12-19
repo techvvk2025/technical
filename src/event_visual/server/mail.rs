@@ -6,7 +6,7 @@
 //! - POP3 không có cờ "đã đọc": ta nhớ UIDL các mail đã kiểm tra trong bảng `processed_mails`,
 //!   lần sau chỉ xét mail mới. Với mail lạ chỉ lấy tiêu đề (TOP) trước, tiêu đề khớp mới tải đủ (RETR).
 
-use super::{events, internal, pool};
+use super::{events, internal};
 use crate::event_visual::api::ScanReport;
 use chrono::{Duration, NaiveDate, Utc};
 use leptos::prelude::ServerFnError;
@@ -40,7 +40,7 @@ pub(crate) struct Config {
 
 /// Đọc cấu hình mail từ database . Chưa cấu hình ⇒ lỗi nhắc mở tab Cài đặt.
 async fn config() -> Result<Config, ServerFnError> {
-    let loaded = super::mail_settings::load(&pool()).await.map_err(internal)?;
+    let loaded = super::mail_settings::load(&super::main_pool()).await.map_err(internal)?;
     let Some((c, password)) = loaded else {
         return Err(ServerFnError::new("Chưa cấu hình mail — mở tab Cài đặt → E. Cài đặt server."));
     };
@@ -291,7 +291,7 @@ pub(crate) fn check_blocking(cfg: &Config) -> Result<String, String> {
 
 /// Chạy Kiểm tra kết nối cho cấu hình đang lưu và ghi kết quả. Trả (thành công, thông điệp).
 pub async fn check_connection() -> (bool, String) {
-    let pool = pool();
+    let pool = super::main_pool();
     let loaded = match super::mail_settings::load_stamped(&pool).await {
         Ok(v) => v,
         Err(e) => {
@@ -536,7 +536,9 @@ pub async fn scan(since: String, recent_days: Option<i64>) -> Result<ScanReport,
         return Err(ServerFnError::new("Đang có một lần quét khác chạy, vui lòng đợi."));
     };
     let cfg = config().await?;
-    let pool = pool();
+    // kept until the scan ends: a move of the group "tiec" waits for it, and refuses the scan while moving
+    let writer = super::writer()?;
+    let pool = writer.pool.clone();
 
     let only_new = recent_days.is_some();
     let since = since.trim();

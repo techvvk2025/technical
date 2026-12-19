@@ -64,6 +64,18 @@ async fn main() {
         std::process::exit(1);
     }
 
+    // Mục D (Chuyển dữ liệu): lần chuyển đang chạy dở khi máy chủ tắt thì thành lỗi (nhóm vẫn ở database cũ),
+    // rồi nạp nhóm nào nằm ở database nào. Phải xong trước khi nhận yêu cầu.
+    match maintenance_dashboard::server::databases::transfer::recover(&pool).await {
+        Ok(n) if n > 0 => tracing::warn!("Có {n} lần chuyển dữ liệu bị dừng vì máy chủ khởi động lại; nhóm vẫn ở database cũ."),
+        Ok(_) => {}
+        Err(e) => tracing::error!("Kiểm tra lần chuyển dữ liệu dở thất bại: {e}"),
+    }
+    if let Err(e) = maintenance_dashboard::server::databases::routing::load(&pool).await {
+        eprintln!("Không đọc được nhóm dữ liệu nằm ở database nào: {e}");
+        std::process::exit(1);
+    }
+
     // Khóa Google nằm trong database (tab Cài đặt): nạp vào bộ nhớ.
     if let Err(e) = maintenance_dashboard::server::google_keys::load_all(&pool).await {
         tracing::error!("Nạp khóa Google thất bại: {e}");

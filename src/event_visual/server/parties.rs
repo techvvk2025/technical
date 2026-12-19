@@ -364,8 +364,8 @@ pub async fn match_detail(key: String) -> Result<PartyMatchInfo, ServerFnError> 
 }
 
 async fn upsert_link(key: &str, event_id: i64) -> Result<(), ServerFnError> {
-    let pool = pool();
-    let mut tx = pool.begin().await.map_err(internal)?;
+    let writer = super::writer()?;
+    let mut tx = writer.pool.begin().await.map_err(internal)?;
     // Một phiếu chỉ ghim cho một tiệc: bỏ ghim cũ của phiếu này và của tiệc này rồi ghim lại.
     sqlx::query("DELETE FROM banquet_event_links WHERE event_id = $1 OR banquet_key = $2")
         .bind(event_id)
@@ -407,7 +407,8 @@ pub async fn set_match(key: String, event_id: i64) -> Result<(), ServerFnError> 
 
 pub async fn clear_match(key: String) -> Result<(), ServerFnError> {
     key_date(&key)?;
-    sqlx::query("DELETE FROM banquet_event_links WHERE banquet_key = $1").bind(&key).execute(&pool()).await.map_err(internal)?;
+    let writer = super::writer()?;
+    sqlx::query("DELETE FROM banquet_event_links WHERE banquet_key = $1").bind(&key).execute(&writer.pool).await.map_err(internal)?;
     Ok(())
 }
 

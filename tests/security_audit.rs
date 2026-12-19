@@ -103,6 +103,12 @@ const ROOT: &[&str] = &[
     "set_database_timeout",
     "list_data_groups",
     "rename_data_group",
+    "data_transfer_status",
+    "transfer_preview",
+    "start_data_transfer",
+    "retry_data_transfer",
+    "old_copy_info",
+    "delete_old_copy",
 ];
 
 /// Người đã đăng nhập; quyền trưởng bộ phận do chính hàm kiểm trong cơ sở dữ liệu (không dựa vào phiên).

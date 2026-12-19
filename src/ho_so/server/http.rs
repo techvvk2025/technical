@@ -98,6 +98,11 @@ pub async fn add_handler(Query(q): Query<AddQuery>, headers: HeaderMap, body: By
     if !user.role.can_edit() {
         return outcome(StatusCode::FORBIDDEN, false, "Chỉ Admin hoặc Editor được thêm/gia hạn hồ sơ.".into(), None);
     }
+    // nhóm dữ liệu "ho_so" (bảng ho_so_log) đang chuyển sang database khác: chỉ xem, từ chối trước khi đụng tới Drive
+    let writer = match crate::server::databases::routing::writer("ho_so") {
+        Ok(w) => w,
+        Err(m) => return outcome(StatusCode::CONFLICT, false, m, None),
+    };
     if body.len() > MAX_UPLOAD_BYTES {
         return outcome(StatusCode::PAYLOAD_TOO_LARGE, false, format!("File lớn hơn {} MB.", MAX_UPLOAD_BYTES / 1_048_576), None);
     }
@@ -128,7 +133,7 @@ pub async fn add_handler(Query(q): Query<AddQuery>, headers: HeaderMap, body: By
                 drive_file_id: &a.drive_file_id,
                 sheet_row: a.sheet_row as i32,
             };
-            if let Err(e) = store::log(&pool(), &entry).await {
+            if let Err(e) = store::log(&writer.pool, &entry).await {
                 tracing::error!("ho_so: ghi nhật ký: {e}");
             }
             outcome(StatusCode::OK, true, a.message, Some(a.key))

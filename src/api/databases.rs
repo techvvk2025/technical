@@ -51,7 +51,8 @@ pub const GROUPS: &[GroupDef] = &[
         default_name: "Tài khoản, nhật ký, khóa",
         tables: &[
             "users", "sessions", "login_attempts", "departments", "feature_settings", "feature_user_overrides", "app_settings",
-            "google_keys", "app_google_keys", "server_settings", "data_databases", "data_groups", "maintenance_history",
+            "google_keys", "app_google_keys", "server_settings", "data_databases", "data_groups", "data_group_locations",
+            "data_transfers", "maintenance_history",
             "import_logs", "export_logs", "sheet_sources", "sheet_source_issues", "facility_repair_settings", "ho_so_settings",
             "_sqlx_migrations",
         ],
@@ -60,6 +61,108 @@ pub const GROUPS: &[GroupDef] = &[
 
 pub fn group(code: &str) -> Option<&'static GroupDef> {
     GROUPS.iter().find(|g| g.code == code)
+}
+
+/// Why "Chuyển dữ liệu" is refused for a group (`None` = it can move). A group can move only when no table of it is
+/// joined, referenced by a foreign key, or read in the same SQL statement with a table of another group (analysis in
+/// read.md "Chuyển dữ liệu"): otherwise the app would break once the two groups are on different databases.
+pub fn move_block(code: &str) -> Option<&'static str> {
+    match code {
+        SYSTEM_GROUP => Some("Luôn ở database chính"),
+        "tiec" | "ho_so" => None,
+        "thiet_bi" => Some("Chưa chuyển được: Lịch sử bảo trì, Phiếu yêu cầu nối khóa ngoại tới thiết bị; đồng bộ Sheet và trang thiết bị đọc chung câu lệnh với nhóm khác."),
+        "lich_su_bao_tri" => Some("Chưa chuyển được: nối khóa ngoại tới Danh sách thiết bị, Tài khoản; trang Kế hoạch đọc chung câu lệnh với Lịch sử sửa chữa."),
+        "lich_su_sua_chua" => Some("Chưa chuyển được: trang Lịch sử sửa chữa, Kế hoạch đọc chung một câu lệnh với Danh sách thiết bị, Phiếu yêu cầu, Lịch sử bảo trì."),
+        "phieu_yeu_cau" => Some("Chưa chuyển được: nối khóa ngoại tới Danh sách thiết bị, Tài khoản, Bộ phận."),
+        _ => Some("Chưa có bảng để chuyển."),
+    }
+}
+
+/// What the app may not do while the group is moving (dialog "Chuyển dữ liệu").
+pub fn read_only_phrase(code: &str) -> &'static str {
+    match code {
+        "tiec" => "không thêm, sửa, xóa tiệc được",
+        "ho_so" => "không thêm, gia hạn file hồ sơ được",
+        _ => "không thêm, sửa, xóa dữ liệu được",
+    }
+}
+
+/// One "Chuyển dữ liệu" (running, failed or done). Times `dd/mm/yyyy HH:MM` (VN time).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TransferView {
+    pub id: String,
+    pub from_name: String,
+    pub to_name: String,
+    /// "running" | "done" | "failed"
+    pub status: String,
+    /// "copy" | "verify" | "switch" | "end"
+    pub step: String,
+    pub attempt: i32,
+    pub rows_total: i64,
+    pub rows_done: i64,
+    pub bytes: i64,
+    /// Rows missing per attempt (negative = extra rows).
+    pub missing: Vec<i64>,
+    pub error_code: String,
+    pub error_text: String,
+    pub started_at: String,
+    pub finished_at: String,
+}
+
+impl TransferView {
+    /// Progress bar: copy 0–45 %, count check 45–90 %, switch 95 %, done 100 %.
+    pub fn percent(&self) -> u8 {
+        let part = |done: i64| if self.rows_total > 0 { (done.clamp(0, self.rows_total) as f64 / self.rows_total as f64 * 45.0) as u8 } else { 45 };
+        match (self.status.as_str(), self.step.as_str()) {
+            ("done", _) => 100,
+            (_, "copy") => part(self.rows_done),
+            (_, "verify") => 45 + part(self.rows_done),
+            _ => 95,
+        }
+    }
+}
+
+/// The old copy kept after a move (until "Đã kiểm tra, xóa bản cũ").
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct OldCopyBrief {
+    pub database_name: String,
+    /// `None` = that database did not answer.
+    pub size_bytes: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TransferRoom {
+    pub group_bytes: i64,
+    pub from_name: String,
+    pub to_name: String,
+    pub target_used: i64,
+    pub target_limit: Option<i64>,
+    pub fits: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct OldCopyDetails {
+    pub old_name: String,
+    pub old_bytes: i64,
+    pub old_rows: i64,
+    pub new_name: String,
+    pub new_rows: i64,
+    pub moved_at: String,
+    pub used_after: Option<i64>,
+    pub limit: Option<i64>,
+}
+
+/// "12.480" (Vietnamese thousands dot).
+pub fn count_text(n: i64) -> String {
+    let s = n.abs().to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i) % 3 == 0 {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    if n < 0 { format!("-{out}") } else { out }
 }
 
 /// One row of section D.
@@ -74,8 +177,17 @@ pub struct DataGroupItem {
     pub is_system: bool,
     /// Sum of the tables' size; `None` = no table yet ("Chưa có dữ liệu").
     pub size_bytes: Option<i64>,
-    /// Database holding the group now (phase 2: always "Database chính").
+    /// Database holding the group now.
     pub database_name: String,
+    /// Empty = the main database.
+    pub database_id: String,
+    /// Why "Chuyển dữ liệu" is refused (see `move_block`).
+    pub move_block: Option<String>,
+    /// The database holding the group did not answer (size not read).
+    pub size_unknown: bool,
+    pub old: Option<OldCopyBrief>,
+    /// Last move of the group, if any.
+    pub transfer: Option<TransferView>,
 }
 
 /// Longest group name (rename dialog and server).
@@ -182,13 +294,24 @@ pub async fn list_databases() -> Result<Vec<DatabaseItem>, ServerFnError> {
         .await
         .unwrap_or_default();
     let target = store::main_target();
-    // chips of the main database: every group that has tables (phase 2: all of them are on the main database)
+    // chips: the groups each database holds, and "(bản cũ)" for an old copy kept there
     let names = crate::server::databases::groups::names(pool).await.map_err(ServerFnError::new)?;
-    let main_groups: Vec<String> = GROUPS
-        .iter()
-        .filter(|g| !g.tables.is_empty())
-        .map(|g| if g.code == SYSTEM_GROUP { "Hệ thống".to_string() } else { crate::server::databases::groups::shown_name(g.code, &names) })
-        .collect();
+    let locs = crate::server::databases::transfer::locations(pool).await.map_err(ServerFnError::new)?;
+    let chips_of = |db: Option<sqlx::types::Uuid>| -> Vec<String> {
+        let mut out = Vec::new();
+        for g in GROUPS.iter().filter(|g| !g.tables.is_empty()) {
+            let name = if g.code == SYSTEM_GROUP { "Hệ thống".to_string() } else { crate::server::databases::groups::shown_name(g.code, &names) };
+            let loc = locs.get(g.code).cloned().unwrap_or_default();
+            if loc.database_id == db {
+                out.push(name.clone());
+            }
+            if loc.old_kept && loc.old_database_id == db {
+                out.push(format!("{name} (bản cũ)"));
+            }
+        }
+        out
+    };
+    let main_groups = chips_of(None);
     let mut out = vec![DatabaseItem {
         id: String::new(),
         name: "Database chính".to_string(),
@@ -228,7 +351,7 @@ pub async fn list_databases() -> Result<Vec<DatabaseItem>, ServerFnError> {
         used_bytes: r.used_bytes,
         limit_bytes: r.limit_bytes,
         scanned_at: r.scanned_at,
-        groups: Vec::new(),
+        groups: chips_of(Some(r.id)),
         added_at: r.added_at,
         added_by_name: r.added_by_name,
         timeout_secs: r.timeout_secs,
@@ -310,30 +433,187 @@ pub async fn check_database(id: String) -> Result<MutationResult, ServerFnError>
     Ok(done(store::check(db::pool(), id).await))
 }
 
-/// Section D: every data group with its name, tables, size and database.
+/// Section D: every data group with its name, tables, size, database, old copy and last move.
 #[server]
 pub async fn list_data_groups() -> Result<Vec<DataGroupItem>, ServerFnError> {
+    use std::collections::HashMap;
+
     use crate::api::auth::require_root_admin;
-    use crate::server::databases::groups;
+    use crate::server::databases::{groups, store, transfer};
     use crate::server::db;
 
     require_root_admin().await?;
     let pool = db::pool();
     let names = groups::names(pool).await.map_err(ServerFnError::new)?;
-    let sizes = groups::table_sizes(pool).await.map_err(ServerFnError::new)?;
+    let locs = transfer::locations(pool).await.map_err(ServerFnError::new)?;
+    let last = transfer::last_transfers(pool).await.map_err(ServerFnError::new)?;
+    let db_names: HashMap<_, _> = store::list(pool).await.map_err(ServerFnError::new)?.into_iter().map(|r| (r.id, r.name)).collect();
+    // sizes per database that holds a group or an old copy (an extra database that does not answer = unknown)
+    let mut sizes: HashMap<Option<sqlx::types::Uuid>, Option<HashMap<String, i64>>> = HashMap::new();
+    sizes.insert(None, Some(groups::table_sizes(pool).await.map_err(ServerFnError::new)?));
+    for l in locs.values() {
+        for id in [l.database_id, if l.old_kept { l.old_database_id } else { None }].into_iter().flatten() {
+            if sizes.contains_key(&Some(id)) {
+                continue;
+            }
+            let read = async {
+                let ep = transfer::endpoint(pool, Some(id)).await?;
+                groups::table_sizes(&ep.pool).await
+            };
+            let got = tokio::time::timeout(std::time::Duration::from_secs(20), read).await.ok().and_then(|r| r.ok());
+            sizes.insert(Some(id), got);
+        }
+    }
+    let name_of = |id: Option<sqlx::types::Uuid>| match id {
+        None => transfer::MAIN_NAME.to_string(),
+        Some(id) => db_names.get(&id).cloned().unwrap_or_else(|| "(database đã xóa)".to_string()),
+    };
+    let sum = |id: Option<sqlx::types::Uuid>, g: &GroupDef| -> Option<i64> {
+        sizes.get(&id).cloned().flatten().map(|m| g.tables.iter().map(|t| m.get(*t).copied().unwrap_or(0)).sum())
+    };
     Ok(GROUPS
         .iter()
-        .map(|g| DataGroupItem {
-            code: g.code.to_string(),
-            app: g.app.to_string(),
-            name: groups::shown_name(g.code, &names),
-            default_name: g.default_name.to_string(),
-            tables: g.tables.iter().map(|t| t.to_string()).collect(),
-            is_system: g.code == SYSTEM_GROUP,
-            size_bytes: (!g.tables.is_empty()).then(|| g.tables.iter().map(|t| sizes.get(*t).copied().unwrap_or(0)).sum()),
-            database_name: "Database chính".to_string(),
+        .map(|g| {
+            let loc = locs.get(g.code).cloned().unwrap_or_default();
+            let size = sum(loc.database_id, g);
+            DataGroupItem {
+                code: g.code.to_string(),
+                app: g.app.to_string(),
+                name: groups::shown_name(g.code, &names),
+                default_name: g.default_name.to_string(),
+                tables: g.tables.iter().map(|t| t.to_string()).collect(),
+                is_system: g.code == SYSTEM_GROUP,
+                size_bytes: (!g.tables.is_empty()).then(|| size.unwrap_or(0)),
+                size_unknown: !g.tables.is_empty() && size.is_none(),
+                database_name: name_of(loc.database_id),
+                database_id: loc.database_id.map(|i| i.to_string()).unwrap_or_default(),
+                move_block: move_block(g.code).map(str::to_string),
+                old: loc.old_kept.then(|| OldCopyBrief { database_name: name_of(loc.old_database_id), size_bytes: sum(loc.old_database_id, g) }),
+                transfer: last.get(g.code).map(transfer_view),
+            }
         })
         .collect())
+}
+
+#[cfg(feature = "ssr")]
+fn transfer_view(t: &crate::server::databases::transfer::TransferRow) -> TransferView {
+    TransferView {
+        id: t.id.to_string(),
+        from_name: t.from_name.clone(),
+        to_name: t.to_name.clone(),
+        status: t.status.clone(),
+        step: t.step.clone(),
+        attempt: t.attempt,
+        rows_total: t.rows_total,
+        rows_done: t.rows_done,
+        bytes: t.bytes,
+        missing: t.missing.clone(),
+        error_code: t.error_code.clone(),
+        error_text: t.error_text.clone(),
+        started_at: t.started_at.clone(),
+        finished_at: t.finished_at.clone(),
+    }
+}
+
+#[cfg(feature = "ssr")]
+fn parse_target(s: &str) -> Result<Option<sqlx::types::Uuid>, String> {
+    if s.trim().is_empty() { Ok(None) } else { parse_id(s).map(Some) }
+}
+
+/// Last move of a group (the "Đang chuyển dữ liệu" box asks every 2 s).
+#[server]
+pub async fn data_transfer_status(code: String) -> Result<Option<TransferView>, ServerFnError> {
+    use crate::api::auth::require_root_admin;
+    use crate::server::databases::transfer;
+    use crate::server::db;
+
+    require_root_admin().await?;
+    Ok(transfer::last_transfer(db::pool(), code.trim()).await.map_err(ServerFnError::new)?.as_ref().map(transfer_view))
+}
+
+/// "Chuyển sang": room on the chosen database (`to` empty = the main database). Err = sentence for the user.
+#[server]
+pub async fn transfer_preview(code: String, to: String) -> Result<Result<TransferRoom, String>, ServerFnError> {
+    use crate::api::auth::require_root_admin;
+    use crate::server::databases::transfer;
+    use crate::server::db;
+
+    require_root_admin().await?;
+    let to = match parse_target(&to) {
+        Ok(t) => t,
+        Err(e) => return Ok(Err(e)),
+    };
+    Ok(transfer::preview(db::pool(), code.trim(), to).await.map(|p| TransferRoom {
+        group_bytes: p.group_bytes,
+        from_name: p.from_name,
+        to_name: p.to_name,
+        target_used: p.target_used,
+        target_limit: p.target_limit,
+        fits: p.fits,
+    }))
+}
+
+/// "Bắt đầu chuyển". Ok: `code` of the result = id of the move.
+#[server]
+pub async fn start_data_transfer(code: String, to: String) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::require_root_admin;
+    use crate::server::databases::transfer;
+    use crate::server::db;
+
+    let user = require_root_admin().await?;
+    let to = match parse_target(&to) {
+        Ok(t) => t,
+        Err(e) => return Ok(done(Err(e))),
+    };
+    Ok(match transfer::start(db::pool(), Some(user.id), code.trim(), to).await {
+        Ok(id) => MutationResult { ok: true, message: "Đã bắt đầu chuyển dữ liệu.".to_string(), code: id.to_string() },
+        Err(e) => done(Err(e)),
+    })
+}
+
+/// "Thử lại" of the error box: copies again from the start to the same database.
+#[server]
+pub async fn retry_data_transfer(code: String) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::require_root_admin;
+    use crate::server::databases::transfer;
+    use crate::server::db;
+
+    let user = require_root_admin().await?;
+    Ok(match transfer::retry(db::pool(), Some(user.id), code.trim()).await {
+        Ok(id) => MutationResult { ok: true, message: "Đã bắt đầu chuyển lại.".to_string(), code: id.to_string() },
+        Err(e) => done(Err(e)),
+    })
+}
+
+/// "Đã kiểm tra, xóa bản cũ": numbers for the confirmation box.
+#[server]
+pub async fn old_copy_info(code: String) -> Result<Result<OldCopyDetails, String>, ServerFnError> {
+    use crate::api::auth::require_root_admin;
+    use crate::server::databases::transfer;
+    use crate::server::db;
+
+    require_root_admin().await?;
+    Ok(transfer::old_copy(db::pool(), code.trim()).await.map(|o| OldCopyDetails {
+        old_name: o.old_name,
+        old_bytes: o.old_bytes,
+        old_rows: o.old_rows,
+        new_name: o.new_name,
+        new_rows: o.new_rows,
+        moved_at: o.moved_at,
+        used_after: o.used_after,
+        limit: o.limit,
+    }))
+}
+
+/// "Xóa bản cũ" (`checked` = the box "Tôi đã kiểm tra…" is ticked). Cannot be undone; written to the change log.
+#[server]
+pub async fn delete_old_copy(code: String, checked: bool) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::require_root_admin;
+    use crate::server::databases::transfer;
+    use crate::server::db;
+
+    let user = require_root_admin().await?;
+    Ok(done(transfer::delete_old(db::pool(), Some(user.id), code.trim(), checked).await))
 }
 
 /// ✎ of section D: new name for group `code`; its default name = "Về tên gốc".
