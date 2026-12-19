@@ -199,6 +199,7 @@ Chỉ Admin thấy. Tab nằm sau nút "Dữ liệu chung" ở hàng nút số 4
   - Mục "không dùng khóa ngoại giữa hai database, app tự kiểm ID": người dùng chọn Bỏ — chờ làm rõ.
   - Xóa dữ liệu đang được nơi khác tham chiếu: không cho xóa (chọn b).
   - Test bắt buộc: tra cứu khi dữ liệu ở nhiều database phải giống hệt khi chung một database.
+  - Chia database (19/12/2026): Tài sản cố định, Hồ sơ, Tiệc mỗi thứ một database riêng do người dùng quy định; mỗi loại lịch sử (bảo trì, sửa chữa, phiếu yêu cầu…) lưu ở database lịch sử riêng của loại đó; Kho CC-DC là database riêng (không gộp vào Vật tư).
 
 **E. Cài đặt server:** các máy chủ app dùng để gửi, nhận; hiện có **Mail**, sau này thêm loại server khác vào mục này. Mail: trạng thái · Kiểm tra kết nối · Sửa cấu hình (mở cửa sổ `SuaCauHinhMail`) · 8 thông tin (máy chủ, cổng, bảo mật, tên đăng nhập, mật khẩu che, tiền tố tiêu đề, số ngày lấy mail lần quét đầu, chứng chỉ không hợp lệ) · dùng cho Quét mail phiếu BEO. Cấu hình mail **chuyển hẳn** khỏi ô Lịch tiệc (ô Lịch tiệc chỉ còn cập nhật mail mới, đã sửa bản vẽ).
 
