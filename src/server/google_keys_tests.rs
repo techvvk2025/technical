@@ -214,7 +214,9 @@ fn server_fns_are_admin_only_and_hide_the_key() {
     let src = include_str!("../api/google_keys.rs");
     let fns = src.matches("#[server]").count();
     assert_eq!(fns, 10);
-    assert_eq!(src.matches("require_admin().await").count(), fns);
+    // the two lists (status, no key material) are for every Admin; every action is for the admin gốc only
+    assert_eq!(src.matches("require_admin().await").count(), 2);
+    assert_eq!(src.matches("require_root_admin().await").count(), fns - 2);
     assert!(!src.contains("key_json") && !src.contains("private_key"));
 }
 

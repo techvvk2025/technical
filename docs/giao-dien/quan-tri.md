@@ -153,6 +153,7 @@ Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh d�
 Chỉ Admin thấy. Tab nằm sau nút "Dữ liệu chung" ở hàng nút số 4 của mọi khung Nguồn dữ liệu (trước tên là "Cài đặt khóa"); chấm màu: xanh = ổn, đỏ = có khóa lỗi.
 
 - **File .env chỉ còn 3 biến:** `DATABASE_URL` (database chính), `ADMIN_USERNAME`, `ADMIN_PASSWORD` (tạo Admin đầu tiên). Khóa Google, địa chỉ các database khác, cấu hình mail nhập ở tab này, cất trong database chính (không mã hóa, đã chốt), phần bí mật **không hiển thị lại** sau khi lưu. Các biến kỹ thuật (`APP_ENV`, `COOKIE_SECURE`, `TRUST_PROXY`, `CLIENT_IP_HEADER`, `CSP_MODE`, `RUST_LOG`, `DB_IDLE_TIMEOUT_SECS`) ghi cố định trong code theo giá trị đang chạy trên Render. Không dùng file khóa mã hóa trên GitHub, không thêm `APP_SECRET_KEY`.
+- **Chỉ admin gốc** (tài khoản trùng `ADMIN_USERNAME` trong `.env`) thấy nút và tab Cài đặt; admin khác thấy chấm màu, dòng báo lỗi khóa, và chữ "báo admin gốc sửa ở tab Cài đặt" thay cho link (người dùng duyệt 19/12/2026; chi tiết `read.md` mục 9f).
 - **5 mục, đặt chữ A–E:** A. Khóa Google (Service Account) · B. Cài đặt ứng dụng dùng khóa · C. Database · D. Cài đặt database cho dữ liệu · E. Cài đặt server. Mỗi mục có nút **Ẩn ▴ / Hiện ▾** (điện thoại chỉ có ký hiệu ▴ / ▾). Mở trang thì **mọi mục đều thu gọn**, không nhớ trạng thái lần trước.
 - **Nhật ký:** thêm, thay, xóa khóa; đổi khóa cho ứng dụng; thêm, xóa database; chuyển dữ liệu; xóa bản cũ; sửa cấu hình mail đều ghi vào Nhật ký thay đổi.
 

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 /// Tự kiểm tra bên trong hàm (đăng nhập, đăng xuất, đổi mật khẩu, thông tin người dùng hiện tại;
 /// `db_schema_warning` tự kiểm Admin và trả `None` cho người khác thay vì báo lỗi).
-const SELF_CHECKED: &[&str] = &["current_user", "login", "logout", "change_password", "setup_first_password", "db_schema_warning"];
+const SELF_CHECKED: &[&str] = &["current_user", "login", "logout", "change_password", "setup_first_password", "db_schema_warning", "am_root_admin"];
 
 /// Mọi người dùng đã đăng nhập (kể cả Viewer): chỉ ĐỌC dữ liệu.
 const USER: &[&str] = &[
@@ -59,14 +59,6 @@ const ADMIN: &[&str] = &[
     "list_login_log",
     "list_google_keys",
     "google_app_keys",
-    "preview_google_key",
-    "add_google_key",
-    "replace_google_key",
-    "rename_google_key",
-    "set_default_google_key",
-    "delete_google_key",
-    "check_google_key",
-    "set_app_google_key",
     "list_sheet_sources",
     "create_sheet_source",
     "update_sheet_source",
@@ -90,6 +82,25 @@ const ADMIN: &[&str] = &[
     "set_feature_override",
     "list_feature_overrides",
     "preview_features_of",
+];
+
+/// Chỉ admin gốc (tài khoản trùng ADMIN_USERNAME): tab Quản trị › Nguồn dữ liệu › Cài đặt (A–E).
+const ROOT: &[&str] = &[
+    "preview_google_key",
+    "add_google_key",
+    "replace_google_key",
+    "rename_google_key",
+    "set_default_google_key",
+    "delete_google_key",
+    "check_google_key",
+    "set_app_google_key",
+    "list_databases",
+    "preview_database",
+    "add_database",
+    "rename_database",
+    "delete_database",
+    "check_database",
+    "set_database_timeout",
 ];
 
 /// Người đã đăng nhập; quyền trưởng bộ phận do chính hàm kiểm trong cơ sở dữ liệu (không dựa vào phiên).
@@ -161,6 +172,7 @@ fn every_server_function_is_classified_and_guarded() {
         .chain(USER)
         .chain(EDITOR)
         .chain(ADMIN)
+        .chain(ROOT)
         .chain(HEAD)
         .copied()
         .collect();
@@ -179,7 +191,9 @@ fn every_server_function_is_classified_and_guarded() {
 
     for f in &found {
         let name = f.name.as_str();
-        let guard = if ADMIN.contains(&name) {
+        let guard = if ROOT.contains(&name) {
+            Some("require_root_admin().await")
+        } else if ADMIN.contains(&name) {
             Some("require_admin().await")
         } else if EDITOR.contains(&name) {
             Some("require_editor().await")
@@ -228,6 +242,11 @@ fn every_server_function_is_classified_and_guarded() {
     let ru = ru.split("pub async fn require_user").next().unwrap();
     assert!(ru.contains("session::lookup"), "request_user phải tra phiên trong database khi middleware chưa tra");
     assert!(ru.contains("RequestUser"), "request_user phải đọc RequestUser do middleware đặt");
+    // Admin gốc: phải là Admin trước (require_admin) rồi mới so tên với ADMIN_USERNAME
+    let rr = auth_src.split("pub async fn require_root_admin").nth(1).expect("phải có require_root_admin");
+    let rr = rr.split("\n}").next().unwrap();
+    assert!(rr.contains("require_admin().await") && rr.contains("is_root_admin("), "require_root_admin phải gọi require_admin rồi is_root_admin");
+    assert!(body_of("am_root_admin").contains("request_user()"), "am_root_admin phải kiểm tra phiên (qua request_user)");
     let mw = std::fs::read_to_string("src/server/auth/middleware.rs").expect("đọc middleware.rs");
     assert!(
         mw.contains("RequestUser(u)") && mw.contains("session::lookup"),

@@ -2,6 +2,7 @@
 //! Ô Bảo trì dùng 3 nhóm nguồn Google Sheet; các ô khác tạm dùng panel của từng gói (xem TASK-146/147/149).
 //! Mỗi lượt xem gọi `list_sheet_sources`, `list_google_keys` và `google_app_keys` một lần, dùng chung cho hàng nút và các ô.
 
+mod admin_goc;
 mod cai_dat;
 mod chi_tiet_loi;
 mod chung;
@@ -19,8 +20,10 @@ mod xoa_nguon;
 
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
+use crate::api::auth::am_root_admin;
 use crate::api::databases::list_databases;
 use crate::api::google_keys::{google_app_keys, list_google_keys};
+use crate::event_visual::api::mail_settings_get;
 use crate::api::sheet_sources::{list_sheet_sources, SheetSourceItem};
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::sheet_sync_modal::SheetSyncModal;
@@ -29,7 +32,8 @@ use crate::ho_so::ui::HoSoSourcePanel;
 use crate::sua_chua::api::suachua_settings_get;
 use crate::sua_chua::ui::SuaChuaSourcePanel;
 use crate::components::ssr_once::reactive_view;
-use self::cai_dat::{CaiDatPanel, DbCtx, KeysCtx};
+use self::admin_goc::{ChanAdminGoc, RootAdmin};
+use self::cai_dat::{CaiDatPanel, DbCtx, KeysCtx, MailCtx};
 use self::chung::{AppTab, CheckResults, OpenDetails, OpenGuides, o_from_search, share_for};
 use self::form_nguon::{FormTarget, SourceFormModal};
 use self::hang_nut::HangNutApp;
@@ -54,6 +58,9 @@ pub fn DataSourcesPanel() -> impl IntoView {
     let keys = Resource::new(move || keys_rev.get(), |_| list_google_keys());
     let app_keys = Resource::new(move || keys_rev.get(), |_| google_app_keys());
     provide_context(KeysCtx { keys, app_keys, keys_rev });
+    // Admin gốc: chỉ người này thấy nút và tab Cài đặt (đọc một lần, cùng chỗ với các Resource khác của trang)
+    let root = Resource::new(|| (), |_| am_root_admin());
+    provide_context(RootAdmin(root));
     let form_open = RwSignal::new(None::<FormTarget>);
     let delete_target = RwSignal::new(None::<SheetSourceItem>);
     // Nguồn đang mở hộp thoại đồng bộ
@@ -70,15 +77,22 @@ pub fn DataSourcesPanel() -> impl IntoView {
         |(_, on)| async move { if on { list_databases().await } else { Ok(Vec::new()) } },
     );
     provide_context(DbCtx { list: db_list, rev: db_rev });
+    // Mục E (Mail): cùng lý do, chỉ đọc khi đang ở ô Cài đặt
+    let mail_rev = RwSignal::new(0u32);
+    let mail = Resource::new(
+        move || (mail_rev.get(), current.get() == AppTab::CaiDat),
+        |(_, on)| async move { if on { mail_settings_get().await } else { Err(ServerFnError::new("Không ở ô Cài đặt")) } },
+    );
+    provide_context(MailCtx { mail, rev: mail_rev });
 
     view! {
-        <HangNutApp current=current list=list mr=mr hoso=hoso keys=keys />
+        <HangNutApp current=current list=list mr=mr hoso=hoso keys=keys root=root />
 
         {reactive_view(move || match current.get() {
             // Panel của gói đóng kín có Resource + Transition riêng: dựng thẳng, không bọc trong Transition của trang này
             AppTab::Mr => view! { <SuaChuaSourcePanel /> }.into_any(),
             AppTab::HoSo => view! { <HoSoSourcePanel /> }.into_any(),
-            AppTab::CaiDat => view! { <CaiDatPanel /> }.into_any(),
+            AppTab::CaiDat => view! { <ChanAdminGoc><CaiDatPanel /></ChanAdminGoc> }.into_any(),
             tab => view! {
                 <Transition fallback=|| view! { <TableSkeleton /> }>
                     {move || Suspend::new(async move {

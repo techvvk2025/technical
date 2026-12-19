@@ -93,11 +93,11 @@ fn done(r: Result<String, String>) -> MutationResult {
 
 #[server]
 pub async fn list_databases() -> Result<Vec<DatabaseItem>, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::databases::{probe, store};
     use crate::server::db;
 
-    require_admin().await?;
+    require_root_admin().await?;
     let pool = db::pool();
 
     // old numbers are shown now; the next load shows the fresh ones
@@ -161,11 +161,11 @@ pub async fn list_databases() -> Result<Vec<DatabaseItem>, ServerFnError> {
 /// Try an address before saving (box "Kết quả kiểm tra"). Err = sentence for the user.
 #[server]
 pub async fn preview_database(raw: String) -> Result<Result<DatabasePreview, String>, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::databases::store;
     use crate::server::db;
 
-    require_admin().await?;
+    require_root_admin().await?;
     Ok(store::preview(db::pool(), &raw).await.map(|(t, p)| DatabasePreview {
         host: t.host,
         provider: t.provider.to_string(),
@@ -176,21 +176,21 @@ pub async fn preview_database(raw: String) -> Result<Result<DatabasePreview, Str
 
 #[server]
 pub async fn add_database(name: String, raw: String) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::databases::store;
     use crate::server::db;
 
-    let user = require_admin().await?;
+    let user = require_root_admin().await?;
     Ok(done(store::add(db::pool(), Some(user.id), &name, &raw).await))
 }
 
 #[server]
 pub async fn rename_database(id: String, name: String) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::databases::store;
     use crate::server::db;
 
-    let user = require_admin().await?;
+    let user = require_root_admin().await?;
     let id = match parse_id(&id) {
         Ok(id) => id,
         Err(e) => return Ok(done(Err(e))),
@@ -200,11 +200,11 @@ pub async fn rename_database(id: String, name: String) -> Result<MutationResult,
 
 #[server]
 pub async fn delete_database(id: String) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::databases::store;
     use crate::server::db;
 
-    let user = require_admin().await?;
+    let user = require_root_admin().await?;
     let id = match parse_id(&id) {
         Ok(id) => id,
         Err(e) => return Ok(done(Err(e))),
@@ -215,11 +215,11 @@ pub async fn delete_database(id: String) -> Result<MutationResult, ServerFnError
 /// "Kiểm tra" button. Empty id = the main database.
 #[server]
 pub async fn check_database(id: String) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::databases::{probe, store};
     use crate::server::db;
 
-    require_admin().await?;
+    require_root_admin().await?;
     if id.trim().is_empty() {
         let pool = db::pool();
         let wait = probe::timeout(store::main_timeout(pool).await);
@@ -235,11 +235,11 @@ pub async fn check_database(id: String) -> Result<MutationResult, ServerFnError>
 /// "Sửa thời gian chờ". Empty id = the main database.
 #[server]
 pub async fn set_database_timeout(id: String, secs: i32) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::databases::store;
     use crate::server::db;
 
-    let user = require_admin().await?;
+    let user = require_root_admin().await?;
     let id = if id.trim().is_empty() {
         None
     } else {

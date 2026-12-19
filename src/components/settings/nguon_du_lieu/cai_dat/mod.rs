@@ -1,4 +1,4 @@
-//! Tab "Cài đặt" of Quản trị › Nguồn dữ liệu (`?o=cai-dat`, Admin only): lettered sections A–E, all closed on open.
+//! Tab "Cài đặt" of Quản trị › Nguồn dữ liệu (`?o=cai-dat`, admin gốc only: see `admin_goc.rs`): lettered sections A–E, all closed on open.
 //! A (Google keys) and B (key per app) are TASK-216, C (databases) is in `database/`, E (servers: Mail) is TASK-218; D is added by its own task.
 //! `?muc=a..e` opens that section on load.
 
@@ -23,6 +23,7 @@ use crate::api::google_keys::GoogleKeyItem;
 
 pub(super) use self::chung::KeysCtx;
 pub(super) use self::database::DbCtx;
+pub(super) use self::may_chu::MailCtx;
 
 /// Number of keys next to the title of A. Reads `keys`, so it has its own `<Suspense>` (empty while loading).
 fn key_count(ctx: KeysCtx) -> ViewFn {
@@ -109,7 +110,7 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
                 <span>
                     "🔒 Nội dung khóa, địa chỉ database và mật khẩu mail đã cất trong database chính và " <b>"không hiển thị lại"</b>
                     ". File .env chỉ còn " <code>"DATABASE_URL"</code> ", " <code>"ADMIN_USERNAME"</code> ", " <code>"ADMIN_PASSWORD"</code>
-                    ". Chỉ Admin thấy mục này. Mỗi lần thêm, thay, xóa khóa hoặc đổi khóa cho ứng dụng; thêm, xóa database hoặc chuyển dữ liệu; sửa cấu hình mail được ghi vào "
+                    ". Chỉ admin gốc (tài khoản " <code>"ADMIN_USERNAME"</code> ") thấy mục này. Mỗi lần thêm, thay, xóa khóa hoặc đổi khóa cho ứng dụng; thêm, xóa database hoặc chuyển dữ liệu; sửa cấu hình mail được ghi vào "
                     <a href="/settings?tab=audit" class="underline">"Nhật ký thay đổi"</a> "."
                 </span>
             </div>

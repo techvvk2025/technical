@@ -27,6 +27,8 @@ pub(super) fn HangNutApp(
     mr: Loaded<SuaChuaSettings>,
     hoso: Loaded<HoSoSettings>,
     keys: Loaded<Vec<GoogleKeyItem>>,
+    /// Admin gốc? Nút Cài đặt chỉ hiện cho admin gốc.
+    root: Loaded<bool>,
 ) -> impl IntoView {
     let navigate = use_navigate();
     let buttons = AppTab::ALL
@@ -63,25 +65,42 @@ pub(super) fn HangNutApp(
                 }
             };
             let href = format!("/settings?tab=sources&o={}", tab.key());
-            let target = href.clone();
             let navigate = navigate.clone();
-            view! {
-                <a
-                    href=href
-                    class=class
-                    data-app=tab.key()
-                    aria-current=move || (current.get() == tab).then_some("page")
-                    on:click=move |ev| {
-                        // Bấm thường: chuyển trang trong ứng dụng (giữ Back/F5); Ctrl/Cmd/chuột giữa vẫn mở tab mới như link
-                        if ev.button() == 0 && !(ev.ctrl_key() || ev.meta_key() || ev.shift_key() || ev.alt_key()) {
-                            ev.prevent_default();
-                            navigate(&target, Default::default());
+            let link = move || {
+                let target = href.clone();
+                let navigate = navigate.clone();
+                view! {
+                    <a
+                        href=href.clone()
+                        class=class
+                        data-app=tab.key()
+                        aria-current=move || (current.get() == tab).then_some("page")
+                        on:click=move |ev| {
+                            // Bấm thường: chuyển trang trong ứng dụng (giữ Back/F5); Ctrl/Cmd/chuột giữa vẫn mở tab mới như link
+                            if ev.button() == 0 && !(ev.ctrl_key() || ev.meta_key() || ev.shift_key() || ev.alt_key()) {
+                                ev.prevent_default();
+                                navigate(&target, Default::default());
+                            }
                         }
-                    }
-                >
-                    {dot}
-                    {tab.label()}
-                </a>
+                    >
+                        {dot}
+                        {tab.label()}
+                    </a>
+                }
+            };
+            if tab == AppTab::CaiDat {
+                // Chỉ admin gốc thấy nút Cài đặt
+                view! {
+                    <Suspense fallback=|| ()>
+                        {move || {
+                            let link = link.clone();
+                            Suspend::new(async move { root.await.unwrap_or(false).then(link) })
+                        }}
+                    </Suspense>
+                }
+                .into_any()
+            } else {
+                link().into_any()
             }
         })
         .collect_view();

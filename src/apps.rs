@@ -326,7 +326,7 @@ mod tests {
 
     #[test]
     fn mail_settings_server_fns_are_core_admin_only_functions() {
-        // TASK-218: not under any app, not in FEATURE_FNS; each function checks ADMIN itself
+        // TASK-218: not under any app, not in FEATURE_FNS; each function checks the admin gốc itself
         for f in ["mail_settings_get", "mail_settings_save", "mail_settings_check"] {
             assert_eq!(app_for_path(&format!("/api/{f}123456")), None);
             assert!(!FEATURE_FNS.iter().any(|(n, _)| *n == f));

@@ -1,9 +1,9 @@
 //! Ô Lịch tiệc: nguồn Google Sheet loại banquet (`OLichTiec`) + quét mail + ghép BEO (`KhungMail`) (bố cục chi tiết: TASK-146/147).
 
 use leptos::prelude::*;
-use leptos_router::components::A;
 use crate::api::sheet_sources::SheetSourceItem;
 use crate::event_visual::ui::{MailScanPanel, MatchPanel};
+use super::admin_goc::LinkCaiDat;
 use super::chung::{ShareInfo, ROW_GRID};
 use super::form_nguon::FormTarget;
 use super::nhom_nguon::NhomNguon;
@@ -53,9 +53,15 @@ pub(super) fn KhungMail() -> impl IntoView {
             <h3 class="mb-1 text-sm font-semibold text-white">"Mail"</h3>
             // Mail settings live in the Cài đặt tab, section E (TASK-218)
             <p class="mb-2 mt-0">
-                <A href="/settings?tab=sources&o=cai-dat&muc=e" attr:class="text-xs text-cyan-300 underline transition hover:text-cyan-200" attr:data-testid="link-cau-hinh-mail">
-                    "Cấu hình mail ở tab Cài đặt → E. Cài đặt server ↗"
-                </A>
+                <span class="text-xs text-slate-300">
+                    <LinkCaiDat
+                        href="/settings?tab=sources&o=cai-dat&muc=e"
+                        label="Cấu hình mail ở tab Cài đặt → E. Cài đặt server ↗"
+                        other="Cấu hình mail: báo admin gốc sửa ở tab Cài đặt → E. Cài đặt server"
+                        class="text-xs text-cyan-300 underline transition hover:text-cyan-200"
+                        testid="link-cau-hinh-mail"
+                    />
+                </span>
             </p>
             <MailScanPanel />
             <MatchPanel />

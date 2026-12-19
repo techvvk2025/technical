@@ -8,13 +8,19 @@ use leptos::prelude::*;
 
 use self::khoi_mail::KhoiMail;
 use self::sua_cau_hinh_mail::SuaCauHinhMail;
-use crate::event_visual::api::{mail_settings_get, MailSettingsView};
+use crate::event_visual::api::MailSettingsView;
+
+/// Mail settings of section E, created in `DataSourcesPanel` (next to `KeysCtx`): the tab is shown only after the
+/// admin gốc check (an `.await`), and a Resource created after an `.await` breaks hydration. `rev` += 1 reloads it.
+#[derive(Clone, Copy)]
+pub(in crate::components::settings::nguon_du_lieu) struct MailCtx {
+    pub mail: Resource<Result<MailSettingsView, ServerFnError>>,
+    pub rev: RwSignal<u32>,
+}
 
 #[component]
 pub(super) fn MayChu() -> impl IntoView {
-    // Built together with the section body (synchronously, when E opens), never after an `.await`.
-    let rev = RwSignal::new(0u32);
-    let mail = Resource::new(move || rev.get(), |_| mail_settings_get());
+    let MailCtx { mail, rev } = expect_context::<MailCtx>();
     let dialog = RwSignal::new(None::<MailSettingsView>);
     view! {
         <p class="m-0 mb-1 text-xs text-ui-muted" data-testid="may-chu-gt">

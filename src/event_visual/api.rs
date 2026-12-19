@@ -396,19 +396,19 @@ pub struct MailActionResult {
     pub message: String,
 }
 
-/// Đọc cấu hình hộp thư (chỉ Admin). Không bao giờ trả mật khẩu.
+/// Đọc cấu hình hộp thư (chỉ admin gốc). Không bao giờ trả mật khẩu.
 #[server]
 pub async fn mail_settings_get() -> Result<MailSettingsView, ServerFnError> {
-    crate::api::auth::require_admin().await?;
+    crate::api::auth::require_root_admin().await?;
     crate::event_visual::server::mail_settings::view(&crate::event_visual::server::pool())
         .await
         .map_err(crate::event_visual::server::mail_settings::db_err)
 }
 
-/// Lưu cấu hình hộp thư (chỉ Admin). Mật khẩu để trống = giữ mật khẩu cũ.
+/// Lưu cấu hình hộp thư (chỉ admin gốc). Mật khẩu để trống = giữ mật khẩu cũ.
 #[server]
 pub async fn mail_settings_save(input: MailSettingsInput) -> Result<MailActionResult, ServerFnError> {
-    let admin = crate::api::auth::require_admin().await?;
+    let admin = crate::api::auth::require_root_admin().await?;
     let r = crate::event_visual::server::mail_settings::save(&crate::event_visual::server::pool(), Some(admin.id), &input).await;
     Ok(match r {
         Ok(()) => MailActionResult { ok: true, message: "Đã lưu cấu hình mail".into() },
@@ -416,10 +416,10 @@ pub async fn mail_settings_save(input: MailSettingsInput) -> Result<MailActionRe
     })
 }
 
-/// Kiểm tra kết nối hộp thư (chỉ Admin): đăng nhập + STAT, không đọc/xóa mail.
+/// Kiểm tra kết nối hộp thư (chỉ admin gốc): đăng nhập + STAT, không đọc/xóa mail.
 #[server]
 pub async fn mail_settings_check() -> Result<MailActionResult, ServerFnError> {
-    crate::api::auth::require_admin().await?;
+    crate::api::auth::require_root_admin().await?;
     let (ok, message) = crate::event_visual::server::mail::check_connection().await;
     Ok(MailActionResult { ok, message })
 }

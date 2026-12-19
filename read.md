@@ -416,6 +416,19 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 - Trang chủ `/` (`src/home/blocks.rs`): khối theo tính năng (đã bỏ hàng lối tắt theo yêu cầu 12/12/2026): 6 thẻ chi tiết (`DetailCards`: tổng thiết bị; cần bảo trì trong năm; cần bảo trì trong tháng; công việc đã hoàn thành / chưa hoàn thành / quá hạn kèm nhóm, dữ liệu `DashboardData.month_groups`), biểu đồ tuần, sắp đến hạn (5 dòng), quá hạn, theo nhóm = `maintenance.overview`; lịch tiệc 7 ngày (`upcoming_banquet`) = `events.week`; lịch tiệc THÁNG (`MonthCard`, `load_banquet_month`) = `events.week`; hoạt động gần đây (`home_recent_activity`) = mọi tài khoản đăng nhập. Khối của tính năng bị tắt không được dựng và không gọi dữ liệu. 6 ô "SẮP CÓ" cũ đã bỏ. Trang `/dashboard` giữ nguyên.
 - Test: `server::apps::tests::viewer_features_follow_switches_and_roles`, `tests/security_audit.rs` thêm `my_features`, `home_recent_activity`; `tests/app_isolation.rs` thêm `upcoming_banquet`.
 
+## 9f. Admin gốc: tab Cài đặt chỉ một người thấy (người dùng duyệt 19/12/2026)
+
+- **Admin gốc** = tài khoản vai trò Admin có tên đăng nhập trùng biến `ADMIN_USERNAME` (không phân biệt hoa thường). Biến trống hoặc không có thì không ai là admin gốc, tab Cài đặt khóa với tất cả.
+- Chỉ admin gốc thấy nút **Cài đặt** (Quản trị › Nguồn dữ liệu) và tab Cài đặt A–E. Admin khác mở thẳng `?o=cai-dat` chỉ thấy "Chỉ admin gốc xem được mục này."
+- Admin khác vẫn thấy chấm màu trên nút ứng dụng và dòng "Khóa của ứng dụng bị lỗi" ở nguồn Sheet; các link sang tab Cài đặt đổi thành chữ "báo admin gốc sửa ở tab Cài đặt".
+- Máy chủ tự chặn: `require_root_admin()` (`src/api/auth.rs`) ở mọi thao tác của tab (khóa Google trừ 2 danh sách chỉ đọc, database, mail). Danh sách hàm: `ROOT` trong `tests/security_audit.rs`.
+- Code giao diện: `src/components/settings/nguon_du_lieu/admin_goc.rs` (`RootAdmin`, `LinkCaiDat`, `ChanAdminGoc`).
+
+**Đổi admin gốc** (tài khoản mới phải có sẵn và có vai trò Admin):
+
+- Trên Render: vào `dashboard.render.com` → bấm vào dịch vụ → menu trái **Environment** → dòng `ADMIN_USERNAME` → bấm **Edit** → gõ tên đăng nhập mới → **Save Changes**. [Chưa xác minh] Render thường tự deploy lại sau khi lưu; nếu không, bấm **Manual Deploy** → **Deploy latest commit**.
+- Chạy trên máy: mở file `.env` trong thư mục `E:\technical-dev`, sửa dòng `ADMIN_USERNAME=...`, lưu, rồi tắt app và chạy lại.
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.
@@ -562,3 +575,12 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Nguyên nhân:** danh sách database (`Resource`) được tạo bên trong `CaiDatPanel`. Máy chủ và trình duyệt đánh số các `Resource` theo thứ tự tạo; tạo muộn trong ô Cài đặt làm số thứ tự hai bên lệch nhau, trình duyệt không khớp được trang máy chủ gửi về.
 - **Cách sửa (đã được, kiểm bằng trình duyệt thật):** tạo danh sách database trong `DataSourcesPanel` (`src/components/settings/nguon_du_lieu/mod.rs`), ngay sau dòng tạo khóa Google (`KeysCtx`), và chỉ gọi máy chủ khi đang ở ô Cài đặt. `CaiDatPanel` chỉ lấy lại bằng `expect_context::<DbCtx>()`.
 - **Bài học:** `Resource` dùng chung cho cả trang Nguồn dữ liệu thì tạo ở `DataSourcesPanel`, không tạo trong ô con.
+
+### L004. Ô Lịch tiệc báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật" — Chưa sửa (lỗi có sẵn trên `main`, chờ người dùng quyết định)
+
+- **Ngày phát hiện:** 19/12/2026, khi chạy thử nhánh `quan-tri-database` trên máy với database thử.
+- **Nơi xảy ra:** Quản trị › Nguồn dữ liệu › ô **Lịch tiệc** (`/settings?tab=sources&o=lich-tiec`).
+- **Thông báo lỗi:** F12 → tab **Console**: `A hydration error occurred while trying to hydrate an element defined at src/event_visual/settings.rs:87:10` rồi `Unrecoverable hydration error`.
+- **Cách kiểm tra:** build bản `main` (commit `17c86c3`, chưa có mục C) chạy với cùng database thử → vẫn lỗi. Vậy lỗi có sẵn, không do nhánh `quan-tri-database`.
+- **Chưa biết:** lỗi có xảy ra trên bản web thật không (database thử chưa cấu hình mail, chưa có dữ liệu tiệc). Cần người dùng mở ô Lịch tiệc trên bản web, bấm F12 → Console, chụp màn hình gửi lại.
+- **Cách sửa:** chưa làm; chờ người dùng đồng ý.

@@ -161,6 +161,28 @@ pub async fn require_admin() -> Result<crate::server::auth::users::AuthUser, Ser
     }
     Ok(user)
 }
+/// Admin gốc = tài khoản Admin có tên đăng nhập trùng `ADMIN_USERNAME` trong `.env` (người dùng duyệt 19/12/2026).
+/// Không có biến này (hoặc để trống) thì không ai là admin gốc. Đổi admin gốc: sửa biến rồi khởi động lại app.
+pub fn root_name_matches(admin_username_env: Option<&str>, username: &str) -> bool {
+    admin_username_env
+        .map(|n| n.trim().to_lowercase())
+        .is_some_and(|n| !n.is_empty() && n == username.trim().to_lowercase())
+}
+
+#[cfg(feature = "ssr")]
+pub fn is_root_admin(user: &crate::server::auth::users::AuthUser) -> bool {
+    user.role.is_admin() && root_name_matches(std::env::var("ADMIN_USERNAME").ok().as_deref(), &user.username)
+}
+
+/// Dùng ở đầu mọi server function của tab Quản trị › Nguồn dữ liệu › Cài đặt (A–E): chỉ admin gốc.
+#[cfg(feature = "ssr")]
+pub async fn require_root_admin() -> Result<crate::server::auth::users::AuthUser, ServerFnError> {
+    let user = require_admin().await?;
+    if !is_root_admin(&user) {
+        return Err(ServerFnError::new("Chỉ admin gốc được thực hiện thao tác này"));
+    }
+    Ok(user)
+}
 /// Same rule as the route guard (`server::apps::evaluate`): may this user use `feature` ("app.name")?
 /// Server functions called during SSR do not pass through the HTTP guard, so home cards check here as well.
 #[cfg(feature = "ssr")]
@@ -187,6 +209,12 @@ pub async fn current_user() -> Result<Option<CurrentUser>, ServerFnError> {
         role: u.role.as_str().to_string(),
         must_change_password: u.must_change_password,
     }))
+}
+
+/// Người đang đăng nhập có phải admin gốc không (để ẩn/hiện tab Cài đặt; máy chủ vẫn tự kiểm tra ở từng thao tác).
+#[server]
+pub async fn am_root_admin() -> Result<bool, ServerFnError> {
+    Ok(request_user().await?.is_some_and(|u| is_root_admin(&u)))
 }
 
 #[server]
@@ -348,6 +376,14 @@ pub async fn change_password(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn root_admin_name() {
+        assert!(super::root_name_matches(Some(" QuanTri "), "quantri"));
+        assert!(!super::root_name_matches(Some("quantri"), "khac"));
+        assert!(!super::root_name_matches(Some("  "), ""));
+        assert!(!super::root_name_matches(None, "quantri"));
+    }
+
     use super::*;
 
     fn user(full_name: &str, role: &str) -> CurrentUser {

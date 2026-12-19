@@ -110,10 +110,10 @@ pub async fn google_app_keys() -> Result<Vec<AppKeyItem>, ServerFnError> {
 /// Read a key without saving it. Ok = the key's email; Err = the reason in Vietnamese.
 #[server]
 pub async fn preview_google_key(raw: String, replacing: Option<String>) -> Result<Result<String, String>, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::{db, google_keys};
 
-    require_admin().await?;
+    require_root_admin().await?;
     let replacing = match replacing.as_deref().filter(|s| !s.trim().is_empty()) {
         Some(s) => match parse_id(s) {
             Ok(id) => Some(id),
@@ -126,19 +126,19 @@ pub async fn preview_google_key(raw: String, replacing: Option<String>) -> Resul
 
 #[server]
 pub async fn add_google_key(name: String, raw: String) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::{db, google_keys};
 
-    let user = require_admin().await?;
+    let user = require_root_admin().await?;
     Ok(done(google_keys::add(db::pool(), user.id, &name, &raw).await.map(|_| "Đã thêm khóa.".to_string())))
 }
 
 #[server]
 pub async fn replace_google_key(id: String, raw: String) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::{db, google_keys};
 
-    let user = require_admin().await?;
+    let user = require_root_admin().await?;
     let id = match parse_id(&id) {
         Ok(v) => v,
         Err(m) => return Ok(done(Err(m))),
@@ -148,10 +148,10 @@ pub async fn replace_google_key(id: String, raw: String) -> Result<MutationResul
 
 #[server]
 pub async fn rename_google_key(id: String, name: String) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::{db, google_keys};
 
-    let user = require_admin().await?;
+    let user = require_root_admin().await?;
     let id = match parse_id(&id) {
         Ok(v) => v,
         Err(m) => return Ok(done(Err(m))),
@@ -161,10 +161,10 @@ pub async fn rename_google_key(id: String, name: String) -> Result<MutationResul
 
 #[server]
 pub async fn set_default_google_key(id: String) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::{db, google_keys};
 
-    let user = require_admin().await?;
+    let user = require_root_admin().await?;
     let id = match parse_id(&id) {
         Ok(v) => v,
         Err(m) => return Ok(done(Err(m))),
@@ -174,10 +174,10 @@ pub async fn set_default_google_key(id: String) -> Result<MutationResult, Server
 
 #[server]
 pub async fn delete_google_key(id: String) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::{db, google_keys};
 
-    let user = require_admin().await?;
+    let user = require_root_admin().await?;
     let id = match parse_id(&id) {
         Ok(v) => v,
         Err(m) => return Ok(done(Err(m))),
@@ -188,10 +188,10 @@ pub async fn delete_google_key(id: String) -> Result<MutationResult, ServerFnErr
 /// Ask Google now whether the saved key works; the result is stored on the key.
 #[server]
 pub async fn check_google_key(id: String) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::{db, google_keys};
 
-    require_admin().await?;
+    require_root_admin().await?;
     let id = match parse_id(&id) {
         Ok(v) => v,
         Err(m) => return Ok(done(Err(m))),
@@ -202,10 +202,10 @@ pub async fn check_google_key(id: String) -> Result<MutationResult, ServerFnErro
 /// Pick the key an app uses (`key_id` empty/None = Default key).
 #[server]
 pub async fn set_app_google_key(app: String, key_id: Option<String>) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_admin;
+    use crate::api::auth::require_root_admin;
     use crate::server::{db, google_keys};
 
-    let user = require_admin().await?;
+    let user = require_root_admin().await?;
     let Some(app) = google_keys::GoogleApp::parse(&app) else {
         return Ok(done(Err("Ứng dụng không hợp lệ".to_string())));
     };

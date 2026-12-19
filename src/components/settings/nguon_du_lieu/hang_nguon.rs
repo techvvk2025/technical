@@ -5,12 +5,12 @@ use crate::components::toast::Toasts;
 use crate::api::sheet_sources::{set_sheet_source_active, set_sheet_source_interval, test_sheet_source, SheetCheckResult, SheetSourceItem};
 use super::chi_tiet_loi::ChiTietLoi;
 use super::nhan_khop_cot::NhanKhopCot;
-use leptos_router::components::A;
 use crate::browser::copy_text;
 use super::chung::{
     CheckResults, LineMsg, OpenDetails, ShareInfo, INTERVAL_CHOICES, KEYS_TAB_HREF, KEY_ERROR_TEXT, NETWORK_ERROR, ROW_GRID,
     ROW_PRIMARY_CLASS, SMALL_BTN_CLASS, interval_label, shown_message, short_id,
 };
+use super::admin_goc::{LinkCaiDat, ASK_ROOT_TEXT};
 use super::ket_qua_kiem_tra::CheckResultView;
 use super::menu_nguon::MenuNguon;
 
@@ -239,9 +239,13 @@ pub(super) fn HangNguon(
 /// Link đỏ thay câu lỗi của lượt khi khóa của ứng dụng đang lỗi.
 fn key_error_link() -> impl IntoView {
     view! {
-        <A href=KEYS_TAB_HREF attr:class="text-ui-late-ink underline-offset-2 hover:underline" attr:data-testid="loi-khoa">
-            "✖ "{KEY_ERROR_TEXT}
-        </A>
+        <LinkCaiDat
+            href=KEYS_TAB_HREF
+            label=format!("✖ {KEY_ERROR_TEXT}")
+            other=format!("✖ Khóa của ứng dụng bị lỗi — {ASK_ROOT_TEXT}")
+            class="text-ui-late-ink underline-offset-2 hover:underline"
+            testid="loi-khoa"
+        />
     }
 }
 
@@ -281,7 +285,7 @@ fn share_block_view(share: Option<ShareInfo>, keys_failed: bool) -> impl IntoVie
         None => view! {
             <div data-testid="chia-se-chua-co-khoa">
                 "Chia sẻ cho: chưa có khóa — "
-                <A href=KEYS_TAB_HREF attr:class="text-ui-accent underline">"thêm ở tab Cài đặt"</A>
+                <LinkCaiDat href=KEYS_TAB_HREF label="thêm ở tab Cài đặt" other="báo admin gốc thêm ở tab Cài đặt" class="text-ui-accent underline" testid="them-khoa" />
             </div>
         }
         .into_any(),
