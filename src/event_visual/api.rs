@@ -565,3 +565,5 @@ pub async fn preview_banquet_sync(source_id: String) -> Result<crate::api::sheet
 pub async fn commit_banquet_sync(source_id: String) -> Result<crate::api::sheet_sync::SyncPreview, ServerFnError> {
     crate::event_visual::server::banquet::run_for_source(source_id, true).await
 }
+/// CHECKS-CC-DC: kiểu dữ liệu và hàm server của thẻ (file riêng `api/ccdc.rs`).
+pub mod ccdc;

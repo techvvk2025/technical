@@ -35,3 +35,4 @@ pub fn internal(e: impl Display) -> ServerFnError {
     tracing::error!("lỗi nội bộ: {e}");
     ServerFnError::new("Lỗi hệ thống, vui lòng thử lại.")
 }
+pub mod ccdc;

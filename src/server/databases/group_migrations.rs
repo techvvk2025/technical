@@ -212,6 +212,14 @@ pub async fn run_group(pool: &PgPool, def: &GroupDef, list: &[GroupMigration]) -
     Ok(ran)
 }
 
+/// Runs the update files built into the app for group `code` on `pool` (no routing, no read-only flag): for tests
+/// that set up a throwaway database. Err = unknown group, bad file list, or the update error.
+pub async fn run_bundled_on(pool: &PgPool, code: &str) -> Result<usize, String> {
+    let def = group(code).ok_or_else(|| format!("không có nhóm {code}"))?;
+    let list = bundled_for(code)?;
+    run_group(pool, def, &list).await.map_err(|e| e.0)
+}
+
 /// Lookup code `U-YYYYMMDD-HHMM-XXXX`: time (VN) + 4 random hex digits, searchable in the server log.
 pub fn lookup_code(at: chrono::NaiveDateTime, id: Uuid) -> String {
     let hex: String = id.simple().to_string().chars().take(4).collect::<String>().to_uppercase();

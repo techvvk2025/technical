@@ -296,3 +296,27 @@ fn secrets_and_data_are_git_ignored() {
         assert!(lines.contains(&needed), ".gitignore phải có dòng `{needed}`");
     }
 }
+/// CHECKS-CC-DC (`src/event_visual/api/ccdc.rs`): mọi hàm server phải đăng nhập (`require_user`) rồi đi vào
+/// `server::ccdc`, nơi MỌI hàm đọc quyền 9a (`quyen_cua`) trước khi đọc hay ghi dữ liệu.
+#[test]
+fn ccdc_functions_check_login_and_department_rights() {
+    let api = fs::read_to_string(manifest_dir().join("src/event_visual/api/ccdc.rs")).expect("đọc api/ccdc.rs");
+    let mut n = 0;
+    for part in api.split("#[server(").skip(1) {
+        let body = part.split("\n}\n").next().unwrap();
+        let name = body.split("pub async fn ").nth(1).and_then(|r| r.split('(').next()).unwrap_or("?");
+        assert!(part.starts_with("prefix = \"/api/events\")"), "{name}: phải có prefix /api/events");
+        assert!(body.contains("crate::api::auth::require_user().await?"), "{name}: phải gọi require_user ở đầu hàm");
+        assert!(body.contains(&format!("crate::{}::server::ccdc::", "event_visual")), "{name}: thân hàm phải ở server::ccdc");
+        n += 1;
+    }
+    assert_eq!(n, 8, "số hàm server CHECKS-CC-DC");
+    let srv = fs::read_to_string(manifest_dir().join("src/event_visual/server/ccdc/mod.rs")).expect("đọc server/ccdc/mod.rs");
+    for f in ["so_luong", "cai_dat", "luu_danh_muc", "xoa_thiet_bi", "luu_tieu_chuan", "luu_sanh", "nguoi_sua"] {
+        let body = srv.split(&format!("pub async fn {f}(")).nth(1).unwrap_or_else(|| panic!("thiếu {f}"));
+        let body = body.split("\n}\n").next().unwrap();
+        assert!(body.contains("quyen_cua(user).await?"), "{f}: phải đọc quyền 9a trước");
+    }
+    let xe = srv.split("pub async fn xuat_excel(").nth(1).unwrap().split("\n}\n").next().unwrap();
+    assert!(xe.contains("so_luong(user, q).await?"), "xuat_excel phải đi qua so_luong (đã kiểm quyền)");
+}
