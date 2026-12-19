@@ -153,12 +153,15 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
 - **Sào đèn (C6, J11, đã chốt trước):** Sào đèn mặt = 6 đèn moving; Sào đèn Top = 5 đèn moving + 6 đèn beam 380W; đếm theo sào, không trừ vào số đèn trong kho.
 - **Số trên bản vẽ là mẫu:** 44 thiết bị, 8 dòng thông số, tên bộ phận F&B và Kit đều là mẫu để hình dung.
 
-**Còn chờ quyết định (hỏi kỹ trước khi viết code):**
-- Số tấm sân khấu, catwalk lấy từ phiếu BEO hay theo bảng thông số (bảng thông số hiện chưa có cột sân khấu, catwalk).
-- Chọn tiệc: cách hiểu hiện tại là vẫn hiện cột từng tiệc, chỉ cột Tổng phụ thuộc sáng/chiều.
-- Nguồn dữ liệu kho (nhập tay, Google Sheet, Excel, app Bảo trì, Dữ liệu chung), quyền sửa kho và thông số, cách tính theo buổi hay theo giờ.
-- Chưa vẽ: thẻ 1 ở phạm vi Buổi / Ngày / Tháng; thẻ 1 có cộng dự phòng và đủ danh mục mới; bản điện thoại (G3: theo chuẩn điện thoại chung); thanh dưới điện thoại vẫn ghi "Check thiết bị".
-- Bảng mới cần một nhóm dữ liệu (đề xuất nhóm "Kho thiết bị", app Lịch tiệc) theo quy tắc mục D Quản trị.
+**Người dùng chốt thêm (19/12/2026):**
+- **Thông số của tiệc luôn lấy từ phiếu BEO, bắt buộc với trang này.** Mọi thông số đều lấy từ BEO.
+  - [Suy luận, chờ xác nhận] Tức là loại sự kiện, số line sảnh, số khách, số tấm sân khấu và catwalk đọc từ BEO; số thiết bị còn lại tra theo bảng Thông số tiêu chuẩn.
+- **Chọn tiệc:** vẫn hiện cột của từng tiệc như bình thường; chỉ cột Tổng sáng / Tổng chiều phụ thuộc có cả sáng và chiều.
+- **Người sửa thông số:** người được chọn, hoặc người do trưởng bộ phận chọn. App đã có trưởng bộ phận (migration 0018, `src/server/auth/departments.rs`).
+- **Nguồn dữ liệu kho:** lấy từ nguồn có database riêng; thẻ Cài đặt ghi rõ nguồn đang dùng.
+- **Cách tính:** theo buổi, không theo giờ.
+- **Nhóm dữ liệu (Quản trị › Cài đặt mục D):** "Kho CC-DC cho sự kiện", thuộc app Lịch tiệc.
+- **Đồng ý vẽ tiếp:** thẻ 1 ở phạm vi Buổi / Ngày / Tháng; thẻ 1 có cộng dự phòng và đủ danh mục mới; bản điện thoại (G3: theo chuẩn điện thoại chung); đổi chữ "Check thiết bị" ở thanh dưới điện thoại thành CHECKS-CC-DC.
 
 ## 3. Điện thoại
 
