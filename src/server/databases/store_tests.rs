@@ -94,3 +94,25 @@ async fn add_rename_check_delete() {
     assert_eq!(audit.iter().map(|a| a.0.as_str()).collect::<Vec<_>>(), ["CREATE", "UPDATE", "UPDATE", "UPDATE", "DELETE"]);
     assert!(audit.iter().all(|(_, t)| !t.contains("postgres") && !t.contains("matkhau")));
 }
+
+#[tokio::test]
+async fn rename_groups() {
+    use crate::server::databases::groups;
+    let Some((pool, _)) = fresh_pool().await else { return };
+    let me = admin(&pool).await;
+    assert!(groups::rename(&pool, Some(me), "tiec", "Tiệc cưới").await.is_ok());
+    assert_eq!(groups::names(&pool).await.unwrap().get("tiec").map(String::as_str), Some("Tiệc cưới"));
+    assert!(groups::rename(&pool, Some(me), "ho_so", "tiệc CƯỚI").await.is_err());
+    assert!(groups::rename(&pool, Some(me), "he_thong", "Khác").await.is_err());
+    assert!(groups::rename(&pool, Some(me), "khong_co", "X").await.is_err());
+    // back to the default name removes the row
+    assert!(groups::rename(&pool, Some(me), "tiec", "Tiệc").await.unwrap().contains("tên gốc"));
+    assert!(groups::names(&pool).await.unwrap().is_empty());
+    let sizes = groups::table_sizes(&pool).await.unwrap();
+    assert!(sizes["equipment"] > 0 && sizes["_sqlx_migrations"] > 0);
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'data_group' AND action = 'UPDATE'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 2);
+}

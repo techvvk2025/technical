@@ -8,6 +8,7 @@
 //! - `probe.rs` : connect once and read version, used size and (when the server tells) the size limit.
 //! - `store.rs` : list / add / rename / delete / check, change log.
 
+pub mod groups;
 pub mod probe;
 pub mod store;
 pub mod url;

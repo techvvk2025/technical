@@ -101,6 +101,8 @@ const ROOT: &[&str] = &[
     "delete_database",
     "check_database",
     "set_database_timeout",
+    "list_data_groups",
+    "rename_data_group",
 ];
 
 /// Người đã đăng nhập; quyền trưởng bộ phận do chính hàm kiểm trong cơ sở dữ liệu (không dựa vào phiên).

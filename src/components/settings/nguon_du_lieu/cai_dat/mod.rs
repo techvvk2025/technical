@@ -1,5 +1,5 @@
 //! Tab "Cài đặt" of Quản trị › Nguồn dữ liệu (`?o=cai-dat`, admin gốc only: see `admin_goc.rs`): lettered sections A–E, all closed on open.
-//! A (Google keys) and B (key per app) are TASK-216, C (databases) is in `database/`, E (servers: Mail) is TASK-218; D is added by its own task.
+//! A (Google keys) and B (key per app) are TASK-216, C (databases) is in `database/`, D (data groups) in `nhom_du_lieu/`, E (servers: Mail) is TASK-218.
 //! `?muc=a..e` opens that section on load.
 
 mod chung;
@@ -7,6 +7,7 @@ mod database;
 mod khoa_google;
 mod may_chu;
 mod muc;
+mod nhom_du_lieu;
 mod ung_dung_khoa;
 
 use leptos::prelude::*;
@@ -17,13 +18,15 @@ use self::database::{db_count, Database, DoiTenDb, ThemDb, ThoiGianCho, XoaDb};
 use self::khoa_google::{DoiTenKhoa, KhoaGoogle, ThemThayKhoa, XoaKhoa};
 use self::may_chu::MayChu;
 use self::muc::MucCaiDat;
+use self::nhom_du_lieu::{DoiTenNhom, NhomDuLieu};
 use self::ung_dung_khoa::UngDungKhoa;
-use crate::api::databases::DatabaseItem;
+use crate::api::databases::{DataGroupItem, DatabaseItem};
 use crate::api::google_keys::GoogleKeyItem;
 
 pub(super) use self::chung::KeysCtx;
 pub(super) use self::database::DbCtx;
 pub(super) use self::may_chu::MailCtx;
+pub(super) use self::nhom_du_lieu::GroupsCtx;
 
 /// Number of keys next to the title of A. Reads `keys`, so it has its own `<Suspense>` (empty while loading).
 fn key_count(ctx: KeysCtx) -> ViewFn {
@@ -50,6 +53,8 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
     let open_a = RwSignal::new(muc == Some('a'));
     let open_b = RwSignal::new(muc == Some('b'));
     let open_c = RwSignal::new(muc == Some('c'));
+    let open_d = RwSignal::new(muc == Some('d'));
+    let group_rename = RwSignal::new(None::<DataGroupItem>);
     let open_e = RwSignal::new(muc == Some('e'));
     let key_dialog = RwSignal::new(None::<KeyDialog>);
     let delete_dialog = RwSignal::new(None::<DeleteTarget>);
@@ -103,6 +108,9 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
                     on_delete=Callback::new(move |d: DatabaseItem| db_delete.set(Some(d)))
                 />
             </MucCaiDat>
+            <MucCaiDat letter="D" title="Cài đặt database cho dữ liệu" open=open_d>
+                <NhomDuLieu on_rename=Callback::new(move |g: DataGroupItem| group_rename.set(Some(g))) />
+            </MucCaiDat>
             <MucCaiDat letter="E" title="Cài đặt server" open=open_e>
                 <MayChu />
             </MucCaiDat>
@@ -134,6 +142,7 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
         {move || db_add.get().then(|| view! { <ThemDb on_close=Callback::new(move |_| db_add.set(false)) /> })}
         {move || db_rename.get().map(|d| view! { <DoiTenDb item=d on_close=Callback::new(move |_| db_rename.set(None)) /> })}
         {move || db_timeout.get().map(|d| view! { <ThoiGianCho item=d on_close=Callback::new(move |_| db_timeout.set(None)) /> })}
+        {move || group_rename.get().map(|g| view! { <DoiTenNhom item=g on_close=Callback::new(move |_| group_rename.set(None)) /> })}
         {move || db_delete.get().map(|d| view! { <XoaDb item=d on_close=Callback::new(move |_| db_delete.set(None)) /> })}
     }
 }

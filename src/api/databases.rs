@@ -6,9 +6,80 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::equipment::MutationResult;
 
-/// Data groups that live on the main database today (phase 1: every group is still on the main database).
-pub const MAIN_GROUPS: [&str; 7] =
-    ["Danh sách thiết bị", "Lịch sử bảo trì", "Lịch sử sửa chữa", "Phiếu yêu cầu", "Tiệc", "Hồ sơ", "Hệ thống"];
+/// One data group of section D. `code` is fixed (shown in the rename dialog, searched in code and in read.md);
+/// `default_name` is the name before any rename; `tables` are the Postgres tables of the group (empty = the app does
+/// not exist yet: "Chưa có dữ liệu"). Every table of the app belongs to exactly one group (test `every_table_has_a_group`).
+pub struct GroupDef {
+    pub code: &'static str,
+    pub app: &'static str,
+    pub default_name: &'static str,
+    pub tables: &'static [&'static str],
+}
+
+/// Code of the group that always stays on the main database (accounts, logs, keys, list of databases).
+pub const SYSTEM_GROUP: &str = "he_thong";
+
+/// THE list of data groups (one place for screen, code and docs). Order = order on screen.
+pub const GROUPS: &[GroupDef] = &[
+    GroupDef { code: "thiet_bi", app: "Bảo trì", default_name: "Danh sách thiết bị", tables: &["equipment", "equipment_groups"] },
+    GroupDef {
+        code: "lich_su_bao_tri",
+        app: "Bảo trì",
+        default_name: "Lịch sử bảo trì",
+        tables: &["maintenance_log_entries", "maintenance_executions", "maintenance_plans", "plan_months", "maintenance_schedules"],
+    },
+    GroupDef { code: "lich_su_sua_chua", app: "Bảo trì", default_name: "Lịch sử sửa chữa", tables: &["repair_log_entries"] },
+    GroupDef {
+        code: "phieu_yeu_cau",
+        app: "MAINTENANCE REQUIRED",
+        default_name: "Phiếu yêu cầu",
+        tables: &["facility_repairs", "facility_repair_parts", "facility_repair_photos", "facility_repair_events", "repair_areas", "repair_categories"],
+    },
+    GroupDef {
+        code: "tiec",
+        app: "Lịch tiệc",
+        default_name: "Tiệc",
+        tables: &["events", "event_layouts", "banquet_events", "banquet_event_links", "processed_mails"],
+    },
+    GroupDef { code: "ho_so", app: "Hồ sơ", default_name: "Hồ sơ", tables: &["ho_so_log"] },
+    GroupDef { code: "huong_dan_van_hanh", app: "Hồ sơ", default_name: "Hướng dẫn vận hành", tables: &[] },
+    GroupDef { code: "so_lieu_nang_luong", app: "Năng Lượng", default_name: "Số liệu năng lượng", tables: &[] },
+    GroupDef { code: "bang_dung_chung", app: "Dữ liệu chung", default_name: "Bảng dùng chung", tables: &[] },
+    GroupDef {
+        code: SYSTEM_GROUP,
+        app: "Hệ thống",
+        default_name: "Tài khoản, nhật ký, khóa",
+        tables: &[
+            "users", "sessions", "login_attempts", "departments", "feature_settings", "feature_user_overrides", "app_settings",
+            "google_keys", "app_google_keys", "server_settings", "data_databases", "data_groups", "maintenance_history",
+            "import_logs", "export_logs", "sheet_sources", "sheet_source_issues", "facility_repair_settings", "ho_so_settings",
+            "_sqlx_migrations",
+        ],
+    },
+];
+
+pub fn group(code: &str) -> Option<&'static GroupDef> {
+    GROUPS.iter().find(|g| g.code == code)
+}
+
+/// One row of section D.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DataGroupItem {
+    pub code: String,
+    pub app: String,
+    /// Name shown now (renamed or default).
+    pub name: String,
+    pub default_name: String,
+    pub tables: Vec<String>,
+    pub is_system: bool,
+    /// Sum of the tables' size; `None` = no table yet ("Chưa có dữ liệu").
+    pub size_bytes: Option<i64>,
+    /// Database holding the group now (phase 2: always "Database chính").
+    pub database_name: String,
+}
+
+/// Longest group name (rename dialog and server).
+pub const GROUP_NAME_MAX: usize = 60;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DatabaseItem {
@@ -111,6 +182,13 @@ pub async fn list_databases() -> Result<Vec<DatabaseItem>, ServerFnError> {
         .await
         .unwrap_or_default();
     let target = store::main_target();
+    // chips of the main database: every group that has tables (phase 2: all of them are on the main database)
+    let names = crate::server::databases::groups::names(pool).await.map_err(ServerFnError::new)?;
+    let main_groups: Vec<String> = GROUPS
+        .iter()
+        .filter(|g| !g.tables.is_empty())
+        .map(|g| if g.code == SYSTEM_GROUP { "Hệ thống".to_string() } else { crate::server::databases::groups::shown_name(g.code, &names) })
+        .collect();
     let mut out = vec![DatabaseItem {
         id: String::new(),
         name: "Database chính".to_string(),
@@ -124,7 +202,7 @@ pub async fn list_databases() -> Result<Vec<DatabaseItem>, ServerFnError> {
         used_bytes: main.as_ref().ok().map(|p| p.used_bytes),
         limit_bytes: main.as_ref().ok().and_then(|p| p.limit_bytes),
         scanned_at: now,
-        groups: MAIN_GROUPS.iter().map(|g| g.to_string()).collect(),
+        groups: main_groups,
         added_at: String::new(),
         added_by_name: String::new(),
         timeout_secs: main_secs,
@@ -230,6 +308,43 @@ pub async fn check_database(id: String) -> Result<MutationResult, ServerFnError>
         Err(e) => return Ok(done(Err(e))),
     };
     Ok(done(store::check(db::pool(), id).await))
+}
+
+/// Section D: every data group with its name, tables, size and database.
+#[server]
+pub async fn list_data_groups() -> Result<Vec<DataGroupItem>, ServerFnError> {
+    use crate::api::auth::require_root_admin;
+    use crate::server::databases::groups;
+    use crate::server::db;
+
+    require_root_admin().await?;
+    let pool = db::pool();
+    let names = groups::names(pool).await.map_err(ServerFnError::new)?;
+    let sizes = groups::table_sizes(pool).await.map_err(ServerFnError::new)?;
+    Ok(GROUPS
+        .iter()
+        .map(|g| DataGroupItem {
+            code: g.code.to_string(),
+            app: g.app.to_string(),
+            name: groups::shown_name(g.code, &names),
+            default_name: g.default_name.to_string(),
+            tables: g.tables.iter().map(|t| t.to_string()).collect(),
+            is_system: g.code == SYSTEM_GROUP,
+            size_bytes: (!g.tables.is_empty()).then(|| g.tables.iter().map(|t| sizes.get(*t).copied().unwrap_or(0)).sum()),
+            database_name: "Database chính".to_string(),
+        })
+        .collect())
+}
+
+/// ✎ of section D: new name for group `code`; its default name = "Về tên gốc".
+#[server]
+pub async fn rename_data_group(code: String, name: String) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::require_root_admin;
+    use crate::server::databases::groups;
+    use crate::server::db;
+
+    let user = require_root_admin().await?;
+    Ok(done(groups::rename(db::pool(), Some(user.id), code.trim(), &name).await))
 }
 
 /// "Sửa thời gian chờ". Empty id = the main database.

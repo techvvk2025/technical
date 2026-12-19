@@ -429,6 +429,28 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 - Trên Render: vào `dashboard.render.com` → bấm vào dịch vụ → menu trái **Environment** → dòng `ADMIN_USERNAME` → bấm **Edit** → gõ tên đăng nhập mới → **Save Changes**. [Chưa xác minh] Render thường tự deploy lại sau khi lưu; nếu không, bấm **Manual Deploy** → **Deploy latest commit**.
 - Chạy trên máy: mở file `.env` trong thư mục `E:\technical-dev`, sửa dòng `ADMIN_USERNAME=...`, lưu, rồi tắt app và chạy lại.
 
+## 9g. Nhóm dữ liệu (tab Cài đặt mục D, người dùng duyệt 19/12/2026)
+
+- Màn hình hiện **tên nhóm** (đổi được bằng ✎). Code dùng **mã nhóm** cố định và **tên bảng** tiếng Anh. Ba cách nối màn hình với code: dòng chữ nhỏ dưới tên nhóm là tên bảng; hộp ✎ hiện mã nhóm; bảng tra dưới đây.
+- Danh sách nhóm và bảng chỉ có một chỗ: `GROUPS` trong `src/api/databases.rs`. Test `every_table_has_a_group` (`src/server/databases/groups.rs`) báo lỗi nếu migration thêm bảng mới mà chưa xếp vào nhóm nào.
+- Tên đã đổi lưu ở bảng `data_groups` (migration `0032_data_groups.sql`); bấm "Về tên gốc" thì xóa dòng đó. Mỗi lần đổi ghi vào Nhật ký thay đổi (loại "Cài đặt").
+- Đợt 2 chỉ hiện và đổi tên; chuyển nhóm sang database khác là đợt 3–4, nút "Chuyển dữ liệu" đang mờ.
+
+| Mã nhóm | Tên gốc | Ứng dụng | Bảng | Thư mục code chính |
+|---|---|---|---|---|
+| `thiet_bi` | Danh sách thiết bị | Bảo trì | equipment, equipment_groups | `src/server/equipment.rs`, `src/api/equipment.rs`, `src/pages/bao_tri/thiet_bi/` |
+| `lich_su_bao_tri` | Lịch sử bảo trì | Bảo trì | maintenance_log_entries, maintenance_executions, maintenance_plans, plan_months, maintenance_schedules | `src/server/history.rs`, `src/server/plan_page.rs`, `src/server/auto_plan.rs`, `src/pages/bao_tri/lich_su/` |
+| `lich_su_sua_chua` | Lịch sử sửa chữa | Bảo trì | repair_log_entries | `src/server/repair_history.rs`, `src/api/repair_history.rs`, `src/pages/bao_tri/lich_su_sua_chua/` |
+| `phieu_yeu_cau` | Phiếu yêu cầu | MAINTENANCE REQUIRED | facility_repairs, facility_repair_parts, facility_repair_photos, facility_repair_events, repair_areas, repair_categories | `src/sua_chua/` |
+| `tiec` | Tiệc | Lịch tiệc | events, event_layouts, banquet_events, banquet_event_links, processed_mails | `src/event_visual/` |
+| `ho_so` | Hồ sơ | Hồ sơ | ho_so_log | `src/ho_so/` |
+| `huong_dan_van_hanh` | Hướng dẫn vận hành | Hồ sơ | (chưa có bảng) | (chưa có code) |
+| `so_lieu_nang_luong` | Số liệu năng lượng | Năng Lượng | (chưa có bảng) | (chưa có code) |
+| `bang_dung_chung` | Bảng dùng chung | Dữ liệu chung | (chưa có bảng) | (chưa có code) |
+| `he_thong` | Tài khoản, nhật ký, khóa (không đổi tên, luôn ở database chính) | Hệ thống | users, sessions, login_attempts, departments, feature_settings, feature_user_overrides, app_settings, google_keys, app_google_keys, server_settings, data_databases, data_groups, maintenance_history, import_logs, export_logs, sheet_sources, sheet_source_issues, facility_repair_settings, ho_so_settings, _sqlx_migrations | `src/server/auth/`, `src/server/google_keys.rs`, `src/server/databases/`, `src/api/settings.rs` |
+
+"Thư mục code chính" là nơi đọc/ghi bảng nhiều nhất, không phải mọi file có nhắc tên bảng (tìm đủ: `grep -rnw "tên_bảng" src`).
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.
@@ -584,3 +606,13 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách kiểm tra:** build bản `main` (commit `17c86c3`, chưa có mục C) chạy với cùng database thử → vẫn lỗi. Vậy lỗi có sẵn, không do nhánh `quan-tri-database`.
 - **Chưa biết:** lỗi có xảy ra trên bản web thật không (database thử chưa cấu hình mail, chưa có dữ liệu tiệc). Cần người dùng mở ô Lịch tiệc trên bản web, bấm F12 → Console, chụp màn hình gửi lại.
 - **Cách sửa:** chưa làm; chờ người dùng đồng ý.
+
+### L005. Điện thoại: bấm "MỞ TOÀN MÀN HÌNH ↗" ở chi tiết tiệc (phiếu BEO) không có nút tắt, phải thoát ứng dụng — Chưa sửa (chờ người dùng cho biết cách mở app và đồng ý cách sửa)
+
+- **Ngày ghi:** 19/12/2026, người dùng báo trên bản chạy chính.
+- **Nơi xảy ra:** Lịch tiệc › chi tiết tiệc › khung xem phiếu BEO › nút "MỞ TOÀN MÀN HÌNH ↗" (`src/event_visual/giao_dien/xem_pdf.rs:66`).
+- **Đã kiểm trong code:** nút là link `<a href=/events/{id}/pdf target="_blank">`, mở thẳng file PDF ở cửa sổ mới; trang đó là PDF gốc nên không có nút quay lại hay nút đóng của app.
+- [Suy luận] Khi mở app trong trình duyệt của Zalo/Facebook hoặc từ biểu tượng ngoài màn hình chính, cửa sổ mới có thể che hẳn app, người dùng không thấy đường quay lại. Chưa thử trên điện thoại thật.
+- **Không liên quan L004** (L004 là lỗi hydrate ở ô Lịch tiệc trong Quản trị).
+- **Cần người dùng:** mở app trên điện thoại bằng cách nào (trình duyệt Chrome/Safari, trong Zalo, hay biểu tượng ngoài màn hình chính) và ảnh chụp màn hình lúc bị kẹt.
+- **Cách sửa:** chưa làm; chờ người dùng chọn cách.

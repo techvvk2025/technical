@@ -41,7 +41,7 @@ pub fn audit_entity_types(key: &str) -> &'static [&'static str] {
         "event" => &["event"],
         "hoso" => &["hoso"],
         "energy" => &["energy"],
-        "settings" => &["google_key", "app_google_key", "database", "mail_server"],
+        "settings" => &["google_key", "app_google_key", "database", "data_group", "mail_server"],
         _ => &[],
     }
 }
@@ -81,7 +81,7 @@ pub fn entity_label(entity: &str) -> &'static str {
         "event" => "Lịch tiệc",
         "hoso" => "Hồ sơ",
         "energy" => "Năng Lượng",
-        "google_key" | "app_google_key" | "database" | "mail_server" => "Cài đặt",
+        "google_key" | "app_google_key" | "database" | "data_group" | "mail_server" => "Cài đặt",
         _ => "Khác",
     }
 }

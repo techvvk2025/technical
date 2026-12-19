@@ -21,7 +21,7 @@ mod xoa_nguon;
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
 use crate::api::auth::am_root_admin;
-use crate::api::databases::list_databases;
+use crate::api::databases::{list_data_groups, list_databases};
 use crate::api::google_keys::{google_app_keys, list_google_keys};
 use crate::event_visual::api::mail_settings_get;
 use crate::api::sheet_sources::{list_sheet_sources, SheetSourceItem};
@@ -33,7 +33,7 @@ use crate::sua_chua::api::suachua_settings_get;
 use crate::sua_chua::ui::SuaChuaSourcePanel;
 use crate::components::ssr_once::reactive_view;
 use self::admin_goc::{ChanAdminGoc, RootAdmin};
-use self::cai_dat::{CaiDatPanel, DbCtx, KeysCtx, MailCtx};
+use self::cai_dat::{CaiDatPanel, DbCtx, GroupsCtx, KeysCtx, MailCtx};
 use self::chung::{AppTab, CheckResults, OpenDetails, OpenGuides, o_from_search, share_for};
 use self::form_nguon::{FormTarget, SourceFormModal};
 use self::hang_nut::HangNutApp;
@@ -77,6 +77,13 @@ pub fn DataSourcesPanel() -> impl IntoView {
         |(_, on)| async move { if on { list_databases().await } else { Ok(Vec::new()) } },
     );
     provide_context(DbCtx { list: db_list, rev: db_rev });
+    // Mục D (nhóm dữ liệu): cùng lý do
+    let group_rev = RwSignal::new(0u32);
+    let group_list = Resource::new(
+        move || (group_rev.get(), current.get() == AppTab::CaiDat),
+        |(_, on)| async move { if on { list_data_groups().await } else { Ok(Vec::new()) } },
+    );
+    provide_context(GroupsCtx { list: group_list, rev: group_rev });
     // Mục E (Mail): cùng lý do, chỉ đọc khi đang ở ô Cài đặt
     let mail_rev = RwSignal::new(0u32);
     let mail = Resource::new(
