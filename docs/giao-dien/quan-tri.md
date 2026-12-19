@@ -188,6 +188,17 @@ Chỉ Admin thấy. Tab nằm sau nút "Dữ liệu chung" ở hàng nút số 4
   - #4 (a): trong lúc chuyển chỉ máy chủ chặn ghi, không ẩn nút trong Lịch tiệc, Hồ sơ.
   - #5 (b): bản cũ trên database chính xóa cả bảng. Code hiện chỉ xóa dữ liệu, chưa sửa.
   - 10 điểm tác vụ ngầm tự chọn (đích có sẵn bảng thì từ chối; còn bản cũ thì không chuyển mới; tiến độ 0–45–90–95%; link "Xem lỗi"; báo "Đã chuyển…" suốt lúc giữ bản cũ; hộp Đang chuyển không có ×; chặn tải file Hồ sơ, quét mail, đồng bộ Banquet khi chuyển; không đọc được địa chỉ thì app dừng; database phụ tối đa 5 kết nối, chờ tối thiểu 20 giây; chặn ghi đúng với một tiến trình): người dùng duyệt hết.
+- **Logic database chính – database phụ (người dùng chọn trên bảng "Chốt logic database chính – database phụ", 19/12/2026; chưa có code):**
+  - Database chính chỉ giữ phần điều khiển: người dùng, phân quyền, cài đặt, sổ địa chỉ, địa chỉ database phụ, nhật ký thay đổi. Mọi nội dung nằm ở database phụ.
+  - Khởi động nạp sổ địa chỉ và quyền vào bộ nhớ; mỗi thao tác đi thẳng tới database phụ.
+  - Giữ sẵn kết nối (tối đa 5 mỗi database); mọi database cùng khu vực với Render; hỏi song song; đọc theo lô.
+  - Không giữ database phụ luôn thức (chọn b).
+  - Tra cứu chéo: đọc theo ID rồi ghép trong app, kèm bản sao tra cứu (vài cột hay dùng) ở mỗi database phụ (chọn a). Tìm kiếm nhiều database: hỏi song song, gộp theo ID.
+  - ID duy nhất trên mọi database (chọn a). Ghi chú của người dùng: file danh sách (danh sách thiết bị, vật tư tồn kho, tài sản cố định, hồ sơ) là file chính; các file liên quan phải lấy ID từ file này. Ý tưởng: danh sách thiết bị của các bộ phận về một database, vật tư về một database riêng, lịch sử về các database riêng.
+  - Mỗi lần ghi chỉ ghi vào một database.
+  - Mục "không dùng khóa ngoại giữa hai database, app tự kiểm ID": người dùng chọn Bỏ — chờ làm rõ.
+  - Xóa dữ liệu đang được nơi khác tham chiếu: không cho xóa (chọn b).
+  - Test bắt buộc: tra cứu khi dữ liệu ở nhiều database phải giống hệt khi chung một database.
 
 **E. Cài đặt server:** các máy chủ app dùng để gửi, nhận; hiện có **Mail**, sau này thêm loại server khác vào mục này. Mail: trạng thái · Kiểm tra kết nối · Sửa cấu hình (mở cửa sổ `SuaCauHinhMail`) · 8 thông tin (máy chủ, cổng, bảo mật, tên đăng nhập, mật khẩu che, tiền tố tiêu đề, số ngày lấy mail lần quét đầu, chứng chỉ không hợp lệ) · dùng cho Quét mail phiếu BEO. Cấu hình mail **chuyển hẳn** khỏi ô Lịch tiệc (ô Lịch tiệc chỉ còn cập nhật mail mới, đã sửa bản vẽ).
 
