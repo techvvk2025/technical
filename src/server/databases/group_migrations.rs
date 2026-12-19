@@ -208,7 +208,7 @@ pub async fn apply(main: &PgPool, code: &str, list: &[GroupMigration]) -> Result
         Err(UpdateError(text)) => {
             let lookup = fresh_lookup(code);
             let place = if routing::on_main(code) { "database chính" } else { "database phụ" };
-            tracing::error!("cập nhật nhóm dữ liệu {code} ({place}) lỗi, mã tra cứu {lookup}: {text} Nhóm chỉ xem cho đến khi sửa xong và khởi động lại.");
+            tracing::error!("cập nhật nhóm dữ liệu {code} ({place}) lỗi, mã tra cứu {lookup}: {text} | Nhóm chỉ xem cho đến khi sửa xong và khởi động lại.");
             routing::block(code, &lookup, &text);
             Err((lookup, text))
         }
