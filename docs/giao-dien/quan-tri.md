@@ -1,7 +1,7 @@
 # Giao diện Quản trị (đang chốt từng màn hình)
 
 Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt trên bản vẽ (canvas).
-**Giao diện đã chốt từng màn hình.** Code đã có các tab trong `/settings` (`SETTINGS_TABS`): Tài khoản của tôi, Người dùng, Bộ phận, Nhật ký thay đổi, Nguồn dữ liệu (Google Sheet cho Bảo trì: TASK-103, 104, 113), Ứng dụng; chưa đối chiếu từng tab với bản vẽ. Phần mới trên bản vẽ (Cài đặt ứng dụng tách quyền, Dữ liệu chung, Chờ duyệt ghi Sheet, ô Năng Lượng…) chưa có code. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
+**Giao diện đã chốt từng màn hình.** Đối chiếu code ngày 19/12/2026 (chi tiết: `docs/bao-cao-so-sanh-code.md`): đã có code theo bản mẫu cho Người dùng, Bộ phận, Nhật ký thay đổi, Nguồn dữ liệu, Cài đặt ứng dụng (ngoại lệ, xem thử), Tài khoản của tôi, tab Cài đặt mục A, B, E (TASK-139, 144, 150, 176, 177, 178, 214, 215→218). Chưa có code: tab Cài đặt mục C. Database và D. Cài đặt database cho dữ liệu, Dữ liệu chung (TASK-199), Ghi lên sheet / Chờ duyệt ghi Sheet, ô Năng Lượng. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
 
 - Bản vẽ gốc nằm ở `docs/giao-dien/ban-mau/` (các file `.dc.html`, cần trình xem canvas mới hiển thị đúng).
 - Quy tắc chung giống `bao-tri.md` mục 1: bỏ chữ giải thích, nút và ô lọc cùng hàng tiêu đề (không đủ chỗ thì xuống hàng ngay dưới), ngày dd/mm/yyyy, chữ in hoa trong code đổi thành chữ thường.
