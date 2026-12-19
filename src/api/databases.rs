@@ -87,6 +87,15 @@ pub fn read_only_phrase(code: &str) -> &'static str {
     }
 }
 
+/// What the app may do again after a failed move (error box).
+pub fn reopen_phrase(code: &str) -> &'static str {
+    match code {
+        "tiec" => "thêm, sửa, xóa tiệc được như cũ",
+        "ho_so" => "thêm, gia hạn file hồ sơ được như cũ",
+        _ => "thêm, sửa, xóa dữ liệu được như cũ",
+    }
+}
+
 /// One "Chuyển dữ liệu" (running, failed or done). Times `dd/mm/yyyy HH:MM` (VN time).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TransferView {
@@ -107,6 +116,10 @@ pub struct TransferView {
     pub error_text: String,
     pub started_at: String,
     pub finished_at: String,
+    /// The target was prepared (tables made or found empty), i.e. something may have been copied.
+    pub target_ready: bool,
+    /// The partial copy of a failed move was removed.
+    pub cleaned: bool,
 }
 
 impl TransferView {
@@ -512,6 +525,8 @@ fn transfer_view(t: &crate::server::databases::transfer::TransferRow) -> Transfe
         error_text: t.error_text.clone(),
         started_at: t.started_at.clone(),
         finished_at: t.finished_at.clone(),
+        target_ready: t.target_ready,
+        cleaned: t.cleaned,
     }
 }
 
