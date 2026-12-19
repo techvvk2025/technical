@@ -129,7 +129,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - Nút: ‹ Quay lại · Bỏ ghép · về tự động · Đóng · Chọn phiếu đã tích · đặt thủ công.
 - **Đã bỏ:** "· các phiếu BEO cùng ngày, xếp theo điểm khớp".
 
-### CHECKS-CC-DC (trước là "Check thiết bị") — giao diện đã chốt 19/12/2026, code chưa có
+### CHECKS-CC-DC (trước là "Check thiết bị") — giao diện đã chốt 19/12/2026, đã có code (nhánh `checks-cc-dc`, 19/12/2026)
 
 Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc không, theo 1 tiệc, 1 buổi, 1 ngày hoặc 1 tháng. Dữ liệu kho lấy từ nhiều nguồn hoặc nhập tay cố định. Bộ phận nào chỉ xem thiết bị của bộ phận đó.
 
@@ -182,6 +182,22 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
   - BEO có loại sự kiện không khớp dòng tiêu chuẩn nào: tạm thời không tính tiệc đó; yêu cầu người được cấp quyền bổ sung tiêu chuẩn. Admin nhận đủ các mục thiếu; trưởng bộ phận chỉ nhận mục thiếu của bộ phận mình, kèm nội dung cần cập nhật (2b). Cách báo: trong thẻ CHECKS-CC-DC, dòng thông báo (chỉ hiện khi có) nằm sau dòng lọc, trước danh sách; ghi tiệc nào chưa có trong tiêu chuẩn, cần bổ sung. Admin thấy tất cả, trưởng bộ phận thấy phần bộ phận mình.
   - Danh mục thiết bị của CHECKS-CC-DC là một phần trích từ Danh sách thiết bị tổng (dùng để bảo trì): xóa ở đây chỉ bỏ khỏi danh mục CC-DC, không xóa ở danh sách tổng. Thiết bị đang có số lượng trong Thông số tiêu chuẩn thì không cho xóa, báo các loại sự kiện đang dùng; phải về 0 ở các dòng đó trước (3a).
 - **Đồng ý vẽ tiếp:** thẻ 1 ở phạm vi Buổi / Ngày / Tháng; thẻ 1 có cộng dự phòng và đủ danh mục mới; bản điện thoại (G3: theo chuẩn điện thoại chung); đổi chữ "Check thiết bị" ở thanh dưới điện thoại thành CHECKS-CC-DC.
+
+- **Người dùng đã duyệt (19/12/2026): 10b-a, 10c-a, 11a.**
+  - 10b-a: dòng thông báo thiếu tiêu chuẩn chỉ hiện ở thẻ "Số lượng thiết bị dùng cho tiệc".
+  - 10c-a: mỗi dòng thông báo ghi ngày, buổi, tên tiệc, loại sự kiện, bộ phận còn thiếu (kèm lý do: chưa có loại sự kiện / chưa có dòng N line, X khách).
+  - 11a: nhóm mới "Kho CC-DC cho sự kiện" có bản cập nhật 0001 tạo bảng (nhóm cũ giữ 0001 chỉ kiểm tra).
+
+**Code đã làm (19/12/2026, nhánh `checks-cc-dc`):**
+- Đường dẫn `/events/checks-cc-dc`, menu con LỊCH TIỆC › CHECKS-CC-DC. Tham số trên địa chỉ: `tab=cai-dat`, `pv` (tiec/buoi/ngay/thang), `d` (ngày), `bp` (bộ phận), `t` (tiệc được chọn), `bptc` (bộ phận ở bảng tiêu chuẩn).
+- BEO: đọc ô 10 Khách đảm bảo, ô 11 Khách dự phòng (số trên cùng dòng nhãn hoặc ô ngay dưới; "1.200" = 1200), lưu vào `events.guests_guaranteed`, `events.guests_reserve` (`migrations_nhom/tiec/0002`). BEO cũ chưa có 2 số này thì báo thiếu "số khách" cho tiệc đó.
+- Dữ liệu ở nhóm `kho_cc_dc` (`migrations_nhom/kho_cc_dc/0001`): `ccdc_thiet_bi` (ID ẩn + mã `KT-CH-LF-00001`), `ccdc_tieu_chuan`, `ccdc_tieu_chuan_so_luong`, `ccdc_sanh`. Người được sửa ở database chính (`ccdc_nguoi_sua`, migration 0035).
+- Sân khấu, catwalk: 4 dòng có sẵn trong danh mục (tấm 1,2×2,4 và 1,2×1,2), số lấy từ số tấm app đã tính, không nhập ở bảng tiêu chuẩn.
+- Tính: số khách = đảm bảo + dự phòng; dòng tiêu chuẩn = cùng bộ phận, cùng loại sự kiện (không phân biệt hoa thường), cùng số line, số khách trong khoảng; thiết bị có tích "Cộng dự phòng %" thì cộng % và làm tròn lên. Buổi = 8h, 11h sáng; 18h chiều (giờ < 14 là sáng). Ngày, Tháng lấy buổi cần nhiều nhất.
+- Số line: chữ "N LINE(S)" trong ô Vị trí; không có thì tra bảng sảnh theo tên sảnh dài nhất khớp (bỏ dấu, không phân biệt hoa thường).
+- Quyền (9a): admin xem/sửa mọi bộ phận; người không thuộc bộ phận nào không mở được; người trong bộ phận chỉ xem bộ phận mình; trưởng bộ phận và người được chọn sửa được bộ phận mình; trưởng bộ phận chọn người trong bộ phận mình. Mọi thay đổi ghi lịch sử (Lịch tiệc, CREATE/UPDATE/DELETE).
+- Xuất: Excel (tải file), PDF (mở bản in của trình duyệt). Không có cột ID.
+- Chưa làm: ô 13 Nhóm thiết bị, bản điện thoại, nối Có trong kho với Danh sách thiết bị.
 
 ## 3. Điện thoại
 

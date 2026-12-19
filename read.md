@@ -492,6 +492,21 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 - Code: `src/server/databases/group_migrations.rs` (+ `group_migrations_tests.rs`), `routing.rs` (`block`, `blocked`), `transfer.rs` (`prepare_target`, `remove_copy`), giao diện `cai_dat/nhom_du_lieu/mod.rs` (`update_error_line`), trường `update_error` của `DataGroupItem`.
 - Test thuần: tên file, file đóng gói đúng mẫu, 0034 khớp `TABLE_SQL`, mã tra cứu, `control_migrations_leave_group_tables_alone`. Test database (cần `TEST_DATABASE_URL` và `TEST_TARGET_DATABASE_URL`): ghi nhận bản 1; bản cập nhật giả chạy ở database phụ khi nhóm ở đó; lỗi → nhóm chỉ xem; chuyển dữ liệu chép bản ghi cập nhật; xóa bản cũ trên database chính xóa cả bảng; chuyển về lại database chính sau khi đã xóa bảng.
 
+## 9j. CHECKS-CC-DC: kiểm công cụ – dụng cụ cho tiệc (nhánh `checks-cc-dc`, chờ người dùng duyệt)
+
+Giao diện chốt ở `docs/giao-dien/lich-tiec.md` (mục CHECKS-CC-DC); nhóm dữ liệu ở `docs/giao-dien/quan-tri.md` mục D.
+
+- **Trang:** `/events/checks-cc-dc` (menu con LỊCH TIỆC), tính năng `events.ccdc` (quyền xem). Thẻ 1 "Số lượng thiết bị dùng cho tiệc", thẻ 2 "Cài đặt" (`?tab=cai-dat`). Resource của cả 2 thẻ tạo ở component trang (tránh lệch hydrate).
+- **BEO:** `crates/beo-parser` đọc ô 10 "KHÁCH ĐẢM BẢO", ô 11 "KHÁCH DỰ PHÒNG" (`guests_below`: số cùng dòng nhãn, không có thì ô gần nhất bên dưới trong 30pt). Cột mới `events.guests_guaranteed`, `events.guests_reserve` qua `migrations_nhom/tiec/0002_so_khach_beo.sql` (không qua `migrations/`, theo 9i). BEO nạp trước bản này chưa có số khách: nạp lại BEO để có.
+- **Nhóm dữ liệu mới `kho_cc_dc`** ("Kho CC-DC cho sự kiện", app Lịch tiệc, chuyển được): `migrations_nhom/kho_cc_dc/0001_tao_bang.sql` tạo 4 bảng, có sẵn 4 dòng sân khấu/catwalk. Quy tắc mới trong `group_migrations.rs`: bản số 1 chỉ kiểm tra khi file **chỉ có chú thích** (`is_comment_only`), còn lại chạy như bản thường (người dùng duyệt 11a). Test `every_table_has_a_group` quét thêm `migrations_nhom/*`.
+- **Bảng:** `ccdc_thiet_bi` (`an_id` UUID ẩn làm khóa, `ma` dạng `KT-CH-LF-00001`, tên, bộ phận theo mã bộ phận, kiểu đếm A/B, nguồn số, có trong kho, cộng dự phòng, hiện, stt) · `ccdc_tieu_chuan` (bộ phận, loại sự kiện, số line, khách từ–đến, dự phòng %) · `ccdc_tieu_chuan_so_luong` (khóa ngoại RESTRICT tới thiết bị: không xóa được thiết bị còn số lượng) · `ccdc_sanh` (tên không trùng, không phân biệt hoa thường). Người được sửa: `ccdc_nguoi_sua` ở database chính (`migrations/0035_ccdc_nguoi_sua.sql`, nhóm Hệ thống).
+- **Code:** máy chủ `src/event_visual/server/ccdc/` — `quyen.rs` (bảo mật, quyền 9a), `tinh.rs` (logic tính, không đụng database), `ma.rs` (tạo mã), `du_lieu.rs` (đọc/ghi database, nhật ký), `xuat.rs` (Excel), `mod.rs` (ghép từng thẻ). Hàm server `src/event_visual/api/ccdc.rs` (8 hàm, hàm nào cũng `require_user` rồi kiểm quyền bộ phận ở máy chủ). Giao diện `src/event_visual/giao_dien/ccdc/` (`so_luong.rs` thẻ 1, `cai_dat/` thẻ 2: `nguon.rs` ô 12, `danh_muc.rs`, `tieu_chuan.rs`, `sanh.rs` ô 14).
+- **Ghi:** mỗi lần Lưu một transaction qua `routing::writer("kho_cc_dc")` (nhóm đang chuyển hoặc lỗi cập nhật thì bị từ chối), xong ghi `maintenance_history` (Lịch tiệc, CREATE/UPDATE/DELETE), không ghi địa chỉ database. Xuất Excel/PDF không ghi nhật ký, không có cột ID.
+- **Tính số lượng:** số khách = đảm bảo + dự phòng; số line từ "N LINE(S)" ở ô Vị trí, không có thì bảng sảnh (GRAND FELIX = 9 cố định, sảnh khác nhập ở ô 14); dòng tiêu chuẩn khớp bộ phận + loại sự kiện (không phân biệt hoa thường) + số line + khoảng khách; cộng dự phòng % làm tròn lên; sân khấu/catwalk lấy số tấm đã tính. Không khớp thì tiệc đó không tính cho bộ phận đó và hiện ở dòng thông báo (10b-a, 10c-a đã duyệt).
+- **Test:** `tinh_tests.rs` (số line, tìm dòng, dự phòng, bảng Tiệc/Buổi/Ngày/Tháng, thông báo lọc theo bộ phận), `ma.rs`, `xuat.rs`, `quyen.rs`; database: `pg_tests.rs` (tạo mã, xóa bị từ chối, sảnh, đọc tiệc từ BEO, quyền đọc từ database), `group_migrations_tests::new_group_creates_its_tables_and_moves`, `events.rs` (lưu số khách); `beo-parser` `guests_*`; `tests/security_audit.rs::ccdc_functions_check_login_and_department_rights`.
+- **Kiểu riêng của trang:** `public/event-visual.css` có kiểu chung cho `label`, `input`, `select` (chữ giãn, ô to). Trang CHECKS-CC-DC bọc trong `.ccdc` và trả các thuộc tính đó về class Tailwind bằng `revert-layer`.
+- **Chưa làm:** ô 13 Nhóm thiết bị (phần nhóm trong mã tạm `CH`), bản điện thoại, nối "Có trong kho" với Danh sách thiết bị, đặt kiểu đếm A/B trên giao diện.
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.
@@ -692,3 +707,50 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Ngày ghi:** 19/12/2026, chạy thử Playwright trên nhánh `chuyen-du-lieu`.
 - **Nơi:** bộ hẹn giờ 3 giây của mục D (đọc lại danh sách khi có nhóm đang chuyển) đọc thẳng Resource danh sách nhóm.
 - **Cách sửa:** trong `<Transition>` ghi "có nhóm đang chuyển" vào một signal; bộ hẹn giờ chỉ đọc signal. Khi việc chuyển kết thúc thì nạp lại cả mục C (chip "(bản cũ)"). Chạy lại: Console không còn lỗi.
+
+### L010. CHECKS-CC-DC: docs gộp vào nhánh code là bản cũ — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, nhánh `checks-cc-dc`.
+- **Hiện tượng:** `docs/giao-dien/lich-tiec.md` trên nhánh thiếu các mục đã chốt (1a, mẫu ID, ô BEO, bảng sảnh, lựa chọn trước khi code).
+- **Cách sửa:** lấy file từ nhánh `check-thiet-bi` (`git checkout check-thiet-bi -- docs/giao-dien/lich-tiec.md`), kiểm phần khác chỉ thêm dòng, không mất dòng nào.
+
+### L011. CHECKS-CC-DC: crate chính không có `regex` — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, khi viết đọc "N LINE(S)" trong `tinh.rs`.
+- **Thông báo lỗi:** `unresolved import regex`.
+- **Cách sửa:** tự tách chữ (tìm "LINE", lấy số đứng ngay trước), không thêm thư viện.
+
+### L012. CHECKS-CC-DC: test dùng `unwrap_err` báo thiếu `Debug` — Đã sửa, chờ người dùng xác nhận
+
+- **Thông báo lỗi:** `Doi doesn't implement Debug` (kiểu ghi thay đổi trong `du_lieu.rs`).
+- **Cách sửa:** thêm `#[derive(Debug)]`.
+
+### L013. CHECKS-CC-DC: menu con LỊCH TIỆC sai kích thước mảng — Đã sửa, chờ người dùng xác nhận
+
+- **Thông báo lỗi:** `expected an array with a size of 2, found one with a size of 3` (`EVENTS_SUB` trong `src/components/nav.rs`).
+- **Cách sửa:** đổi kiểu thành `[SubItem; 3]`, sửa test menu.
+
+### L014. CHECKS-CC-DC: đĩa đầy khi chạy toàn bộ test — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, máy thử (không phải Render).
+- **Thông báo lỗi:** `LLVM ERROR: IO failure on output stream: No space left on device`.
+- **Cách sửa:** xóa `target/debug/incremental` (6,4 GB, chỉ là bộ nhớ đệm biên dịch), chạy lại với `CARGO_INCREMENTAL=0`.
+
+### L015. CHECKS-CC-DC: test cách ly gói Lịch tiệc (`tests/lich_tiec_isolation.rs`) báo 2 lỗi — Đã sửa, chờ người dùng xác nhận
+
+- **Lỗi 1:** `tests/security_audit.rs` ghi nguyên chữ `crate::event_visual::server::ccdc::`, bị coi là đi cửa sau vào gói. **Sửa:** ghép chuỗi bằng `format!`.
+- **Lỗi 2:** `server/ccdc/pg_tests.rs` gọi `crate::api::databases` (không nằm trong danh sách được dùng). **Sửa:** thêm `group_migrations::run_bundled_on(pool, mã nhóm)` và gọi hàm này.
+- Chạy lại toàn bộ test: đạt.
+
+### L016. CHECKS-CC-DC: app thử không khởi động vì mật khẩu admin dễ đoán — Đã sửa, chờ người dùng xác nhận
+
+- **Nơi:** chạy app thử trên Postgres thử (cổng 5433).
+- **Nguyên nhân:** app từ chối `ADMIN_PASSWORD` quá ngắn/dễ đoán (đúng thiết kế).
+- **Cách sửa:** dùng mật khẩu thử dài hơn (chỉ trong script chạy thử, không đưa vào repo).
+
+### L017. CHECKS-CC-DC: ô chọn tiệc và ô Bộ phận hiện sai (chữ xếp dọc, giãn chữ, nhãn nổi) — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, ảnh chụp Playwright thẻ 1.
+- **Nguyên nhân:** `public/event-visual.css` đặt kiểu chung `.event-visual label` (cột dọc, giãn chữ) và `input, select` (viền, đệm, rộng tối thiểu 190px). File này không nằm trong lớp (layer) nên luôn thắng class Tailwind.
+- **Cách sửa:** bọc trang trong `.ccdc`, thêm quy tắc `revert-layer` cho các thuộc tính đó để lấy lại class Tailwind. Chụp lại: hàng chip và ô Bộ phận đúng bản vẽ.
+
