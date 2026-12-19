@@ -352,7 +352,7 @@ Toàn bộ Lịch tiệc nằm trong `src/event_visual/` và chỉ lộ ra ngoà
 `api` (hàm server `/api/events/...` + kiểu dữ liệu), `pages` (Lịch tháng, Lịch tuần, chi tiết, xem file BEO/layout, sân khấu), `ui` (thẻ trang chủ `UpcomingCard`/`MonthCard`, panel Cài đặt `MailScanPanel`/`MatchPanel`), `http` (`GET /events/{id}/pdf` và `/events/{id}/layout-pdf`), `sync` (đồng bộ Banquet, cho test). Các module còn lại (`app`, `party`, `home`, `settings`, `server`) là riêng tư.
 - Đã chuyển vào gói: thẻ Lịch tiệc của trang chủ (trước ở `src/home/blocks.rs`) → `event_visual/home.rs`; panel Mail và Ghép (trước ở `src/components/settings_mail.rs`) → `event_visual/settings.rs`.
 - Module khác dùng Lịch tiệc chỉ qua cửa: `use crate::event_visual::ui::{...}`, `crate::event_visual::pages::...`. Không với vào `event_visual::server`, `::party`, `::app`.
-- Gói chỉ được bám vào các module ngoài trong danh sách trắng (`ALLOWED_OUTWARD` ở `tests/lich_tiec_isolation.rs`): đăng nhập, kết nối database, khung đồng bộ Google Sheet, `AppHeader`, `ChartCard`, `fmt_int`.
+- Gói chỉ được bám vào các module ngoài trong danh sách trắng (`ALLOWED_OUTWARD` ở `tests/lich_tiec_isolation.rs`): đăng nhập, kết nối database, khung đồng bộ Google Sheet, `AppHeader`, `ChartCard`, `fmt_int`, và `server::databases` (từ nhánh `chuyen-du-lieu`: hỏi nhóm Tiệc đang ở database nào, chặn ghi khi đang chuyển).
 - CSS: `public/event-visual.css` chỉ có bộ chọn bắt đầu bằng `.event-visual` (file nạp cho cả ứng dụng nên không được có quy tắc trần); `style/tailwind.css` không được nhắc `.event-visual` hay `.lt-`.
 - `tests/lich_tiec_isolation.rs` canh cả bốn điều trên. Test hỏng nghĩa là ranh giới bị phá; muốn bám thêm một module ngoài thì thêm vào danh sách trắng và ghi lý do ở đây.
 - Thêm/sửa Lịch tiệc: sửa trong gói; thêm hàm server mới phải xếp vào app `events` (`src/apps.rs`, `tests/app_isolation.rs`).
@@ -370,7 +370,7 @@ Mã nằm hết trong `src/ho_so/`, lộ ra qua 4 cửa ở `src/ho_so/mod.rs`: 
 - Ghi ngược Sheet: chỉ ghi các ô cần (Ngày bắt đầu, Ngày kết thúc, Đơn giá nếu nhập, File dạng chip Drive; dòng mới: STT, Danh mục, Loại, Mức độ, Tần suất, ngày, đơn giá, File, Ghi chú). **Không bao giờ ghi cột Tình trạng** (công thức mảng đầu cột của Sheet). Ghi nhật ký ở bảng `ho_so_log` (chỉ thêm, có trigger chặn sửa/xóa).
 - `server/google.rs`: Sheets/Drive REST bằng Service Account (scope `spreadsheets` + `drive`); địa chỉ gốc đổi được bằng `GOOGLE_SHEETS_API_BASE`, `GOOGLE_DRIVE_API_BASE` (chỉ để thử với máy giả).
 - CSS: `public/ho-so.css`, mọi bộ chọn bắt đầu bằng `.ho-so`.
-- Test: `src/ho_so/**` (logic thuần, parse Sheet, luồng gia hạn/thêm mới trên máy Google giả `server/fake.rs`), `tests/ho_so_isolation.rs` (ranh giới + CSS), `tests/app_isolation.rs`, `tests/app_hub_pg.rs`. Chụp màn hình thử: `cargo test --features ssr --lib serve_fake_google_for_screenshots -- --ignored` (cần `FAKE_PORT`, `FAKE_PDF`).
+- Test: `src/ho_so/**` (logic thuần, parse Sheet, luồng gia hạn/thêm mới trên máy Google giả `server/fake.rs`), `tests/ho_so_isolation.rs` (ranh giới + CSS; danh sách trắng có thêm `server::databases` từ nhánh `chuyen-du-lieu` để tải file lên hỏi nhóm Hồ sơ ở database nào và bị chặn khi đang chuyển), `tests/app_isolation.rs`, `tests/app_hub_pg.rs`. Chụp màn hình thử: `cargo test --features ssr --lib serve_fake_google_for_screenshots -- --ignored` (cần `FAKE_PORT`, `FAKE_PDF`).
 - **Chưa kiểm chứng với Google thật** (chỉ máy giả): chip file trong Sheet hiển thị y hệt chip nhập tay; scope `drive` có thể rộng hơn mức cần; API ghi có bỏ qua danh sách chọn của Sheet không; PDF trong khung trên Chrome thật; giới hạn tải 20 MB trên Render.
 
 ## Sân khấu lệch, layout, số tấm, BIỂU NGỮ (14/12/2026, migration 0016)
@@ -434,7 +434,7 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 - Màn hình hiện **tên nhóm** (đổi được bằng ✎). Code dùng **mã nhóm** cố định và **tên bảng** tiếng Anh. Ba cách nối màn hình với code: dòng chữ nhỏ dưới tên nhóm là tên bảng; hộp ✎ hiện mã nhóm; bảng tra dưới đây.
 - Danh sách nhóm và bảng chỉ có một chỗ: `GROUPS` trong `src/api/databases.rs`. Test `every_table_has_a_group` (`src/server/databases/groups.rs`) báo lỗi nếu migration thêm bảng mới mà chưa xếp vào nhóm nào.
 - Tên đã đổi lưu ở bảng `data_groups` (migration `0032_data_groups.sql`); bấm "Về tên gốc" thì xóa dòng đó. Mỗi lần đổi ghi vào Nhật ký thay đổi (loại "Cài đặt").
-- Đợt 2 chỉ hiện và đổi tên; chuyển nhóm sang database khác là đợt 3–4, nút "Chuyển dữ liệu" đang mờ.
+- Đợt 2 hiện và đổi tên. Đợt 3–4 (nhánh `chuyen-du-lieu`, chờ người dùng duyệt): nhóm đọc/ghi ở database được chọn và nút "Chuyển dữ liệu", xem mục 9h.
 
 | Mã nhóm | Tên gốc | Ứng dụng | Bảng | Thư mục code chính |
 |---|---|---|---|---|
@@ -451,6 +451,31 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 
 "Thư mục code chính" là nơi đọc/ghi bảng nhiều nhất, không phải mọi file có nhắc tên bảng (tìm đủ: `grep -rnw "tên_bảng" src`).
 
+## 9h. Chuyển dữ liệu của nhóm sang database khác (mục D đợt 3–4, nhánh `chuyen-du-lieu`, chờ người dùng duyệt)
+
+**Nhóm nào chuyển được (phân tích khóa ngoại trong migration và câu SQL trong code, 19/12/2026):** một nhóm chỉ chuyển được khi không bảng nào của nó có khóa ngoại, JOIN hay nằm chung một câu SQL với bảng của nhóm khác; nếu không, khi hai nhóm ở hai database thì câu lệnh đó hỏng. Lý do chặn nằm ở `move_block` (`src/api/databases.rs`) và hiện dưới nút mờ.
+
+| Mã nhóm | Chuyển được? | Lý do |
+|---|---|---|
+| `tiec` | Được | Không khóa ngoại sang nhóm khác. Đồng bộ Banquet trước đây hỏi `sheet_sources` trong cùng câu lệnh và ghi `maintenance_history` cùng transaction: đã tách (đọc danh sách nguồn ở database chính trước; nhật ký ghi ở database chính, cùng transaction khi nhóm ở database chính, ngay sau khi lưu lịch khi nhóm ở database khác). Cài đặt mail (`server_settings`) đọc ở database chính. |
+| `ho_so` | Được | `ho_so_log` chỉ được ghi ở `src/ho_so/server/http.rs`; `user_id` không có khóa ngoại. `ho_so_settings` thuộc Hệ thống, ở database chính. |
+| `thiet_bi` | Không | `maintenance_executions`, `maintenance_plans`, `maintenance_schedules`, `facility_repairs` có khóa ngoại tới `equipment`; `api/equipment.rs`, `sheet_sync/db.rs`, `history.rs`, `auto_plan.rs`, `repair_history.rs`, `sua_chua/server/` đọc chung câu lệnh. |
+| `lich_su_bao_tri` | Không | Khóa ngoại tới `equipment`, `users`, `sheet_sources`; `plan_page.rs`, `period.rs` đọc chung câu lệnh với `repair_log_entries`. |
+| `lich_su_sua_chua` | Không | `repair_history.rs` (UNION với phiếu yêu cầu, thiết bị), `plan_page.rs`, `period.rs` đọc chung câu lệnh. |
+| `phieu_yeu_cau` | Không | Khóa ngoại tới `equipment`, `users`, `departments`. |
+| `huong_dan_van_hanh`, `so_lieu_nang_luong`, `bang_dung_chung` | Không | Chưa có bảng. |
+| `he_thong` | Không bao giờ | Luôn ở database chính. |
+
+**Cách chạy (code):**
+- `data_group_locations` (migration `0033_data_transfers.sql`): nhóm ở database nào (không có dòng = database chính), bản cũ còn giữ ở đâu. `data_transfers`: mỗi lần bấm Bắt đầu chuyển / Thử lại một dòng (tiến độ, số dòng, số dòng thiếu từng lần, mã tra cứu). Database đang giữ nhóm hoặc bản cũ không xóa được ở mục C.
+- `src/server/databases/routing.rs`: `pool(mã nhóm)` để đọc; `writer(mã nhóm)` phải lấy trước khi ghi và giữ đến khi ghi xong. Trong lúc chuyển, `writer` từ chối ngay ("Đang chuyển dữ liệu của nhóm này…, tạm thời chỉ xem"), nên máy chủ chặn ghi thật, không chỉ ẩn nút. Lúc khởi động `routing::load` đọc nhóm nào ở đâu; nếu không đọc được địa chỉ database của nhóm đã chuyển thì app dừng (chạy tiếp sẽ ghi nhầm vào database chính). Chỉ đúng khi app chạy **một** tiến trình (Render hiện như vậy).
+- `src/server/databases/transfer.rs`: chạy ở máy chủ (tokio), không cần trình duyệt mở. Khóa SHARE các bảng nguồn trong một transaction REPEATABLE READ → database đích: database phụ phải **chưa có** bảng nào của nhóm (app không bao giờ xóa bảng có sẵn), app tạo bảng theo đúng cấu trúc hiện tại ở nguồn (cột, mặc định, khóa, CHECK, khóa ngoại trong nhóm, index, trigger và hàm của trigger); database chính phải có bảng (do migration) và trống → chép bằng COPY, **giữ nguyên ID** từng dòng, sequence chạy tiếp sau ID lớn nhất → đếm dòng hai bên; lệch thì TRUNCATE bản chép và chép lại, tối đa 3 lần → đủ thì đổi nhóm sang database mới, bản cũ giữ lại.
+- Lỗi: xóa bản chép dở (database phụ: DROP các bảng vừa tạo; database chính: TRUNCATE), nhóm vẫn ở database cũ, mã tra cứu `E-YYYYMMDD-HHMM-XXXX` (giờ Việt Nam lúc lỗi + 4 ký tự đầu ID trong `data_transfers`). Máy chủ khởi động lại khi còn việc đang chạy: `transfer::recover` đổi thành lỗi, xóa bản chép dở, ghi nhật ký.
+- "Đã kiểm tra, xóa bản cũ": phải tích ô xác nhận; bản cũ ở database chính bị TRUNCATE (giữ bảng trống vì migration còn cần), ở database phụ bị DROP. Không lấy lại được.
+- Nhật ký thay đổi (loại Cài đặt, `data_group`): bắt đầu chuyển (UPDATE), chuyển xong (UPDATE), lỗi (UPDATE, có mã tra cứu), xóa bản cũ (DELETE). Không ghi địa chỉ database.
+- Thử lỗi khi chạy bản debug: biến `CHUYEN_DU_LIEU_GIA_LAP=thieu` (mỗi lần đếm thấy thiếu 9 dòng) và/hoặc `cham` (chờ 1,5 giây mỗi bảng). Bản release (Render) bỏ qua biến này.
+- Test: `src/server/databases/transfer_tests.rs` cần thêm `TEST_TARGET_DATABASE_URL` (database thử thứ hai, bị xóa sạch schema `public`).
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.
@@ -465,6 +490,9 @@ cargo test --features ssr --lib --bins --tests -- --test-threads=1
 
 # Test mục C. Database cần thêm một database THỨ HAI (chỉ đọc, không xóa gì); thiếu biến này thì test đó tự bỏ qua
 export TEST_EXTRA_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu_2   # PowerShell: $env:TEST_EXTRA_DATABASE_URL = "..."
+
+# Test Chuyển dữ liệu (mục D đợt 3–4) cần thêm một database THỨ BA; test XÓA SẠCH schema public của nó. Thiếu biến này thì test đó tự bỏ qua
+export TEST_TARGET_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu_3   # PowerShell: $env:TEST_TARGET_DATABASE_URL = "..."
 
 # Kiểm tra bản chạy trên trình duyệt (wasm)
 cargo check --lib --no-default-features --features hydrate --target wasm32-unknown-unknown
@@ -628,3 +656,22 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách app đọc biến (đã kiểm trong code):** `src/main.rs:26` gọi `dotenvy::dotenv()`, đọc file `.env` ở thư mục đang chạy lệnh (hoặc thư mục cha). File `.env` nằm trong `.gitignore`, nên `git clone` và `git pull` không tải nó về.
 - [Suy luận] Nguyên nhân: thư mục `E:\technical-dev` chưa có file `.env`, hoặc app được chạy từ thư mục khác.
 - **Cách sửa đang hướng dẫn:** kiểm tra `Test-Path .env`; nếu chưa có thì `Copy-Item .env.example .env`, mở bằng `notepad .env`, điền `DATABASE_URL` (Neon branch riêng cho máy cá nhân), `ADMIN_USERNAME` trùng tài khoản admin muốn làm admin gốc, rồi chạy lại app trong `E:\technical-dev`.
+
+### L007. Chuyển dữ liệu: biên dịch báo "lifetime bound not satisfied" khi `tokio::spawn` việc chuyển — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, nhánh `chuyen-du-lieu`, khi viết `src/server/databases/transfer.rs`.
+- **Thông báo lỗi:** `error: lifetime bound not satisfied … this is a known limitation that will be removed in the future (see issue #100013)` tại dòng `tokio::spawn(...)`.
+- **Nguyên nhân (đã kiểm bằng cách bọc từng hàm):** trình biên dịch không chứng minh được `Send` qua các future lồng nhau có `&mut Transaction`; chỗ gây lỗi là `sqlx::raw_sql(stmt).execute(&mut *tx)` trong vòng lặp tạo bảng.
+- **Cách sửa:** các hàm phụ nhận `&mut PgConnection` thay cho `&mut Transaction`; tạo bảng bằng `sqlx::query(&stmt).persistent(false)`; bọc các future bằng `sendable(...)` (`Box::pin` kèm `Send`).
+
+### L008. Chuyển dữ liệu: "Thử lại" xong mà màn hình vẫn đọc lần chuyển lỗi trước — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, test `existing_table_on_target_is_never_dropped`.
+- **Hiện tượng:** hai lần chuyển bấm liền nhau có cùng `started_at` (test chạy rất nhanh), nên "lần mới nhất" sắp theo `started_at` chọn nhầm lần cũ.
+- **Cách sửa:** thêm cột `n` (số tăng dần) vào `data_transfers` (migration 0033 chưa lên main nên sửa thẳng), sắp theo `n`.
+
+### L009. Mục D: Console báo "reading a resource in `hydrate` mode outside a <Suspense/>" — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 19/12/2026, chạy thử Playwright trên nhánh `chuyen-du-lieu`.
+- **Nơi:** bộ hẹn giờ 3 giây của mục D (đọc lại danh sách khi có nhóm đang chuyển) đọc thẳng Resource danh sách nhóm.
+- **Cách sửa:** trong `<Transition>` ghi "có nhóm đang chuyển" vào một signal; bộ hẹn giờ chỉ đọc signal. Khi việc chuyển kết thúc thì nạp lại cả mục C (chip "(bản cũ)"). Chạy lại: Console không còn lỗi.

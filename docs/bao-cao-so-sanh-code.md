@@ -36,5 +36,7 @@ Ngày lập: 19/12/2026. Repo `techvvk2025/technical-dev`, nhánh `main`, commit
 
 ## 3. Còn chờ người dùng
 
+- **Cập nhật 19/12/2026 (nhánh `chuyen-du-lieu`, chưa vào main):** mục D đợt 3–4 (Chuyển dữ liệu) đã có code cho nhóm Tiệc và Hồ sơ; các nhóm khác bị chặn có lý do (`read.md` mục 9h). Đã chạy thử bằng Playwright trên database thử (máy tính, điện thoại): chuyển đi, chuyển về, lỗi giả lập, khởi động lại giữa chừng, xóa bản cũ. Chưa chạy trên Neon/Render thật [Chưa xác minh].
+
 - Năng Lượng, ghi chú G5: cách tính **Điều kiện kiểm tra** và **tên cột Chỉ số điện tòa nhà** (`docs/giao-dien/nang-luong.md`).
 - Mỗi phần chưa có code: phải hỏi kỹ và được người dùng duyệt trước khi viết.
