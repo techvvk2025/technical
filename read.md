@@ -619,3 +619,11 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa tạm (người dùng yêu cầu 19/12/2026):** ẩn nút "MỞ TOÀN MÀN HÌNH ↗" khi màn hình hẹp hơn 768px (class `max-md:hidden!` ở `xem_pdf.rs`). Máy tính vẫn có nút. Điện thoại còn "« QUAY LẠI CHI TIẾT TIỆC" và "TẢI PDF ⬇". Đã kiểm bằng trình duyệt: rộng 1280px nút hiện, rộng 390px nút ẩn.
 - **Chưa sửa theo:** dòng chữ dưới khung PDF vẫn ghi "bấm MỞ TOÀN MÀN HÌNH hoặc TẢI PDF" (chờ người dùng quyết định).
 - **Đề xuất của người dùng (chưa làm, chưa có trên bản điện thoại):** trên điện thoại luôn giữ dòng tiêu đề của nội dung đang xem (khi đó mới mở lại nút toàn màn hình). Cần hỏi kỹ và được duyệt trước khi viết.
+
+### L006. Chạy bản local báo "Không kết nối được database: error with configuration: Thiếu biến môi trường DATABASE_URL" — Đang sửa (chờ người dùng thử)
+
+- **Ngày ghi:** 19/12/2026, khi người dùng chạy bản local ở `E:\technical-dev` sau khi merge `quan-tri-database` vào `main`.
+- **Thông báo do code nào in ra:** `src/server/db.rs:17`, khi không tìm thấy biến `DATABASE_URL`.
+- **Cách app đọc biến (đã kiểm trong code):** `src/main.rs:26` gọi `dotenvy::dotenv()`, đọc file `.env` ở thư mục đang chạy lệnh (hoặc thư mục cha). File `.env` nằm trong `.gitignore`, nên `git clone` và `git pull` không tải nó về.
+- [Suy luận] Nguyên nhân: thư mục `E:\technical-dev` chưa có file `.env`, hoặc app được chạy từ thư mục khác.
+- **Cách sửa đang hướng dẫn:** kiểm tra `Test-Path .env`; nếu chưa có thì `Copy-Item .env.example .env`, mở bằng `notepad .env`, điền `DATABASE_URL` (Neon branch riêng cho máy cá nhân), `ADMIN_USERNAME` trùng tài khoản admin muốn làm admin gốc, rồi chạy lại app trong `E:\technical-dev`.
