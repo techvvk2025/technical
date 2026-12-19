@@ -488,3 +488,63 @@ Cập nhật theo lần chạy gần nhất; xem lịch sử commit để biết
 - Lịch Tuần: `BeoWeek.today` (giờ Việt Nam) cho biết ngày nào đã qua; ngày nhỏ hơn hôm nay thu gọn, tuần đã qua hoàn toàn thì mọi ngày là dòng thu gọn.
 
 > **TASK-151 (khoá đã tách):** `equipment_edit` và `history_edit` giữ trong danh mục (luật migration chỉ-THÊM) nhưng không còn hàm/route nào dùng; migration `0028_feature_split_maintenance.sql` chép cài đặt + ngoại lệ của khoá cũ sang khoá mới một lần. Khoá không có dòng trong "Cài đặt ứng dụng" (`UNMANAGED_FEATURES`/`UNMANAGED_APPS` trong `src/apps.rs`: Nhập CSV, Xuất PDF, Đồng bộ lịch tiệc, cài đặt Hồ sơ/MR, app Quét mail) dùng mặc định của code: công tắc/vai trò/ngoại lệ lưu trong database bị bỏ qua, giới hạn bộ phận vẫn áp. Task nào đưa dòng đó trở lại giao diện (189: Xuất PDF) phải gỡ khoá khỏi danh sách này.
+
+
+---
+
+## Nhật ký lỗi
+
+Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `docs/quy-trinh-repo.md` mục 4. Trạng thái chỉ đổi thành **Đã xong** khi người dùng xác nhận.
+
+### L001. Render build hết bộ nhớ (8 GB) — Đã xong (người dùng xác nhận 19/12/2026)
+
+- **Ngày:** 18/12/2026
+- **Nơi xảy ra:** Render, dịch vụ nối với `techvvk2025/technical`, nhánh `main`, commit `1fba0d4`.
+- **Thông báo lỗi:** trang **Events** của dịch vụ trên Render: `Deploy failed for 1fba0d4 … Ran out of memory (used over 8GB) while building your code.` (2 lần, 9:48 và 10:05).
+- **Dấu hiệu:** app vẫn hiện giao diện cũ, vì build lỗi thì Render giữ bản cũ đang chạy (lúc đó là `00a8691`).
+- **Cách xem:** `dashboard.render.com` → bấm vào dịch vụ → menu trái **Events** → dòng **Deploy failed** → bấm vào để xem log build.
+- **Nguyên nhân:** lệnh `cargo leptos build --release` biên dịch cùng lúc phần server và phần giao diện WASM. Phần WASM dùng `lto = true` và `codegen-units = 1` (`Cargo.toml`, mục `[profile.wasm-release]`), tốn rất nhiều bộ nhớ. `CARGO_BUILD_JOBS=1` trong `Dockerfile` không đủ để giảm.
+- **Đã thử:**
+  1. Kiểm tra log server trên Render: thấy dòng `Cấu hình bảo mật: SecurityConfig { hsts: … }`, chứng tỏ bản đang chạy là code cũ (trước TASK-219), chưa phải bản mới.
+- **Cách sửa (đã được):** trong `Cargo.toml`, mục `[profile.wasm-release]`, đổi 2 dòng:
+  ```
+  lto = true          →   lto = "thin"
+  codegen-units = 1   →   codegen-units = 16
+  ```
+  Commit `efe2e97` trên `techvvk2025/technical`. Push lên `main`, Render build lại thành công.
+- **Ảnh hưởng phụ:** file WASM có thể lớn hơn một chút.
+- **Nếu tái diễn:** cách tiếp theo là build ở GitHub Actions rồi để Render chạy image đã build sẵn, hoặc tách build server và WASM chạy lần lượt (chưa làm).
+
+### L002. `fatal: not a git repository` và thư mục bị lồng `E:\technical-dev\technical-dev` — Đã xong (người dùng xác nhận 19/12/2026)
+
+- **Ngày:** 19/12/2026
+- **Nơi xảy ra:** PowerShell trên máy, Bước 2.3 trong `docs/quy-trinh-repo.md`.
+- **Thông báo lỗi:** `fatal: not a git repository (or any of the parent directories): .git`
+- **Nguyên nhân:** hướng dẫn cũ cho clone vào thư mục con tên `technical-dev` trong khi người dùng đã đứng ở `E:\technical-dev`, nên code nằm ở `E:\technical-dev\technical-dev`; lệnh `git` chạy ở `E:\technical-dev` (không phải thư mục code) nên báo lỗi.
+- **Cách kiểm tra:** chạy `Get-Location` để xem đang đứng ở đâu, `dir` để xem trong thư mục có gì.
+- **Cách sửa:** giữ thư mục chính `E:\technical-dev`, chỉ xóa thư mục con bị lồng (lúc đó chỉ chứa bản clone vừa tải), rồi tải code vào ngay thư mục chính bằng dấu chấm `.` (Bước 2.3, Trường hợp A). Từng lệnh trong PowerShell:
+
+  Lệnh 1:
+  ```
+  cd E:\technical-dev
+  ```
+
+  Lệnh 2:
+  ```
+  Remove-Item -Recurse -Force E:\technical-dev\technical-dev
+  ```
+
+  Lệnh 3:
+  ```
+  git clone https://techvvk2025@github.com/techvvk2025/technical-dev.git .
+  ```
+
+  Lệnh 4:
+  ```
+  git remote add deploy https://techvvk2025@github.com/techvvk2025/technical.git
+  ```
+
+  Lệnh 5:
+  ```
+  git remote -v
+  ```

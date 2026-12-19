@@ -1,0 +1,192 @@
+# Quy trình repo, deploy và ghi lỗi
+
+Ghi ngày 19/12/2026 theo yêu cầu của người dùng. Mọi người và mọi AI làm việc với dự án phải đọc file này trước.
+
+> **YÊU CẦU MẶC ĐỊNH, BẮT BUỘC** (áp dụng cho mọi docs, `read.md`, README và mọi câu trả lời trong chat):
+> - Một khối code chép **một lần** → để chung **một ô**.
+> - Nhiều lệnh chạy **lần lượt** → **mỗi lệnh một ô riêng**, đánh số **Lệnh 1, Lệnh 2…** theo đúng thứ tự làm, ghi lệnh để làm gì và kết quả đúng trông thế nào.
+> - Trước lệnh đầu tiên ghi rõ chạy ở đâu (mở chương trình nào, đứng ở thư mục nào).
+> - Mỗi bước thao tác ghi rõ vào từ đâu, bấm vào đâu, chọn gì (chi tiết ở mục 6).
+> - **Thư mục:** thư mục đã có thì dùng luôn, không tạo thêm thư mục con trùng tên bên trong (ví dụ không có `E:\technical-dev\technical-dev`). Thư mục code chính trên máy là **`E:\technical-dev`**; lệnh `git clone` tải thẳng vào đó.
+
+## 1. Hai repo (cùng tài khoản GitHub `techvvk2025`)
+
+| Repo | Vai trò | Quy tắc |
+|---|---|---|
+| `techvvk2025/technical` | **Repo deploy chính.** Render lấy nhánh `main` của repo này để build và chạy. | Chỉ nhận code đã xong và đã được người dùng duyệt. Không phát triển trực tiếp ở đây. |
+| `techvvk2025/technical-dev` | **Repo thử nghiệm.** Phát triển, kiểm tra, nghiên cứu tính năng mới. | Làm mọi việc ở đây. Xong và được duyệt mới đồng bộ sang repo deploy. |
+
+- Repo cũ `tranqtuan0-coder/tech-gop-new`: **không dùng nữa, không thao tác gì** (không đọc để làm việc, không push, không merge).
+- Đồng bộ **bằng tay**, do người dùng chạy lệnh git trên máy. Không có đồng bộ tự động.
+- **Cấm dùng `git push --mirror` và `git push --force`** sang repo deploy: hai lệnh này ghi đè và có thể xóa commit đang có ở repo deploy (ngày 18/12/2026 lệnh `--mirror` đã xóa commit `00a8691` của `technical`).
+
+## 2. Tạo repo thử nghiệm (làm một lần)
+
+Chép **toàn bộ** repo deploy (mọi nhánh, mọi commit). Chỉ chạy `nhánh main` thì không ảnh hưởng đến chạy trên máy (app chạy từ `main`), nhưng ngày 19/12/2026 còn 4 nhánh cũ có 8 commit chưa vào `main` (`banquet-source-in-settings`, `fix-plan-filters-clone`, `fix-segmented-wrap`, `task-104-sheet-sources-ui`), nên chép hết để không mất code.
+
+**Bước 2.1. Tạo repo trống trên GitHub**
+1. Mở trình duyệt, vào `https://github.com`. Góc trên phải, bấm vào **hình tròn ảnh đại diện**: dòng đầu phải là `techvvk2025`. Nếu không, bấm **Sign out** rồi đăng nhập lại bằng `techvvk2025`.
+2. Góc trên phải, bấm nút **+** (cạnh ảnh đại diện) → **New repository**.
+3. **Owner**: `techvvk2025`. **Repository name**: `technical-dev`.
+4. Chọn **Private**.
+5. Phần **Initialize this repository with**: để trống hết (không tick README, không chọn .gitignore, không chọn License). Repo phải trống, nếu không bước 2.2 sẽ lỗi.
+6. Bấm nút xanh **Create repository** ở cuối trang.
+
+**Bước 2.2. Chép toàn bộ code sang**
+
+Mở PowerShell: bấm nút **Start** của Windows → gõ `PowerShell` → bấm **Windows PowerShell**. Chạy **từng lệnh một**, theo đúng thứ tự: dán một lệnh → bấm **Enter** → chờ chạy xong (hiện lại dòng `PS ...>`) → mới dán lệnh tiếp theo.
+
+Lệnh 1. Vào ổ `E:` (thư mục tạm sẽ nằm ở `E:\tam-chep.git`, xóa ở Lệnh 6):
+```
+cd E:\
+```
+
+Lệnh 2. Tải bản sao đầy đủ của repo deploy:
+```
+git clone --mirror https://techvvk2025@github.com/techvvk2025/technical.git tam-chep.git
+```
+
+Lệnh 3. Vào thư mục vừa tải:
+```
+cd tam-chep.git
+```
+
+Lệnh 4. Đẩy toàn bộ sang repo thử nghiệm:
+```
+git push --mirror https://techvvk2025@github.com/techvvk2025/technical-dev.git
+```
+- Nếu hiện hộp **Connect to GitHub**: bấm **Sign in with a code** → mở `https://github.com/login/device` bằng tài khoản `techvvk2025` → nhập mã 8 ký tự → **Continue** → **Authorize** → quay lại PowerShell chờ chạy xong.
+- Các dòng `! [remote rejected] refs/pull/...` là bình thường (ref của PR, GitHub không cho đẩy), không phải lỗi.
+- `--mirror` **chỉ được dùng ở bước này**, vì repo đích là repo mới và trống. Không bao giờ dùng `--mirror` để đẩy sang repo deploy.
+
+Lệnh 5. Ra khỏi thư mục tạm:
+```
+cd ..
+```
+
+Lệnh 6. Xóa thư mục tạm:
+```
+Remove-Item -Recurse -Force tam-chep.git
+```
+
+**Bước 2.3. Tạo thư mục làm việc có 2 remote** (vẫn trong PowerShell, đứng ở `E:\`; chạy từng lệnh một)
+
+Có 2 trường hợp, làm **một** trong hai:
+
+**Trường hợp A — thư mục `E:\technical-dev` đã có sẵn và đang trống.** Dùng luôn thư mục đó, không tạo thêm:
+
+Lệnh 1A. Vào thư mục chính. Dòng nhắc phải đổi thành `PS E:\technical-dev>`:
+```
+cd E:\technical-dev
+```
+
+Lệnh 2A. Tải code vào ngay thư mục đang đứng (dấu chấm `.` ở cuối nghĩa là "thư mục này"):
+```
+git clone https://techvvk2025@github.com/techvvk2025/technical-dev.git .
+```
+
+**Trường hợp B — chưa có thư mục `E:\technical-dev`.** Lệnh clone tự tạo thư mục:
+
+Lệnh 1B. Tải code, tự tạo thư mục `E:\technical-dev`:
+```
+git clone https://techvvk2025@github.com/techvvk2025/technical-dev.git E:\technical-dev
+```
+
+Lệnh 2B. Vào thư mục code. Dòng nhắc phải đổi thành `PS E:\technical-dev>`:
+```
+cd E:\technical-dev
+```
+
+Sau đó, cả hai trường hợp làm tiếp:
+
+Lệnh 3. Thêm địa chỉ repo deploy (đặt tên là `deploy`):
+```
+git remote add deploy https://techvvk2025@github.com/techvvk2025/technical.git
+```
+
+Lệnh 4. Kiểm tra:
+```
+git remote -v
+```
+Kết quả phải có 4 dòng: 2 dòng bắt đầu bằng `origin` (có chữ `technical-dev`) và 2 dòng bắt đầu bằng `deploy` (có chữ `technical.git`).
+
+## 3. Đồng bộ bằng tay: repo thử nghiệm → repo deploy
+
+Chỉ làm khi tính năng đã xong và người dùng đã duyệt. Mở PowerShell, chạy **từng lệnh một** theo thứ tự.
+
+Lệnh 1. Vào thư mục code:
+```
+cd E:\technical-dev
+```
+
+Lệnh 2. Chuyển sang nhánh `main`:
+```
+git checkout main
+```
+
+Lệnh 3. Lấy code mới nhất của repo thử nghiệm:
+```
+git pull --ff-only origin main
+```
+
+Lệnh 4. Lấy thông tin mới nhất của repo deploy:
+```
+git fetch deploy
+```
+
+Lệnh 5. Đẩy sang repo deploy:
+```
+git push deploy main
+```
+- **Thành công:** dòng cuối dạng `abc1234..def5678  main -> main`. Render tự build (nếu Auto-Deploy bật); nếu không: vào `dashboard.render.com` → bấm vào dịch vụ → góc trên phải **Manual Deploy** → **Deploy latest commit**.
+- **Bị từ chối** (`rejected (fetch first)` hoặc `non-fast-forward`): repo deploy có commit mà repo thử nghiệm chưa có. **Không dùng `--force`.** Làm tiếp 3 lệnh dưới, từng lệnh một:
+
+Lệnh 6. Gộp commit của repo deploy vào:
+```
+git merge deploy/main
+```
+Nếu báo `CONFLICT` (xung đột): dừng lại, ghi lỗi theo mục 4, hỏi người viết code.
+
+Lệnh 7. Đẩy bản đã gộp lên repo thử nghiệm:
+```
+git push origin main
+```
+
+Lệnh 8. Đẩy lại sang repo deploy:
+```
+git push deploy main
+```
+
+## 4. Ghi lỗi (bắt buộc)
+
+- Mọi lỗi từ lúc build đến lúc deploy tính năng đều ghi vào **`read.md`**, mục "Nhật ký lỗi".
+- Mỗi lỗi ghi: ngày, nơi xảy ra (build máy / GitHub / Render / app), thông báo lỗi (bỏ khóa, mật khẩu, email thật), nguyên nhân, **từng cách đã thử** (kể cả cách không được), cách sửa cuối cùng.
+- Lỗi đang xử lý ghi trạng thái **"Đang sửa"**. Sửa xong phải **hỏi người dùng xác nhận "đã xong"**; người dùng xác nhận rồi mới đổi thành **"Đã xong"**.
+- Mục tiêu: người dùng lần đầu đọc `read.md` tự xử lý được lỗi và tự đổi giao diện mà không cần hỏi AI.
+
+## 5. Sắp xếp file code
+
+Mục đích: người dùng mới tự tìm đúng chỗ để sửa giao diện hoặc khắc phục lỗi, không tốn nhiều công.
+
+Chia theo 3 dạng, mỗi dạng theo cấp bậc **chung → từng thẻ → từng form trong thẻ**:
+
+| Dạng | Quy tắc |
+|---|---|
+| **Bảo mật** | Dùng chung một cơ chế cho mọi thẻ (đăng nhập, phân quyền, công tắc). Chỉ khi thẻ có trường hợp riêng mới tách phần riêng đó vào thư mục của thẻ. |
+| **Giao diện** | Khối dùng chung (khung trang, menu, nút, hộp thoại…) để riêng; khối của từng thẻ để trong thư mục thẻ; từng form trong thẻ để file riêng bên dưới thẻ. |
+| **Logic xử lý (code)** | Cùng cấp bậc như giao diện: xử lý dùng chung để riêng; xử lý của thẻ trong thư mục thẻ; xử lý riêng của form đi cùng form. |
+
+- Một số file **bắt buộc dùng chung**, không tách theo thẻ được (do cách Rust/Leptos/sqlx hoạt động): danh sách đường dẫn trang (`src/app.rs`), danh sách app/tính năng và công tắc (`src/apps.rs`), thứ tự lớp bảo mật (`src/main.rs`), thư mục `migrations/` (đánh số tăng dần, chạy chung), `Cargo.toml`. Thêm thẻ/form mới phải đăng ký ở các file này; `read.md` ghi rõ phải sửa dòng nào.
+- Áp dụng cho code mới từ ngày 19/12/2026. Code cũ chưa theo quy tắc thì chuyển dần; mỗi lần chuyển là một việc sửa code riêng, phải được người dùng đồng ý trước.
+- `read.md` có bảng "Thẻ/tính năng → thư mục" để tra nhanh.
+
+## 6. Cách viết hướng dẫn trong docs (bắt buộc)
+
+- Mỗi bước ghi rõ **vào từ đâu, bấm vào đâu, chọn gì** (vị trí trên màn hình, tên nút), như mục 2.1.
+- Nếu màn hình người dùng khác hướng dẫn, người dùng gửi ảnh chụp; hướng dẫn được sửa lại theo ảnh và ghi vào docs.
+- **Code/lệnh để chép:**
+  - Một khối chép **một lần** (dán cả khối rồi chạy, ví dụ nội dung một đoạn file cấu hình) → để chung **một ô**.
+  - Nhiều lệnh chạy **lần lượt** → **mỗi lệnh một ô riêng**, đánh số **Lệnh 1, Lệnh 2…** theo thứ tự làm, ghi ngắn lệnh đó để làm gì và kết quả đúng trông thế nào.
+  - Ghi rõ chạy ở đâu (PowerShell, thư mục nào) trước lệnh đầu tiên.
+  - Mọi lệnh `git` chạy khi dòng nhắc là `PS E:\technical-dev>`. Chạy ở chỗ khác sẽ báo `fatal: not a git repository` (lỗi L002).
+- **Thư mục (thói quen của người dùng, mặc định):** thư mục đã có thì dùng luôn, không tạo thêm thư mục con trùng tên. Đã đứng trong thư mục chính thì `git clone <địa chỉ> .` (dấu chấm); chưa có thư mục thì `git clone <địa chỉ> <đường dẫn đầy đủ>`.
