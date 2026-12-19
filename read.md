@@ -587,7 +587,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
   git remote -v
   ```
 
-### L003. Trang Cài đặt báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật" sau khi thêm mục C. Database — Đã sửa, chờ người dùng xác nhận
+### L003. Trang Cài đặt báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật" sau khi thêm mục C. Database — Đã xong (người dùng xác nhận 19/12/2026)
 
 - **Ngày:** 19/12/2026
 - **Nơi xảy ra:** nhánh `quan-tri-database` (repo `technical-dev`), chạy thử trên máy: Quản trị › Nguồn dữ liệu › ô **Cài đặt** (`/settings?tab=sources&o=cai-dat`). Chưa vào `main`, chưa lên Render.
@@ -598,7 +598,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa (đã được, kiểm bằng trình duyệt thật):** tạo danh sách database trong `DataSourcesPanel` (`src/components/settings/nguon_du_lieu/mod.rs`), ngay sau dòng tạo khóa Google (`KeysCtx`), và chỉ gọi máy chủ khi đang ở ô Cài đặt. `CaiDatPanel` chỉ lấy lại bằng `expect_context::<DbCtx>()`.
 - **Bài học:** `Resource` dùng chung cho cả trang Nguồn dữ liệu thì tạo ở `DataSourcesPanel`, không tạo trong ô con.
 
-### L004. Ô Lịch tiệc báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật" — Chưa sửa (lỗi có sẵn trên `main`, chờ người dùng quyết định)
+### L004. Ô Lịch tiệc báo "Ứng dụng gặp lỗi hoặc vừa được cập nhật" — Đã xong (người dùng xác nhận 19/12/2026: bản web thật không có lỗi này)
 
 - **Ngày phát hiện:** 19/12/2026, khi chạy thử nhánh `quan-tri-database` trên máy với database thử.
 - **Nơi xảy ra:** Quản trị › Nguồn dữ liệu › ô **Lịch tiệc** (`/settings?tab=sources&o=lich-tiec`).
@@ -606,6 +606,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách kiểm tra:** build bản `main` (commit `17c86c3`, chưa có mục C) chạy với cùng database thử → vẫn lỗi. Vậy lỗi có sẵn, không do nhánh `quan-tri-database`.
 - **Chưa biết:** lỗi có xảy ra trên bản web thật không (database thử chưa cấu hình mail, chưa có dữ liệu tiệc). Cần người dùng mở ô Lịch tiệc trên bản web, bấm F12 → Console, chụp màn hình gửi lại.
 - **Cách sửa:** chưa làm; chờ người dùng đồng ý.
+- **Kết luận (19/12/2026):** người dùng kiểm trên bản web thật, không thấy lỗi. Không sửa code. Lỗi chỉ thấy khi chạy với database thử còn trống; nếu sau này gặp lại thì mở lại mục này.
 
 ### L005. Điện thoại: bấm "MỞ TOÀN MÀN HÌNH ↗" ở chi tiết tiệc (phiếu BEO) không có nút tắt, phải thoát ứng dụng — Đã tạm sửa (ẩn nút trên điện thoại), chờ người dùng xác nhận
 
