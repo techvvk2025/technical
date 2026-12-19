@@ -188,6 +188,11 @@ Chỉ Admin thấy. Tab nằm sau nút "Dữ liệu chung" ở hàng nút số 4
   - #4 (a): trong lúc chuyển chỉ máy chủ chặn ghi, không ẩn nút trong Lịch tiệc, Hồ sơ.
   - #5 (b): bản cũ trên database chính xóa cả bảng. Code hiện chỉ xóa dữ liệu, chưa sửa.
   - 10 điểm tác vụ ngầm tự chọn (đích có sẵn bảng thì từ chối; còn bản cũ thì không chuyển mới; tiến độ 0–45–90–95%; link "Xem lỗi"; báo "Đã chuyển…" suốt lúc giữ bản cũ; hộp Đang chuyển không có ×; chặn tải file Hồ sơ, quét mail, đồng bộ Banquet khi chuyển; không đọc được địa chỉ thì app dừng; database phụ tối đa 5 kết nối, chờ tối thiểu 20 giây; chặn ghi đúng với một tiến trình): người dùng duyệt hết.
+- **Code (khung 1, nhánh `chuyen-du-lieu`, chờ người dùng duyệt):** làm câu #2 (a) và #5 (b) ở trên.
+  - Bản cập nhật cấu trúc theo nhóm: thư mục `migrations_nhom/<mã nhóm>/NNNN_ten.sql` (có `tiec`, `ho_so`); `migrations/` từ bản 0034 chỉ dùng cho phần điều khiển. Mỗi database ghi bản đã chạy vào bảng `_nhom_migrations` (database chính: migration `0034_nhom_migrations.sql`, thuộc nhóm Hệ thống; database phụ: app tạo khi cần). Cấu trúc hiện có là bản số 1 (file 0001 chỉ chú thích, chỉ ghi nhận khi đủ bảng).
+  - Mỗi lần khởi động, app chạy bản còn thiếu trên database đang giữ nhóm (chính hoặc phụ), mỗi bản một transaction, kiểm checksum bản đã chạy. Lỗi thì app vẫn chạy, nhóm đó chỉ xem; dòng nhóm ở mục D hiện "✖ Chưa cập nhật được cấu trúc dữ liệu, nhóm đang chỉ xem · Mã tra cứu U-…" và nguyên nhân; nhóm đó không chuyển dữ liệu được cho đến khi sửa và khởi động lại.
+  - Chuyển dữ liệu chép luôn bản ghi cập nhật của nhóm sang đích; xóa bản cũ/bản chép dở xóa cả bảng (cả trên database chính) và bản ghi cập nhật của nhóm ở database đó. Đích là database chính: bảng có sẵn phải trống, app xóa rồi tạo lại theo cấu trúc nguồn.
+  - Code: `src/server/databases/group_migrations.rs`, `build.rs` (gói file vào bản chạy), chi tiết `read.md` mục 9i.
 - **Logic database chính – database phụ (người dùng chọn trên bảng "Chốt logic database chính – database phụ", 19/12/2026; chưa có code):**
   - Database chính chỉ giữ phần điều khiển: người dùng, phân quyền, cài đặt, sổ địa chỉ, địa chỉ database phụ, nhật ký thay đổi. Mọi nội dung nằm ở database phụ.
   - Khởi động nạp sổ địa chỉ và quyền vào bộ nhớ; mỗi thao tác đi thẳng tới database phụ.

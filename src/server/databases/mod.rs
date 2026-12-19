@@ -10,7 +10,9 @@
 //! - `groups.rs`: names and sizes of the data groups (section D).
 //! - `routing.rs`: which database each group lives on; pool for reading, write gate (đợt 3).
 //! - `transfer.rs`: "Chuyển dữ liệu", old copy, restart recovery (đợt 4).
+//! - `group_migrations.rs`: structure updates per group (`migrations_nhom/`, khung 1).
 
+pub mod group_migrations;
 pub mod groups;
 pub mod probe;
 pub mod routing;

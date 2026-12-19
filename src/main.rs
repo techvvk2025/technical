@@ -75,6 +75,12 @@ async fn main() {
         eprintln!("Không đọc được nhóm dữ liệu nằm ở database nào: {e}");
         std::process::exit(1);
     }
+    // Khung 1: bản cập nhật cấu trúc theo nhóm (migrations_nhom/) chạy trên database đang giữ từng nhóm. Lỗi thì app vẫn
+    // chạy, nhóm đó chỉ xem (mục D hiện dòng lỗi có mã tra cứu).
+    let failed = maintenance_dashboard::server::databases::group_migrations::run_all(&pool).await;
+    if failed > 0 {
+        tracing::error!("Có {failed} nhóm dữ liệu chưa cập nhật được cấu trúc, đang chỉ xem (xem mã tra cứu ở dòng lỗi phía trên).");
+    }
 
     // Khóa Google nằm trong database (tab Cài đặt): nạp vào bộ nhớ.
     if let Err(e) = maintenance_dashboard::server::google_keys::load_all(&pool).await {

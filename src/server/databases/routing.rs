@@ -26,6 +26,8 @@ pub const READ_ONLY: &str = "Đang chuyển dữ liệu của nhóm này sang da
 static ROUTES: OnceLock<RwLock<HashMap<String, Uuid>>> = OnceLock::new();
 /// extra database id → its pool.
 static POOLS: OnceLock<RwLock<HashMap<Uuid, PgPool>>> = OnceLock::new();
+/// group code → (lookup code, sentence): a group update failed at startup, the group is read-only until a restart.
+static BLOCKS: OnceLock<RwLock<HashMap<String, (String, String)>>> = OnceLock::new();
 /// group code → write gate.
 static GATES: OnceLock<Mutex<HashMap<String, Arc<Gate<()>>>>> = OnceLock::new();
 
@@ -34,6 +36,9 @@ fn routes() -> &'static RwLock<HashMap<String, Uuid>> {
 }
 fn pools() -> &'static RwLock<HashMap<Uuid, PgPool>> {
     POOLS.get_or_init(Default::default)
+}
+fn blocks() -> &'static RwLock<HashMap<String, (String, String)>> {
+    BLOCKS.get_or_init(Default::default)
 }
 fn gate(code: &str) -> Arc<Gate<()>> {
     let mut map = GATES.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
@@ -71,14 +76,43 @@ pub struct Writer {
     pub on_main: bool,
 }
 
-/// `Err(READ_ONLY)` while the group is being moved.
+/// Sentence for a write refused because the group's update failed at startup (`group_migrations.rs`).
+pub fn update_failed_text(lookup: &str) -> String {
+    format!("Nhóm dữ liệu này tạm thời chỉ xem: chưa cập nhật được cấu trúc dữ liệu khi máy chủ khởi động. Báo quản trị viên mã tra cứu {lookup}.")
+}
+
+/// Marks the group read-only (its update failed): `lookup` = lookup code, `text` = cause (no database address).
+pub fn block(code: &str, lookup: &str, text: &str) {
+    blocks().write().unwrap_or_else(|e| e.into_inner()).insert(code.to_string(), (lookup.to_string(), text.to_string()));
+}
+
+/// Back to normal (an update of the group ran again without error).
+pub fn unblock(code: &str) {
+    blocks().write().unwrap_or_else(|e| e.into_inner()).remove(code);
+}
+
+/// (lookup code, cause) when the group is read-only because its update failed.
+pub fn blocked(code: &str) -> Option<(String, String)> {
+    blocks().read().unwrap_or_else(|e| e.into_inner()).get(code).cloned()
+}
+
+fn check_blocked(code: &str) -> Result<(), String> {
+    match blocked(code) {
+        Some((lookup, _)) => Err(update_failed_text(&lookup)),
+        None => Ok(()),
+    }
+}
+
+/// `Err(READ_ONLY)` while the group is being moved; `Err(update_failed_text)` when its update failed at startup.
 pub fn writer(code: &str) -> Result<Writer, String> {
+    check_blocked(code)?;
     let guard = gate(code).try_read_owned().map_err(|_| READ_ONLY.to_string())?;
     Ok(Writer { _guard: guard, pool: pool(code), on_main: on_main(code) })
 }
 
 /// Same as `writer`, for code that already holds the main pool.
 pub fn writer_with(code: &str, main: &PgPool) -> Result<Writer, String> {
+    check_blocked(code)?;
     let guard = gate(code).try_read_owned().map_err(|_| READ_ONLY.to_string())?;
     Ok(Writer { _guard: guard, pool: pool_or(code, main), on_main: on_main(code) })
 }

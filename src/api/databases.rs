@@ -52,7 +52,7 @@ pub const GROUPS: &[GroupDef] = &[
         tables: &[
             "users", "sessions", "login_attempts", "departments", "feature_settings", "feature_user_overrides", "app_settings",
             "google_keys", "app_google_keys", "server_settings", "data_databases", "data_groups", "data_group_locations",
-            "data_transfers", "maintenance_history",
+            "data_transfers", "_nhom_migrations", "maintenance_history",
             "import_logs", "export_logs", "sheet_sources", "sheet_source_issues", "facility_repair_settings", "ho_so_settings",
             "_sqlx_migrations",
         ],
@@ -201,6 +201,17 @@ pub struct DataGroupItem {
     pub old: Option<OldCopyBrief>,
     /// Last move of the group, if any.
     pub transfer: Option<TransferView>,
+    /// The group's structure update failed at startup: the group is read-only (`migrations_nhom/`, khung 1).
+    pub update_error: Option<UpdateErrorView>,
+}
+
+/// Line "✖ Chưa cập nhật được cấu trúc dữ liệu" of section D.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct UpdateErrorView {
+    /// Lookup code `U-YYYYMMDD-HHMM-XXXX` (also in the server log).
+    pub code: String,
+    /// Cause (no database address).
+    pub text: String,
 }
 
 /// Longest group name (rename dialog and server).
@@ -503,6 +514,7 @@ pub async fn list_data_groups() -> Result<Vec<DataGroupItem>, ServerFnError> {
                 move_block: move_block(g.code).map(str::to_string),
                 old: loc.old_kept.then(|| OldCopyBrief { database_name: name_of(loc.old_database_id), size_bytes: sum(loc.old_database_id, g) }),
                 transfer: last.get(g.code).map(transfer_view),
+                update_error: crate::server::databases::routing::blocked(g.code).map(|(code, text)| UpdateErrorView { code, text }),
             }
         })
         .collect())

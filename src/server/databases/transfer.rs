@@ -8,9 +8,11 @@
 //! (Render sleeping) turns a running move into a failed one (`recover`) and the data never changes place half-way.
 //!
 //! Safety rules kept in code (each one is a `guard`): a partial copy or an old copy is only removed from a database
-//! where the group does NOT live now; an extra target must not already hold a table of the group (no user table is
-//! ever dropped); the main database as target must hold the group's tables EMPTY. A database address never goes into a
-//! message, the log or `data_transfers`.
+//! where the group does NOT live now (its tables are dropped, on the main database too, with the group's rows of
+//! `_nhom_migrations`); an extra target must not already hold a table of the group (no user table is ever dropped);
+//! the main database as target may hold the group's tables only EMPTY (they are dropped and made again with the
+//! source's structure, which may have newer group updates). The group's rows of `_nhom_migrations` go with the tables
+//! (`group_migrations.rs`). A database address never goes into a message, the log or `data_transfers`.
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -19,7 +21,7 @@ use futures_util::TryStreamExt;
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
-use super::{groups, probe, routing};
+use super::{group_migrations, groups, probe, routing};
 use crate::api::databases::{group, move_block, GroupDef};
 
 pub const MAX_ATTEMPTS: i32 = 3;
@@ -258,6 +260,11 @@ async fn prepare(main: &PgPool, code: &str, to: Option<Uuid>) -> Result<(&'stati
     }
     if routing::is_moving(code) || last_transfer(main, code).await?.is_some_and(|t| t.status == "running") {
         return Err("Nhóm này đang chuyển dữ liệu.".to_string());
+    }
+    if let Some((lookup, _)) = routing::blocked(code) {
+        return Err(format!(
+            "Nhóm này đang chỉ xem vì chưa cập nhật được cấu trúc dữ liệu (mã tra cứu {lookup}). Sửa lỗi rồi khởi động lại máy chủ trước khi chuyển."
+        ));
     }
     if loc.database_id == to {
         return Err("Nhóm đang ở database này rồi. Chọn database khác.".to_string());
@@ -582,8 +589,9 @@ async fn truncate(pool: &PgPool, tables: &[&str]) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
-/// Main database as target: its tables (made by the migrations) must exist and be empty. Extra database: none of the
-/// group's tables may exist; they are created with the source's structure (columns, keys, indexes, triggers).
+/// The target gets the group's tables with the source's structure (columns, keys, indexes, triggers) and the group's
+/// rows of `_nhom_migrations`, in one transaction. Extra database: none of the group's tables may exist. Main database:
+/// tables of the group that are there must be empty; they are dropped and made again (they may miss newer updates).
 async fn prepare_target(
     main: &PgPool,
     id: Uuid,
@@ -603,28 +611,49 @@ async fn prepare_target(
         }
         v
     };
+    const MAIN_NOT_EMPTY: &str = "Database chính vẫn còn dữ liệu của nhóm này. Xóa bản cũ trước rồi chuyển lại.";
     if target.id.is_none() {
-        if present.len() != tables.len() {
-            return Err(Failure::Other("Database chính thiếu bảng của nhóm này (migration chưa chạy).".to_string()));
-        }
         if counts.iter().any(|n| *n > 0) {
-            return Err(Failure::Other("Database chính vẫn còn dữ liệu của nhóm này. Xóa bản cũ trước rồi chuyển lại.".to_string()));
+            return Err(Failure::Other(MAIN_NOT_EMPTY.to_string()));
         }
-    } else {
-        if !present.is_empty() {
-            return Err(Failure::Other(format!(
-                "\"{}\" đã có bảng {} (không phải do app tạo trong lần chuyển này). App không xóa bảng có sẵn: chọn database khác.",
-                target.name,
-                present.join(", ")
-            )));
-        }
-        let ddl = sendable(schema_sql(src, tables)).await?;
-        let mut tx = target.pool.begin().await?;
-        for stmt in ddl {
-            sqlx::query(&stmt).persistent(false).execute(&mut *tx).await?;
-        }
-        tx.commit().await?;
+    } else if !present.is_empty() {
+        return Err(Failure::Other(format!(
+            "\"{}\" đã có bảng {} (không phải do app tạo trong lần chuyển này). App không xóa bảng có sẵn: chọn database khác.",
+            target.name,
+            present.join(", ")
+        )));
     }
+    let ddl = sendable(schema_sql(src, tables)).await?;
+    let done = sendable(group_migrations::records(src, def.code)).await?;
+    let mut tx = target.pool.begin().await?;
+    if !present.is_empty() {
+        // main database only: empty tables of the group (checked again under the lock), made again below
+        let list = present.iter().map(|t| format!("public.\"{t}\"")).collect::<Vec<_>>().join(", ");
+        sqlx::query(&format!("LOCK TABLE {list} IN ACCESS EXCLUSIVE MODE")).execute(&mut *tx).await?;
+        for t in &present {
+            let any: bool = sqlx::query_scalar(&format!("SELECT EXISTS (SELECT 1 FROM public.\"{t}\")")).fetch_one(&mut *tx).await?;
+            if any {
+                return Err(Failure::Other(MAIN_NOT_EMPTY.to_string()));
+            }
+        }
+        sqlx::query(&format!("DROP TABLE {list}")).execute(&mut *tx).await?;
+    }
+    for stmt in ddl {
+        sqlx::query(&stmt).persistent(false).execute(&mut *tx).await?;
+    }
+    group_migrations::ensure_table(&mut *tx).await?;
+    sqlx::query("DELETE FROM _nhom_migrations WHERE nhom = $1").bind(def.code).execute(&mut *tx).await?;
+    for (version, name, checksum, at) in done {
+        sqlx::query("INSERT INTO _nhom_migrations (nhom, version, ten, checksum, chay_luc) VALUES ($1, $2, $3, $4, $5)")
+            .bind(def.code)
+            .bind(version)
+            .bind(name)
+            .bind(checksum)
+            .bind(at)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
     sqlx::query("UPDATE data_transfers SET target_ready = TRUE WHERE id = $1").bind(id).execute(main).await?;
     Ok(())
 }
@@ -722,8 +751,8 @@ async fn schema_sql(src: &mut PgConnection, tables: &[&'static str]) -> Result<V
     Ok([seqs, creates, owners, keys, fkeys, indexes, funcs, triggers].concat())
 }
 
-/// Removes a copy of the group from `db`: the main database keeps its (now empty) tables because the migrations
-/// expect them; on an extra database the tables are dropped. Never on the database the group lives on now.
+/// Removes a copy of the group from `db` (main or extra database): drops the group's tables and deletes the group's
+/// rows of `_nhom_migrations` there, in one transaction. Never on the database the group lives on now.
 async fn remove_copy(main: &PgPool, def: &GroupDef, db: &Endpoint, allow_old: bool) -> Result<(), String> {
     let loc = location(main, def.code).await?;
     if loc.database_id == db.id {
@@ -732,13 +761,17 @@ async fn remove_copy(main: &PgPool, def: &GroupDef, db: &Endpoint, allow_old: bo
     if loc.old_kept && loc.old_database_id == db.id && !allow_old {
         return Err("Không xóa: đây là bản cũ đang chờ kiểm tra.".to_string());
     }
-    let tables: Vec<&str> = def.tables.to_vec();
-    let res = if db.id.is_none() {
-        truncate(&db.pool, &tables).await
-    } else {
-        let list = tables.iter().map(|t| format!("public.\"{t}\"")).collect::<Vec<_>>().join(", ");
-        sqlx::query(&format!("DROP TABLE IF EXISTS {list}")).execute(&db.pool).await.map(|_| ())
-    };
+    let list = def.tables.iter().map(|t| format!("public.\"{t}\"")).collect::<Vec<_>>().join(", ");
+    let res: Result<(), sqlx::Error> = async {
+        let mut tx = db.pool.begin().await?;
+        sqlx::query(&format!("DROP TABLE IF EXISTS {list}")).execute(&mut *tx).await?;
+        let has: Option<String> = sqlx::query_scalar("SELECT to_regclass('public._nhom_migrations')::text").fetch_one(&mut *tx).await?;
+        if has.is_some() {
+            sqlx::query("DELETE FROM _nhom_migrations WHERE nhom = $1").bind(def.code).execute(&mut *tx).await?;
+        }
+        tx.commit().await
+    }
+    .await;
     res.map_err(|e| {
         tracing::error!("chuyển dữ liệu: xóa bản chép: {e}");
         format!("Không xóa được dữ liệu trên \"{}\": {}", db.name, probe::error_text(&e))

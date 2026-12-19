@@ -1,0 +1,7 @@
+-- Bản cập nhật số 1 của nhóm Tiệc (mã nhóm `tiec`): cấu trúc hiện có lúc bắt đầu dùng thư mục migrations_nhom.
+-- File này CHỈ LÀ CHÚ THÍCH, không chạy lệnh nào. App chỉ ghi nhận bản số 1 vào `_nhom_migrations` khi database đang
+-- giữ nhóm có đủ các bảng của nhóm (events, event_layouts, banquet_events, banquet_event_links, processed_mails);
+-- thiếu bảng thì là lỗi và nhóm chỉ xem.
+--
+-- Bảng của nhóm Tiệc từ nay CHỈ SỬA bằng file mới trong thư mục này (0002_..., 0003_...), không sửa trong migrations/.
+-- Không sửa file đã chạy: app so checksum, file bị sửa thì nhóm chỉ xem.

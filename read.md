@@ -476,6 +476,22 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 - Thử lỗi khi chạy bản debug: biến `CHUYEN_DU_LIEU_GIA_LAP=thieu` (mỗi lần đếm thấy thiếu 9 dòng) và/hoặc `cham` (chờ 1,5 giây mỗi bảng). Bản release (Render) bỏ qua biến này.
 - Test: `src/server/databases/transfer_tests.rs` cần thêm `TEST_TARGET_DATABASE_URL` (database thử thứ hai, bị xóa sạch schema `public`).
 
+## 9i. Cập nhật cấu trúc theo nhóm dữ liệu: `migrations_nhom/` (mục D khung 1, nhánh `chuyen-du-lieu`, chờ người dùng duyệt)
+
+**Quy định:** bảng của nhóm **Tiệc** (`tiec`) và **Hồ sơ** (`ho_so`) **chỉ sửa qua `migrations_nhom/<mã nhóm>/`**, không viết vào `migrations/`. Từ bản 0034, `migrations/` chỉ dùng cho phần điều khiển (database chính). Test `control_migrations_leave_group_tables_alone` báo lỗi nếu migration số ≥ 34 trong `migrations/` nhắc tới bảng của nhóm có thư mục trong `migrations_nhom/`.
+
+- File: `migrations_nhom/<mã nhóm>/NNNN_ten.sql` (4 chữ số, gạch dưới, chữ thường không dấu), số liên tục từ 0001. Không sửa file đã chạy (app so checksum sha256); muốn đổi thì viết file số mới. `.gitattributes` giữ LF cho các file này.
+- `0001_cau_truc_ban_dau.sql` của mỗi nhóm chỉ là chú thích: cấu trúc hiện có là bản số 1. App chỉ ghi nhận bản số 1 khi database đang giữ nhóm có đủ bảng của nhóm; thiếu bảng là lỗi.
+- File được gói vào file chạy lúc biên dịch (`build.rs` → danh sách `FILES`), Render không cần thư mục này lúc chạy.
+- Mỗi database ghi các bản đã chạy vào `_nhom_migrations` (nhom, version, ten, checksum, chay_luc; khóa chính nhom + version). Database chính: tạo bằng `migrations/0034_nhom_migrations.sql` (bảng thuộc nhóm `he_thong`). Database phụ: app tạo khi cần (`TABLE_SQL`, cùng câu lệnh với 0034).
+- Khởi động (`src/main.rs`, sau `routing::load`): `group_migrations::run_all` chạy các bản chưa chạy **trên database đang giữ nhóm** (chính hoặc phụ), mỗi bản một transaction cùng dòng ghi vào `_nhom_migrations`. Bản cũ (database cũ còn giữ sau khi chuyển) không được cập nhật.
+- Lỗi (SQL, lệch checksum, thiếu bảng, không kết nối được): app vẫn chạy, **nhóm đó chỉ xem** (`routing::writer` từ chối, câu báo có mã tra cứu `U-YYYYMMDD-HHMM-XXXX`), không chuyển dữ liệu được; mục D hiện dòng "✖ Chưa cập nhật được cấu trúc dữ liệu, nhóm đang chỉ xem · Mã tra cứu …" kèm nguyên nhân. Log máy chủ có dòng `cập nhật nhóm dữ liệu <mã> (database chính|phụ) lỗi, mã tra cứu …` (không ghi địa chỉ database). Sửa lỗi rồi khởi động lại máy chủ.
+- Database đã chạy bản mới hơn code (code cũ chạy trên database dùng chung): chỉ ghi cảnh báo, nhóm vẫn ghi được (giống `migrations/`).
+- Chuyển dữ liệu: lúc tạo bảng ở đích, app chép luôn các dòng `_nhom_migrations` của nhóm từ nguồn sang đích (cùng transaction). Xóa bản chép dở / bản cũ: xóa bảng **và** các dòng `_nhom_migrations` của nhóm ở database đó.
+- Thay đổi so với 9h (người dùng chọn #5b): xóa bản cũ (và bản chép dở) trên database chính nay **DROP cả bảng**, không TRUNCATE. Đích là database chính: bảng của nhóm có sẵn thì phải trống, app xóa rồi tạo lại theo cấu trúc nguồn; không có thì tạo mới. Đích là database phụ: có sẵn bảng thì từ chối (như cũ). Sau khi xóa bảng ở database chính, mục D vẫn đọc dung lượng (bảng không có tính 0).
+- Code: `src/server/databases/group_migrations.rs` (+ `group_migrations_tests.rs`), `routing.rs` (`block`, `blocked`), `transfer.rs` (`prepare_target`, `remove_copy`), giao diện `cai_dat/nhom_du_lieu/mod.rs` (`update_error_line`), trường `update_error` của `DataGroupItem`.
+- Test thuần: tên file, file đóng gói đúng mẫu, 0034 khớp `TABLE_SQL`, mã tra cứu, `control_migrations_leave_group_tables_alone`. Test database (cần `TEST_DATABASE_URL` và `TEST_TARGET_DATABASE_URL`): ghi nhận bản 1; bản cập nhật giả chạy ở database phụ khi nhóm ở đó; lỗi → nhóm chỉ xem; chuyển dữ liệu chép bản ghi cập nhật; xóa bản cũ trên database chính xóa cả bảng; chuyển về lại database chính sau khi đã xóa bảng.
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.
@@ -493,6 +509,7 @@ export TEST_EXTRA_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu_2   # P
 
 # Test Chuyển dữ liệu (mục D đợt 3–4) cần thêm một database THỨ BA; test XÓA SẠCH schema public của nó. Thiếu biến này thì test đó tự bỏ qua
 export TEST_TARGET_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu_3   # PowerShell: $env:TEST_TARGET_DATABASE_URL = "..."
+# Test cập nhật theo nhóm (mục 9i, group_migrations_tests.rs) dùng cùng TEST_DATABASE_URL và TEST_TARGET_DATABASE_URL (cả hai bị XÓA SẠCH)
 
 # Kiểm tra bản chạy trên trình duyệt (wasm)
 cargo check --lib --no-default-features --features hydrate --target wasm32-unknown-unknown

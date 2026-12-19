@@ -37,8 +37,10 @@ async fn world() -> Option<World> {
     .unwrap();
     store::add(&main, Some(me), "Database đích", &turl).await.expect("thêm database đích");
     let target_id: Uuid = sqlx::query_scalar("SELECT id FROM data_databases").fetch_one(&main).await.unwrap();
-    routing::set("tiec", None);
-    routing::set("ho_so", None);
+    for code in ["tiec", "ho_so"] {
+        routing::set(code, None);
+        routing::unblock(code);
+    }
     Some(World { main, target, target_id, me })
 }
 
@@ -138,12 +140,14 @@ async fn move_tiec_there_and_back() {
     assert!(store::delete(&w.main, Some(w.me), w.target_id).await.unwrap_err().contains("đang giữ nhóm"));
     assert!(start(&w.main, Some(w.me), "tiec", None).await.unwrap_err().contains("bản cũ"));
 
-    // old copy: numbers, refused without the tick, then removed (main keeps empty tables)
+    // old copy: numbers, refused without the tick, then removed (the main database drops the group's tables too)
     let old = old_copy(&w.main, "tiec").await.unwrap();
     assert_eq!((old.old_name.as_str(), old.old_rows, old.new_rows), (MAIN_NAME, 8, 9));
     assert!(delete_old(&w.main, Some(w.me), "tiec", false).await.is_err());
     delete_old(&w.main, Some(w.me), "tiec", true).await.unwrap();
     assert_eq!(row_counts(&w.main, def).await.unwrap(), vec![0, 0, 0, 0, 0]);
+    let gone: Option<String> = sqlx::query_scalar("SELECT to_regclass('public.events')::text").fetch_one(&w.main).await.unwrap();
+    assert!(gone.is_none(), "bản cũ trên database chính phải bị xóa bảng");
     assert_eq!(row_counts(&w.target, def).await.unwrap(), vec![3, 1, 2, 1, 2]);
     assert!(!location(&w.main, "tiec").await.unwrap().old_kept);
     assert_eq!(audit_count(&w.main).await, 3);
@@ -153,7 +157,8 @@ async fn move_tiec_there_and_back() {
         .unwrap();
     assert_eq!(deleted, 1);
 
-    // and back to the main database (its emptied tables are reused); then the old copy on the target is dropped
+    // and back to the main database (its tables are made again with the target's structure); then the old copy on the
+    // target is dropped
     start(&w.main, Some(w.me), "tiec", None).await.unwrap();
     let t = wait_end(&w.main, "tiec").await;
     assert_eq!(t.status, "done", "{t:?}");

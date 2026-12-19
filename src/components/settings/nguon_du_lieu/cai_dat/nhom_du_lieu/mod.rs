@@ -120,6 +120,17 @@ fn move_cell(g: &DataGroupItem, card: bool, on_move: Callback<MoveDialog>) -> An
     .into_any()
 }
 
+/// Line under the group when its structure update (`migrations_nhom/`) failed at startup: the group is read-only.
+fn update_error_line(g: &DataGroupItem) -> Option<impl IntoView> {
+    let e = g.update_error.clone()?;
+    Some(view! {
+        <div class="mb-1 flex max-w-[320px] flex-col text-left text-[11px] text-ui-late-ink" data-testid="loi-cap-nhat" title=e.text.clone()>
+            <span class="font-semibold">{format!("✖ Chưa cập nhật được cấu trúc dữ liệu, nhóm đang chỉ xem · Mã tra cứu {}", e.code)}</span>
+            <span>{e.text.clone()}</span>
+        </div>
+    })
+}
+
 /// Banner above section C after a move (mockup `…_ChuyenXong`), while the old copy is kept.
 #[component]
 pub(super) fn ChuyenXongBanner() -> impl IntoView {
@@ -193,7 +204,7 @@ pub(super) fn NhomDuLieu(on_rename: Callback<DataGroupItem>, on_move: Callback<M
                                 <td class=TD>{name_view(g, on_rename)}</td>
                                 <td class=format!("{TD} whitespace-nowrap")>{size_view(g)}</td>
                                 <td class=format!("{TD} whitespace-nowrap")>{database_view(g)}</td>
-                                <td class=TD>{move_cell(g, false, on_move)}</td>
+                                <td class=TD>{update_error_line(g)}{move_cell(g, false, on_move)}</td>
                             </tr>
                         }).collect_view();
                         let cards = items.iter().map(|g| view! {
@@ -209,6 +220,7 @@ pub(super) fn NhomDuLieu(on_rename: Callback<DataGroupItem>, on_move: Callback<M
                                         </div>
                                     })}
                                 </div>
+                                {update_error_line(g)}
                                 {move_cell(g, true, on_move)}
                             </article>
                         }).collect_view();
