@@ -105,6 +105,7 @@ pub fn App() -> impl IntoView {
                 // Phân hệ Event Visual dùng chung Router và xác thực, nhưng có bố cục riêng.
                 <Route path=path!("/events") view=crate::event_visual::pages::LichThangPage/>
                 <Route path=path!("/events/week") view=crate::event_visual::pages::LichTuanPage/>
+                <Route path=path!("/events/checks-cc-dc") view=crate::event_visual::pages::ChecksCcdcPage/>
                 // Quét mail đã chuyển vào Cài đặt → Nguồn dữ liệu; giữ đường dẫn cũ để liên kết cũ vẫn dùng được
                 <Route path=path!("/events/admin") view=|| view! {
                     <leptos_router::components::Redirect path="/settings?tab=sources" />
