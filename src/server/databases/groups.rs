@@ -110,11 +110,30 @@ mod tests {
 
     /// Every table created by a migration (and not dropped later) is in exactly one group: a new table must be put in
     /// `GROUPS` (src/api/databases.rs), or it would be left behind when its group moves to another database.
+    /// Tables made by `migrations_nhom/<group>/` count too, and must belong to that same group.
     #[test]
     fn every_table_has_a_group() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
-        let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).collect();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut files: Vec<_> = std::fs::read_dir(root.join("migrations")).unwrap().map(|e| e.unwrap().path()).collect();
         files.sort();
+        let mut group_files = Vec::new();
+        for dir in std::fs::read_dir(root.join("migrations_nhom")).unwrap().map(|e| e.unwrap().path()) {
+            let code = dir.file_name().unwrap().to_string_lossy().to_string();
+            let mut fs: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).collect();
+            fs.sort();
+            group_files.extend(fs.into_iter().map(|f| (code.clone(), f)));
+        }
+        for (code, f) in &group_files {
+            let sql = std::fs::read_to_string(f).unwrap().to_lowercase();
+            for line in sql.lines().map(str::trim).filter(|l| !l.starts_with("--")) {
+                if let Some(rest) = line.strip_prefix("create table if not exists ").or_else(|| line.strip_prefix("create table ")) {
+                    let name: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+                    let def = GROUPS.iter().find(|g| g.code == code.as_str()).expect("thư mục migrations_nhom không ứng với nhóm nào");
+                    assert!(def.tables.contains(&name.as_str()), "bảng {name} (migrations_nhom/{code}) phải thuộc nhóm {code} trong GROUPS");
+                }
+            }
+        }
+        files.extend(group_files.into_iter().map(|(_, f)| f));
         let mut tables = BTreeSet::new();
         for f in files {
             let sql = std::fs::read_to_string(&f).unwrap().to_lowercase();

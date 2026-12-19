@@ -41,6 +41,12 @@ pub const GROUPS: &[GroupDef] = &[
         default_name: "Tiệc",
         tables: &["events", "event_layouts", "banquet_events", "banquet_event_links", "processed_mails"],
     },
+    GroupDef {
+        code: "kho_cc_dc",
+        app: "Lịch tiệc",
+        default_name: "Kho CC-DC cho sự kiện",
+        tables: &["ccdc_thiet_bi", "ccdc_tieu_chuan", "ccdc_tieu_chuan_so_luong", "ccdc_sanh"],
+    },
     GroupDef { code: "ho_so", app: "Hồ sơ", default_name: "Hồ sơ", tables: &["ho_so_log"] },
     GroupDef { code: "huong_dan_van_hanh", app: "Hồ sơ", default_name: "Hướng dẫn vận hành", tables: &[] },
     GroupDef { code: "so_lieu_nang_luong", app: "Năng Lượng", default_name: "Số liệu năng lượng", tables: &[] },
@@ -52,7 +58,7 @@ pub const GROUPS: &[GroupDef] = &[
         tables: &[
             "users", "sessions", "login_attempts", "departments", "feature_settings", "feature_user_overrides", "app_settings",
             "google_keys", "app_google_keys", "server_settings", "data_databases", "data_groups", "data_group_locations",
-            "data_transfers", "_nhom_migrations", "maintenance_history",
+            "data_transfers", "_nhom_migrations", "maintenance_history", "ccdc_nguoi_sua",
             "import_logs", "export_logs", "sheet_sources", "sheet_source_issues", "facility_repair_settings", "ho_so_settings",
             "_sqlx_migrations",
         ],
@@ -69,7 +75,7 @@ pub fn group(code: &str) -> Option<&'static GroupDef> {
 pub fn move_block(code: &str) -> Option<&'static str> {
     match code {
         SYSTEM_GROUP => Some("Luôn ở database chính"),
-        "tiec" | "ho_so" => None,
+        "tiec" | "ho_so" | "kho_cc_dc" => None,
         "thiet_bi" => Some("Chưa chuyển được: Lịch sử bảo trì, Phiếu yêu cầu nối khóa ngoại tới thiết bị; đồng bộ Sheet và trang thiết bị đọc chung câu lệnh với nhóm khác."),
         "lich_su_bao_tri" => Some("Chưa chuyển được: nối khóa ngoại tới Danh sách thiết bị, Tài khoản; trang Kế hoạch đọc chung câu lệnh với Lịch sử sửa chữa."),
         "lich_su_sua_chua" => Some("Chưa chuyển được: trang Lịch sử sửa chữa, Kế hoạch đọc chung một câu lệnh với Danh sách thiết bị, Phiếu yêu cầu, Lịch sử bảo trì."),
@@ -83,6 +89,7 @@ pub fn read_only_phrase(code: &str) -> &'static str {
     match code {
         "tiec" => "không thêm, sửa, xóa tiệc được",
         "ho_so" => "không thêm, gia hạn file hồ sơ được",
+        "kho_cc_dc" => "không sửa danh mục, thông số CHECKS-CC-DC được",
         _ => "không thêm, sửa, xóa dữ liệu được",
     }
 }
@@ -92,6 +99,7 @@ pub fn reopen_phrase(code: &str) -> &'static str {
     match code {
         "tiec" => "thêm, sửa, xóa tiệc được như cũ",
         "ho_so" => "thêm, gia hạn file hồ sơ được như cũ",
+        "kho_cc_dc" => "sửa danh mục, thông số CHECKS-CC-DC được như cũ",
         _ => "thêm, sửa, xóa dữ liệu được như cũ",
     }
 }

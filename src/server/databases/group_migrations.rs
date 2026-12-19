@@ -4,8 +4,11 @@
 //!   `migrations_nhom/` change only through that folder, because the group may live on an extra database.
 //! - Every database (main or extra) lists the group updates run on it in `_nhom_migrations` (`TABLE_SQL`; on the main
 //!   database made by migration 0034, on an extra database made here when needed).
-//! - Update 1 of each group is the structure the group had when this started: its file holds only comments and nothing
-//!   runs; it is recorded only when the database holding the group has every table of the group (missing table = error).
+//! - Update 1 of a group that existed before `migrations_nhom/` (tiec, ho_so: tables made by `migrations/`) is the
+//!   structure the group had when this started: its file holds only comments and nothing runs; it is recorded only when
+//!   the database holding the group has every table of the group (missing table = error).
+//! - Update 1 of a NEW group (kho_cc_dc, user choice 11a) makes the tables: the file runs like any other update
+//!   (`is_comment_only` tells the two kinds apart; test `bundled_files_are_well_formed`).
 //! - Startup (`run_all`, after `routing::load`): on the database HOLDING each group, the updates not run yet run in
 //!   order, each in its own transaction together with its row in `_nhom_migrations`; updates already run must have the
 //!   same checksum (sha256 of the file). Any error (checksum, SQL, connection): the app keeps running, the group becomes
@@ -112,6 +115,11 @@ pub async fn records(conn: &mut PgConnection, code: &str) -> Result<Vec<(i64, St
         .await
 }
 
+/// True when `sql` has only comments and blank lines (update 1 of a group whose tables `migrations/` made).
+pub fn is_comment_only(sql: &str) -> bool {
+    sql.lines().all(|l| l.trim().is_empty() || l.trim_start().starts_with("--"))
+}
+
 /// Error of a group update: sentence for section D and the log (no database address).
 #[derive(Clone, Debug, PartialEq)]
 pub struct UpdateError(pub String);
@@ -172,7 +180,7 @@ pub async fn run_group(pool: &PgPool, def: &GroupDef, list: &[GroupMigration]) -
         };
         let fail = |e: sqlx::Error| fail_at("ghi nhận bản cập nhật", e);
         let mut tx = pool.begin().await.map_err(conn_err)?;
-        if m.version == 1 {
+        if m.version == 1 && is_comment_only(&m.sql) {
             // the starting structure: nothing runs, only checked
             let mut missing = Vec::new();
             for t in def.tables {
@@ -294,19 +302,33 @@ mod tests {
         assert_ne!(a.checksum, GroupMigration::new(2, "x", "SELECT 2;").checksum);
     }
 
-    /// Every folder is a movable group, numbers run 1, 2, 3… with no gap, update 1 holds only comments.
+    /// Every folder is a movable group, numbers run 1, 2, 3… with no gap. Update 1 holds only comments for the groups
+    /// whose tables `migrations/` made (tiec, ho_so); for a new group (kho_cc_dc) it creates every table of the group.
     #[test]
     fn bundled_files_are_well_formed() {
         let codes = groups_with_updates();
-        assert!(codes.contains(&"tiec") && codes.contains(&"ho_so"), "{codes:?}");
+        assert!(codes.contains(&"tiec") && codes.contains(&"ho_so") && codes.contains(&"kho_cc_dc"), "{codes:?}");
         for code in codes {
             assert!(group(code).is_some(), "migrations_nhom/{code}: không có nhóm này trong GROUPS");
             let list = bundled_for(code).unwrap();
             let versions: Vec<i64> = list.iter().map(|m| m.version).collect();
             assert_eq!(versions, (1..=list.len() as i64).collect::<Vec<_>>(), "nhóm {code}: số bản cập nhật phải liên tục từ 1");
             let first = &list[0].sql;
-            assert!(first.lines().all(|l| l.trim().is_empty() || l.trim_start().starts_with("--")), "nhóm {code}: file 0001 chỉ được có chú thích");
+            if matches!(code, "tiec" | "ho_so") {
+                assert!(is_comment_only(first), "nhóm {code}: file 0001 chỉ được có chú thích");
+            } else {
+                let low = first.to_lowercase();
+                for t in group(code).unwrap().tables {
+                    assert!(low.contains(&format!("create table if not exists {t} ")), "nhóm {code}: file 0001 phải tạo bảng {t}");
+                }
+            }
         }
+    }
+
+    #[test]
+    fn comment_only_files() {
+        assert!(is_comment_only("-- chú thích\n\n   -- dòng nữa\n"));
+        assert!(!is_comment_only("-- tạo bảng\nCREATE TABLE x (a INT);"));
     }
 
     #[test]
