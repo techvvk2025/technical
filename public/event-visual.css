@@ -583,3 +583,9 @@
   .event-visual .stage-svg{ min-width: 560px; max-width: none; }
   .event-visual .lt-swipe{ display: block; margin: 0 0 8px; }
 }
+
+/* ------------------------------------------------ CHECKS-CC-DC: trả ô nhập/nhãn về class Tailwind trong trang
+   (revert-layer: bỏ kiểu chung ở trên, lấy giá trị của lớp Tailwind) */
+.event-visual .ccdc label{ display: revert-layer; flex-direction: revert-layer; gap: revert-layer; font-size: revert-layer; letter-spacing: revert-layer; color: revert-layer; }
+.event-visual .ccdc input, .event-visual .ccdc select{ font-family: revert-layer; font-size: revert-layer; color: revert-layer; background: revert-layer; border: revert-layer; border-bottom: revert-layer; padding: revert-layer; min-width: revert-layer; outline: revert-layer; }
+.event-visual .ccdc input:focus, .event-visual .ccdc select:focus{ border-color: revert-layer; box-shadow: revert-layer; }

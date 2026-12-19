@@ -253,7 +253,7 @@ fn Bang(v: CcdcView) -> impl IntoView {
                 .iter()
                 .map(|k| {
                     let (lop, chu) = if *k > 0 {
-                        ("rounded-md bg-ui-late-bg px-2 py-0.5 text-xs font-semibold text-ui-late-ink", format!("Thiếu {k}"))
+                        ("whitespace-nowrap rounded-md bg-ui-late-bg px-2 py-0.5 text-xs font-semibold text-ui-late-ink", format!("Thiếu {k}"))
                     } else {
                         ("rounded-md bg-ui-beo-bg px-2 py-0.5 text-xs font-semibold text-ui-beo-ink", "Đủ".to_string())
                     };

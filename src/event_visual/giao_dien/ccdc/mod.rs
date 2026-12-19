@@ -77,7 +77,7 @@ pub fn ChecksCcdcPage() -> impl IntoView {
     };
     view! {
         <Protected>
-            <div class="flex flex-col gap-3 text-ui-ink">
+            <div class="ccdc flex flex-col gap-3 text-ui-ink">
                 <header class="flex flex-wrap items-center justify-between gap-2">
                     <h1 class="m-0 text-[28px] font-bold tracking-wide max-md:text-xl">"CHECKS-CC-DC"</h1>
                     <nav class="flex gap-2" aria-label="Thẻ CHECKS-CC-DC">
