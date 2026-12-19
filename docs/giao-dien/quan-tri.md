@@ -196,7 +196,7 @@ Chỉ Admin thấy. Tab nằm sau nút "Dữ liệu chung" ở hàng nút số 4
   - Tra cứu chéo: đọc theo ID rồi ghép trong app, kèm bản sao tra cứu (vài cột hay dùng) ở mỗi database phụ (chọn a). Tìm kiếm nhiều database: hỏi song song, gộp theo ID.
   - ID duy nhất trên mọi database (chọn a). Ghi chú của người dùng: file danh sách (danh sách thiết bị, vật tư tồn kho, tài sản cố định, hồ sơ) là file chính; các file liên quan phải lấy ID từ file này. Ý tưởng: danh sách thiết bị của các bộ phận về một database, vật tư về một database riêng, lịch sử về các database riêng.
   - Mỗi lần ghi chỉ ghi vào một database.
-  - Mục "không dùng khóa ngoại giữa hai database, app tự kiểm ID": người dùng chọn Bỏ — chờ làm rõ.
+  - Mục "không dùng khóa ngoại giữa hai database, app tự kiểm ID": người dùng chọn Bỏ, rồi làm rõ (19/12/2026, chọn a): mỗi dòng có một cột ẩn (cột ảo) để xác minh và để nối dữ liệu giữa các database; hiển thị là ID do người dùng lập. Khi lập hoặc sửa, app kiểm trùng và kiểm ID không tồn tại (từ chối). Mỗi database danh sách giữ và kiểm trùng ID của mình. Liên kết nối bằng cột ẩn, nên đổi ID hiển thị chỉ sửa một chỗ (database danh sách và bản sao tra cứu), mọi nơi hiện theo ID mới.
   - Xóa dữ liệu đang được nơi khác tham chiếu: không cho xóa (chọn b).
   - Test bắt buộc: tra cứu khi dữ liệu ở nhiều database phải giống hệt khi chung một database.
   - Chia database (19/12/2026): Tài sản cố định, Hồ sơ, Tiệc mỗi thứ một database riêng do người dùng quy định; mỗi loại lịch sử (bảo trì, sửa chữa, phiếu yêu cầu…) lưu ở database lịch sử riêng của loại đó; Kho CC-DC là database riêng (không gộp vào Vật tư).
