@@ -13,7 +13,7 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_location;
 
 use self::chung::{muc_from_search, ADD_BTN, DeleteTarget, KeyDialog};
-use self::database::{db_count, Database, DoiTenDb, ThemDb, XoaDb};
+use self::database::{db_count, Database, DoiTenDb, ThemDb, ThoiGianCho, XoaDb};
 use self::khoa_google::{DoiTenKhoa, KhoaGoogle, ThemThayKhoa, XoaKhoa};
 use self::may_chu::MayChu;
 use self::muc::MucCaiDat;
@@ -56,6 +56,7 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
     let db_ctx = expect_context::<DbCtx>();
     let db_add = RwSignal::new(false);
     let db_rename = RwSignal::new(None::<DatabaseItem>);
+    let db_timeout = RwSignal::new(None::<DatabaseItem>);
     let db_delete = RwSignal::new(None::<DatabaseItem>);
     let db_add_button = ViewFn::from(move || {
         view! {
@@ -96,6 +97,7 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
             </MucCaiDat>
             <MucCaiDat letter="C" title="Database" count=db_count(db_ctx) actions=db_add_button open=open_c>
                 <Database
+                    on_timeout=Callback::new(move |d: DatabaseItem| db_timeout.set(Some(d)))
                     on_rename=Callback::new(move |d: DatabaseItem| db_rename.set(Some(d)))
                     on_delete=Callback::new(move |d: DatabaseItem| db_delete.set(Some(d)))
                 />
@@ -130,6 +132,7 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
         }}
         {move || db_add.get().then(|| view! { <ThemDb on_close=Callback::new(move |_| db_add.set(false)) /> })}
         {move || db_rename.get().map(|d| view! { <DoiTenDb item=d on_close=Callback::new(move |_| db_rename.set(None)) /> })}
+        {move || db_timeout.get().map(|d| view! { <ThoiGianCho item=d on_close=Callback::new(move |_| db_timeout.set(None)) /> })}
         {move || db_delete.get().map(|d| view! { <XoaDb item=d on_close=Callback::new(move |_| db_delete.set(None)) /> })}
     }
 }

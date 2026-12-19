@@ -56,6 +56,16 @@ async fn add_rename_check_delete() {
     assert!(rename(&pool, Some(me), row.id, "  ").await.is_err());
 
     assert!(check(&pool, row.id).await.is_ok());
+    // wait: default 15, range 5..=120, per database and for the main one
+    assert_eq!(row.timeout_secs, 15);
+    assert!(set_timeout(&pool, Some(me), Some(row.id), 4).await.is_err());
+    assert!(set_timeout(&pool, Some(me), Some(row.id), 30).await.is_ok());
+    assert_eq!(list(&pool).await.unwrap()[0].timeout_secs, 30);
+    assert_eq!(main_timeout(&pool).await, 15);
+    assert!(set_timeout(&pool, Some(me), None, 121).await.is_err());
+    assert!(set_timeout(&pool, Some(me), None, 45).await.is_ok());
+    assert_eq!(main_timeout(&pool).await, 45);
+    assert!(set_timeout(&pool, Some(me), None, 45).await.unwrap().contains("không đổi"));
     // address goes bad: check stores the error, keeps the last good time
     sqlx::query("UPDATE data_databases SET url = $2 WHERE id = $1").bind(row.id).bind(dead).execute(&pool).await.unwrap();
     assert!(check(&pool, row.id).await.is_err());
@@ -73,7 +83,7 @@ async fn add_rename_check_delete() {
     assert!(delete(&pool, Some(me), row.id).await.is_err());
     assert!(list(&pool).await.unwrap().is_empty());
 
-    // audit: create, rename, delete; never the address or the password
+    // audit: create, rename, 2 waits, delete; never the address or the password
     let audit: Vec<(String, String)> = sqlx::query_as(
         "SELECT action, summary || coalesce(before_data::text,'') || coalesce(after_data::text,'') FROM maintenance_history \
          WHERE entity_type = 'database' ORDER BY created_at",
@@ -81,6 +91,6 @@ async fn add_rename_check_delete() {
     .fetch_all(&pool)
     .await
     .unwrap();
-    assert_eq!(audit.iter().map(|a| a.0.as_str()).collect::<Vec<_>>(), ["CREATE", "UPDATE", "DELETE"]);
+    assert_eq!(audit.iter().map(|a| a.0.as_str()).collect::<Vec<_>>(), ["CREATE", "UPDATE", "UPDATE", "UPDATE", "DELETE"]);
     assert!(audit.iter().all(|(_, t)| !t.contains("postgres") && !t.contains("matkhau")));
 }

@@ -11,7 +11,12 @@ use super::menu::MenuDb;
 const CARD_BTN: &str = "h-10 flex-1 whitespace-nowrap rounded-[10px] border border-ui-line-strong bg-ui-surface px-3 text-[13px] text-ui-ink transition hover:bg-ui-chip-soft disabled:opacity-60";
 
 #[component]
-pub(super) fn TheDb(item: DatabaseItem, on_rename: Callback<DatabaseItem>, on_delete: Callback<DatabaseItem>) -> impl IntoView {
+pub(super) fn TheDb(
+    item: DatabaseItem,
+    on_timeout: Callback<DatabaseItem>,
+    on_rename: Callback<DatabaseItem>,
+    on_delete: Callback<DatabaseItem>,
+) -> impl IntoView {
     let check = use_check(item.id.clone());
     let checking = check.pending();
     let failing = item.ok == Some(false);
@@ -39,7 +44,7 @@ pub(super) fn TheDb(item: DatabaseItem, on_rename: Callback<DatabaseItem>, on_de
                 <button type="button" class=CARD_BTN disabled=move || checking.get() on:click=move |_| { check.dispatch(()); }>
                     {move || if checking.get() { "Đang kiểm tra…" } else { "Kiểm tra" }}
                 </button>
-                {(!item.is_main).then(|| view! { <MenuDb item=item.clone() card=true on_rename=on_rename on_delete=on_delete /> })}
+                <MenuDb item=item.clone() card=true on_timeout=on_timeout on_rename=on_rename on_delete=on_delete />
             </div>
         </article>
     }

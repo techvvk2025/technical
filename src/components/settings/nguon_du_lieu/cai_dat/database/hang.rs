@@ -12,7 +12,12 @@ const TD: &str = "border-b border-ui-line-soft p-2 align-middle text-[13px]";
 pub(super) const MAIN_BADGE: &str = "inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full bg-ui-accent-2 px-[7px] text-[11px] font-semibold text-ui-surface";
 
 #[component]
-pub(super) fn HangDb(item: DatabaseItem, on_rename: Callback<DatabaseItem>, on_delete: Callback<DatabaseItem>) -> impl IntoView {
+pub(super) fn HangDb(
+    item: DatabaseItem,
+    on_timeout: Callback<DatabaseItem>,
+    on_rename: Callback<DatabaseItem>,
+    on_delete: Callback<DatabaseItem>,
+) -> impl IntoView {
     let check = use_check(item.id.clone());
     let checking = check.pending();
     let failing = item.ok == Some(false);
@@ -42,7 +47,7 @@ pub(super) fn HangDb(item: DatabaseItem, on_rename: Callback<DatabaseItem>, on_d
                     <button type="button" class=SMALL_BTN disabled=move || checking.get() on:click=move |_| { check.dispatch(()); }>
                         {move || if checking.get() { "Đang kiểm tra…" } else { "Kiểm tra" }}
                     </button>
-                    {(!item.is_main).then(|| view! { <MenuDb item=item.clone() on_rename=on_rename on_delete=on_delete /> })}
+                    <MenuDb item=item.clone() on_timeout=on_timeout on_rename=on_rename on_delete=on_delete />
                 </div>
             </td>
         </tr>

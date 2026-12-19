@@ -31,7 +31,13 @@ pub struct DatabaseItem {
     pub groups: Vec<String>,
     pub added_at: String,
     pub added_by_name: String,
+    /// Longest wait for "Kiểm tra" and the size scan, in seconds (⋯ → "Sửa thời gian chờ").
+    pub timeout_secs: i32,
 }
+
+/// Range of the wait the user may set (same as the server check).
+pub const MIN_TIMEOUT_SECS: i32 = 5;
+pub const MAX_TIMEOUT_SECS: i32 = 120;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DatabasePreview {
@@ -98,7 +104,8 @@ pub async fn list_databases() -> Result<Vec<DatabaseItem>, ServerFnError> {
     let bg = pool.clone();
     tokio::spawn(async move { store::refresh_stale(&bg).await });
 
-    let main = probe::probe_pool(pool).await;
+    let main_secs = store::main_timeout(pool).await;
+    let main = probe::probe_pool(pool, probe::timeout(main_secs)).await;
     let now: String = sqlx::query_scalar("SELECT to_char(now() AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI')")
         .fetch_one(pool)
         .await
@@ -120,6 +127,7 @@ pub async fn list_databases() -> Result<Vec<DatabaseItem>, ServerFnError> {
         groups: MAIN_GROUPS.iter().map(|g| g.to_string()).collect(),
         added_at: String::new(),
         added_by_name: String::new(),
+        timeout_secs: main_secs,
     }];
 
     let rows = store::list(pool).await.map_err(ServerFnError::new)?;
@@ -145,6 +153,7 @@ pub async fn list_databases() -> Result<Vec<DatabaseItem>, ServerFnError> {
         groups: Vec::new(),
         added_at: r.added_at,
         added_by_name: r.added_by_name,
+        timeout_secs: r.timeout_secs,
     }));
     Ok(out)
 }
@@ -212,13 +221,34 @@ pub async fn check_database(id: String) -> Result<MutationResult, ServerFnError>
 
     require_admin().await?;
     if id.trim().is_empty() {
-        return Ok(done(probe::probe_pool(db::pool()).await.map(|_| "Database chính: kết nối được.".to_string())));
+        let pool = db::pool();
+        let wait = probe::timeout(store::main_timeout(pool).await);
+        return Ok(done(probe::probe_pool(pool, wait).await.map(|_| "Database chính: kết nối được.".to_string())));
     }
     let id = match parse_id(&id) {
         Ok(id) => id,
         Err(e) => return Ok(done(Err(e))),
     };
     Ok(done(store::check(db::pool(), id).await))
+}
+
+/// "Sửa thời gian chờ". Empty id = the main database.
+#[server]
+pub async fn set_database_timeout(id: String, secs: i32) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::require_admin;
+    use crate::server::databases::store;
+    use crate::server::db;
+
+    let user = require_admin().await?;
+    let id = if id.trim().is_empty() {
+        None
+    } else {
+        match parse_id(&id) {
+            Ok(id) => Some(id),
+            Err(e) => return Ok(done(Err(e))),
+        }
+    };
+    Ok(done(store::set_timeout(db::pool(), Some(user.id), id, secs).await))
 }
 
 #[cfg(test)]
@@ -234,6 +264,13 @@ mod tests {
         assert_eq!(mask_url("postgres://chu@db.may-chu-mau.example/app"), "postgres://chu@db.may-chu-mau.example/app");
         assert_eq!(mask_url("postgres://chu:p@ss@db.may-chu-mau.example/app"), "postgres://chu:••••••••@db.may-chu-mau.example/app");
         assert_eq!(mask_url("dang go do"), "dang go do");
+    }
+
+    #[cfg(feature = "ssr")]
+    #[test]
+    fn timeout_range_matches_server() {
+        use crate::server::databases::probe;
+        assert_eq!((MIN_TIMEOUT_SECS, MAX_TIMEOUT_SECS), (probe::MIN_TIMEOUT_SECS, probe::MAX_TIMEOUT_SECS));
     }
 
     #[test]

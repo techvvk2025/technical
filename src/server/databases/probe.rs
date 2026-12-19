@@ -7,8 +7,25 @@ use std::time::Duration;
 use sqlx::postgres::{PgConnectOptions, PgConnection};
 use sqlx::{Connection, PgPool};
 
-/// Longest wait for a database to answer (a sleeping Neon database needs a few seconds to wake up).
-pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+/// Longest wait for a database to answer, in seconds: default and the range the user may set (per database, in ⋯ →
+/// "Sửa thời gian chờ"; a sleeping Neon database needs a few seconds to wake up).
+pub const DEFAULT_TIMEOUT_SECS: i32 = 15;
+pub const MIN_TIMEOUT_SECS: i32 = 5;
+pub const MAX_TIMEOUT_SECS: i32 = 120;
+
+/// Seconds as typed by the user → checked value, or the sentence to show.
+pub fn parse_timeout(secs: i32) -> Result<i32, String> {
+    if (MIN_TIMEOUT_SECS..=MAX_TIMEOUT_SECS).contains(&secs) {
+        Ok(secs)
+    } else {
+        Err(format!("Thời gian chờ phải từ {MIN_TIMEOUT_SECS} đến {MAX_TIMEOUT_SECS} giây."))
+    }
+}
+
+/// A stored value as a `Duration`; anything out of range falls back to the default.
+pub fn timeout(secs: i32) -> Duration {
+    Duration::from_secs(parse_timeout(secs).unwrap_or(DEFAULT_TIMEOUT_SECS) as u64)
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Probe {
@@ -18,28 +35,28 @@ pub struct Probe {
 }
 
 /// Connect with `opts`, read the numbers, close. Error = sentence for the user (never the address).
-pub async fn probe_options(opts: &PgConnectOptions) -> Result<Probe, String> {
+pub async fn probe_options(opts: &PgConnectOptions, wait: Duration) -> Result<Probe, String> {
     let work = async {
         let mut conn = PgConnection::connect_with(opts).await.map_err(|e| error_text(&e))?;
         let result = read(&mut conn).await;
         let _ = conn.close().await;
         result
     };
-    match tokio::time::timeout(CONNECT_TIMEOUT, work).await {
+    match tokio::time::timeout(wait, work).await {
         Ok(r) => r,
-        Err(_) => Err(format!("Database không trả lời sau {} giây. Kiểm tra địa chỉ hoặc thử lại sau.", CONNECT_TIMEOUT.as_secs())),
+        Err(_) => Err(format!("Database không trả lời sau {} giây. Kiểm tra địa chỉ, thử lại sau, hoặc tăng thời gian chờ (⋯ → Sửa thời gian chờ).", wait.as_secs())),
     }
 }
 
 /// Same numbers for the main database, through the app's own pool.
-pub async fn probe_pool(pool: &PgPool) -> Result<Probe, String> {
+pub async fn probe_pool(pool: &PgPool, wait: Duration) -> Result<Probe, String> {
     let work = async {
         let mut conn = pool.acquire().await.map_err(|e| error_text(&e))?;
         read(&mut *conn).await
     };
-    match tokio::time::timeout(CONNECT_TIMEOUT, work).await {
+    match tokio::time::timeout(wait, work).await {
         Ok(r) => r,
-        Err(_) => Err(format!("Database không trả lời sau {} giây.", CONNECT_TIMEOUT.as_secs())),
+        Err(_) => Err(format!("Database không trả lời sau {} giây.", wait.as_secs())),
     }
 }
 
@@ -110,6 +127,15 @@ fn short(m: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn timeouts() {
+        assert_eq!(parse_timeout(15), Ok(15));
+        assert!(parse_timeout(5).is_ok() && parse_timeout(120).is_ok());
+        assert!(parse_timeout(4).is_err() && parse_timeout(121).is_err());
+        assert_eq!(timeout(30), Duration::from_secs(30));
+        assert_eq!(timeout(0), Duration::from_secs(15));
+    }
 
     #[test]
     fn size_settings() {

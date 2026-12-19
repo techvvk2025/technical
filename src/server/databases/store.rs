@@ -29,6 +29,7 @@ pub struct DbRow {
     pub scanned_at: String,
     pub added_at: String,
     pub added_by_name: String,
+    pub timeout_secs: i32,
 }
 
 fn db_err(e: sqlx::Error) -> String {
@@ -54,7 +55,7 @@ pub fn main_target() -> Option<Target> {
 }
 
 pub async fn list(pool: &PgPool) -> Result<Vec<DbRow>, String> {
-    type Row = (Uuid, String, String, String, String, String, String, Option<i64>, Option<i64>, String, String, String);
+    type Row = (Uuid, String, String, String, String, String, String, Option<i64>, Option<i64>, String, String, String, i32);
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT d.id, d.name, d.host, d.provider, \
                 COALESCE(to_char(d.last_ok_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), ''), \
@@ -63,7 +64,7 @@ pub async fn list(pool: &PgPool) -> Result<Vec<DbRow>, String> {
                 d.used_bytes, d.limit_bytes, \
                 COALESCE(to_char(d.scanned_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), ''), \
                 to_char(d.added_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), \
-                COALESCE(u.full_name, '') \
+                COALESCE(u.full_name, ''), d.timeout_secs \
          FROM data_databases d LEFT JOIN users u ON u.id = d.added_by \
          ORDER BY d.added_at, d.name",
     )
@@ -85,6 +86,7 @@ pub async fn list(pool: &PgPool) -> Result<Vec<DbRow>, String> {
             scanned_at: r.9,
             added_at: r.10,
             added_by_name: r.11,
+            timeout_secs: r.12,
         })
         .collect())
 }
@@ -112,7 +114,7 @@ pub async fn check_duplicate(pool: &PgPool, target: &Target) -> Result<(), Strin
 pub async fn preview(pool: &PgPool, raw: &str) -> Result<(Target, Probe), String> {
     let (opts, target) = url::parse(raw)?;
     check_duplicate(pool, &target).await?;
-    let p = probe::probe_options(&opts).await?;
+    let p = probe::probe_options(&opts, probe::timeout(probe::DEFAULT_TIMEOUT_SECS)).await?;
     Ok((target, p))
 }
 
@@ -211,16 +213,16 @@ pub async fn delete(pool: &PgPool, actor: Option<Uuid>, id: Uuid) -> Result<Stri
 
 /// Connect to one database now and save the result. Ok = message for the toast; Err = why it failed.
 pub async fn check(pool: &PgPool, id: Uuid) -> Result<String, String> {
-    let row: Option<(String, String)> = sqlx::query_as("SELECT name, url FROM data_databases WHERE id = $1")
+    let row: Option<(String, String, i32)> = sqlx::query_as("SELECT name, url, timeout_secs FROM data_databases WHERE id = $1")
         .bind(id)
         .fetch_optional(pool)
         .await
         .map_err(db_err)?;
-    let Some((name, raw)) = row else {
+    let Some((name, raw, secs)) = row else {
         return Err("Database không còn trong danh sách. Tải lại trang.".to_string());
     };
     let result = match url::parse(&raw) {
-        Ok((opts, _)) => probe::probe_options(&opts).await,
+        Ok((opts, _)) => probe::probe_options(&opts, probe::timeout(secs)).await,
         Err(e) => Err(e),
     };
     save_result(pool, id, &result).await?;
@@ -250,6 +252,71 @@ pub async fn refresh_stale(pool: &PgPool) {
         });
     }
     while set.join_next().await.is_some() {}
+}
+
+/// Wait set for the main database (row `main_database` of `server_settings`); default when never set.
+pub async fn main_timeout(pool: &PgPool) -> i32 {
+    let v: Option<serde_json::Value> =
+        sqlx::query_scalar("SELECT config FROM server_settings WHERE kind = 'main_database'").fetch_optional(pool).await.unwrap_or(None);
+    v.and_then(|c| c.get("timeout_secs").and_then(|n| n.as_i64()))
+        .and_then(|n| i32::try_from(n).ok())
+        .and_then(|n| probe::parse_timeout(n).ok())
+        .unwrap_or(probe::DEFAULT_TIMEOUT_SECS)
+}
+
+/// "Sửa thời gian chờ": `id` = `None` for the main database. Written to the change log.
+pub async fn set_timeout(pool: &PgPool, actor: Option<Uuid>, id: Option<Uuid>, secs: i32) -> Result<String, String> {
+    let secs = probe::parse_timeout(secs)?;
+    let mut tx = pool.begin().await.map_err(db_err)?;
+    let (name, old) = match id {
+        Some(id) => {
+            let row: Option<(String, i32)> =
+                sqlx::query_as("SELECT name, timeout_secs FROM data_databases WHERE id = $1 FOR UPDATE")
+                    .bind(id)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(db_err)?;
+            let Some((name, old)) = row else {
+                return Err("Database không còn trong danh sách. Tải lại trang.".to_string());
+            };
+            sqlx::query("UPDATE data_databases SET timeout_secs = $2 WHERE id = $1")
+                .bind(id)
+                .bind(secs)
+                .execute(&mut *tx)
+                .await
+                .map_err(db_err)?;
+            (name, old)
+        }
+        None => {
+            let old = main_timeout(pool).await;
+            sqlx::query(
+                "INSERT INTO server_settings (kind, config, updated_by) VALUES ('main_database', $1, $2) \
+                 ON CONFLICT (kind) DO UPDATE SET config = EXCLUDED.config, updated_at = now(), updated_by = EXCLUDED.updated_by",
+            )
+            .bind(serde_json::json!({ "timeout_secs": secs }))
+            .bind(actor)
+            .execute(&mut *tx)
+            .await
+            .map_err(db_err)?;
+            ("Database chính".to_string(), old)
+        }
+    };
+    if old == secs {
+        return Ok("Thời gian chờ không đổi.".to_string());
+    }
+    audit(
+        &mut tx,
+        actor,
+        id,
+        "UPDATE",
+        format!("Đổi thời gian chờ kết nối của \"{name}\" {old} → {secs} giây"),
+        Some(serde_json::json!({ "timeout_secs": old })),
+        Some(serde_json::json!({ "timeout_secs": secs })),
+    )
+    .await
+    .map_err(db_err)?;
+    tx.commit().await.map_err(db_err)?;
+    Ok(format!("Đã đặt thời gian chờ của \"{name}\" là {secs} giây."))
 }
 
 async fn save_result(pool: &PgPool, id: Uuid, result: &Result<Probe, String>) -> Result<(), String> {

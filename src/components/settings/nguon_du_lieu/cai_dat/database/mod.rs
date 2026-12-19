@@ -9,11 +9,13 @@ mod kiem_tra;
 mod menu;
 mod the;
 mod them;
+mod thoi_gian_cho;
 mod xoa;
 
 pub(in crate::components::settings::nguon_du_lieu) use self::chung::DbCtx;
 pub(super) use self::doi_ten::DoiTenDb;
 pub(super) use self::them::ThemDb;
+pub(super) use self::thoi_gian_cho::ThoiGianCho;
 pub(super) use self::xoa::XoaDb;
 
 use leptos::prelude::*;
@@ -40,7 +42,11 @@ pub(super) fn db_count(ctx: DbCtx) -> ViewFn {
 }
 
 #[component]
-pub(super) fn Database(on_rename: Callback<DatabaseItem>, on_delete: Callback<DatabaseItem>) -> impl IntoView {
+pub(super) fn Database(
+    on_timeout: Callback<DatabaseItem>,
+    on_rename: Callback<DatabaseItem>,
+    on_delete: Callback<DatabaseItem>,
+) -> impl IntoView {
     let ctx = expect_context::<DbCtx>();
     let list = ctx.list;
     view! {
@@ -49,8 +55,8 @@ pub(super) fn Database(on_rename: Callback<DatabaseItem>, on_delete: Callback<Da
                 match list.await {
                     Ok(items) => {
                         let scanned = items.iter().find(|d| d.is_main).map(|d| d.scanned_at.clone()).unwrap_or_default();
-                        let rows = items.iter().map(|d| view! { <HangDb item=d.clone() on_rename=on_rename on_delete=on_delete /> }).collect_view();
-                        let cards = items.iter().map(|d| view! { <TheDb item=d.clone() on_rename=on_rename on_delete=on_delete /> }).collect_view();
+                        let rows = items.iter().map(|d| view! { <HangDb item=d.clone() on_timeout=on_timeout on_rename=on_rename on_delete=on_delete /> }).collect_view();
+                        let cards = items.iter().map(|d| view! { <TheDb item=d.clone() on_timeout=on_timeout on_rename=on_rename on_delete=on_delete /> }).collect_view();
                         view! {
                             <p class="m-0 mb-2 text-xs text-ui-muted" data-testid="ghi-chu-database">
                                 "Database chính lấy từ " <code>"DATABASE_URL"</code>
