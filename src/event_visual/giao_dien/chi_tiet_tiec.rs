@@ -105,15 +105,57 @@ fn EventView(e: EventDetail) -> impl IntoView {
     } else {
         format!("{} · {}", e.event_type, e.event_name)
     };
+    let when = format!("{} · {} · {}", e.weekday, e.date, slot_label(e.slot));
+    let beo_href = format!("/events/{}/xem-beo{}", e.id, carry);
+    let layout_href = format!("/events/{}/xem-layout{}", e.id, carry);
+    let stage_href = format!("/events/{}/stage", e.id);
     view! {
-        <A href=move || back().0 attr:class="back">{move || back().1}</A>
-        <div class="detail-head">
-            <p class="eyebrow">{format!("{} · {} · {}", e.weekday, e.date, slot_label(e.slot))}</p>
+        // Điện thoại: đầu trang giữ cố định khi cuộn (tên tiệc; quay lại · thời gian; các nút mở thẻ).
+        // Chỉ đổi chỗ hiển thị, cùng đường dẫn và điều kiện hiện nút như bản máy tính bên dưới.
+        <div class="ev-phone-head">
+            <h1 class="glitch" data-text=title.clone()>{title.clone()}</h1>
+            <div class="ev-phone-row">
+                <A href=move || back().0 attr:class="back">{move || back().1}</A>
+                <span class="eyebrow">{when.clone()}</span>
+            </div>
+            <div class="head-actions">
+                {e.has_pdf
+                    .then(|| {
+                        view! {
+                            <A href=beo_href.clone() attr:class="btn sim">
+                                "CHI TIẾT BEO ▸"
+                            </A>
+                        }
+                    })}
+                <A href=stage_href attr:class="btn sim">
+                    "MÔ PHỎNG SÂN KHẤU ▸"
+                </A>
+                {e.has_layout
+                    .then(|| {
+                        view! {
+                            <A href=layout_href.clone() attr:class="btn sim">
+                                "XEM LAYOUT ▸"
+                            </A>
+                        }
+                    })}
+            </div>
+            {(!e.has_pdf)
+                .then(|| {
+                    view! {
+                        <p class="meta">
+                            "Chưa có PDF cho tiệc này. Admin quét lại từ ngày cần xem (trang Quản trị) để lưu PDF."
+                        </p>
+                    }
+                })}
+        </div>
+        <A href=move || back().0 attr:class="back ev-desk">{move || back().1}</A>
+        <div class="detail-head ev-desk">
+            <p class="eyebrow">{when}</p>
             <h1 class="glitch" data-text=title.clone()>{title.clone()}</h1>
             <div class="head-actions">
                 {if e.has_pdf {
                     view! {
-                        <A href=format!("/events/{}/xem-beo{}", e.id, carry) attr:class="btn sim">
+                        <A href=beo_href attr:class="btn sim">
                             "CHI TIẾT BEO ▸"
                         </A>
                     }
@@ -129,7 +171,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
                 {e.has_layout
                     .then(|| {
                         view! {
-                            <A href=format!("/events/{}/xem-layout{}", e.id, carry) attr:class="btn sim">
+                            <A href=layout_href attr:class="btn sim">
                                 "XEM LAYOUT ▸"
                             </A>
                         }

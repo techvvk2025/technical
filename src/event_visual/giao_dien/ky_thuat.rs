@@ -4,7 +4,7 @@ use leptos::prelude::*;
 use crate::event_visual::api::*;
 use leptos_router::components::A;
 
-/// Mục KỸ THUẬT: nguyên văn từ phiếu, kèm dòng số tấm xanh dưới dòng sân khấu và catwalk, các ghi chú đỏ về sân khấu lệch
+/// Mục KỸ THUẬT (nút MÔ PHỎNG SÂN KHẤU ở đây chỉ hiện trên máy tính; điện thoại nằm ở đầu trang): nguyên văn từ phiếu, kèm dòng số tấm xanh dưới dòng sân khấu và catwalk, các ghi chú đỏ về sân khấu lệch
 /// và (dưới cùng) mục BIỂU NGỮ & PHÔNG MÀN nếu phiếu có.
 #[component]
 pub(super) fn TechnicalField(e: EventDetail) -> impl IntoView {
@@ -33,7 +33,7 @@ pub(super) fn TechnicalField(e: EventDetail) -> impl IntoView {
         <section class="field block">
             <div class="field-head">
                 <h3>"KỸ THUẬT"</h3>
-                <A href=format!("/events/{}/stage", e.id) attr:class="btn sim">
+                <A href=format!("/events/{}/stage", e.id) attr:class="btn sim ev-desk">
                     "MÔ PHỎNG SÂN KHẤU ▸"
                 </A>
             </div>
