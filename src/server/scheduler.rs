@@ -101,7 +101,26 @@ async fn run_due_sources(pool: &PgPool) {
             Err(_) => (false, "Quá thời gian chờ (hơn 3 phút).".to_string()),
         };
         tracing::info!("tự đồng bộ \"{label}\" ({kind}): {} - {msg}", if ok { "ok" } else { "lỗi" });
+        note_skipped(&kind, &label, ok, &msg);
         sync_schedule::record(pool, id, ok, &msg, true).await;
+    }
+}
+
+/// E3 (a): lượt tự đồng bộ của nhóm đã chuyển gặp lỗi database thì ghi câu báo ở mục D;
+/// lượt sau chạy xong thì xóa câu báo.
+fn note_skipped(kind: &str, label: &str, ok: bool, msg: &str) {
+    use crate::server::databases::{checks, lookup};
+    let code = match kind {
+        "equipment" => lookup::THIET_BI,
+        "maintenance_log" => lookup::BAO_TRI,
+        "repair_log" => lookup::SUA_CHUA,
+        _ => return,
+    };
+    let db_error = msg.starts_with("Lỗi database") || msg.contains("chỉ xem") || msg.contains("Quá thời gian");
+    if ok {
+        checks::set_skipped(code, label, None);
+    } else if db_error {
+        checks::set_skipped(code, &format!("Tự đồng bộ «{label}»"), Some(msg.to_string()));
     }
 }
 

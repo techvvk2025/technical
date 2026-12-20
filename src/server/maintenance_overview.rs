@@ -128,8 +128,10 @@ pub async fn load(pool: &PgPool, period: Period, today: NaiveDate) -> Result<Mai
     // The 7-day window needs the log dates of its months: reuse the period load when it already covers them,
     // otherwise load just the window (never one range spanning from a past period to today).
     let window_inside = window.iter().all(|w| months.contains(w));
+    let equipment_pool = crate::server::databases::routing::pool_or(crate::server::databases::lookup::THIET_BI, pool);
     let (devices_count, devices, window_devices) = tokio::try_join!(
-        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM equipment WHERE deleted_at IS NULL").fetch_one(pool),
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM equipment WHERE deleted_at IS NULL")
+            .fetch_one(&equipment_pool),
         auto_plan::load_devices(pool, "", "", first.0, last.1),
         async {
             match (window_inside, window.first(), window.last()) {

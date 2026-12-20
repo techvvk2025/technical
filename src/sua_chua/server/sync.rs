@@ -486,6 +486,20 @@ pub async fn tick(pool: &PgPool) {
         return;
     }
     let result = tokio::time::timeout(Duration::from_secs(150), run(pool, true)).await;
+    // E3 (a): lượt tự đồng bộ phiếu bị lỗi thì mục D báo ở nhóm Phiếu yêu cầu
+    {
+        use crate::server::databases::{checks, lookup};
+        let job = "Tự đồng bộ phiếu sửa chữa";
+        let ok = store::load(pool).await.ok().and_then(|s| s.last_sync_ok).unwrap_or(true);
+        if result.is_err() {
+            checks::set_skipped(lookup::PHIEU, job, Some("quá thời gian chờ".into()));
+        } else if ok {
+            checks::set_skipped(lookup::PHIEU, job, None);
+        } else {
+            let why = store::load(pool).await.ok().and_then(|s| s.last_sync_message).unwrap_or_else(|| "lỗi".into());
+            checks::set_skipped(lookup::PHIEU, job, Some(why));
+        }
+    }
     if result.is_err() {
         let _ = store::record(pool, false, "Quá thời gian chờ khi đồng bộ (150 giây). Sẽ thử lại.", true).await;
     }

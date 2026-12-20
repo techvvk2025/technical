@@ -8,6 +8,7 @@ use chrono::NaiveDate;
 use sqlx::types::Uuid;
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
+use crate::server::databases::{lookup, routing};
 use crate::api::history::{
     HistoryFilter, HistoryItem, HistoryRows, HistoryStats, ORIGINS, ORIGIN_FILE, ORIGIN_SHEET,
 };
@@ -45,9 +46,34 @@ fn dmy(d: NaiveDate) -> String {
 // Danh sách
 // ---------------------------------------------------------------------------
 
+/// Phần 2 (D2 a): thiết bị qua bản sao tra cứu ở cùng database với Lịch sử bảo trì.
 const FROM_SQL: &str = " FROM maintenance_log_entries l \
-    LEFT JOIN equipment e ON upper(e.code) = upper(l.equipment_code) AND e.deleted_at IS NULL \
-    LEFT JOIN equipment_groups g ON g.id = e.group_id";
+    LEFT JOIN equipment_lookup e ON upper(e.code) = upper(l.equipment_code) AND e.deleted_at IS NULL";
+
+/// Database của nhóm Lịch sử bảo trì (chính hoặc phụ).
+fn data(main: &PgPool) -> PgPool {
+    routing::pool_or(lookup::BAO_TRI, main)
+}
+
+/// Quyền ghi của nhóm (đang chuyển thì từ chối, chỉ xem).
+fn writer(main: &PgPool) -> Result<routing::Writer, HistoryError> {
+    routing::writer_with(lookup::BAO_TRI, main).map_err(HistoryError::Invalid)
+}
+
+/// E2 (a): nhật ký thay đổi ở database chính, ghi ngay sau khi lưu.
+async fn audit(main: &PgPool, actor: Uuid, entity: Uuid, action: &str, summary: &str) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO maintenance_history (user_id, entity_type, entity_id, action, summary) \
+         VALUES ($1, 'maintenance_log', $2, $3, $4)",
+    )
+    .bind(actor)
+    .bind(entity)
+    .bind(action)
+    .bind(summary)
+    .execute(main)
+    .await?;
+    Ok(())
+}
 
 pub(crate) fn period(year: i32, month: i32) -> Option<(NaiveDate, NaiveDate)> {
     if month == 0 {
@@ -62,7 +88,7 @@ fn push_where(qb: &mut QueryBuilder<'_, Postgres>, from: NaiveDate, to: NaiveDat
     qb.push(" WHERE l.performed_on BETWEEN ").push_bind(from).push(" AND ").push_bind(to);
     let group = clean(&f.group);
     if !group.is_empty() {
-        qb.push(" AND COALESCE(g.name, l.sheet_group, '') = ").push_bind(group);
+        qb.push(" AND COALESCE(e.group_name, l.sheet_group, '') = ").push_bind(group);
     }
     let type_label = clean(&f.type_label);
     if !type_label.is_empty() {
@@ -82,7 +108,8 @@ fn push_where(qb: &mut QueryBuilder<'_, Postgres>, from: NaiveDate, to: NaiveDat
     }
 }
 
-pub async fn list(pool: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate) -> Result<HistoryRows, sqlx::Error> {
+pub async fn list(main: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate) -> Result<HistoryRows, sqlx::Error> {
+    let pool = &data(main);
     let Some((from, to)) = period(year, f.month) else {
         return Ok(HistoryRows { year, today: today.to_string(), items: vec![], total: 0, page: 1, page_size: f.page_size, stats: HistoryStats::default() });
     };
@@ -111,7 +138,7 @@ pub async fn list(pool: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate)
     let fetch_rows = |page: i64| {
         let mut qb = QueryBuilder::<Postgres>::new(
             "SELECT l.id::text, l.performed_on, l.equipment_code, COALESCE(e.name, l.sheet_name), \
-                    COALESCE(g.name, l.sheet_group), COALESCE(e.type_label, l.sheet_type), l.form, l.content, l.performed_by, l.helper, l.note, l.origin, (e.id IS NOT NULL), \
+                    COALESCE(e.group_name, l.sheet_group), COALESCE(e.type_label, l.sheet_type), l.form, l.content, l.performed_by, l.helper, l.note, l.origin, (e.id IS NOT NULL), \
                     e.frequency_months, \
                     COALESCE((SELECT l2.id FROM maintenance_log_entries l2 \
                                WHERE upper(l2.equipment_code) = upper(l.equipment_code) AND l2.performed_on <= ",
@@ -176,9 +203,10 @@ pub async fn list(pool: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate)
     Ok(HistoryRows { year, today: today.to_string(), items, total: stats.entries, page, page_size, stats })
 }
 
-pub async fn device_options(pool: &PgPool) -> Result<Vec<DeviceChoice>, sqlx::Error> {
+pub async fn device_options(main: &PgPool) -> Result<Vec<DeviceChoice>, sqlx::Error> {
+    // B3 (b): chọn từ bản sao tra cứu ở database đang ghi (cùng nguồn với bước kiểm khi lưu)
     let rows: Vec<(String, String)> =
-        sqlx::query_as("SELECT code, name FROM equipment WHERE deleted_at IS NULL ORDER BY code").fetch_all(pool).await?;
+        sqlx::query_as("SELECT code, name FROM equipment_lookup WHERE deleted_at IS NULL ORDER BY code").fetch_all(&data(main)).await?;
     Ok(rows.into_iter().map(|(code, name)| DeviceChoice { code, name }).collect())
 }
 
@@ -204,7 +232,9 @@ fn limited(label: &str, value: &str, max: usize) -> Result<Option<String>, Histo
     Ok(clean_opt(&v))
 }
 
-pub async fn add_entry(pool: &PgPool, actor: Uuid, e: NewEntry, today: NaiveDate) -> Result<String, HistoryError> {
+pub async fn add_entry(main: &PgPool, actor: Uuid, e: NewEntry, today: NaiveDate) -> Result<String, HistoryError> {
+    let w = writer(main)?;
+    let pool = &w.pool;
     let code = clean(&e.code);
     if code.is_empty() {
         return invalid("Hãy chọn thiết bị (ID).");
@@ -222,7 +252,7 @@ pub async fn add_entry(pool: &PgPool, actor: Uuid, e: NewEntry, today: NaiveDate
     let note = limited("Ghi chú", &e.note, 500)?;
 
     let device: Option<(String, String)> =
-        sqlx::query_as("SELECT code, name FROM equipment WHERE deleted_at IS NULL AND upper(code) = upper($1)")
+        sqlx::query_as("SELECT code, name FROM equipment_lookup WHERE deleted_at IS NULL AND upper(code) = upper($1)")
             .bind(&code)
             .fetch_optional(pool)
             .await?;
@@ -261,20 +291,14 @@ pub async fn add_entry(pool: &PgPool, actor: Uuid, e: NewEntry, today: NaiveDate
         return invalid("Đã có lần bảo trì giống hệt (cùng ngày, thiết bị, hình thức và nội dung).");
     };
     let summary = format!("Thêm lịch sử bảo trì {device_code} ({device_name}) ngày {}", dmy(date));
-    sqlx::query(
-        "INSERT INTO maintenance_history (user_id, entity_type, entity_id, action, summary) \
-         VALUES ($1, 'maintenance_log', $2, 'CREATE', $3)",
-    )
-    .bind(actor)
-    .bind(id)
-    .bind(&summary)
-    .execute(&mut *tx)
-    .await?;
     tx.commit().await?;
+    audit(main, actor, id, "CREATE", &summary).await?;
     Ok(format!("Đã thêm lần bảo trì {device_code} ngày {}.", dmy(date)))
 }
 
-pub async fn delete_entry(pool: &PgPool, actor: Uuid, id: &str) -> Result<String, HistoryError> {
+pub async fn delete_entry(main: &PgPool, actor: Uuid, id: &str) -> Result<String, HistoryError> {
+    let w = writer(main)?;
+    let pool = &w.pool;
     let Ok(uuid) = Uuid::parse_str(id.trim()) else {
         return invalid("Mã dòng không hợp lệ.");
     };
@@ -292,16 +316,8 @@ pub async fn delete_entry(pool: &PgPool, actor: Uuid, id: &str) -> Result<String
         return invalid("Dòng đồng bộ từ Google Sheet không xóa ở đây, vì lần đồng bộ sau sẽ thêm lại. Hãy sửa trong Google Sheet.");
     }
     sqlx::query("DELETE FROM maintenance_log_entries WHERE id = $1").bind(uuid).execute(&mut *tx).await?;
-    sqlx::query(
-        "INSERT INTO maintenance_history (user_id, entity_type, entity_id, action, summary) \
-         VALUES ($1, 'maintenance_log', $2, 'DELETE', $3)",
-    )
-    .bind(actor)
-    .bind(uuid)
-    .bind(format!("Xóa lịch sử bảo trì {code} ngày {}", dmy(date)))
-    .execute(&mut *tx)
-    .await?;
     tx.commit().await?;
+    audit(main, actor, uuid, "DELETE", &format!("Xóa lịch sử bảo trì {code} ngày {}", dmy(date))).await?;
     Ok(format!("Đã xóa lần bảo trì {code} ngày {}.", dmy(date)))
 }
 
@@ -332,7 +348,7 @@ impl ImportReport {
 
 /// Đọc file CSV (cùng tên cột với sheet Lịch sử bảo trì) và thêm các dòng chưa có. `commit = false`: chạy thử rồi hoàn tác.
 pub async fn import_file(
-    pool: &PgPool,
+    main: &PgPool,
     actor: Uuid,
     file_name: &str,
     text: &str,
@@ -376,6 +392,9 @@ pub async fn import_file(
         return Ok(report);
     }
 
+    // Phần 2: dữ liệu ở database của nhóm; nhật ký nhập file, nhật ký thay đổi ở database chính sau khi lưu (E2 a)
+    let w = if commit { Some(routing::writer_with(lookup::BAO_TRI, main).map_err(|m| sqlx::Error::Protocol(m))?) } else { None };
+    let pool = &data(main);
     let mut tx = pool.begin().await?;
     let fps: Vec<String> = valid.iter().map(|r| r.fingerprint.clone()).collect();
     let existing: Vec<(String,)> =
@@ -416,7 +435,7 @@ pub async fn import_file(
 
     // ID chưa có trong danh sách thiết bị: vẫn nhập, tự khớp khi thiết bị được thêm sau
     let known: Vec<(String,)> =
-        sqlx::query_as("SELECT code FROM equipment WHERE deleted_at IS NULL").fetch_all(&mut *tx).await?;
+        sqlx::query_as("SELECT code FROM equipment_lookup WHERE deleted_at IS NULL").fetch_all(&mut *tx).await?;
     let known: HashSet<String> = known.into_iter().map(|(c,)| key(&c)).collect();
     for u in unknown_ids(&known, valid.iter().map(|r| (r.code.as_str(), r.name.as_deref(), r.location.as_deref()))) {
         let line = valid.iter().find(|r| key(&r.code) == key(&u.code)).map(|r| r.line).unwrap_or(0);
@@ -435,6 +454,9 @@ pub async fn import_file(
     report.warnings = count(&issues, Severity::Warning);
 
     if commit {
+        tx.commit().await?;
+        drop(w);
+        let mut tx = main.begin().await?;
         let log_id: Uuid = sqlx::query_scalar(
             "INSERT INTO import_logs \
                  (user_id, kind, file_name, plan_year, status, total_rows, inserted_rows, updated_rows, skipped_rows, error_rows, issues) \
