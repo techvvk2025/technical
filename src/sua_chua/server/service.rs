@@ -100,8 +100,9 @@ fn vn(t: Option<chrono::DateTime<chrono::Utc>>) -> Option<String> {
 pub async fn settings_view() -> Result<SettingsView, ServerFnError> {
     let p = pool();
     let s = store::load(p).await.map_err(db_error)?;
-    let dirty: i64 = sqlx::query_scalar("SELECT count(*) FROM facility_repairs WHERE sheet_dirty").fetch_one(p).await.map_err(db_error)?;
-    let pending_photos: i64 = sqlx::query_scalar("SELECT count(*) FROM facility_repair_photos WHERE drive_file_id IS NULL").fetch_one(p).await.map_err(db_error)?;
+    let data = repo::data(p);
+    let dirty: i64 = sqlx::query_scalar("SELECT count(*) FROM facility_repairs WHERE sheet_dirty").fetch_one(&data).await.map_err(db_error)?;
+    let pending_photos: i64 = sqlx::query_scalar("SELECT count(*) FROM facility_repair_photos WHERE drive_file_id IS NULL").fetch_one(&data).await.map_err(db_error)?;
     let next = sync::secs_until_next(p).await.map(|secs| chrono::Utc::now() + chrono::Duration::milliseconds((secs.max(0.0) * 1000.0) as i64));
     Ok(SettingsView {
         sheet: s.sheet_id.clone(),

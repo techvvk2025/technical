@@ -474,15 +474,22 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
                 (u.password_hash = '!unset'), \
                 to_char(last_login_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI'), \
                 to_char(u.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY'), \
-                u.department_id, d.name, d.color, u.is_department_head, \
-                (SELECT count(*) FROM facility_repairs r WHERE r.claimed_by = u.id \
-                   AND r.status IN ('IN_PROGRESS','WAITING_PARTS','WAITING_VENDOR','PROPOSE_SCRAP'))::bigint \
+                u.department_id, d.name, d.color, u.is_department_head, 0::bigint \
          FROM users u LEFT JOIN departments d ON d.id = u.department_id WHERE u.deleted_at IS NULL ORDER BY u.is_active DESC, u.username",
     )
     .fetch_all(pool)
     .await
     .map_err(db_error)?;
     let locked = throttle::locked_usernames(pool).await.map_err(db_error)?;
+    // Phần 2: phiếu đang nhận ở database của nhóm Phiếu yêu cầu (có thể là database phụ): đếm riêng, ghép theo mã người
+    let claimed: Vec<(Uuid, i64)> = sqlx::query_as(
+        "SELECT claimed_by, count(*) FROM facility_repairs \
+         WHERE claimed_by IS NOT NULL AND status IN ('IN_PROGRESS','WAITING_PARTS','WAITING_VENDOR','PROPOSE_SCRAP') GROUP BY claimed_by",
+    )
+    .fetch_all(&crate::server::databases::routing::pool_or("phieu_yeu_cau", pool))
+    .await
+    .map_err(db_error)?;
+    let claimed: std::collections::HashMap<Uuid, i64> = claimed.into_iter().collect();
 
     Ok(rows
         .into_iter()
@@ -492,6 +499,7 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
                     .get(&username)
                     .map(|secs| throttle::minutes_left(*secs))
                     .unwrap_or(0);
+                let open_repairs = open_repairs + claimed.get(&id).copied().unwrap_or(0);
                 AccountItem {
                     is_me: id == me.id,
                     id: id.to_string(),

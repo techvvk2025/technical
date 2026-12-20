@@ -182,6 +182,14 @@ pub async fn delete(pool: &PgPool, actor: Uuid, id: Uuid) -> Result<String, User
     if members > 0 {
         return Err(UserError::Invalid(format!("Bộ phận {name} còn {members} thành viên. Hãy chuyển hoặc gỡ hết thành viên trước, hoặc chỉ Ngừng bộ phận.")));
     }
+    // Phần 2 (B7 a): bộ phận còn phiếu yêu cầu dùng tới thì chỉ ngưng, không xóa (khóa ngoại giữa nhóm đã gỡ)
+    let tickets: i64 = sqlx::query_scalar("SELECT count(*) FROM facility_repairs WHERE department_id = $1")
+        .bind(id)
+        .fetch_one(&crate::server::databases::routing::pool_or("phieu_yeu_cau", pool))
+        .await?;
+    if tickets > 0 {
+        return Err(UserError::Invalid(format!("Bộ phận {name} còn {tickets} phiếu yêu cầu sửa chữa. Không xóa được, chỉ Ngừng bộ phận.")));
+    }
     sqlx::query("UPDATE feature_settings SET allowed_departments = array_remove(allowed_departments, $1) WHERE $1 = ANY(allowed_departments)").bind(id).execute(&mut *tx).await?;
     sqlx::query("DELETE FROM departments WHERE id = $1").bind(id).execute(&mut *tx).await?;
     log(&mut tx, actor, "department", id, "DELETE", &format!("Xóa bộ phận {name}"), json!({ "name": name, "code": code }), json!({})).await?;
