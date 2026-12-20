@@ -71,7 +71,7 @@ fn type_chip(item: &RepairHistoryItem) -> Option<impl IntoView> {
 
 #[component]
 pub fn BangSuaChua(data: RepairPageData, q: PlanQueryHandle) -> impl IntoView {
-    let RepairPageData { items, total, page, page_size, .. } = data;
+    let RepairPageData { items, total, page, page_size, missing, .. } = data;
     let empty = items.is_empty();
 
     let table_rows = items
@@ -109,6 +109,7 @@ pub fn BangSuaChua(data: RepairPageData, q: PlanQueryHandle) -> impl IntoView {
     let cards = items.iter().map(|item| view! { <TheSuaChua item=item.clone() /> }).collect_view();
 
     view! {
+        <crate::components::ui::MissingGroups missing=missing />
         <div class="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
             <div class="hidden overflow-x-auto px-1.5 pt-2 md:block">
                 <table class="w-full min-w-[980px] table-fixed border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">

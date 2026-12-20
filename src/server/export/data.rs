@@ -282,6 +282,10 @@ pub async fn repairs(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table
     let mut page = 1;
     loop {
         let data = crate::server::repair_history::list(pool, year, &RepairFilter { page, ..filter.clone() }).await?;
+        // D5 (a): một nhóm không trả lời thì không xuất, báo lỗi
+        if !data.missing.is_empty() {
+            return Err(ExportError::Invalid(format!("Chưa tải được: {}. Chưa xuất file, thử lại sau.", data.missing.join(", "))));
+        }
         let pages = data.total_pages();
         all.extend(data.items);
         check_size(all.len())?;

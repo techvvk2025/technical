@@ -58,6 +58,9 @@ pub struct RepairRows {
     pub total: i64,
     pub page: i64,
     pub page_size: i64,
+    /// Phần 2 (D3 a): tên nhóm dữ liệu chưa tải được (database không trả lời); trang hiện phần có được.
+    #[serde(default)]
+    pub missing: Vec<String>,
 }
 
 impl RepairRows {
@@ -78,6 +81,9 @@ pub struct RepairPageData {
     pub total: i64,
     pub page: i64,
     pub page_size: i64,
+    /// Phần 2 (D3 a): nhóm chưa tải được.
+    #[serde(default)]
+    pub missing: Vec<String>,
 }
 
 impl RepairPageData {
@@ -125,6 +131,7 @@ pub async fn repair_page(q: PlanQuery) -> Result<Option<RepairPageData>, ServerF
         total: rows.total,
         page: rows.page,
         page_size: rows.page_size,
+        missing: rows.missing,
     }))
 }
 
