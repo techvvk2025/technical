@@ -46,6 +46,10 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - sảnh · tầng · số khách;
   - dòng đỏ "Sân khấu lệch…" khi có;
   - nút "Xem phiếu BEO ›" + nhãn "khớp %" hoặc "thủ công · %". Nhãn khớp % và cửa sổ Khớp BEO chỉ Admin thấy; người khác chỉ thấy "✓ BEO" (L4). Chưa có phiếu thì ghi "Tiệc chưa gửi beo".
+- **Ô ngày (người dùng chọn 20/12/2026):** ngày **có tiệc** tô nền xanh lá nhạt để khác ngày không có tiệc (3a, 3c). Bỏ vòng tròn số tiệc, ghi "N sự kiện" chữ in đậm, giữ màu chữ theo mức đông như cũ (4a); điện thoại xuống 2 dòng: "N" / "sự kiện" (4c).
+
+> 🔒 **CHỐT ô ngày Lịch tháng (20/12/2026):** 3a, 3c, 4a, 4c · `docs/giao-dien/lich-tiec.md`, nhánh `giao-dien-co-dinh-tieu-de`
+
 - **Đã bỏ:** "Sắp xếp: FELIX trước, NORA sau" và dòng chú thích "Sáng / Chiều / Số trong vòng tròn = số tiệc".
 
 ### Lịch tiệc tuần (`/events/week`)
@@ -215,6 +219,18 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
   11. Xóa trống ô Loại sự kiện thì xóa dòng tiêu chuẩn đó.
   12. Sau khi Lưu có dòng chữ báo trạng thái.
   13. Xuất file không ghi nhật ký.
+
+**Sửa thẻ 1 (người dùng yêu cầu và chọn 20/12/2026):**
+- Sửa lỗi ô ngày (‹ ngày ▾ ›) không chọn được.
+- Nút phạm vi chỉ còn **Ngày · Tuần · Tháng** (bỏ Tiệc, Buổi; thêm Tuần).
+- Phạm vi Ngày có ô thả xuống **"Sự kiện: Tất cả ▾"** liệt kê từng tiệc trong ngày (5.1a). Chọn một tiệc: bảng giữ như cũ, chỉ có tiệc đó. Chọn Tất cả: bảng thu gọn.
+- Phạm vi Tuần, Tháng: luôn dùng bảng thu gọn.
+- **Bảng thu gọn**, cột theo thứ tự: Tên thiết bị · Số lượng trong kho · Tổng SL Sáng + kết quả · Tổng SL Chiều + kết quả · Tổng SL Ngày + kết quả. Kết quả ghi "Đủ", thiếu thì "-số thiếu" chữ đỏ in đậm.
+- Tổng SL Ngày = Sáng + Chiều (5.2a).
+- Tuần, Tháng (5.3a): mỗi cột lấy số của ngày dùng nhiều nhất trong kỳ rồi so với số trong kho (Sáng = lớn nhất theo ngày của tổng buổi sáng; Chiều tương tự; Ngày = lớn nhất theo ngày của sáng + chiều).
+- File xuất Excel / PDF theo đúng bảng đang xem.
+
+> 🔒 **CHỐT sửa thẻ 1 CHECKS-CC-DC (20/12/2026):** 5.1a, 5.2a, 5.3a · `docs/giao-dien/lich-tiec.md`, nhánh `giao-dien-co-dinh-tieu-de`
 
 ## 3. Điện thoại
 
