@@ -6,8 +6,9 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
-/// Bộ lọc thẻ 1. `pham_vi`: "tiec" | "buoi" | "ngay" | "thang". `ngay` = YYYY-MM-DD (trống = hôm nay).
-/// `bo_phan` = mã bộ phận, trống = Tất cả bộ phận (chỉ admin). `tiec` = các tiệc đã chọn (None = tất cả).
+/// Bộ lọc thẻ 1. `pham_vi`: "ngay" | "tuan" | "thang" (giá trị cũ "tiec", "buoi" đọc như "ngay"). `ngay` = YYYY-MM-DD
+/// (trống = hôm nay). `bo_phan` = mã bộ phận, trống = Tất cả bộ phận (chỉ admin). `tiec` = tiệc chọn ở ô "Sự kiện"
+/// (chỉ phạm vi Ngày; dùng phần tử đầu; None hoặc rỗng = Tất cả).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CcdcQuery {
     pub pham_vi: String,
@@ -23,7 +24,7 @@ pub struct BoPhanCcdc {
     pub mau: String,
 }
 
-/// Một tiệc trong ô chọn tiệc.
+/// Một tiệc trong ô "Sự kiện".
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TiecCcdc {
     pub id: i64,
@@ -78,7 +79,12 @@ pub struct CcdcView {
     pub bo_phan_chon: Vec<BoPhanCcdc>,
     /// có mục "Tất cả bộ phận" (admin)
     pub tat_ca: bool,
+    /// tiệc trong ngày cho ô "Sự kiện" (chỉ phạm vi Ngày)
     pub tiec: Vec<TiecCcdc>,
+    /// tiệc đang chọn ở ô "Sự kiện"; None = Tất cả
+    pub tiec_chon: Option<i64>,
+    /// bảng thu gọn (Tên · Có trong kho · Tổng SL Sáng · Chiều · Ngày, mỗi cột một ô kết quả)
+    pub gon: bool,
     pub cot: Vec<CotCcdc>,
     pub ket_qua_cot: Vec<String>,
     pub hang: Vec<HangCcdc>,

@@ -1968,6 +1968,7 @@ dependencies = [
  "dotenvy",
  "futures-util",
  "hex",
+ "js-sys",
  "jsonwebtoken",
  "leptos",
  "leptos_axum",

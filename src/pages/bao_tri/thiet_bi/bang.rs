@@ -147,7 +147,7 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
                 <b class="text-ui-ink">{fmt_int(data.total)}</b>
                 {format!(" thiết bị · {} thiết bị mỗi trang", data.page_size)}
             </p>
-            <div class="hidden overflow-x-auto px-1.5 md:block">
+            <div class="hidden bang-cuon px-1.5 md:block">
                 <table class="w-full min-w-[760px] border-collapse text-[13px]">
                     <thead>
                         <tr>

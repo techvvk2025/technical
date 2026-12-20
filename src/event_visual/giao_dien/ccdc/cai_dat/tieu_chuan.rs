@@ -159,7 +159,7 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                     <button type="button" class=NUT_CHINH on:click=luu.clone() disabled=move || dang.get()>"Lưu"</button>
                 })}
             </div>
-            <div class="overflow-x-auto">
+            <div class="bang-cuon">
                 <table class="border-collapse text-sm">
                     <thead>
                         <tr>

@@ -1,6 +1,7 @@
-//! GIAO DIỆN thẻ 1 "Số lượng thiết bị dùng cho tiệc" (bản vẽ `CheckThietBi`):
-//! dòng lọc (Tiệc · Buổi · Ngày · Tháng, ‹ ngày ▾ ›, Hôm nay, Bộ phận, Xuất Excel · PDF) → dòng thông báo tiệc chưa có
-//! trong tiêu chuẩn (chỉ hiện khi có) → chọn tiệc (phạm vi Tiệc) → bảng.
+//! GIAO DIỆN thẻ 1 "Số lượng thiết bị dùng cho tiệc" (bản vẽ `CheckThietBi`, sửa theo người dùng 20/12/2026):
+//! khối trên cố định khi cuộn (tiêu đề trang + dòng lọc: Ngày · Tuần · Tháng, ‹ ngày ▾ ›, Hôm nay, ô Sự kiện (chỉ Ngày),
+//! Bộ phận, Xuất Excel · PDF) → dòng thông báo tiệc chưa có trong tiêu chuẩn (chỉ hiện khi có) → bảng.
+//! Bảng: chọn một tiệc thì bảng theo tiệc (như cũ); Ngày – Tất cả, Tuần, Tháng thì bảng thu gọn.
 
 use super::chung::*;
 use super::url_so_luong;
@@ -21,7 +22,7 @@ fn hall_class(label: &str) -> &'static str {
 }
 
 #[component]
-pub fn TheSoLuong(v: CcdcView) -> impl IntoView {
+pub fn TheSoLuong(v: CcdcView, children: Children) -> impl IntoView {
     let navigate = use_navigate();
     let base = CcdcQuery { pham_vi: v.pham_vi.clone(), ngay: v.ngay.clone(), bo_phan: v.bo_phan.clone(), tiec: None };
     let go = {
@@ -30,7 +31,7 @@ pub fn TheSoLuong(v: CcdcView) -> impl IntoView {
     };
 
     // Phạm vi
-    let pham_vi = [("tiec", "Tiệc"), ("buoi", "Buổi"), ("ngay", "Ngày"), ("thang", "Tháng")]
+    let pham_vi = [("ngay", "Ngày"), ("tuan", "Tuần"), ("thang", "Tháng")]
         .into_iter()
         .map(|(k, chu)| {
             let on = v.pham_vi == k;
@@ -50,6 +51,15 @@ pub fn TheSoLuong(v: CcdcView) -> impl IntoView {
         .collect_view();
 
     let la_thang = v.pham_vi == "thang";
+    // Ô ngày: input trong suốt phủ lên nhãn; bấm thì mở lịch bằng showPicker() (bấm vào phần chữ của ô date trong
+    // suốt không tự mở lịch trên Chrome máy tính — lỗi "ô ngày chưa chọn được", 20/12/2026).
+    let o_ngay = NodeRef::<leptos::html::Input>::new();
+    let mo_lich = move |_| {
+        #[cfg(feature = "hydrate")]
+        if let Some(el) = o_ngay.get() {
+            let _ = el.show_picker();
+        }
+    };
     let link = |d: &str| url_so_luong(&CcdcQuery { ngay: d.to_string(), ..base.clone() });
     let on_pick = {
         let go = go.clone();
@@ -84,7 +94,7 @@ pub fn TheSoLuong(v: CcdcView) -> impl IntoView {
     // Xuất
     let dang_xuat = RwSignal::new(false);
     let loi_xuat = RwSignal::new(None::<String>);
-    let q_xuat = CcdcQuery { tiec: (v.pham_vi == "tiec").then(|| v.tiec.iter().filter(|t| t.chon).map(|t| t.id).collect()), ..base.clone() };
+    let q_xuat = CcdcQuery { tiec: v.tiec_chon.map(|id| vec![id]), ..base.clone() };
     let xuat_excel = move |_| {
         let q = q_xuat.clone();
         dang_xuat.set(true);
@@ -100,30 +110,32 @@ pub fn TheSoLuong(v: CcdcView) -> impl IntoView {
     let html = html_in(&v, &ten_bo_phan);
     let xuat_pdf = move |_| in_pdf(&html);
 
-    // Chọn tiệc
-    let chips = (v.pham_vi == "tiec" && !v.tiec.is_empty()).then(|| {
-        let all = v.tiec.clone();
-        all.iter()
+    // Ô "Sự kiện" (chỉ phạm vi Ngày): Tất cả hoặc một tiệc.
+    let o_su_kien = (v.pham_vi == "ngay").then(|| {
+        let go = go.clone();
+        let base = base.clone();
+        let on_su_kien = move |ev: leptos::ev::Event| {
+            let id = event_target_value(&ev).parse::<i64>().ok();
+            go(CcdcQuery { tiec: id.map(|i| vec![i]), ..base.clone() })
+        };
+        let chon = v.tiec_chon;
+        let opts = v
+            .tiec
+            .iter()
             .map(|t| {
-                let id = t.id;
-                let chon_moi: Vec<i64> = all.iter().filter(|x| if x.id == id { !x.chon } else { x.chon }).map(|x| x.id).collect();
-                let q = CcdcQuery { tiec: Some(chon_moi), ..base.clone() };
-                let go = go.clone();
-                let lop = if t.chon {
-                    "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-ui-accent bg-ui-surface px-3 text-sm"
-                } else {
-                    "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm"
-                };
-                view! {
-                    <label class=lop>
-                        <input type="checkbox" class="size-4 accent-ui-accent" prop:checked=t.chon on:change=move |_| go(q.clone())/>
-                        <span class=if t.sang { "text-ui-am" } else { "text-ui-pm" }>{if t.sang { "☀" } else { "☾" }}</span>
-                        <span class=hall_class(&t.sanh)>{t.sanh.clone()}</span>
-                        <span>{t.ten.clone()}</span>
-                    </label>
-                }
+                let nhan = format!("{} {} · {}", if t.sang { "☀" } else { "☾" }, t.sanh, t.ten);
+                view! { <option value=t.id.to_string() selected=chon == Some(t.id)>{nhan}</option> }
             })
-            .collect_view()
+            .collect_view();
+        view! {
+            <label class="flex min-h-10 max-w-[360px] items-center gap-2 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm">
+                <span class="whitespace-nowrap text-ui-muted">"Sự kiện"</span>
+                <select class="min-w-0 cursor-pointer truncate border-0 bg-transparent font-semibold" on:change=on_su_kien aria-label="Sự kiện">
+                    <option value="" selected=chon.is_none()>"Tất cả"</option>
+                    {opts}
+                </select>
+            </label>
+        }
     });
 
     let thong_bao = (!v.thieu.is_empty()).then(|| {
@@ -150,14 +162,18 @@ pub fn TheSoLuong(v: CcdcView) -> impl IntoView {
     });
 
     view! {
+        <div class="dau-co-dinh flex flex-col gap-3">
+        {children()}
         <div class="flex flex-wrap items-center gap-2">
             <div class="flex rounded-[10px] border border-ui-line-strong bg-ui-surface p-1" role="group" aria-label="Phạm vi">{pham_vi}</div>
             <a href=link(&v.truoc) class=NAV_BTN aria-label="Trước">"‹"</a>
             <span class="relative flex min-h-10 items-center rounded-lg border border-ui-line-strong bg-ui-surface px-3.5 text-sm font-semibold">
                 {format!("{} ▾", v.nhan_ngay)}
                 <input
+                    node_ref=o_ngay
                     type=if la_thang { "month" } else { "date" }
                     aria-label="Chọn ngày"
+                    on:click=mo_lich
                     class="absolute inset-0 size-full min-w-0! cursor-pointer border-0! p-0! opacity-0"
                     prop:value=if la_thang { v.ngay.chars().take(7).collect::<String>() } else { v.ngay.clone() }
                     on:change=on_pick
@@ -167,6 +183,7 @@ pub fn TheSoLuong(v: CcdcView) -> impl IntoView {
             <a href=link(&v.hom_nay) class="flex min-h-10 items-center rounded-[10px] border border-ui-line-strong bg-ui-surface px-3.5 text-sm text-ui-ink! no-underline hover:bg-ui-chip-soft">
                 "Hôm nay"
             </a>
+            {o_su_kien}
             <label class="flex min-h-10 items-center gap-2 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm">
                 <span class="text-ui-muted">"Bộ phận"</span>
                 <select class="cursor-pointer border-0 bg-transparent font-semibold" on:change=on_bo_phan disabled=!v.tat_ca && v.bo_phan_chon.len() < 2>
@@ -184,9 +201,9 @@ pub fn TheSoLuong(v: CcdcView) -> impl IntoView {
             </div>
         </div>
         {move || loi_xuat.get().map(|e| view! { <p class="m-0 text-sm text-ui-danger">{e}</p> })}
+        </div>
         {thong_bao}
-        {chips.map(|c| view! { <div class="flex flex-wrap gap-2">{c}</div> })}
-        <Bang v/>
+        {if v.gon { view! { <BangGon v/> }.into_any() } else { view! { <Bang v/> }.into_any() }}
     }
 }
 
@@ -271,7 +288,7 @@ fn Bang(v: CcdcView) -> impl IntoView {
         })
         .collect_view();
     view! {
-        <div class=format!("{KHUNG} overflow-x-auto")>
+        <div class=format!("{KHUNG} bang-cuon")>
             <table class="w-full border-collapse text-sm">
                 <thead>
                     <tr>
@@ -282,6 +299,78 @@ fn Bang(v: CcdcView) -> impl IntoView {
                         {(so_kq > 0).then(|| view! { <th colspan=so_kq class="px-3 py-1.5 text-center text-xs font-semibold text-ui-muted">"Kết quả"</th> })}
                     </tr>
                     <tr>{tiec_duoi}{kq_duoi}</tr>
+                </thead>
+                <tbody>{hang}</tbody>
+            </table>
+        </div>
+    }
+}
+
+/// Ô kết quả của bảng thu gọn: "Đủ" hoặc "-N" chữ đỏ in đậm (người dùng chọn 20/12/2026).
+fn o_ket_qua_gon(thieu: i32) -> AnyView {
+    if thieu > 0 {
+        view! { <span class="whitespace-nowrap font-bold text-ui-danger">{format!("-{thieu}")}</span> }.into_any()
+    } else {
+        view! { <span class="rounded-md bg-ui-beo-bg px-2 py-0.5 text-xs font-semibold text-ui-beo-ink">"Đủ"</span> }.into_any()
+    }
+}
+
+/// Bảng thu gọn (Ngày – Tất cả sự kiện, Tuần, Tháng): Thiết bị · Số lượng trong kho · Tổng SL Sáng · Tổng SL Chiều ·
+/// Tổng SL Ngày, mỗi cột tổng có ô kết quả kế bên.
+#[component]
+fn BangGon(v: CcdcView) -> impl IntoView {
+    let nen = |i: usize| match i {
+        0 => SANG_BG,
+        1 => CHIEU_BG,
+        _ => "",
+    };
+    let dau = v
+        .cot
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let icon = match i {
+                0 => "☀ ",
+                1 => "☾ ",
+                _ => "",
+            };
+            view! { <th colspan=2 class=format!("{} px-3 py-2 text-center text-xs font-semibold text-ui-muted", nen(i))>{format!("{icon}{}", c.ten)}</th> }
+        })
+        .collect_view();
+    let hang = v
+        .hang
+        .iter()
+        .map(|h| {
+            let o = h
+                .so
+                .iter()
+                .zip(h.ket_qua.iter())
+                .enumerate()
+                .map(|(i, (s, k))| {
+                    view! {
+                        <td class=format!("{} px-3 py-2 text-right font-semibold", nen(i))>{so_hien(*s)}</td>
+                        <td class=format!("{} px-3 py-2 text-left", nen(i))>{o_ket_qua_gon(*k)}</td>
+                    }
+                })
+                .collect_view();
+            view! {
+                <tr class="border-t border-ui-line-soft">
+                    <td class="whitespace-nowrap px-3 py-2 text-sm font-semibold">{h.ten.clone()}</td>
+                    <td class="px-3 py-2 text-center">{h.kho}</td>
+                    {o}
+                </tr>
+            }
+        })
+        .collect_view();
+    view! {
+        <div class=format!("{KHUNG} bang-cuon")>
+            <table class="w-full border-collapse text-sm">
+                <thead>
+                    <tr>
+                        <th class="px-3 py-2 text-left text-xs font-semibold text-ui-muted">"Thiết bị"</th>
+                        <th class="px-3 py-2 text-center text-xs font-semibold text-ui-muted">"Số lượng trong kho"</th>
+                        {dau}
+                    </tr>
                 </thead>
                 <tbody>{hang}</tbody>
             </table>

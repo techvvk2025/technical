@@ -4,14 +4,15 @@
 //! - Số khách = khách đảm bảo (ô 10) + khách dự phòng (ô 11) (1b). Loại sự kiện khớp nguyên chữ, không phân biệt hoa
 //!   thường (2a). Dòng tiêu chuẩn tìm theo số line + loại sự kiện + số khách (c), trong đúng bộ phận.
 //! - Số line: "N LINE(S)" trong ô Vị trí; không có thì bảng sảnh (GRAND FELIX = 9 cố định, sảnh khác nhập tay).
-//! - 8h, 11h là sáng; 18h là chiều (3a). Ngày = buổi cần nhiều nhất trong ngày; Tháng = buổi cần nhiều nhất trong tháng (4a).
+//! - 8h, 11h là sáng; 18h là chiều (3a).
+//! - Bảng thu gọn (20/12/2026): Ngày = Sáng + Chiều (5.2a); Tuần, Tháng lấy ngày dùng nhiều nhất trong kỳ (5.3a).
 //! - Dự phòng %: chỉ thiết bị có tích "Cộng dự phòng %"; số lẻ làm tròn lên (5a).
 //! - Sân khấu, catwalk: số tấm app đã tính từ BEO và layout (7a, `stage_info::compute`), không lấy từ bảng tiêu chuẩn.
 //! - Tiệc không tìm được dòng tiêu chuẩn của một bộ phận: không tính tiệc đó cho bộ phận đó, ghi vào thông báo (2b).
 
 use std::collections::HashMap;
 
-use chrono::{Datelike, NaiveDate};
+use chrono::NaiveDate;
 use sqlx::types::Uuid;
 
 use super::super::matching::{fold, parse_hall};
@@ -267,13 +268,10 @@ pub struct Bang {
     pub hang: Vec<HangCcdc>,
 }
 
-/// Dựng bảng theo phạm vi.
-/// - `tiec`: cột từng tiệc được chọn; Tổng sáng / Tổng chiều chỉ khi chọn cả tiệc sáng lẫn tiệc chiều.
-/// - `buoi`: cột từng tiệc trong ngày và tổng từng buổi.
-/// - `ngay`: tổng sáng, tổng chiều và "Cả ngày" = buổi cần nhiều nhất (4a).
-/// - `thang`: mỗi ngày có tiệc một cột (buổi cần nhiều nhất của ngày) và "Cả tháng" = buổi cần nhiều nhất (4a).
+/// Bảng theo từng tiệc (phạm vi Ngày, chọn một tiệc; giữ cách hiện cũ): cột từng tiệc; Tổng sáng / Tổng chiều chỉ khi có
+/// cả tiệc sáng lẫn tiệc chiều; Kết quả so riêng từng buổi.
 /// `bang_tb` = thiết bị hiện trên bảng (đã lọc bộ phận); `can` = kết quả từng tiệc trong `ds`.
-pub fn dung_bang(pham_vi: &str, ds: &[Tiec], can: &HashMap<i64, CanTiec>, bang_tb: &[ThietBi]) -> Bang {
+pub fn dung_bang(ds: &[Tiec], can: &HashMap<i64, CanTiec>, bang_tb: &[ThietBi]) -> Bang {
     let mut ds: Vec<&Tiec> = ds.iter().collect();
     ds.sort_by_key(|t| (t.ngay, !t.sang(), t.slot, parse_hall(&t.vi_tri).label, t.id));
     let lay = |t: &Tiec, x: &ThietBi| can.get(&t.id).and_then(|c| c.so.get(&x.an_id).copied().flatten());
@@ -282,127 +280,83 @@ pub fn dung_bang(pham_vi: &str, ds: &[Tiec], can: &HashMap<i64, CanTiec>, bang_t
     let co_chieu = ds.iter().any(|t| !t.sang());
     let sang: Vec<&Tiec> = ds.iter().copied().filter(|t| t.sang()).collect();
     let chieu: Vec<&Tiec> = ds.iter().copied().filter(|t| !t.sang()).collect();
-    let cot_tiec = |t: &Tiec| CotCcdc {
-        kieu: "tiec".to_string(),
-        sang: Some(t.sang()),
-        sanh: parse_hall(&t.vi_tri).label,
-        ten: t.ten.clone(),
-        phu: t.loai.clone(),
-    };
     let cot_tong = |ten: &str, sang: Option<bool>| CotCcdc { kieu: "tong".to_string(), sang, sanh: String::new(), ten: ten.to_string(), phu: String::new() };
 
-    let mut cot = Vec::new();
-    let mut ket_qua_cot = Vec::new();
-    // mỗi dòng: (giá trị từng cột, số cần của từng cột Kết quả)
-    type Dong = (Vec<Option<i32>>, Vec<i32>);
-    let mut cach: Vec<Box<dyn Fn(&ThietBi) -> Dong + '_>> = Vec::new();
-    match pham_vi {
-        "ngay" => {
-            if co_sang {
-                cot.push(cot_tong("Tổng sáng", Some(true)));
-            }
-            if co_chieu {
-                cot.push(cot_tong("Tổng chiều", Some(false)));
-            }
-            if !ds.is_empty() {
-                cot.push(cot_tong("Cả ngày", None));
-                ket_qua_cot.push("Cả ngày".to_string());
-            }
-            let (sang, chieu) = (sang.clone(), chieu.clone());
-            cach.push(Box::new(move |x| {
-                let (s, c) = (tong(&sang, x), tong(&chieu, x));
-                let mut v = Vec::new();
-                if co_sang {
-                    v.push(Some(s));
-                }
-                if co_chieu {
-                    v.push(Some(c));
-                }
-                let mut need = Vec::new();
-                if co_sang || co_chieu {
-                    v.push(Some(s.max(c)));
-                    need.push(s.max(c));
-                }
-                (v, need)
-            }));
-        }
-        "thang" => {
-            let mut ngay: Vec<NaiveDate> = ds.iter().map(|t| t.ngay).collect();
-            ngay.dedup();
-            for d in &ngay {
-                cot.push(CotCcdc { kieu: "tong".to_string(), sang: None, sanh: String::new(), ten: format!("{:02}/{:02}", d.day(), d.month()), phu: String::new() });
-            }
-            if !ngay.is_empty() {
-                cot.push(cot_tong("Cả tháng", None));
-                ket_qua_cot.push("Cả tháng".to_string());
-            }
-            let ds2 = ds.clone();
-            cach.push(Box::new(move |x| {
-                let mut v = Vec::new();
-                let mut max = 0;
-                for d in &ngay {
-                    let s: Vec<&Tiec> = ds2.iter().copied().filter(|t| t.ngay == *d && t.sang()).collect();
-                    let c: Vec<&Tiec> = ds2.iter().copied().filter(|t| t.ngay == *d && !t.sang()).collect();
-                    let m = tong(&s, x).max(tong(&c, x));
-                    max = max.max(m);
-                    v.push(Some(m));
-                }
-                let mut need = Vec::new();
-                if !ngay.is_empty() {
-                    v.push(Some(max));
-                    need.push(max);
-                }
-                (v, need)
-            }));
-        }
-        _ => {
-            // "tiec" (các tiệc đã chọn) và "buoi" (mọi tiệc trong ngày)
-            for t in &ds {
-                cot.push(cot_tiec(t));
-            }
-            let hien_tong = pham_vi == "buoi" || (co_sang && co_chieu);
-            if hien_tong && co_sang {
-                cot.push(cot_tong("Tổng sáng", Some(true)));
-            }
-            if hien_tong && co_chieu {
-                cot.push(cot_tong("Tổng chiều", Some(false)));
-            }
-            if co_sang {
-                ket_qua_cot.push(format!("☀ {}", buoi_text(true)));
-            }
-            if co_chieu {
-                ket_qua_cot.push(format!("☾ {}", buoi_text(false)));
-            }
-            let ds2 = ds.clone();
-            cach.push(Box::new(move |x| {
-                let mut v: Vec<Option<i32>> = ds2.iter().map(|t| lay(t, x)).collect();
-                let (s, c) = (tong(&sang, x), tong(&chieu, x));
-                if hien_tong && co_sang {
-                    v.push(Some(s));
-                }
-                if hien_tong && co_chieu {
-                    v.push(Some(c));
-                }
-                let mut need = Vec::new();
-                if co_sang {
-                    need.push(s);
-                }
-                if co_chieu {
-                    need.push(c);
-                }
-                (v, need)
-            }));
-        }
+    let mut cot: Vec<CotCcdc> = ds
+        .iter()
+        .map(|t| CotCcdc { kieu: "tiec".to_string(), sang: Some(t.sang()), sanh: parse_hall(&t.vi_tri).label, ten: t.ten.clone(), phu: t.loai.clone() })
+        .collect();
+    let hien_tong = co_sang && co_chieu;
+    if hien_tong {
+        cot.push(cot_tong("Tổng sáng", Some(true)));
+        cot.push(cot_tong("Tổng chiều", Some(false)));
     }
-    let f = &cach[0];
+    let mut ket_qua_cot = Vec::new();
+    if co_sang {
+        ket_qua_cot.push(format!("☀ {}", buoi_text(true)));
+    }
+    if co_chieu {
+        ket_qua_cot.push(format!("☾ {}", buoi_text(false)));
+    }
     let hang = bang_tb
         .iter()
         .map(|x| {
-            let (so, need) = f(x);
+            let mut so: Vec<Option<i32>> = ds.iter().map(|t| lay(t, x)).collect();
+            let (s, c) = (tong(&sang, x), tong(&chieu, x));
+            if hien_tong {
+                so.push(Some(s));
+                so.push(Some(c));
+            }
+            let mut need = Vec::new();
+            if co_sang {
+                need.push(s);
+            }
+            if co_chieu {
+                need.push(c);
+            }
             HangCcdc { ten: x.ten.clone(), so, kho: x.co_trong_kho, ket_qua: need.iter().map(|n| (n - x.co_trong_kho).max(0)).collect() }
         })
         .collect();
     Bang { cot, ket_qua_cot, hang }
+}
+
+/// Ba cột của bảng thu gọn (người dùng chọn 20/12/2026).
+pub const COT_GON: [&str; 3] = ["Tổng SL Sáng", "Tổng SL Chiều", "Tổng SL Ngày"];
+
+/// Số của bảng thu gọn cho một thiết bị: (Sáng, Chiều, Ngày).
+/// Mỗi ngày: Sáng = tổng các tiệc sáng, Chiều = tổng các tiệc chiều, Ngày = Sáng + Chiều (5.2a).
+/// Nhiều ngày (Tuần, Tháng): mỗi cột lấy ngày dùng nhiều nhất trong kỳ (5.3a); Ngày = lớn nhất của (Sáng + Chiều) theo ngày.
+/// Tiệc thiếu tiêu chuẩn của bộ phận thiết bị không được tính (như cũ).
+pub fn so_gon(ds: &[Tiec], can: &HashMap<i64, CanTiec>, x: &ThietBi) -> (i32, i32, i32) {
+    let mut theo_ngay: std::collections::BTreeMap<NaiveDate, (i32, i32)> = std::collections::BTreeMap::new();
+    for t in ds {
+        let n = can.get(&t.id).and_then(|c| c.so.get(&x.an_id).copied().flatten()).unwrap_or(0);
+        let e = theo_ngay.entry(t.ngay).or_default();
+        if t.sang() {
+            e.0 += n;
+        } else {
+            e.1 += n;
+        }
+    }
+    theo_ngay.values().fold((0, 0, 0), |(s, c, d), (ns, nc)| (s.max(*ns), c.max(*nc), d.max(ns + nc)))
+}
+
+/// Bảng thu gọn (Ngày – Tất cả sự kiện, Tuần, Tháng): cột Tổng SL Sáng · Tổng SL Chiều · Tổng SL Ngày, mỗi cột một ô
+/// kết quả (số thiếu, 0 = Đủ).
+pub fn dung_bang_gon(ds: &[Tiec], can: &HashMap<i64, CanTiec>, bang_tb: &[ThietBi]) -> Bang {
+    let cot = COT_GON
+        .iter()
+        .enumerate()
+        .map(|(i, ten)| CotCcdc { kieu: "tong".to_string(), sang: [Some(true), Some(false), None][i], sanh: String::new(), ten: ten.to_string(), phu: String::new() })
+        .collect();
+    let hang = bang_tb
+        .iter()
+        .map(|x| {
+            let (s, c, d) = so_gon(ds, can, x);
+            HangCcdc { ten: x.ten.clone(), so: vec![Some(s), Some(c), Some(d)], kho: x.co_trong_kho, ket_qua: [s, c, d].iter().map(|n| (n - x.co_trong_kho).max(0)).collect() }
+        })
+        .collect();
+    Bang { cot, ket_qua_cot: COT_GON.iter().map(|s| s.to_string()).collect(), hang }
 }
 
 /// Thông báo tiệc chưa có trong tiêu chuẩn (10c-a: ngày, buổi, tên tiệc, loại sự kiện, bộ phận còn thiếu).
@@ -432,7 +386,7 @@ pub fn thong_bao(ds: &[Tiec], can: &HashMap<i64, CanTiec>, bo_phan_xem: &[String
     out
 }
 
-/// Ô chọn tiệc (phạm vi Tiệc): mọi tiệc trong ngày, `chon` = None nghĩa là chọn hết.
+/// Danh sách tiệc của ô "Sự kiện" (phạm vi Ngày): mọi tiệc trong ngày, `chon` = None nghĩa là Tất cả.
 pub fn chip_tiec(ds: &[Tiec], chon: Option<&[i64]>) -> Vec<TiecCcdc> {
     let mut ds: Vec<&Tiec> = ds.iter().collect();
     ds.sort_by_key(|t| (!t.sang(), t.slot, parse_hall(&t.vi_tri).label, t.id));

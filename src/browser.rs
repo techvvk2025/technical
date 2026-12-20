@@ -124,28 +124,71 @@ pub fn mark_hydrated() {
     }
 }
 
-/// Hiện băng "Tải lại trang" cố định ở đáy màn hình sau khi ứng dụng bị panic.
-/// Dùng DOM thuần, không closure Rust (sau panic module WASM không còn chạy được). Không được panic ở đây.
-/// `rel="external"` để bộ định tuyến của Leptos không chặn cú bấm (nếu không link chỉ "chuyển trang" trong ứng dụng đã chết).
-pub fn show_crash_banner() {
+/// Khóa sessionStorage ghi lúc app tự tải lại sau lỗi (ms từ 1970).
+#[cfg(feature = "hydrate")]
+const KHOA_TU_TAI_LAI: &str = "tu_tai_lai_luc";
+/// Trong khoảng này sau một lần tự tải lại, lỗi nữa thì không tự tải lại (chống vòng lặp).
+#[cfg(feature = "hydrate")]
+const CHAN_TAI_LAI_MS: f64 = 5.0 * 60.0 * 1000.0;
+
+/// Sau khi ứng dụng bị panic: tự tải lại trang MỘT lần (người dùng chọn 2b, 20/12/2026; trước đây hiện băng
+/// "Tải lại trang" ở đáy màn hình). Đã tự tải lại trong 5 phút trước đó thì không làm gì (không băng, không tải lại).
+/// Chỉ gọi hàm web-sys, không closure Rust (sau panic module WASM không còn chạy được). Không được panic ở đây.
+pub fn reload_after_crash() {
     #[cfg(feature = "hydrate")]
     {
         let doc = leptos::prelude::document();
-        if doc.get_element_by_id("crash-banner").is_some() {
-            return;
-        }
         if let Some(root) = doc.document_element() {
             let _ = root.set_attribute("data-hydrated", "error");
         }
-        if let (Ok(el), Some(body)) = (doc.create_element("div"), doc.body()) {
-            let _ = el.set_attribute("id", "crash-banner");
-            let _ = el.set_attribute("class", "crash-banner");
-            let _ = el.set_attribute("role", "alert");
-            el.set_inner_html(
-                "Ứng dụng gặp lỗi hoặc vừa được cập nhật. <a href=\"\" rel=\"external\">Tải lại trang</a>",
-            );
-            let _ = body.append_child(&el);
+        let w = window();
+        let now = js_sys::Date::now();
+        let store = w.session_storage().ok().flatten();
+        let truoc = store.as_ref().and_then(|s| s.get_item(KHOA_TU_TAI_LAI).ok().flatten()).and_then(|v| v.parse::<f64>().ok());
+        if truoc.is_some_and(|t| now - t >= 0.0 && now - t < CHAN_TAI_LAI_MS) {
+            return;
         }
+        // Không ghi được sessionStorage thì không tự tải lại (không biết đã tải lần nào chưa: tránh vòng lặp).
+        let Some(store) = store else { return };
+        if store.set_item(KHOA_TU_TAI_LAI, &now.to_string()).is_err() {
+            return;
+        }
+        let _ = w.location().reload();
+    }
+}
+
+/// Khối trên cố định khi cuộn (`.dau-co-dinh`, người dùng chọn 1a, 20/12/2026): đo chiều cao từng khối và ghi vào biến
+/// CSS `--dau-cao` của phần tử cha, để khung bảng (`.bang-cuon`) vừa phần màn hình còn lại dưới khối đó
+/// (`style/tailwind.css`). Đo lại mỗi khi trang đổi nội dung (MutationObserver) hoặc đổi cỡ cửa sổ. Gọi một lần khi app chạy.
+pub fn watch_sticky_heads() {
+    #[cfg(feature = "hydrate")]
+    {
+        use leptos::wasm_bindgen::{closure::Closure, JsCast};
+        fn do_lai() {
+            let Ok(list) = leptos::prelude::document().query_selector_all(".dau-co-dinh") else { return };
+            for i in 0..list.length() {
+                let Some(el) = list.item(i).and_then(|n| n.dyn_into::<web_sys::HtmlElement>().ok()) else { continue };
+                let Some(cha) = el.parent_element().and_then(|p| p.dyn_into::<web_sys::HtmlElement>().ok()) else { continue };
+                let cao = format!("{}px", el.offset_height());
+                let style = cha.style();
+                if style.get_property_value("--dau-cao").ok().as_deref() != Some(cao.as_str()) {
+                    let _ = style.set_property("--dau-cao", &cao);
+                }
+            }
+        }
+        let cb = Closure::<dyn FnMut()>::new(do_lai);
+        if let Ok(obs) = web_sys::MutationObserver::new(cb.as_ref().unchecked_ref()) {
+            let opts = web_sys::MutationObserverInit::new();
+            opts.set_child_list(true);
+            opts.set_subtree(true);
+            opts.set_character_data(true);
+            if let Some(body) = leptos::prelude::document().body() {
+                let _ = obs.observe_with_options(&body, &opts);
+            }
+        }
+        let _ = window().add_event_listener_with_callback("resize", cb.as_ref().unchecked_ref());
+        cb.forget();
+        do_lai();
     }
 }
 

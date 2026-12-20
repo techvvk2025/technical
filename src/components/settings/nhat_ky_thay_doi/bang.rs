@@ -22,7 +22,7 @@ pub(super) fn AuditTable(data: AuditPage, filter: RwSignal<AuditFilter>) -> impl
     let rows = items.into_iter().map(|item| view! { <AuditRow item=item /> }).collect_view();
 
     view! {
-        <section class="hidden overflow-hidden rounded-xl border border-ui-line bg-ui-surface md:block">
+        <section class="hidden bang-cuon rounded-xl border border-ui-line bg-ui-surface md:block">
             <table class="w-full text-sm">
                 <thead>
                     <tr>

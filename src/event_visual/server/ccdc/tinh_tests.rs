@@ -155,51 +155,70 @@ fn bang_tiec_sang_chieu() {
     let can = ket_qua(&ds);
     let loa = &tb[1..2];
 
-    // chỉ tiệc sáng: không có Tổng sáng / Tổng chiều, Kết quả chỉ buổi sáng
-    let b = dung_bang("tiec", &ds[..2], &can, loa);
-    assert_eq!(b.cot.iter().map(|c| c.kieu.as_str()).collect::<Vec<_>>(), ["tiec", "tiec"]);
-    assert_eq!(b.cot[0].sanh, "NORA 1,2"); // 8h trước 11h
+    // một tiệc (ô Sự kiện chọn một tiệc): một cột, Kết quả buổi của tiệc đó
+    let b = dung_bang(&ds[..1], &can, loa);
+    assert_eq!(b.cot.iter().map(|c| c.kieu.as_str()).collect::<Vec<_>>(), ["tiec"]);
     assert_eq!(b.ket_qua_cot, ["☀ Sáng"]);
+    assert_eq!(b.hang[0].so, [Some(4)]);
+
+    // chỉ tiệc sáng: không có Tổng sáng / Tổng chiều
+    let b = dung_bang(&ds[..2], &can, loa);
+    assert_eq!(b.cot[0].sanh, "NORA 1,2"); // 8h trước 11h
     assert_eq!(b.hang[0].so, [Some(1), Some(4)]);
     assert_eq!(b.hang[0].ket_qua, [0]); // 5 ≤ 8
 
     // cả sáng lẫn chiều: thêm Tổng sáng, Tổng chiều
-    let b = dung_bang("tiec", &ds, &can, loa);
+    let b = dung_bang(&ds, &can, loa);
     assert_eq!(b.cot.iter().map(|c| c.ten.as_str()).collect::<Vec<_>>(), ["Tiệc thử 2", "Tiệc thử 1", "Tiệc thử 3", "Tổng sáng", "Tổng chiều"]);
     assert_eq!(b.hang[0].so, [Some(1), Some(4), Some(6), Some(5), Some(6)]);
     assert_eq!(b.ket_qua_cot, ["☀ Sáng", "☾ Chiều"]);
-
-    // Ngày = buổi cần nhiều nhất (4a); kho 4 thì thiếu 2
-    let mut loa4 = loa.to_vec();
-    loa4[0].co_trong_kho = 4;
-    let b = dung_bang("ngay", &ds, &can, &loa4);
-    assert_eq!(b.cot.iter().map(|c| c.ten.as_str()).collect::<Vec<_>>(), ["Tổng sáng", "Tổng chiều", "Cả ngày"]);
-    assert_eq!(b.hang[0].so, [Some(5), Some(6), Some(6)]);
-    assert_eq!(b.hang[0].ket_qua, [2]);
-
-    // Buổi: luôn có tổng của buổi đang có
-    let b = dung_bang("buoi", &ds[..2], &can, loa);
-    assert_eq!(b.cot.last().unwrap().ten, "Tổng sáng");
 }
 
 #[test]
-fn bang_thang_lay_buoi_lon_nhat() {
+fn bang_gon_mot_ngay() {
+    let tb = thiet_bi();
+    let ds = vec![
+        tiec(1, 14, 11, "Tiệc cưới", "FELIX 3 - 2 LINES", Some(300)),
+        tiec(2, 14, 8, "Hội nghị", "NORA 1,2 - 1 LINE", Some(100)),
+        tiec(3, 14, 18, "Tiệc cưới", "FELIX 1,2 - 3 LINES", Some(500)),
+    ];
+    let can = ket_qua(&ds);
+    // loa: sáng 1 + 4 = 5, chiều 6, ngày = 5 + 6 = 11 (5.2a); kho 8 → Đủ, Đủ, thiếu 3
+    let b = dung_bang_gon(&ds, &can, &tb[1..2]);
+    assert_eq!(b.cot.iter().map(|c| c.ten.as_str()).collect::<Vec<_>>(), COT_GON);
+    assert_eq!(b.hang[0].so, [Some(5), Some(6), Some(11)]);
+    assert_eq!(b.hang[0].kho, 8);
+    assert_eq!(b.hang[0].ket_qua, [0, 0, 3]);
+    // ngày không có tiệc: mọi cột 0, Đủ
+    let b = dung_bang_gon(&[], &can, &tb[1..2]);
+    assert_eq!(b.hang[0].so, [Some(0), Some(0), Some(0)]);
+    assert_eq!(b.hang[0].ket_qua, [0, 0, 0]);
+}
+
+#[test]
+fn bang_gon_tuan_thang_lay_ngay_lon_nhat() {
     let tb = thiet_bi();
     let ds = vec![
         tiec(1, 14, 11, "Tiệc cưới", "FELIX 3 - 2 LINES", Some(300)),
         tiec(2, 14, 8, "Tiệc cưới", "NORA 1 - 2 LINES", Some(300)),
         tiec(3, 15, 18, "Tiệc cưới", "FELIX 1,2 - 3 LINES", Some(500)),
+        tiec(5, 15, 11, "Hội nghị", "NORA 1,2 - 1 LINE", Some(100)),
         tiec(4, 16, 18, "Gala", "FELIX 1,2 - 3 LINES", Some(500)),
     ];
     let can = ket_qua(&ds);
-    let b = dung_bang("thang", &ds, &can, &tb[1..2]);
-    assert_eq!(b.cot.iter().map(|c| c.ten.as_str()).collect::<Vec<_>>(), ["14/12", "15/12", "16/12", "Cả tháng"]);
-    // 14/12 sáng 4 + 4 = 8; 15/12 chiều 6; 16/12 Gala không tính (thiếu tiêu chuẩn) = 0
-    assert_eq!(b.hang[0].so, [Some(8), Some(6), Some(0), Some(8)]);
-    assert_eq!(b.hang[0].ket_qua, [0]);
-    // micro (có tích dự phòng): 14/12 sáng 5 + 5 = 10; 15/12 10 + 15 % = 11,5 → 12
-    let b = dung_bang("thang", &ds, &can, &tb[2..3]);
-    assert_eq!(b.hang[0].so, [Some(10), Some(12), Some(0), Some(12)]);
+    // loa: 14/12 sáng 8, chiều 0, ngày 8; 15/12 sáng 1, chiều 6, ngày 7; 16/12 Gala thiếu tiêu chuẩn = 0
+    // → Sáng = 8 (14/12), Chiều = 6 (15/12), Ngày = 8 (14/12) (5.3a)
+    let b = dung_bang_gon(&ds, &can, &tb[1..2]);
+    assert_eq!(b.hang[0].so, [Some(8), Some(6), Some(8)]);
+    assert_eq!(b.hang[0].ket_qua, [0, 0, 0]);
+    let mut loa6 = tb[1..2].to_vec();
+    loa6[0].co_trong_kho = 6;
+    let b = dung_bang_gon(&ds, &can, &loa6);
+    assert_eq!(b.hang[0].ket_qua, [2, 0, 2]);
+    // micro (có tích dự phòng): 14/12 sáng 5 + 5 = 10; 15/12 chiều 10 + 15 % = 11,5 → 12, sáng hội nghị
+    let b = dung_bang_gon(&ds, &can, &tb[2..3]);
+    assert_eq!(b.hang[0].so[0], Some(10));
+    assert_eq!(b.hang[0].so[1], Some(12));
 }
 
 #[test]

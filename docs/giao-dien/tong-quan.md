@@ -35,6 +35,20 @@ Quy tắc:
 - **Bộ lọc có điều kiện (chốt 17/12/2026):** áp dụng mọi trang có ô lọc, mọi ứng dụng. Mỗi ô lọc chỉ hiện những giá trị **còn có dữ liệu** theo các ô lọc khác đang chọn, **theo mọi chiều** (không theo thứ tự trái → phải).
   - Ví dụ: chọn Loại = Điện lạnh thì ô Nhóm không còn Ánh sáng; chọn Nhóm = Ánh sáng trước thì ô Loại chỉ còn các loại thuộc Ánh sáng.
   - Vì vậy không thể chọn ra tổ hợp không có dữ liệu. Muốn đổi sang giá trị đang bị ẩn thì bỏ chọn ô kia (về "Tất cả") hoặc bấm Xóa bộ lọc.
+- **Cố định dòng tiêu đề khi cuộn (người dùng chọn 20/12/2026, áp dụng mọi trang có bảng hoặc danh sách):**
+  - Máy tính (1a): giữ cả khối trên cùng (tên trang, dòng lọc, nút Xuất / Thêm) và hàng tiêu đề cột của bảng.
+  - Điện thoại (1d): chỉ giữ hàng tiêu đề cột (trang hiện danh sách thẻ thay cho bảng thì không có hàng tiêu đề để giữ).
+- **Báo lỗi ở đáy màn hình (người dùng chọn 2b, 20/12/2026):** bỏ câu "Ứng dụng gặp lỗi hoặc vừa được cập nhật. Tải lại trang". Khi phần chạy trên trình duyệt bị lỗi, app tự tải lại trang **một lần**; tải lại rồi vẫn lỗi thì không tự tải nữa và không hiện câu báo.
+
+> 🔒 **CHỐT cố định tiêu đề và báo lỗi đáy trang (20/12/2026):** 1a, 1d, 2b · `docs/giao-dien/tong-quan.md` mục 1, nhánh `giao-dien-co-dinh-tieu-de`
+
+  - **Code (20/12/2026, nhánh `giao-dien-co-dinh-tieu-de`, người dùng chốt và cho merge 20/12/2026):** chi tiết `read.md` mục 9l. Điểm Claude tự chọn (người dùng chốt 20/12/2026):
+    1. Bảng nằm trong khung tự cuộn: khi khối trên đã đứng ở đầu màn hình, khung bảng cao vừa phần màn hình còn lại, cuộn trong khung thì hàng tiêu đề cột đứng yên; dòng phân trang dưới bảng xem bằng cách cuộn trang tiếp. Lý do: bảng rộng phải cuộn ngang, cách này mới giữ được hàng tiêu đề.
+    2. Điện thoại: khung bảng cao tối đa bằng màn hình trừ thanh menu dưới.
+    3. Trang đã áp dụng: Danh sách thiết bị, Kế hoạch năm, Lịch bảo trì tháng, Lịch sử bảo trì, Lịch sử sửa chữa, Người dùng, Bộ phận, Nhật ký thay đổi, CHECKS-CC-DC (thẻ 1, bảng Danh mục và Thông số tiêu chuẩn); Cài đặt ứng dụng và MAINTENANCE REQUIRED chỉ cố định khối trên (bảng Cài đặt ứng dụng có hộp chọn nổi, để trong khung cuộn sẽ bị cắt; MAINTENANCE REQUIRED là danh sách thẻ, không có hàng tiêu đề). Chưa áp dụng: bảng nhỏ trong thẻ ở Tổng quan Bảo trì, Chi tiết thiết bị, các bảng trong tab Nguồn dữ liệu, Nhật ký đăng nhập / tải file, Hồ sơ (giao diện riêng), Bộ phận của tôi (trang cũ), Lịch tuần, Lịch tháng (không phải bảng).
+    4. MAINTENANCE REQUIRED: khối cố định gồm tiêu đề, nút Báo sửa, ô tìm, ô hạng mục; hàng nút lọc trạng thái nằm cùng danh sách nên không cố định.
+    5. Tự tải lại: sau một lần tự tải lại, lỗi trong vòng 5 phút thì không tải lại nữa; trình duyệt chặn lưu tạm (sessionStorage) thì không tự tải lại.
+
 - **Danh sách trống và lỗi (I4, J4):** danh sách trống thì không ghi câu gì. Lỗi thì bắt buộc hiện cho Admin; các quyền khác không hiện câu lỗi.
 - Mục "Sửa chữa" trong menu Bảo trì đổi tên thành **"Lịch sử sửa chữa"** để không trùng với ứng dụng MAINTENANCE REQUIRED.
 - "Quét mail" nằm ở Quản trị → Nguồn dữ liệu → ô Lịch tiệc, chỉ Admin dùng; không còn là một ứng dụng.

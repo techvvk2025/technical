@@ -49,16 +49,25 @@ fn bo_phan_api(b: &BoPhan) -> BoPhanCcdc {
     BoPhanCcdc { ma: b.ma.clone(), ten: b.ten.clone(), mau: b.mau.clone() }
 }
 
-/// Khoảng ngày của phạm vi và các nhãn điều hướng.
+/// Khoảng ngày của phạm vi và các nhãn điều hướng. Tuần: Thứ 2 – Chủ nhật chứa ngày `d`.
 pub fn khoang(pham_vi: &str, d: NaiveDate) -> (NaiveDate, NaiveDate, String, NaiveDate, NaiveDate) {
-    if pham_vi == "thang" {
-        let dau = d.with_day(1).unwrap_or(d);
-        let sau = if d.month() == 12 { NaiveDate::from_ymd_opt(d.year() + 1, 1, 1) } else { NaiveDate::from_ymd_opt(d.year(), d.month() + 1, 1) }.unwrap_or(dau);
-        let truoc = (dau - Duration::days(1)).with_day(1).unwrap_or(dau);
-        (dau, sau - Duration::days(1), format!("Tháng {}/{}", d.month(), d.year()), truoc, sau)
-    } else {
-        let nhan = format!("{}, {}", THU[d.weekday().num_days_from_monday() as usize], d.format("%d/%m/%Y"));
-        (d, d, nhan, d - Duration::days(1), d + Duration::days(1))
+    match pham_vi {
+        "thang" => {
+            let dau = d.with_day(1).unwrap_or(d);
+            let sau = if d.month() == 12 { NaiveDate::from_ymd_opt(d.year() + 1, 1, 1) } else { NaiveDate::from_ymd_opt(d.year(), d.month() + 1, 1) }.unwrap_or(dau);
+            let truoc = (dau - Duration::days(1)).with_day(1).unwrap_or(dau);
+            (dau, sau - Duration::days(1), format!("Tháng {}/{}", d.month(), d.year()), truoc, sau)
+        }
+        "tuan" => {
+            let dau = d - Duration::days(i64::from(d.weekday().num_days_from_monday()));
+            let cuoi = dau + Duration::days(6);
+            let nhan = format!("Tuần {} – {}", dau.format("%d/%m"), cuoi.format("%d/%m/%Y"));
+            (dau, cuoi, nhan, dau - Duration::days(7), dau + Duration::days(7))
+        }
+        _ => {
+            let nhan = format!("{}, {}", THU[d.weekday().num_days_from_monday() as usize], d.format("%d/%m/%Y"));
+            (d, d, nhan, d - Duration::days(1), d + Duration::days(1))
+        }
     }
 }
 
@@ -67,8 +76,8 @@ pub async fn so_luong(user: &AuthUser, q: CcdcQuery) -> Result<CcdcView, ServerF
     let (quyen, all) = quyen_cua(user).await?;
     let xem = quyen.xem(&all);
     let pham_vi = match q.pham_vi.as_str() {
-        "buoi" | "ngay" | "thang" => q.pham_vi.clone(),
-        _ => "tiec".to_string(),
+        "tuan" | "thang" => q.pham_vi.clone(),
+        _ => "ngay".to_string(),
     };
     let hom_nay = super::events::today_vn();
     let ngay = NaiveDate::parse_from_str(q.ngay.trim(), "%Y-%m-%d").unwrap_or(hom_nay);
@@ -98,14 +107,17 @@ pub async fn so_luong(user: &AuthUser, q: CcdcQuery) -> Result<CcdcView, ServerF
 
     // Bảng: thiết bị đang Hiện của bộ phận đang lọc.
     let bang_tb: Vec<ThietBi> = tinh_tb.iter().filter(|x| bo_phan.is_empty() || x.bo_phan == bo_phan).cloned().collect();
-    let chon = q.tiec.clone().map(|v| v.into_iter().filter(|id| ds.iter().any(|t| t.id == *id)).collect::<Vec<_>>());
-    let tiec = if pham_vi == "tiec" { tinh::chip_tiec(&ds, chon.as_deref()) } else { Vec::new() };
-    let ds_bang: Vec<tinh::Tiec> = if pham_vi == "tiec" {
-        ds.iter().filter(|t| chon.as_ref().is_none_or(|c| c.contains(&t.id))).cloned().collect()
-    } else {
-        ds.clone()
+    // Ô "Sự kiện" (phạm vi Ngày): một tiệc thì bảng theo tiệc như cũ; Tất cả, Tuần, Tháng thì bảng thu gọn.
+    let tiec_chon = if pham_vi == "ngay" { q.tiec.as_ref().and_then(|v| v.first().copied()).filter(|id| ds.iter().any(|t| t.id == *id)) } else { None };
+    let tiec = if pham_vi == "ngay" { tinh::chip_tiec(&ds, tiec_chon.map(|i| vec![i]).as_deref()) } else { Vec::new() };
+    let gon = tiec_chon.is_none();
+    let bang = match tiec_chon {
+        Some(id) => {
+            let mot: Vec<tinh::Tiec> = ds.iter().filter(|t| t.id == id).cloned().collect();
+            tinh::dung_bang(&mot, &can, &bang_tb)
+        }
+        None => tinh::dung_bang_gon(&ds, &can, &bang_tb),
     };
-    let bang = tinh::dung_bang(&pham_vi, &ds_bang, &can, &bang_tb);
 
     Ok(CcdcView {
         pham_vi,
@@ -118,6 +130,8 @@ pub async fn so_luong(user: &AuthUser, q: CcdcQuery) -> Result<CcdcView, ServerF
         bo_phan_chon: xem.iter().map(bo_phan_api).collect(),
         tat_ca: quyen.admin,
         tiec,
+        tiec_chon,
+        gon,
         cot: bang.cot,
         ket_qua_cot: bang.ket_qua_cot,
         hang: bang.hang,
@@ -354,3 +368,21 @@ pub async fn nguoi_sua(user: &AuthUser, bo_phan_id: String, user_id: String, the
 #[cfg(test)]
 #[path = "pg_tests.rs"]
 mod pg_tests;
+
+#[cfg(test)]
+mod khoang_tests {
+    use super::*;
+
+    #[test]
+    fn khoang_ngay_tuan_thang() {
+        let d = NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(); // Chủ nhật
+        let (tu, den, nhan, truoc, sau) = khoang("tuan", d);
+        assert_eq!((tu.to_string(), den.to_string()), ("2026-12-14".to_string(), "2026-12-20".to_string()));
+        assert_eq!(nhan, "Tuần 14/12 – 20/12/2026");
+        assert_eq!((truoc.to_string(), sau.to_string()), ("2026-12-07".to_string(), "2026-12-21".to_string()));
+        let (tu, den, nhan, _, _) = khoang("ngay", d);
+        assert_eq!((tu, den, nhan.as_str()), (d, d, "CN, 20/12/2026"));
+        let (tu, den, _, _, sau) = khoang("thang", d);
+        assert_eq!((tu.to_string(), den.to_string(), sau.to_string()), ("2026-12-01".to_string(), "2026-12-31".to_string(), "2027-01-01".to_string()));
+    }
+}

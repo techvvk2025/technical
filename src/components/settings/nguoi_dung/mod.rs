@@ -122,6 +122,8 @@ pub fn AccountsPanel() -> impl IntoView {
         unlock_action.dispatch(item.id.clone());
     });
     view! {
+        // Khối trên cố định khi cuộn (máy tính): tiêu đề, ô lọc, nút lọc trạng thái.
+        <div class="dau-co-dinh">
         <DauTrangNguoiDung accounts=accounts text=text role=role dept=dept chip=chip on_create=Callback::new(move |_| create_open.set(true)) />
 
         <Transition fallback=|| view! { <div class="mb-2 h-10"></div> }>
@@ -133,6 +135,7 @@ pub fn AccountsPanel() -> impl IntoView {
                 })
             }}
         </Transition>
+        </div>
 
         <Transition fallback=|| view! { <TableSkeleton /> }>
             {move || {
@@ -154,7 +157,7 @@ pub fn AccountsPanel() -> impl IntoView {
                             })
                             .collect_view();
                         view! {
-                            <div class="mt-2 hidden overflow-x-auto rounded-xl border border-ui-line bg-ui-surface md:block">
+                            <div class="mt-2 hidden bang-cuon rounded-xl border border-ui-line bg-ui-surface md:block">
                                 <table class="w-full text-sm">
                                     <thead>
                                         <tr class="text-left text-xs font-semibold text-ui-muted">

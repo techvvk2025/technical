@@ -78,7 +78,7 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
         <div class="flex flex-col gap-2 text-ui-ink md:gap-2.5">
             // Phone: [title | Add] / filter grid 2x2 / [Clear | Export]. Desktop: one wrapping row; `order-*` puts the
             // right group (Năm, Export, Add) last.
-            <header class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:flex md:flex-wrap md:justify-between md:gap-x-3">
+            <header class="dau-co-dinh grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:flex md:flex-wrap md:justify-between md:gap-x-3">
                 <h1 class="m-0 whitespace-nowrap text-xl font-bold md:order-1 md:text-[28px]">"Lịch sử bảo trì"</h1>
                 <div class="contents md:order-3 md:flex md:flex-wrap md:items-center md:gap-2">
                     <div class="hidden md:block">

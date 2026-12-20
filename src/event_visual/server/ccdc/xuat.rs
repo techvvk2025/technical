@@ -24,6 +24,15 @@ pub fn ket_qua(thieu: i32) -> String {
     }
 }
 
+/// Chữ của ô kết quả bảng thu gọn: "Đủ" hoặc "-N" (người dùng chọn 20/12/2026).
+pub fn ket_qua_gon(thieu: i32) -> String {
+    if thieu > 0 {
+        format!("-{thieu}")
+    } else {
+        "Đủ".to_string()
+    }
+}
+
 pub fn excel(v: &CcdcView) -> Result<Vec<u8>, String> {
     let xe = |e: rust_xlsxwriter::XlsxError| format!("không tạo được file Excel: {e}");
     let mut wb = Workbook::new();
@@ -51,30 +60,59 @@ pub fn excel(v: &CcdcView) -> Result<Vec<u8>, String> {
     sh.write_string(1, 0, format!("{} · Bộ phận: {bp}", v.nhan_ngay)).map_err(xe)?;
 
     let mut row = 3u32;
-    let mut headers = vec!["Thiết bị".to_string()];
-    headers.extend(v.cot.iter().map(ten_cot));
-    headers.push("Có trong kho".to_string());
-    headers.extend(v.ket_qua_cot.iter().map(|k| format!("Kết quả {k}")));
-    for (i, h) in headers.iter().enumerate() {
-        sh.write_string_with_format(row, i as u16, h, &head).map_err(xe)?;
-        sh.set_column_width(i as u16, if i == 0 { 30.0 } else { 16.0 }).map_err(xe)?;
-    }
-    for h in &v.hang {
-        row += 1;
-        let mut c = 0u16;
-        sh.write_string_with_format(row, c, &h.ten, &cell).map_err(xe)?;
-        for s in &h.so {
-            c += 1;
-            match s {
-                Some(n) if *n != 0 => sh.write_number_with_format(row, c, *n as f64, &num).map_err(xe)?,
-                _ => sh.write_string_with_format(row, c, "–", &num).map_err(xe)?,
-            };
+    let red = num.clone().set_bold().set_font_color(Color::RGB(0xB4410C));
+    if v.gon {
+        // Bảng thu gọn: Thiết bị · Số lượng trong kho · (Tổng SL Sáng · Kết quả) · (Chiều · Kết quả) · (Ngày · Kết quả)
+        let mut headers = vec!["Thiết bị".to_string(), "Số lượng trong kho".to_string()];
+        for c in &v.cot {
+            headers.push(c.ten.clone());
+            headers.push("Kết quả".to_string());
         }
-        c += 1;
-        sh.write_number_with_format(row, c, h.kho as f64, &num).map_err(xe)?;
-        for k in &h.ket_qua {
+        for (i, h) in headers.iter().enumerate() {
+            sh.write_string_with_format(row, i as u16, h, &head).map_err(xe)?;
+            sh.set_column_width(i as u16, if i == 0 { 30.0 } else { 14.0 }).map_err(xe)?;
+        }
+        for h in &v.hang {
+            row += 1;
+            sh.write_string_with_format(row, 0, &h.ten, &cell).map_err(xe)?;
+            sh.write_number_with_format(row, 1, h.kho as f64, &num).map_err(xe)?;
+            let mut c = 1u16;
+            for (s, k) in h.so.iter().zip(h.ket_qua.iter()) {
+                c += 1;
+                match s {
+                    Some(n) if *n != 0 => sh.write_number_with_format(row, c, *n as f64, &num).map_err(xe)?,
+                    _ => sh.write_string_with_format(row, c, "–", &num).map_err(xe)?,
+                };
+                c += 1;
+                sh.write_string_with_format(row, c, ket_qua_gon(*k), if *k > 0 { &red } else { &num }).map_err(xe)?;
+            }
+        }
+    } else {
+        let mut headers = vec!["Thiết bị".to_string()];
+        headers.extend(v.cot.iter().map(ten_cot));
+        headers.push("Có trong kho".to_string());
+        headers.extend(v.ket_qua_cot.iter().map(|k| format!("Kết quả {k}")));
+        for (i, h) in headers.iter().enumerate() {
+            sh.write_string_with_format(row, i as u16, h, &head).map_err(xe)?;
+            sh.set_column_width(i as u16, if i == 0 { 30.0 } else { 16.0 }).map_err(xe)?;
+        }
+        for h in &v.hang {
+            row += 1;
+            let mut c = 0u16;
+            sh.write_string_with_format(row, c, &h.ten, &cell).map_err(xe)?;
+            for s in &h.so {
+                c += 1;
+                match s {
+                    Some(n) if *n != 0 => sh.write_number_with_format(row, c, *n as f64, &num).map_err(xe)?,
+                    _ => sh.write_string_with_format(row, c, "–", &num).map_err(xe)?,
+                };
+            }
             c += 1;
-            sh.write_string_with_format(row, c, ket_qua(*k), &num).map_err(xe)?;
+            sh.write_number_with_format(row, c, h.kho as f64, &num).map_err(xe)?;
+            for k in &h.ket_qua {
+                c += 1;
+                sh.write_string_with_format(row, c, ket_qua(*k), &num).map_err(xe)?;
+            }
         }
     }
     if !v.thieu.is_empty() {
@@ -120,7 +158,7 @@ mod tests {
     fn excel_khong_co_id() {
         use crate::event_visual::api::ccdc::*;
         let v = CcdcView {
-            pham_vi: "tiec".into(),
+            pham_vi: "ngay".into(),
             ngay: "2026-12-14".into(),
             nhan_ngay: "Thứ 2, 14/12/2026".into(),
             truoc: String::new(),
@@ -130,6 +168,8 @@ mod tests {
             bo_phan_chon: vec![BoPhanCcdc { ma: "KT".into(), ten: "Kỹ thuật".into(), mau: "#000000".into() }],
             tat_ca: false,
             tiec: vec![],
+            tiec_chon: Some(1),
+            gon: false,
             cot: vec![CotCcdc { kieu: "tiec".into(), sang: Some(true), sanh: "FELIX 3".into(), ten: "Tiệc thử".into(), phu: "Tiệc cưới".into() }],
             ket_qua_cot: vec!["☀ Sáng".into()],
             hang: vec![HangCcdc { ten: "Loa full".into(), so: vec![Some(4)], kho: 2, ket_qua: vec![2] }],
@@ -140,5 +180,21 @@ mod tests {
         assert_eq!(ten_cot(&v.cot[0]), "☀ FELIX 3 · Tiệc thử · Tiệc cưới");
         assert_eq!(ket_qua(2), "Thiếu 2");
         assert_eq!(ket_qua(0), "Đủ");
+
+        // bảng thu gọn
+        let gon = CcdcView {
+            tiec_chon: None,
+            gon: true,
+            cot: ["Tổng SL Sáng", "Tổng SL Chiều", "Tổng SL Ngày"]
+                .iter()
+                .map(|t| CotCcdc { kieu: "tong".into(), sang: None, sanh: String::new(), ten: t.to_string(), phu: String::new() })
+                .collect(),
+            ket_qua_cot: vec!["Tổng SL Sáng".into(), "Tổng SL Chiều".into(), "Tổng SL Ngày".into()],
+            hang: vec![HangCcdc { ten: "Loa full".into(), so: vec![Some(4), Some(1), Some(5)], kho: 4, ket_qua: vec![0, 0, 1] }],
+            ..v
+        };
+        assert!(excel(&gon).unwrap().starts_with(b"PK"));
+        assert_eq!(ket_qua_gon(3), "-3");
+        assert_eq!(ket_qua_gon(0), "Đủ");
     }
 }

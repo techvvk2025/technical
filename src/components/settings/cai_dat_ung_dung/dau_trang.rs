@@ -20,7 +20,7 @@ pub(super) fn DauTrang(accounts: Vec<AccountItem>, person: RwSignal<String>) -> 
         })
         .collect_view();
     view! {
-        <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <header class="dau-co-dinh flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <h1 class="m-0 whitespace-nowrap text-xl font-bold md:text-[28px]">"Cài đặt ứng dụng"</h1>
             <select
                 aria-label="Xem thử như"
