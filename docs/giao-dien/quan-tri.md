@@ -225,6 +225,26 @@ Chỉ Admin thấy. Tab nằm sau nút "Dữ liệu chung" ở hàng nút số 4
 
 > 🔒 **CHỐT Phần 2 database (bảng đánh giá 41 câu, 20/12/2026):** như danh sách trên · `docs/giao-dien/quan-tri.md`, nhánh `phan-2-database`
 
+- **Code Phần 2 (nhánh `phan-2-code`, 20/12/2026, chờ người dùng duyệt):** 5 khung đã viết; 4 nhóm Danh sách thiết bị, Lịch sử bảo trì, Lịch sử sửa chữa, Phiếu yêu cầu chuyển được ở mục D. Chi tiết kỹ thuật: `read.md` mục 9k. Chưa làm: F3 (phần riêng); hộp "Thử lại / Vẫn xóa" của B4 (app không có chỗ xóa hẳn thiết bị, chỉ ẩn); cảnh báo trùng mã khác tên (ghi chú B1, B2).
+- **Điểm tự chọn chờ duyệt (Claude tự chọn khi viết code, người dùng xem lại):**
+  1. Bản sao tra cứu có thêm cột loại, mã tài sản, tần suất, mã thiết bị, ngày ngưng sử dụng, ngày ẩn (ngoài C1) vì Lịch sử, Kế hoạch, Phiếu cần các cột này để lọc và hiện.
+  2. Database giữ cả Danh sách thiết bị và nhóm cần bản sao: bản sao là view (đọc thẳng Danh sách, không chép).
+  3. C1 "bộ phận": Danh sách thiết bị không có cột bộ phận nên bản sao không có.
+  4. A4: database phụ còn bản cũ chờ kiểm tra, hoặc đang nhận một nhóm, cũng tính là đã giữ một nhóm.
+  5. B6: tài khoản đã xóa (xóa mềm) hiện "(đã xóa) tên"; dòng trỏ tới tài khoản không còn hiện "Tài khoản đã xóa". Chưa có câu thông báo riêng "tài khoản … đã bị xóa".
+  6. B4: app không có đường xóa hẳn thiết bị, nên chưa có chỗ áp dụng.
+  7. B8: kiểm dữ liệu lệch lúc máy chủ khởi động và sau mỗi lần chuyển; không kiểm định kỳ.
+  8. H1: câu "Nhóm này chưa chuyển được sang database khác." dùng cho mọi nhóm có bảng mà chưa chuyển được.
+  9. D3: dòng "Chưa tải được … · Thử lại" mới làm ở Lịch sử sửa chữa (trang duy nhất đọc 2 nhóm cùng lúc); trang khác lỗi thì báo lỗi như cũ.
+  10. E2: dữ liệu đã lưu ở database của nhóm mà ghi nhật ký ở database chính lỗi thì dữ liệu vẫn giữ, người dùng thấy câu báo lỗi; nhật ký lần đó thiếu.
+  11. Trong lúc chuyển Phiếu yêu cầu, lượt đồng bộ Sheet phiếu (nhập từ Sheet) báo nhóm đang chỉ xem và thử lại lượt sau.
+  12. B7: bộ phận còn phiếu yêu cầu trỏ tới thì không xóa được (trước đây khóa ngoại chặn; nay app tự kiểm).
+  13. Xóa một nguồn Google Sheet: dòng lịch sử đã nhập từ nguồn đó giữ mã nguồn cũ (không còn khóa ngoại để tự làm trống).
+  14. E3: câu "… bị bỏ qua" áp dụng cho lượt tự đồng bộ Sheet (thiết bị, bảo trì, sửa chữa, phiếu); kế hoạch bảo trì tính khi xem nên không có lượt tự sinh để bỏ qua.
+  15. Chuyển dữ liệu chép thêm extension `pg_trgm` và sequence mã phiếu sang database đích (cần để 2 nhóm này chuyển được, xem read.md L020).
+
+> 🔒 **CHỐT code Phần 2 (20/12/2026):** 5 khung trên nhánh `phan-2-code` · `read.md` mục 9k · chờ người dùng duyệt trước khi merge
+
 **E. Cài đặt server:** các máy chủ app dùng để gửi, nhận; hiện có **Mail**, sau này thêm loại server khác vào mục này. Mail: trạng thái · Kiểm tra kết nối · Sửa cấu hình (mở cửa sổ `SuaCauHinhMail`) · 8 thông tin (máy chủ, cổng, bảo mật, tên đăng nhập, mật khẩu che, tiền tố tiêu đề, số ngày lấy mail lần quét đầu, chứng chỉ không hợp lệ) · dùng cho Quét mail phiếu BEO. Cấu hình mail **chuyển hẳn** khỏi ô Lịch tiệc (ô Lịch tiệc chỉ còn cập nhật mail mới, đã sửa bản vẽ).
 
 - **Khung máy tính:** `NguonDuLieu_CaiDat_MacDinh` (mới mở, các mục thu gọn), `NguonDuLieu_CaiDatKhoa_Database` (mở đủ A–E), `NguonDuLieu_KhoaGoogle` (A, B), `_Them`, `_Dan`, `_Xoa`, `_Loi`; `NguonDuLieu_CaiDatKhoa_ThemDatabase`, `_ChuyenDuLieu`, `_DangChuyen`, `_ChuyenLoi`, `_ChuyenXong`, `_XoaBanCu`.
