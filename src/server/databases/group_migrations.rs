@@ -322,7 +322,7 @@ mod tests {
             let versions: Vec<i64> = list.iter().map(|m| m.version).collect();
             assert_eq!(versions, (1..=list.len() as i64).collect::<Vec<_>>(), "nhóm {code}: số bản cập nhật phải liên tục từ 1");
             let first = &list[0].sql;
-            if matches!(code, "tiec" | "ho_so") {
+            if code != "kho_cc_dc" {
                 assert!(is_comment_only(first), "nhóm {code}: file 0001 chỉ được có chú thích");
             } else {
                 let low = first.to_lowercase();

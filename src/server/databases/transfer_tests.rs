@@ -91,7 +91,7 @@ async fn move_tiec_there_and_back() {
     let ev_ids = ids(&w.main, "SELECT id::text || event_key FROM events ORDER BY id").await;
 
     // a group that cannot move, a target that is where the group is, a check before start
-    assert!(preview(&w.main, "thiet_bi", Some(w.target_id)).await.unwrap_err().contains("khóa ngoại"));
+    assert!(preview(&w.main, crate::api::databases::SYSTEM_GROUP, Some(w.target_id)).await.unwrap_err().contains("Luôn ở database chính"));
     assert!(preview(&w.main, "tiec", None).await.unwrap_err().contains("ở database này"));
     let pv = preview(&w.main, "tiec", Some(w.target_id)).await.unwrap();
     assert!(pv.fits && pv.group_bytes > 0 && pv.to_name == "Database đích" && pv.from_name == MAIN_NAME);

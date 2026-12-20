@@ -718,6 +718,41 @@ async fn schema_sql(src: &mut PgConnection, tables: &[&'static str]) -> Result<V
             seqs.push(format!("CREATE SEQUENCE public.{seq}"));
             owners.push(format!("ALTER SEQUENCE public.{seq} OWNED BY {rel}.{col}"));
         }
+        // Phần 2: sequences a column default uses without owning them (mã phiếu `SC-YYYY-NNNNNN`): created if missing,
+        // set to the source's current value (writes are blocked during the move, so the value is stable)
+        let free: Vec<String> = sqlx::query_scalar(
+            "SELECT DISTINCT quote_ident(s.relname) FROM pg_attrdef ad \
+             JOIN pg_depend d ON d.classid = 'pg_attrdef'::regclass AND d.objid = ad.oid \
+             JOIN pg_class s ON s.oid = d.refobjid AND s.relkind = 'S' \
+             WHERE ad.adrelid = to_regclass($1) \
+             AND NOT EXISTS (SELECT 1 FROM pg_depend o WHERE o.objid = s.oid AND o.deptype = 'a')",
+        )
+        .bind(&rel)
+        .fetch_all(&mut *src)
+        .await?;
+        for seq in free {
+            let (value, called): (i64, bool) =
+                sqlx::query_as(&format!("SELECT last_value, is_called FROM public.{seq}")).fetch_one(&mut *src).await?;
+            seqs.push(format!("CREATE SEQUENCE IF NOT EXISTS public.{seq}"));
+            seqs.push(format!("SELECT setval('public.{seq}', {value}, {called})"));
+        }
+        // Phần 2: extensions the group's indexes need (`gin_trgm_ops` of pg_trgm on the equipment list)
+        let exts: Vec<String> = sqlx::query_scalar(
+            "SELECT DISTINCT quote_ident(e.extname) FROM pg_index i \
+             JOIN pg_opclass o ON o.oid = ANY(i.indclass::oid[]) \
+             JOIN pg_depend d ON d.classid = 'pg_opclass'::regclass AND d.objid = o.oid AND d.deptype = 'e' \
+             JOIN pg_extension e ON e.oid = d.refobjid \
+             WHERE i.indrelid = to_regclass($1)",
+        )
+        .bind(&rel)
+        .fetch_all(&mut *src)
+        .await?;
+        for e in exts {
+            let stmt = format!("CREATE EXTENSION IF NOT EXISTS {e}");
+            if !seqs.contains(&stmt) {
+                seqs.insert(0, stmt);
+            }
+        }
         let cols: Vec<(String, String, bool, Option<String>, String, String)> = sqlx::query_as(
             "SELECT quote_ident(a.attname), format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid), \
                     a.attidentity::text, a.attgenerated::text \

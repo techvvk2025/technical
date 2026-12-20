@@ -154,7 +154,7 @@ mod tests {
 
     #[test]
     fn page_count() {
-        let rows = |total| RepairRows { items: vec![], total, page: 1, page_size: REPAIR_PAGE_SIZE };
+        let rows = |total| RepairRows { items: vec![], total, page: 1, page_size: REPAIR_PAGE_SIZE, missing: vec![] };
         assert_eq!(rows(0).total_pages(), 1);
         assert_eq!(rows(30).total_pages(), 1);
         assert_eq!(rows(31).total_pages(), 2);

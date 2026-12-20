@@ -23,3 +23,6 @@ pub mod routing;
 pub mod store;
 pub mod transfer;
 pub mod url;
+
+#[cfg(test)]
+mod phan2_tests;
