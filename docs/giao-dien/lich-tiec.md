@@ -18,7 +18,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Màu buổi:** sáng màu vàng, chiều màu tím (viền trái thẻ, vạch trong ô lịch).
 - **Màu sảnh:** FELIX nền xanh, NORA nền tím.
 - **Menu Lịch tiệc:** Tổng quan · Lịch tuần · Lịch tháng · CHECKS-CC-DC.
-  - Bấm LỊCH TIỆC (menu, thẻ ở Trang chủ, danh sách ứng dụng) mở **Lịch tuần** (người dùng chọn 20/12/2026; trước đó mở Lịch tháng). Code: `href` của mục LỊCH TIỆC trong `src/components/nav.rs` và app `events` trong `src/apps.rs`.
+  - Bấm LỊCH TIỆC (menu, thẻ ở Trang chủ, danh sách ứng dụng) mở **Lịch tuần** (người dùng chọn 20/12/2026; trước đó mở Lịch tháng). Nút "« Về lịch tiệc" ở trang báo lỗi (Chi tiết tiệc, Mô phỏng sân khấu, Xem PDF) vẫn mở Lịch tháng (người dùng chọn a: giữ như cũ, 20/12/2026). Code: `href` của mục LỊCH TIỆC trong `src/components/nav.rs` và app `events` trong `src/apps.rs`.
   - Mục "Sân khấu & sàn" đổi thành "Check thiết bị", rồi thành "CHECKS-CC-DC" (19/12/2026). Code chưa có trang này.
 - **Bỏ hai thẻ "LỊCH THÁNG / LỊCH TUẦN"** ở đầu trang, vì menu đã có.
 - **Quét mail BEO, nguồn Banquet, ghép Banquet ↔ BEO:** xem `quan-tri.md` → Nguồn dữ liệu → ô Lịch tiệc (đã chốt).
@@ -201,6 +201,20 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
 - Quyền (9a): admin xem/sửa mọi bộ phận; người không thuộc bộ phận nào không mở được; người trong bộ phận chỉ xem bộ phận mình; trưởng bộ phận và người được chọn sửa được bộ phận mình; trưởng bộ phận chọn người trong bộ phận mình. Mọi thay đổi ghi lịch sử (Lịch tiệc, CREATE/UPDATE/DELETE).
 - Xuất: Excel (tải file), PDF (mở bản in của trình duyệt). Không có cột ID.
 - Chưa làm: ô 13 Nhóm thiết bị, bản điện thoại, nối Có trong kho với Danh sách thiết bị.
+- **Điểm code tự chọn khi viết CHECKS-CC-DC (19/12/2026) — người dùng chưa trả lời riêng từng điểm; người dùng trả lời "Merge" (19/12/2026) nên code đang chạy theo các điểm này, chờ duyệt:**
+  1. Bảng phạm vi Ngày có cột Tổng sáng, Tổng chiều, Cả ngày; phạm vi Tháng có một cột mỗi ngày và cột Cả tháng.
+  2. PDF làm bằng bản in của trình duyệt; Excel tải về trực tiếp (data URL base64).
+  3. Nút xuất ghi "Excel · PDF" thay cho "Excel · CSV" trên bản vẽ (theo 8c).
+  4. Mỗi dòng danh mục có 1 mã; chưa đánh mã riêng từng cái cho kiểu B.
+  5. Bộ phận lưu theo mã bộ phận.
+  6. Sân khấu, catwalk là 4 dòng có sẵn, tính từ số tấm, không có cột trong bảng tiêu chuẩn.
+  7. Tra sảnh theo tên dài nhất khớp, bỏ dấu.
+  8. Bảng Sảnh: admin hoặc bất kỳ người được sửa nào đều sửa được.
+  9. Trưởng bộ phận mặc nhiên được sửa; người được chọn thêm phải thuộc bộ phận đó; bấm × trên chip để bỏ người được sửa.
+  10. Admin thấy thông báo thiếu tiêu chuẩn của mọi bộ phận, không phụ thuộc bộ lọc.
+  11. Xóa trống ô Loại sự kiện thì xóa dòng tiêu chuẩn đó.
+  12. Sau khi Lưu có dòng chữ báo trạng thái.
+  13. Xuất file không ghi nhật ký.
 
 ## 3. Điện thoại
 
