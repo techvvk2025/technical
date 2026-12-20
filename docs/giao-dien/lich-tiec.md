@@ -83,6 +83,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - ô đỏ "Kích thước trong BEO khác layout";
   - Biểu ngữ & phông màn.
 - **Cuối trang:** Hợp đồng · Phiếu đặt tiệc lần N · Cập nhật.
+- **Điện thoại – đầu trang giữ cố định (người dùng chọn 20/12/2026: 1a 2a 3a 4a 5a):** chỉ đổi chỗ hiển thị, không đổi logic. Khi cuộn, cả 3 hàng luôn ở đầu màn hình: tên tiệc; hàng dưới bên trái nút quay lại, bên phải thứ · ngày · buổi; hàng nút CHI TIẾT BEO ▸ · MÔ PHỎNG SÂN KHẤU ▸ · XEM LAYOUT ▸ (điều kiện hiện nút giữ như cũ: BEO khi có PDF, layout khi có file layout). Nút Mô phỏng sân khấu bỏ khỏi mục Kỹ thuật trên điện thoại. Máy tính giữ như cũ. Code: `src/event_visual/giao_dien/chi_tiet_tiec.rs` (khối `ev-phone-head`), `ky_thuat.rs`, `public/event-visual.css` (cuối file, dưới 768px).
 - **Đã bỏ:**
   - dòng "Thứ · ngày · buổi" trên tiêu đề;
   - câu giải thích khi chưa có PDF ("Admin quét lại từ ngày cần xem…").

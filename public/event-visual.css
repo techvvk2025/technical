@@ -589,3 +589,21 @@
 .event-visual .ccdc label{ display: revert-layer; flex-direction: revert-layer; gap: revert-layer; font-size: revert-layer; letter-spacing: revert-layer; color: revert-layer; }
 .event-visual .ccdc input, .event-visual .ccdc select{ font-family: revert-layer; font-size: revert-layer; color: revert-layer; background: revert-layer; border: revert-layer; border-bottom: revert-layer; padding: revert-layer; min-width: revert-layer; outline: revert-layer; }
 .event-visual .ccdc input:focus, .event-visual .ccdc select:focus{ border-color: revert-layer; box-shadow: revert-layer; }
+
+/* ------------------------------------------------ Chi tiết tiệc trên điện thoại: đầu trang giữ cố định khi cuộn
+   (tên tiệc; quay lại · thời gian; CHI TIẾT BEO, MÔ PHỎNG SÂN KHẤU, XEM LAYOUT). Máy tính giữ như cũ. */
+.event-visual .ev-phone-head{ display: none; }
+@media (max-width: 767px){
+  .event-visual .ev-desk{ display: none !important; }
+  .event-visual .ev-phone-head{
+    display: block; position: sticky; top: 0; z-index: 25;
+    margin: 0 0 8px; padding: calc(env(safe-area-inset-top) + 6px) 0 8px;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  .event-visual .ev-phone-head h1{ font-size: 1.15rem; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .event-visual .ev-phone-row{ display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .event-visual .ev-phone-row .back{ flex-shrink: 0; font-size: 0.72rem; letter-spacing: 0.08em; }
+  .event-visual .ev-phone-row .eyebrow{ margin: 0; font-size: 0.72rem; letter-spacing: 0.08em; text-align: right; }
+  .event-visual .ev-phone-head .head-actions{ margin: 6px 0 0; gap: 6px 8px; }
+  .event-visual .ev-phone-head .meta{ margin: 6px 0 0; }
+}

@@ -754,3 +754,9 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Nguyên nhân:** `public/event-visual.css` đặt kiểu chung `.event-visual label` (cột dọc, giãn chữ) và `input, select` (viền, đệm, rộng tối thiểu 190px). File này không nằm trong lớp (layer) nên luôn thắng class Tailwind.
 - **Cách sửa:** bọc trang trong `.ccdc`, thêm quy tắc `revert-layer` cho các thuộc tính đó để lấy lại class Tailwind. Chụp lại: hàng chip và ô Bộ phận đúng bản vẽ.
 
+### L018. Chi tiết tiệc trên điện thoại: tên tiệc không giữ ở đầu màn hình khi cuộn — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 20/12/2026, người dùng báo kèm ảnh chụp điện thoại.
+- **Nguyên nhân:** trang Chi tiết tiệc chưa có phần đầu cố định; nút Mô phỏng sân khấu nằm trong mục Kỹ thuật ở dưới.
+- **Cách sửa:** thêm khối đầu trang riêng cho điện thoại (`ev-phone-head`, `position: sticky; top: 0`, chừa vùng tai thỏ bằng `env(safe-area-inset-top)`): tên tiệc; quay lại · thứ ngày buổi; hàng nút BEO, Mô phỏng sân khấu, Layout. Dưới 768px ẩn phần đầu cũ và nút Mô phỏng trong mục Kỹ thuật. Không đổi đường dẫn, điều kiện hiện nút. Chụp Playwright (iPhone 13): đầu trang và khi cuộn đều giữ 3 hàng; máy tính không đổi. Toàn bộ test: 618 đạt, 0 lỗi.
+- **Lỗi phụ khi chạy test:** đĩa đầy ("No space left on device"). Sửa: xóa thư mục `target/*/incremental`, chạy lại với `CARGO_INCREMENTAL=0`.
