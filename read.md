@@ -829,3 +829,20 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Hiện tượng:** chữ "Sự kiện" bên trái ô thả xuống bị ngắt thành "Sự / kiện" vì ô chọn tiệc dài chiếm chỗ.
 - **Cách sửa:** thêm `whitespace-nowrap` cho nhãn. Chụp lại: một dòng.
 - **Ghi thêm:** người dùng báo "ô ngày chưa chọn được". [Chưa xác minh] nguyên nhân trên máy người dùng: trên Chrome máy tính, bấm vào phần chữ của ô `date` trong suốt không tự mở lịch (chỉ biểu tượng lịch mở). Cách sửa: bấm vào ô gọi `showPicker()`. Playwright: bấm ô thì lịch mở; chọn 23/12 thì trang đổi sang ngày 23/12.
+
+### L023. Render: MAINTENANCE REQUIRED tự đồng bộ bị Google trả 403 "The caller does not have permission" — Đang tìm nguyên nhân, chờ người dùng kiểm tra
+
+- **Ngày ghi:** 20/12/2026, log Render người dùng gửi (12:37–13:30 UTC, khoảng 2 phút một lần).
+- **Hiện tượng:** `sua_chua::server::google: Google trả 403 Forbidden … PERMISSION_DENIED` lặp lại theo lịch tự đồng bộ của MAINTENANCE REQUIRED.
+- **Nguyên nhân [Suy luận]:** email khóa Google (Service Account) mà ứng dụng MAINTENANCE REQUIRED đang dùng chưa được chia sẻ quyền trên Sheet hoặc thư mục ảnh Drive đã đặt ở Cài đặt Google của Sửa chữa. Code phân loại lỗi này là "chưa chia sẻ" (`google.rs::classify`, 403 + PERMISSION_DENIED). Chưa biết lỗi do Sheet hay thư mục Drive.
+- **Cách sửa (người dùng làm):** chia sẻ Sheet và thư mục ảnh cho email của khóa đang gán cho MAINTENANCE REQUIRED (tab Cài đặt, mục A/B), quyền Người chỉnh sửa. Không phải sửa code.
+- **Ghi thêm:** không thấy phần Phần 2 sửa `sua_chua/server/google.rs`; [Chưa xác minh] lỗi có từ trước bản `ed2fbc1` hay không.
+
+### L024. Render: log "you don't own a lock of type ExclusiveLock" — Đang tìm nguyên nhân, chờ người dùng kiểm tra
+
+- **Ngày ghi:** 20/12/2026, log Render người dùng gửi; xuất hiện ngay sau một số lượt tự đồng bộ.
+- **Hiện tượng:** `sqlx::postgres::notice: you don't own a lock of type ExclusiveLock` — Postgres báo khi `pg_advisory_unlock` chạy mà phiên kết nối không giữ khóa.
+- **Code:** `src/server/scheduler.rs::tick` lấy `pg_try_advisory_lock` rồi `pg_advisory_unlock` trên cùng một kết nối. Phần 2 không đổi đoạn này.
+- **Nguyên nhân [Suy luận]:** `DATABASE_URL` trên Render dùng chuỗi Neon có `-pooler` (PgBouncer chế độ transaction): hai câu lệnh trên cùng một kết nối của app có thể đi qua hai phiên Postgres khác nhau, nên khóa lấy ở phiên này, mở ở phiên khác. README B/A3 mục 6 đã khuyên dùng chuỗi kết nối trực tiếp vì lý do này.
+- **Ảnh hưởng [Suy luận]:** chỉ là cảnh báo; khóa không còn giữ đúng tác dụng chống chạy trùng lượt đồng bộ. Render gói free chạy một máy nên rủi ro chạy trùng thấp. Khóa bị bỏ lại ở phiên khác có thể làm lượt sau bỏ qua (chờ 60 giây).
+- **Cách sửa:** người dùng kiểm tra `DATABASE_URL` trên Render có chữ `-pooler` không (không dán chuỗi vào chat). Nếu có: đổi sang chuỗi trực tiếp (bỏ `-pooler` trong tên máy chủ). Nếu không có: báo lại để tìm nguyên nhân khác.
