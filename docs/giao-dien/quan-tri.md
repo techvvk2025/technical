@@ -225,8 +225,8 @@ Chỉ Admin thấy. Tab nằm sau nút "Dữ liệu chung" ở hàng nút số 4
 
 > 🔒 **CHỐT Phần 2 database (bảng đánh giá 41 câu, 20/12/2026):** như danh sách trên · `docs/giao-dien/quan-tri.md`, nhánh `phan-2-database`
 
-- **Code Phần 2 (nhánh `phan-2-code`, 20/12/2026, chờ người dùng duyệt):** 5 khung đã viết; 4 nhóm Danh sách thiết bị, Lịch sử bảo trì, Lịch sử sửa chữa, Phiếu yêu cầu chuyển được ở mục D. Chi tiết kỹ thuật: `read.md` mục 9k. Chưa làm: F3 (phần riêng); hộp "Thử lại / Vẫn xóa" của B4 (app không có chỗ xóa hẳn thiết bị, chỉ ẩn); cảnh báo trùng mã khác tên (ghi chú B1, B2).
-- **Điểm tự chọn chờ duyệt (Claude tự chọn khi viết code, người dùng xem lại):**
+- **Code Phần 2 (nhánh `phan-2-code`, 20/12/2026, người dùng duyệt và cho merge 20/12/2026):** 5 khung đã viết; 4 nhóm Danh sách thiết bị, Lịch sử bảo trì, Lịch sử sửa chữa, Phiếu yêu cầu chuyển được ở mục D. Chi tiết kỹ thuật: `read.md` mục 9k. Chưa làm: F3 (phần riêng); hộp "Thử lại / Vẫn xóa" của B4 (app không có chỗ xóa hẳn thiết bị, chỉ ẩn); cảnh báo trùng mã khác tên (ghi chú B1, B2).
+- **Điểm tự chọn khi viết code (người dùng duyệt cả 15 điểm, 20/12/2026):**
   1. Bản sao tra cứu có thêm cột loại, mã tài sản, tần suất, mã thiết bị, ngày ngưng sử dụng, ngày ẩn (ngoài C1) vì Lịch sử, Kế hoạch, Phiếu cần các cột này để lọc và hiện.
   2. Database giữ cả Danh sách thiết bị và nhóm cần bản sao: bản sao là view (đọc thẳng Danh sách, không chép).
   3. C1 "bộ phận": Danh sách thiết bị không có cột bộ phận nên bản sao không có.
@@ -243,7 +243,7 @@ Chỉ Admin thấy. Tab nằm sau nút "Dữ liệu chung" ở hàng nút số 4
   14. E3: câu "… bị bỏ qua" áp dụng cho lượt tự đồng bộ Sheet (thiết bị, bảo trì, sửa chữa, phiếu); kế hoạch bảo trì tính khi xem nên không có lượt tự sinh để bỏ qua.
   15. Chuyển dữ liệu chép thêm extension `pg_trgm` và sequence mã phiếu sang database đích (cần để 2 nhóm này chuyển được, xem read.md L020).
 
-> 🔒 **CHỐT code Phần 2 (20/12/2026):** 5 khung trên nhánh `phan-2-code` · `read.md` mục 9k · chờ người dùng duyệt trước khi merge
+> 🔒 **CHỐT code Phần 2 (20/12/2026):** 5 khung trên nhánh `phan-2-code` · `read.md` mục 9k · người dùng duyệt 15 điểm tự chọn và cho merge (20/12/2026)
 
 **E. Cài đặt server:** các máy chủ app dùng để gửi, nhận; hiện có **Mail**, sau này thêm loại server khác vào mục này. Mail: trạng thái · Kiểm tra kết nối · Sửa cấu hình (mở cửa sổ `SuaCauHinhMail`) · 8 thông tin (máy chủ, cổng, bảo mật, tên đăng nhập, mật khẩu che, tiền tố tiêu đề, số ngày lấy mail lần quét đầu, chứng chỉ không hợp lệ) · dùng cho Quét mail phiếu BEO. Cấu hình mail **chuyển hẳn** khỏi ô Lịch tiệc (ô Lịch tiệc chỉ còn cập nhật mail mới, đã sửa bản vẽ).
 
