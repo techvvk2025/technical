@@ -240,6 +240,7 @@ Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ b�
 - **Quyền Xuất file (E1, đã chốt):** mỗi ứng dụng (mỗi thẻ) có **một dòng quyền "Xuất file (CSV/Excel)" chung** cho mọi trang của ứng dụng đó. Quyền xuất đi kèm quyền xem: trang nào người dùng không được xem thì không hiện nút xuất ở trang đó. Nút **Xuất (Excel · CSV)** có ở mọi trang danh sách / dữ liệu (đã vẽ 16/12/2026): Bảo trì (5 trang), danh sách MAINTENANCE REQUIRED, Lịch tiệc tháng, Lịch tiệc tuần, Check thiết bị, Danh sách hồ sơ, 5 trang dữ liệu Năng Lượng; cả bản điện thoại. Trang Tổng quan, cửa sổ và form không có nút Xuất.
 - **Quét mail không nằm ở đây:** thuộc Nguồn dữ liệu (ô Lịch tiệc), không hiện cho tài khoản nào khác. Code đang có ứng dụng riêng "Quét mail" (`mail.scan`, `mail.refresh`): bỏ ứng dụng này khỏi danh sách ứng dụng và khỏi trang Tất cả ứng dụng; quét mail chỉ Admin dùng, ở Nguồn dữ liệu.
 - **Ngoại lệ:** cửa sổ Luôn hiện / Luôn ẩn cho từng người, bắt buộc ghi lý do (giống `settings_scope.rs`).
+  - Ngoại lệ "Luôn hiện" không vượt mức quyền tối thiểu trong code, **trừ "Thêm lần bảo trì"** (người dùng chọn 20/12/2026, read.md L019 cách c): Người theo dõi có ngoại lệ Luôn hiện thì thêm được lần bảo trì; "Xóa lần bảo trì" vẫn chỉ Người quản trị trở lên. Code: `EXCEPTION_ABOVE_ROLE` (`src/server/apps.rs`), `require_editor_or_exception` (`src/api/auth.rs`).
 - **Xem thử như…:** chọn một người, hiện danh sách tính năng người đó dùng được theo từng ứng dụng.
 
 Khi viết code (cần hỏi kỹ từng phần):

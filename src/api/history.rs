@@ -195,13 +195,14 @@ pub async fn history_filter_options() -> Result<PlanOptions, ServerFnError> {
     plan_page::options(db::pool(), auto_plan::today_vn()).await.map_err(db_error)
 }
 
-/// Danh sách ID + tên thiết bị đang quản lý, để chọn khi thêm một lần bảo trì. Chỉ người sửa được (EDITOR trở lên).
+/// Danh sách ID + tên thiết bị đang quản lý, để chọn khi thêm một lần bảo trì. Người quản trị trở lên, hoặc Người theo dõi
+/// có ngoại lệ "Luôn hiện" cho "Thêm lần bảo trì" (read.md L019).
 #[server(prefix = "/api/maintenance")]
 pub async fn history_device_options() -> Result<Vec<DeviceChoice>, ServerFnError> {
-    use crate::api::auth::require_editor;
+    use crate::api::auth::require_editor_or_exception;
     use crate::server::{db, history};
 
-    require_editor().await?;
+    require_editor_or_exception("maintenance.history_add").await?;
     history::device_options(db::pool()).await.map_err(db_error)
 }
 
@@ -216,11 +217,12 @@ pub async fn add_history_entry(
     helper: String,
     note: String,
 ) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_editor;
+    use crate::api::auth::require_editor_or_exception;
     use crate::server::history::{self, HistoryError, NewEntry};
     use crate::server::{auto_plan, db};
 
-    let Ok(user) = require_editor().await else {
+    // Người theo dõi có ngoại lệ "Luôn hiện" cũng thêm được (read.md L019, cách c); Xóa vẫn chỉ Người quản trị trở lên.
+    let Ok(user) = require_editor_or_exception("maintenance.history_add").await else {
         return Ok(MutationResult::failure("Bạn không có quyền thêm lịch sử bảo trì, hoặc phiên đăng nhập đã hết hạn."));
     };
     let pool = db::pool();

@@ -41,8 +41,9 @@ pub(crate) fn can_add_history(
     user: &Result<Option<CurrentUser>, ServerFnError>,
     features: &Result<Vec<String>, ServerFnError>,
 ) -> bool {
-    let is_editor = matches!(user, Ok(Some(u)) if u.can_edit());
-    is_editor && matches!(features, Ok(list) if list.iter().any(|k| k == "maintenance.history_add"))
+    // Người theo dõi chỉ có khóa này khi có ngoại lệ "Luôn hiện" (vai trò dưới min_role bị bỏ khi lưu), nên đủ để hiện nút.
+    let logged_in = matches!(user, Ok(Some(_)));
+    logged_in && matches!(features, Ok(list) if list.iter().any(|k| k == "maintenance.history_add"))
 }
 
 #[component]
@@ -233,7 +234,7 @@ mod tests {
     }
 
     #[test]
-    fn add_needs_editor_role_and_feature() {
+    fn add_follows_the_feature_key() {
         let edit = features(&["maintenance.history_view", "maintenance.history_add"]);
         // delete alone does not show the Add button, and the old merged key no longer does
         let delete_only = features(&["maintenance.history_view", "maintenance.history_delete", "maintenance.history_edit"]);
@@ -241,7 +242,9 @@ mod tests {
         let view_only = features(&["maintenance.history_view"]);
         assert!(can_add_history(&user("ADMIN"), &edit));
         assert!(can_add_history(&user("EDITOR"), &edit));
-        assert!(!can_add_history(&user("VIEWER"), &edit));
+        // VIEWER only gets the key through an "always show" exception (L019, choice c)
+        assert!(can_add_history(&user("VIEWER"), &edit));
+        assert!(!can_add_history(&user("VIEWER"), &view_only));
         assert!(!can_add_history(&user("EDITOR"), &view_only));
         assert!(!can_add_history(&Ok(None), &edit));
     }

@@ -761,8 +761,14 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa:** thêm khối đầu trang riêng cho điện thoại (`ev-phone-head`, `position: sticky; top: 0`, chừa vùng tai thỏ bằng `env(safe-area-inset-top)`): tên tiệc; quay lại · thứ ngày buổi; hàng nút BEO, Mô phỏng sân khấu, Layout. Dưới 768px ẩn phần đầu cũ và nút Mô phỏng trong mục Kỹ thuật. Không đổi đường dẫn, điều kiện hiện nút. Chụp Playwright (iPhone 13): đầu trang và khi cuộn đều giữ 3 hàng; máy tính không đổi. Toàn bộ test: 618 đạt, 0 lỗi.
 - **Lỗi phụ khi chạy test:** đĩa đầy ("No space left on device"). Sửa: xóa thư mục `target/*/incremental`, chạy lại với `CARGO_INCREMENTAL=0`.
 
-### L019. Lịch sử bảo trì: Người theo dõi đã có ngoại lệ "Luôn hiện" vẫn không thêm được lần bảo trì — Chờ người dùng chọn cách sửa
+### L019. Lịch sử bảo trì: Người theo dõi đã có ngoại lệ "Luôn hiện" vẫn không thêm được lần bảo trì — Đã sửa, chờ người dùng xác nhận
 
 - **Ngày ghi:** 20/12/2026, người dùng báo.
 - **Nguyên nhân (đã đọc code):** tính năng "Thêm lần bảo trì" (`maintenance.history_add`) có mức tối thiểu `min_role = EDITOR` (`src/apps.rs`). Ngoại lệ "Luôn hiện" chỉ mở lớp công tắc ngoài; lớp trong vẫn chặn: nút Thêm chỉ hiện khi người dùng là Người quản trị trở lên (`can_add_history`, `src/pages/bao_tri/lich_su/mod.rs`), và hàm `add_history_entry`, `history_device_options`, `delete_history_entry` gọi `require_editor()` (`src/api/history.rs`). Theo thiết kế ghi ở mục 1 read.md: "ngoại lệ không vượt qua được mức đó". Hộp Ngoại lệ ở Cài đặt ứng dụng vẫn cho chọn Người theo dõi mà không báo gì.
-- **Cách sửa:** chờ người dùng chọn.
+- **Cách sửa (người dùng chọn c, 20/12/2026):** chỉ mở **Thêm**, không mở Xóa.
+  - `src/server/apps.rs`: thêm `EXCEPTION_ABOVE_ROLE = ["maintenance.history_add"]` và `exception_above_role` (đúng tính năng trong danh sách, `min_role = EDITOR`, có Luôn hiện, app và tính năng đang bật).
+  - `src/api/auth.rs`: thêm `require_editor_or_exception(khóa)`; Người quản trị trở lên qua như cũ, Người theo dõi chỉ qua khi `exception_above_role` đúng.
+  - `src/api/history.rs`: `add_history_entry`, `history_device_options` dùng hàm mới với khóa `maintenance.history_add`; `delete_history_entry` giữ `require_editor`.
+  - `src/pages/bao_tri/lich_su/mod.rs`: nút Thêm hiện theo khóa tính năng (Người theo dõi chỉ có khóa này khi có ngoại lệ).
+  - Test: `exception_above_role_only_for_history_add` (có/không ngoại lệ, Luôn ẩn, Xóa không mở, tính năng hoặc app tắt); `tests/security_audit.rs` thêm nhóm `EDITOR_OR_EXCEPTION` và test `exception_above_role_stays_narrow` (chỉ đúng 1 tính năng, chỉ 2 hàm dùng). Toàn bộ test: 620 đạt, 0 lỗi. Chưa thử bằng tài khoản Người theo dõi trên app thật.
+  - Lỗi phụ khi chạy test: Postgres thử bị tắt giữa chừng, 17 test cần database báo lỗi kết nối. Sửa: bật lại Postgres, chạy lại toàn bộ.
