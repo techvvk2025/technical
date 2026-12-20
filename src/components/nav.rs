@@ -18,7 +18,8 @@ pub const SECTIONS: [Section; 6] = [
     // Thẻ chính riêng (báo sửa thiết bị/cơ sở vật chất, xử lý, kết quả), trang riêng /sua-chua; tên hiển thị = hằng số SUACHUA_NAME.
     Section { label: crate::apps::SUACHUA_NAME, href: "/sua-chua", admin_only: false, app: Some("suachua"), icon: IconKind::Wrench },
     // LỊCH TIỆC thay cho hai mục LỊCH và BANQUET cũ: bên trong có hai thẻ Lịch Tháng (Google Sheet) và Lịch Tuần (mail BEO).
-    Section { label: "LỊCH TIỆC", href: "/events", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
+    // Bấm LỊCH TIỆC mở Lịch tuần (người dùng chọn 20/12/2026).
+    Section { label: "LỊCH TIỆC", href: "/events/week", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
     Section { label: "HỒ SƠ", href: "/ho-so", admin_only: false, app: Some("hoso"), icon: IconKind::Folder },
     // Quản trị = Cài đặt (phần lõi, luôn có). Mọi người thấy mục này; mục con theo vai trò (xem `sub_items_for`).
     Section { label: "QUẢN TRỊ", href: "/settings", admin_only: false, app: None, icon: IconKind::Settings },

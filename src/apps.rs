@@ -40,7 +40,8 @@ pub const APPS: &[AppDef] = &[
         name: "Lịch tiệc",
         description: "Lịch tiệc theo tháng (Google Sheet) và theo tuần (phiếu BEO từ mail), chi tiết BEO, màn hình sân khấu, xuất PDF.",
         icon: "📅",
-        href: "/events",
+        // Mở Lịch tuần khi vào thẻ Lịch tiệc (người dùng chọn 20/12/2026).
+        href: "/events/week",
         default_roles: &["ADMIN", "EDITOR", "VIEWER"],
     },
     AppDef {
