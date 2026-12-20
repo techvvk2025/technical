@@ -507,6 +507,22 @@ Giao diện chốt ở `docs/giao-dien/lich-tiec.md` (mục CHECKS-CC-DC); nhóm
 - **Kiểu riêng của trang:** `public/event-visual.css` có kiểu chung cho `label`, `input`, `select` (chữ giãn, ô to). Trang CHECKS-CC-DC bọc trong `.ccdc` và trả các thuộc tính đó về class Tailwind bằng `revert-layer`.
 - **Chưa làm:** ô 13 Nhóm thiết bị (phần nhóm trong mã tạm `CH`), bản điện thoại, nối "Có trong kho" với Danh sách thiết bị, đặt kiểu đếm A/B trên giao diện.
 
+## 9k. Phần 2: bốn nhóm Bảo trì / Phiếu chuyển được sang database khác (nhánh `phan-2-code`, chờ người dùng duyệt)
+
+Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – chuyển được mọi nhóm"). Nhóm chuyển được nay gồm `tiec`, `ho_so`, `kho_cc_dc`, `thiet_bi`, `lich_su_bao_tri`, `lich_su_sua_chua`, `phieu_yeu_cau` (`move_block`, `src/api/databases.rs`); nhóm có bảng khác hiện câu H1 "Nhóm này chưa chuyển được sang database khác."
+
+- **Bản sao tra cứu thiết bị `equipment_lookup`** (`src/server/databases/lookup.rs`). Cột: `id, code, name, group_name, location, model_code, type_label, frequency_label, frequency_months, device_code, out_of_service_at, deleted_at`. Database giữ cả Danh sách thiết bị và một nhóm cần đến (Lịch sử bảo trì, Lịch sử sửa chữa, Phiếu yêu cầu) → **view** trên `equipment`; database chỉ giữ nhóm cần đến → **bảng**, ghi lại toàn bộ trong một transaction; database không có nhóm cần đến → xóa (C4 a). Truy vấn của 3 nhóm cần đến dùng `equipment_lookup e` thay `equipment e JOIN equipment_groups g`, `e.group_name` thay `g.name`.
+  - `arrange(main)`: lúc khởi động (sau `group_migrations::run_all`) và sau mỗi lần chuyển xong (G1 b). `after_equipment_write(main)`: sau mỗi lần thêm, sửa, ẩn thiết bị (tay, đồng bộ Sheet, duyệt hủy phiếu) (C2 a). Lỗi ở một database → đánh dấu chờ, mục D hiện "Bản sao tra cứu thiết bị chờ cập nhật…" (H4 a), `spawn_retry` thử lại mỗi 60 giây (C3 a). `ensure_on_fresh_main` (gọi từ `db::run_migrations`): database mới, chưa chuyển nhóm nào → tạo view.
+  - Bảng phụ `AUX_TABLES = ["equipment_lookup"]`: không thuộc nhóm nào, không chép khi chuyển.
+- **Khóa ngoại:** `migrations_nhom/{lich_su_bao_tri,lich_su_sua_chua,phieu_yeu_cau}/0002_go_khoa_ngoai_khac_nhom.sql` gỡ mọi khóa ngoại từ bảng của nhóm tới bảng ngoài nhóm (B1 a); khóa trong nhóm giữ (B2 a). `0001` của 4 nhóm chỉ là chú thích. Test `group_updates_drop_only_cross_group_keys`.
+- **Kiểm liên kết (B8 a)** `src/server/databases/checks.rs`: lúc khởi động và sau mỗi lần chuyển, đếm dòng trỏ tới tài khoản, bộ phận, thiết bị không còn; mục D hiện câu báo (`du-lieu-lech`), không tự sửa. E3 (a): lượt tự đồng bộ gặp lỗi database → câu "… bị bỏ qua …" (`bo-qua`), lượt sau xong thì xóa (`scheduler.rs::note_skipped`, `sua_chua/server/sync.rs::tick`).
+- **Đọc:** mỗi nhóm đọc ở database của nó (`routing::pool_or`), tên người đọc ở database chính (`lookup::user_names`; tài khoản không còn → "Tài khoản đã xóa", B6). Lịch sử sửa chữa (`repair_history.rs`) hỏi song song 2 nhóm, chờ tối đa 20 giây mỗi nhóm (D4 a), ghép, sắp xếp, phân trang trong app (D1 a); một nhóm lỗi → hiện phần có được + "Chưa tải được: … · Thử lại" (`MissingGroups`, D3 a); xuất file bị từ chối khi thiếu (D5 a).
+- **Ghi:** dữ liệu ghi qua `routing::writer_with(nhóm, main)` (nhóm đang chuyển → chỉ xem). Nhật ký thay đổi, nhật ký nhập file, sơ đồ cột của nguồn Sheet ghi vào database chính **ngay sau** khi lưu ở database của nhóm (E2 a). Duyệt hủy phiếu (`decide_scrap`, E1 a): ghi Ngưng sử dụng ở database thiết bị trước, lưu phiếu sau; lưu phiếu lỗi thì trả lại thiết bị.
+- **Chuyển dữ liệu:** A4 (b) mỗi database phụ giữ một nhóm (`one_group_per_extra`, tính cả bản cũ chờ kiểm tra và lượt đang chuyển). Chép cấu trúc thêm: sequence do giá trị mặc định dùng mà không thuộc cột (mã phiếu `SC-YYYY-NNNNNN`: tạo nếu thiếu, đặt đúng giá trị nguồn) và extension mà chỉ mục cần (`pg_trgm` của Danh sách thiết bị).
+- **Test** (`src/server/databases/phan2_tests.rs`, cần `TEST_DATABASE_URL`, `TEST_TARGET_DATABASE_URL`, `TEST_EXTRA_DATABASE_URL`, cả ba bị XÓA SẠCH): đọc Lịch sử bảo trì, kế hoạch, Lịch sử sửa chữa (cả lọc theo nhóm), danh sách chọn thiết bị, Danh sách thiết bị khi tất cả ở database chính, rồi chuyển nhóm sang 2 database phụ và so sánh **bằng nhau** (2 cách chia); bản sao cập nhật sau khi thêm/ẩn thiết bị; mã phiếu chạy tiếp; A4 từ chối.
+- **Gói SỬA CHỮA:** được phép dùng thêm `crate::server::databases` (`tests/sua_chua_isolation.rs`, `ALLOWED_OUTWARD`).
+- **Chưa làm:** F3 (quy tắc Sheet Chờ duyệt) làm phần riêng; B4 không có đường xóa hẳn thiết bị nên chưa có hộp "Thử lại / Vẫn xóa"; cảnh báo trùng mã khác tên (ghi chú B1, B2) là yêu cầu riêng.
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.
@@ -519,12 +535,13 @@ cargo test --features ssr --lib --bins --tests -- --test-threads=1
 export TEST_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu   # Windows PowerShell: $env:TEST_DATABASE_URL = "..."
 cargo test --features ssr --lib --bins --tests -- --test-threads=1
 
-# Test mục C. Database cần thêm một database THỨ HAI (chỉ đọc, không xóa gì); thiếu biến này thì test đó tự bỏ qua
+# Test mục C. Database cần thêm một database THỨ HAI; test mục C chỉ đọc, nhưng test Phần 2 (9k) XÓA SẠCH nó. Thiếu biến này thì test đó tự bỏ qua
 export TEST_EXTRA_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu_2   # PowerShell: $env:TEST_EXTRA_DATABASE_URL = "..."
 
 # Test Chuyển dữ liệu (mục D đợt 3–4) cần thêm một database THỨ BA; test XÓA SẠCH schema public của nó. Thiếu biến này thì test đó tự bỏ qua
 export TEST_TARGET_DATABASE_URL=postgres://user:pass@127.0.0.1/ten_db_thu_3   # PowerShell: $env:TEST_TARGET_DATABASE_URL = "..."
 # Test cập nhật theo nhóm (mục 9i, group_migrations_tests.rs) dùng cùng TEST_DATABASE_URL và TEST_TARGET_DATABASE_URL (cả hai bị XÓA SẠCH)
+# Test Phần 2 (mục 9k, phan2_tests.rs) dùng cả TEST_DATABASE_URL, TEST_TARGET_DATABASE_URL và TEST_EXTRA_DATABASE_URL: CẢ BA bị XÓA SẠCH
 
 # Kiểm tra bản chạy trên trình duyệt (wasm)
 cargo check --lib --no-default-features --features hydrate --target wasm32-unknown-unknown
@@ -772,3 +789,18 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
   - `src/pages/bao_tri/lich_su/mod.rs`: nút Thêm hiện theo khóa tính năng (Người theo dõi chỉ có khóa này khi có ngoại lệ).
   - Test: `exception_above_role_only_for_history_add` (có/không ngoại lệ, Luôn ẩn, Xóa không mở, tính năng hoặc app tắt); `tests/security_audit.rs` thêm nhóm `EDITOR_OR_EXCEPTION` và test `exception_above_role_stays_narrow` (chỉ đúng 1 tính năng, chỉ 2 hàm dùng). Toàn bộ test: 620 đạt, 0 lỗi. Chưa thử bằng tài khoản Người theo dõi trên app thật.
   - Lỗi phụ khi chạy test: Postgres thử bị tắt giữa chừng, 17 test cần database báo lỗi kết nối. Sửa: bật lại Postgres, chạy lại toàn bộ.
+
+### L020. Phần 2: chuyển Danh sách thiết bị và Phiếu yêu cầu sang database phụ lỗi ở bước chép — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 20/12/2026, khi chạy test mới `phan2_tests.rs` trên Postgres thử (chưa xảy ra trên Render vì 2 nhóm này trước đây chưa chuyển được).
+- **Hiện tượng:** lượt chuyển báo "Không có database này trên máy chủ (sai tên database)." ở bước `copy`. Câu báo sai nguyên nhân: `probe::error_text` gộp mọi lỗi "does not exist" vào câu này. Log Postgres cho nguyên nhân thật: (1) `operator class "gin_trgm_ops" does not exist` — chỉ mục tìm kiếm của `equipment` cần extension `pg_trgm`, database đích chưa có; (2) `relation "facility_repair_code_seq" does not exist` — giá trị mặc định của mã phiếu dùng một sequence không thuộc cột nào, app chỉ chép sequence thuộc cột.
+- **Cách sửa:** `transfer.rs::schema_sql` chép thêm `CREATE EXTENSION IF NOT EXISTS` cho extension mà chỉ mục của nhóm cần, và `CREATE SEQUENCE IF NOT EXISTS` + `setval` đúng giá trị nguồn cho sequence do giá trị mặc định dùng (lúc này nhóm đã khóa ghi nên giá trị không đổi). Test kiểm mã phiếu chạy tiếp ở database mới. Toàn bộ test lần 1: 623 đạt, 0 lỗi.
+- **Còn mở:** câu báo "sai tên database" vẫn gộp mọi lỗi "does not exist" (chưa sửa, ngoài phạm vi). Neon/Render cần quyền tạo extension `pg_trgm` trên database phụ: [Chưa xác minh] trên Render.
+
+### L021. Phần 2: 2 test cũ báo lỗi sau khi mở chuyển 4 nhóm — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 20/12/2026.
+- **Hiện tượng:** `transfer_tests::move_tiec_there_and_back` chờ câu từ chối "khóa ngoại" khi chuyển `thiet_bi`; `bundled_files_are_well_formed` đòi file 0001 của nhóm khác `tiec`, `ho_so` phải tạo bảng.
+- **Nguyên nhân:** test viết theo quy định cũ (4 nhóm chưa chuyển được, chỉ `tiec`, `ho_so` có 0001 chỉ chú thích).
+- **Cách sửa:** test từ chối dùng nhóm Hệ thống ("Luôn ở database chính"); file 0001 chỉ chú thích cho mọi nhóm trừ `kho_cc_dc`.
+- **Ghi thêm:** chạy riêng (lọc tên) `group_migrations_tests` báo "Database chưa được khởi tạo (thiếu init_pool)" vì `routing::writer` cần pool chung do test khác khởi tạo trước. Có từ trước Phần 2, chạy toàn bộ thì đạt. Chưa sửa.

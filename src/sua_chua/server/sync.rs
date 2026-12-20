@@ -71,6 +71,7 @@ struct Raw {
     confirm_status: Option<String>,
     confirm_note: Option<String>,
     confirmer: Option<String>,
+    confirmed_by: Option<Uuid>,
     confirmed_at: Option<String>,
     started: Option<String>,
     ended: Option<String>,
@@ -80,20 +81,27 @@ struct Raw {
 
 const TZ: &str = "'Asia/Ho_Chi_Minh'";
 
-async fn load_rows(pool: &PgPool, ids: &[Uuid]) -> Result<Vec<(Uuid, DateTime<Utc>, SheetRow)>, sqlx::Error> {
-    let raws: Vec<Raw> = sqlx::query_as(&format!(
+async fn load_rows(main: &PgPool, ids: &[Uuid]) -> Result<Vec<(Uuid, DateTime<Utc>, SheetRow)>, sqlx::Error> {
+    // Phần 2: phiếu ở database của nhóm; thiết bị qua bản sao; tên người xác nhận ở database chính (C6 a)
+    let pool = &repo::data(main);
+    let mut raws: Vec<Raw> = sqlx::query_as(&format!(
         "SELECT r.id, r.updated_at, r.code, to_char(r.reported_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI:SS') AS ts, r.department_name, r.requester_name, \
                 COALESCE(c.name, '') AS category, r.target_name, COALESCE(e.code, '') AS equipment_code, r.area, r.location_detail, r.description, \
-                r.quantity, r.unit, r.priority, r.status, r.confirm_status, r.confirm_note, cf.full_name AS confirmer, \
+                r.quantity, r.unit, r.priority, r.status, r.confirm_status, r.confirm_note, NULL::text AS confirmer, r.confirmed_by, \
                 to_char(r.confirmed_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI') AS confirmed_at, \
                 to_char(r.claimed_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI') AS started, to_char(r.done_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI') AS ended, \
                 r.reason, to_char(r.parts_eta, 'DD/MM/YYYY') AS eta \
-         FROM facility_repairs r LEFT JOIN repair_categories c ON c.id = r.category_id LEFT JOIN equipment e ON e.id = r.equipment_id \
-         LEFT JOIN users cf ON cf.id = r.confirmed_by WHERE r.id = ANY($1) ORDER BY r.reported_at, r.id"
+         FROM facility_repairs r LEFT JOIN repair_categories c ON c.id = r.category_id LEFT JOIN equipment_lookup e ON e.id = r.equipment_id \
+         WHERE r.id = ANY($1) ORDER BY r.reported_at, r.id"
     ))
     .bind(ids)
     .fetch_all(pool)
     .await?;
+    let who: Vec<Uuid> = raws.iter().filter_map(|r| r.confirmed_by).collect();
+    let names = crate::server::databases::lookup::user_names(main, &who).await?;
+    for r in raws.iter_mut() {
+        r.confirmer = crate::server::databases::lookup::user_label(&names, r.confirmed_by);
+    }
     let parts: Vec<(Uuid, String, i32)> = sqlx::query_as("SELECT repair_id, name, quantity FROM facility_repair_parts WHERE repair_id = ANY($1) ORDER BY created_at, id").bind(ids).fetch_all(pool).await?;
     let photos: Vec<(Uuid, String, String)> =
         sqlx::query_as("SELECT repair_id, stage, drive_file_id FROM facility_repair_photos WHERE repair_id = ANY($1) AND drive_file_id IS NOT NULL ORDER BY created_at, id").bind(ids).fetch_all(pool).await?;
@@ -180,13 +188,14 @@ struct Pending {
 }
 
 async fn upload_pending(pool: &PgPool, g: &Google, root: &str, rep: &mut Report) -> Result<(), GErr> {
+    let data = repo::data(pool);
     let rows: Vec<Pending> = sqlx::query_as(
         "SELECT p.id, p.file_name, p.mime, to_char(r.reported_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM') AS month, COALESCE(e.code, r.code) AS label, p.pending_data AS data \
-         FROM facility_repair_photos p JOIN facility_repairs r ON r.id = p.repair_id LEFT JOIN equipment e ON e.id = r.equipment_id \
+         FROM facility_repair_photos p JOIN facility_repairs r ON r.id = p.repair_id LEFT JOIN equipment_lookup e ON e.id = r.equipment_id \
          WHERE p.drive_file_id IS NULL AND p.pending_data IS NOT NULL ORDER BY p.created_at, p.id LIMIT $1",
     )
     .bind(MAX_PHOTOS_PER_RUN + 1)
-    .fetch_all(pool)
+    .fetch_all(&data)
     .await
     .map_err(|_| GErr::Other(super::google::Api::Drive, 500))?;
     if rows.len() as i64 > MAX_PHOTOS_PER_RUN {
@@ -226,7 +235,8 @@ async fn import_one(pool: &PgPool, actor: Uuid, r: &ImportRow) -> Result<String,
     let reply = Some(cut(r.tech_reply.trim(), 1000)).filter(|s| !s.is_empty());
     let links = Some(r.photo_links.trim().to_string()).filter(|s| !s.is_empty());
 
-    let mut tx = pool.begin().await?;
+    let w = repo::writer(pool).map_err(|e| sqlx::Error::Protocol(e.to_string()))?;
+    let mut tx = w.pool.begin().await?;
     let inserted: Option<(Uuid, String)> = sqlx::query_as(
         "INSERT INTO facility_repairs (description, severity, status, reported_by, reported_at, claimed_by, claimed_at, done_by, done_at, department_id, department_name, \
                 requester_name, target_name, location_detail, quantity, priority, reason, confirm_note, legacy_links, import_fingerprint, sheet_dirty) \
@@ -298,9 +308,10 @@ async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Opti
     }
 
     // 3. Yêu cầu có thay đổi
+    let group_pool = repo::data(pool);
     let ids_at: Vec<(Uuid, DateTime<Utc>)> = sqlx::query_as("SELECT id, updated_at FROM facility_repairs WHERE sheet_dirty ORDER BY updated_at, id LIMIT $1")
         .bind(MAX_ROWS_PER_RUN + 1)
-        .fetch_all(pool)
+        .fetch_all(&group_pool)
         .await
         .map_err(db_err)?;
     if ids_at.len() as i64 > MAX_ROWS_PER_RUN {
@@ -334,7 +345,7 @@ async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Opti
 
     // Chỉ bỏ cờ "cần ghi" nếu yêu cầu không đổi thêm kể từ lúc đọc (đổi thêm thì lần sau ghi lại)
     for (id, at) in done {
-        sqlx::query("UPDATE facility_repairs SET sheet_dirty = false, sheet_synced_at = now() WHERE id = $1 AND updated_at = $2 AND sheet_dirty").bind(id).bind(at).execute(pool).await.map_err(db_err)?;
+        sqlx::query("UPDATE facility_repairs SET sheet_dirty = false, sheet_synced_at = now() WHERE id = $1 AND updated_at = $2 AND sheet_dirty").bind(id).bind(at).execute(&group_pool).await.map_err(db_err)?;
     }
     Ok(())
 }
@@ -413,7 +424,8 @@ pub async fn run(pool: &PgPool, auto: bool) -> Result<Report, String> {
 
 // ------------------------------------------------------------------ lập lịch
 
-async fn pending_work(pool: &PgPool, s: &store::Settings) -> bool {
+async fn pending_work(main: &PgPool, s: &store::Settings) -> bool {
+    let pool = &repo::data(main);
     let rows: i64 = if s.sheet_configured() {
         sqlx::query_scalar("SELECT count(*) FROM (SELECT 1 FROM facility_repairs WHERE sheet_dirty LIMIT 1) x").fetch_one(pool).await.unwrap_or(0)
     } else {
@@ -474,6 +486,20 @@ pub async fn tick(pool: &PgPool) {
         return;
     }
     let result = tokio::time::timeout(Duration::from_secs(150), run(pool, true)).await;
+    // E3 (a): lượt tự đồng bộ phiếu bị lỗi thì mục D báo ở nhóm Phiếu yêu cầu
+    {
+        use crate::server::databases::{checks, lookup};
+        let job = "Tự đồng bộ phiếu sửa chữa";
+        let ok = store::load(pool).await.ok().and_then(|s| s.last_sync_ok).unwrap_or(true);
+        if result.is_err() {
+            checks::set_skipped(lookup::PHIEU, job, Some("quá thời gian chờ".into()));
+        } else if ok {
+            checks::set_skipped(lookup::PHIEU, job, None);
+        } else {
+            let why = store::load(pool).await.ok().and_then(|s| s.last_sync_message).unwrap_or_else(|| "lỗi".into());
+            checks::set_skipped(lookup::PHIEU, job, Some(why));
+        }
+    }
     if result.is_err() {
         let _ = store::record(pool, false, "Quá thời gian chờ khi đồng bộ (150 giây). Sẽ thử lại.", true).await;
     }

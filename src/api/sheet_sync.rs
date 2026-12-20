@@ -203,7 +203,7 @@ pub async fn equipment_maintenance_log(code: String) -> Result<Vec<MaintenanceLo
          LIMIT 200",
     )
     .bind(code.trim())
-    .fetch_all(db::pool())
+    .fetch_all(&crate::server::databases::routing::pool_or("lich_su_bao_tri", db::pool()))
     .await
     .map_err(db_error)?;
 

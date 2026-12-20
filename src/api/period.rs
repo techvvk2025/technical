@@ -43,10 +43,8 @@ pub async fn period_years(app: String) -> Result<PeriodYears, ServerFnError> {
 
     // `LEAST` ignores NULL; all NULL gives NULL, i.e. no data.
     let earliest_sql = match app.as_str() {
-        "maintenance" => Some(
-            "SELECT EXTRACT(YEAR FROM LEAST((SELECT min(performed_on) FROM maintenance_log_entries), \
-             (SELECT min(recorded_on) FROM repair_log_entries)))::int",
-        ),
+        // Phần 2: hai nhóm có thể ở hai database (`plan_page::earliest_year`)
+        "maintenance" => None,
         "suachua" => Some(
             "SELECT EXTRACT(YEAR FROM (SELECT min(reported_at) FROM facility_repairs) AT TIME ZONE 'Asia/Ho_Chi_Minh')::int",
         ),
@@ -59,9 +57,15 @@ pub async fn period_years(app: String) -> Result<PeriodYears, ServerFnError> {
     };
     // Lịch tiệc's tables belong to the data group "tiec", which may live on another database (Cài đặt › D)
     let events_pool = crate::server::databases::routing::pool_or("tiec", pool);
-    let read_pool = if app == "events" { &events_pool } else { pool };
+    let repairs_pool = crate::server::databases::routing::pool_or("phieu_yeu_cau", pool);
+    let read_pool = match app.as_str() {
+        "events" => &events_pool,
+        "suachua" => &repairs_pool,
+        _ => pool,
+    };
     let earliest = match earliest_sql {
         Some(sql) => sqlx::query_scalar::<_, Option<i32>>(sql).fetch_one(read_pool).await.map_err(db_error)?,
+        None if app == "maintenance" => crate::server::plan_page::earliest_year(pool).await.map_err(db_error)?,
         None => None,
     };
     Ok(PeriodYears { years: year_range(earliest, today.year), today })

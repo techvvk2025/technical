@@ -12,10 +12,11 @@ const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Sửa chữa được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 19] = [
+const ALLOWED_OUTWARD: [&str; 20] = [
     "api::auth",   // người dùng của yêu cầu hiện tại (hàm server)
     "server::auth", // phiên đăng nhập và vai trò
     "server::db",   // kết nối database
+    "server::databases", // Phần 2: database của nhóm Phiếu yêu cầu, bản sao tra cứu thiết bị, tên người (read.md 9k)
     "server::sheets", // khóa Service Account và token Google
     "server::google_keys", // khóa Google của ứng dụng này (đổi khóa thì bỏ token nhớ tạm)
     "server::scheduler", // đánh thức bộ lập lịch khi có việc mới

@@ -14,6 +14,7 @@
 //! - "Quá hạn" = ngày dự kiến nhỏ hơn hoặc bằng hôm nay (T6, như `maintenance_summary::period_jobs`: đến hạn đúng hôm nay
 //!   mà chưa làm là quá hạn).
 
+use crate::server::databases::{lookup, routing};
 use std::collections::HashMap;
 
 use chrono::{Datelike, Months, NaiveDate};
@@ -217,7 +218,7 @@ pub(crate) fn push_plan_filters(qb: &mut QueryBuilder<'_, Postgres>, search: &st
         qb.push(")");
     }
     if !group.is_empty() {
-        qb.push(" AND g.name = ").push_bind(group.to_string());
+        qb.push(" AND e.group_name = ").push_bind(group.to_string());
     }
     if !type_label.is_empty() {
         qb.push(" AND e.type_label = ").push_bind(type_label.to_string());
@@ -245,11 +246,13 @@ pub async fn load_devices_by(
     from: NaiveDate,
     to: NaiveDate,
 ) -> Result<Vec<Device>, sqlx::Error> {
+    // Phần 2 (D2 a): thiết bị đọc từ bản sao tra cứu ở database của Lịch sử bảo trì, nên vẫn là một câu lệnh
+    let pool = &routing::pool_or(lookup::BAO_TRI, pool);
     let mut qb = QueryBuilder::<Postgres>::new(
-        "SELECT e.id::text, e.code, e.name, g.name, e.type_label, e.frequency_label, e.frequency_months, \
+        "SELECT e.id::text, e.code, e.name, COALESCE(e.group_name, ''), e.type_label, e.frequency_label, e.frequency_months, \
                 (SELECT max(l.performed_on) FROM maintenance_log_entries l \
                   WHERE upper(l.equipment_code) = upper(e.code)) \
-         FROM equipment e JOIN equipment_groups g ON g.id = e.group_id \
+         FROM equipment_lookup e \
          WHERE e.deleted_at IS NULL AND e.frequency_months > 0",
     );
     push_plan_filters(&mut qb, search, group, type_label);
@@ -283,12 +286,13 @@ pub async fn load_devices_by(
 
 /// Một thiết bị theo mã (không phân biệt hoa thường), chỉ khi có tần suất bảo trì.
 pub async fn load_one(pool: &PgPool, code: &str, from: NaiveDate, to: NaiveDate) -> Result<Option<Device>, sqlx::Error> {
+    let pool = &routing::pool_or(lookup::BAO_TRI, pool);
     type Row = (String, String, String, String, Option<String>, String, i32, Option<NaiveDate>);
     let row: Option<Row> = sqlx::query_as(
-        "SELECT e.id::text, e.code, e.name, g.name, e.type_label, e.frequency_label, e.frequency_months, \
+        "SELECT e.id::text, e.code, e.name, COALESCE(e.group_name, ''), e.type_label, e.frequency_label, e.frequency_months, \
                 (SELECT max(l.performed_on) FROM maintenance_log_entries l \
                   WHERE upper(l.equipment_code) = upper(e.code)) \
-         FROM equipment e JOIN equipment_groups g ON g.id = e.group_id \
+         FROM equipment_lookup e \
          WHERE e.deleted_at IS NULL AND e.frequency_months > 0 AND upper(e.code) = upper($1)",
     )
     .bind(code)

@@ -72,7 +72,7 @@ pub async fn upload_handler(Query(q): Query<UploadQuery>, headers: HeaderMap, bo
     let seq: i64 = sqlx::query_scalar("SELECT count(*) + 1 FROM facility_repair_photos WHERE repair_id = $1 AND stage = $2")
         .bind(target.repair_id)
         .bind(&q.stage)
-        .fetch_one(&p)
+        .fetch_one(&super::repo::data(&p))
         .await
         .unwrap_or(1);
     let file_name = format!("{}_{}_{}.{}", target.code, if q.stage == "REQUEST" { "bao" } else { "ket-qua" }, seq, ext);

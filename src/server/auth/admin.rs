@@ -315,12 +315,13 @@ pub async fn delete(pool: &PgPool, actor: Uuid, target_id: Uuid, confirm_usernam
             .bind(target_id)
             .fetch_one(&mut *tx)
             .await?;
+    // Phần 2: phiếu ở database của nhóm Phiếu yêu cầu (có thể là database phụ)
     let open_repairs: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM facility_repairs WHERE claimed_by = $1 \
          AND status IN ('IN_PROGRESS','WAITING_PARTS','WAITING_VENDOR','PROPOSE_SCRAP')",
     )
     .bind(target_id)
-    .fetch_one(&mut *tx)
+    .fetch_one(&crate::server::databases::routing::pool_or("phieu_yeu_cau", pool))
     .await?;
     sqlx::query("DELETE FROM sessions WHERE user_id = $1").bind(target_id).execute(&mut *tx).await?;
     let overrides = sqlx::query("DELETE FROM feature_user_overrides WHERE user_id = $1")

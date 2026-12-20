@@ -55,6 +55,8 @@ pub async fn run_migrations(pool: &PgPool) -> Result<Vec<i64>, sqlx::migrate::Mi
     // DB may be ahead of this build (newer code already migrated a shared DB): keep running, caller warns.
     migrator.set_ignore_missing(true);
     migrator.run(pool).await?;
+    // Phần 2: bản sao tra cứu thiết bị (VIEW) trên database chính khi 4 nhóm Bảo trì, MAINTENANCE REQUIRED còn ở đây
+    crate::server::databases::lookup::ensure_on_fresh_main(pool).await.map_err(sqlx::migrate::MigrateError::Execute)?;
     let applied: Vec<i64> =
         sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE success ORDER BY version")
             .fetch_all(pool)

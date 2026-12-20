@@ -11,6 +11,7 @@ use sqlx::PgPool;
 use crate::api::plan::{PlanCounts, PlanFacets, PlanOptions, PlanQuery, PlanStatus};
 use crate::components::ui::period::year_range;
 use crate::server::auto_plan::{Computed, Device};
+use crate::server::databases::{lookup, routing};
 use crate::server::maintenance_summary::{period_jobs, JobState};
 
 /// Pill numbers over `months` (12 months for the annual page, 1 month for the monthly page) and the indexes of the
@@ -85,21 +86,30 @@ pub fn facets(items: &[Computed], q: &PlanQuery, need_job: bool) -> PlanFacets {
     PlanFacets { groups, types }
 }
 
+/// Năm sớm nhất có lịch sử bảo trì hoặc sửa chữa (None = chưa có): mỗi nhóm hỏi database của nhóm, lấy năm nhỏ hơn.
+pub async fn earliest_year(pool: &PgPool) -> Result<Option<i32>, sqlx::Error> {
+    let bt = routing::pool_or(lookup::BAO_TRI, pool);
+    let sc = routing::pool_or(lookup::SUA_CHUA, pool);
+    let (a, b) = tokio::try_join!(
+        sqlx::query_scalar::<_, Option<NaiveDate>>("SELECT min(performed_on) FROM maintenance_log_entries").fetch_one(&bt),
+        sqlx::query_scalar::<_, Option<NaiveDate>>("SELECT min(recorded_on) FROM repair_log_entries").fetch_one(&sc),
+    )?;
+    Ok([a, b].into_iter().flatten().min().map(|d| d.year()))
+}
+
 /// Choices of the filter boxes, the year list (earliest year with data .. next year) and today.
 pub async fn options(pool: &PgPool, today: NaiveDate) -> Result<PlanOptions, sqlx::Error> {
     // Independent queries: run them together so the page waits for one round trip to the database only.
+    // Phần 2: Danh sách thiết bị, Lịch sử bảo trì, Lịch sử sửa chữa có thể ở 3 database: hỏi song song (D1 a)
+    let equipment = routing::pool_or(lookup::THIET_BI, pool);
     let (groups, types, earliest) = tokio::try_join!(
-        sqlx::query_scalar::<_, String>("SELECT name FROM equipment_groups ORDER BY name").fetch_all(pool),
+        sqlx::query_scalar::<_, String>("SELECT name FROM equipment_groups ORDER BY name").fetch_all(&equipment),
         sqlx::query_scalar::<_, String>(
             "SELECT DISTINCT type_label FROM equipment \
              WHERE deleted_at IS NULL AND type_label IS NOT NULL AND btrim(type_label) <> '' ORDER BY type_label",
         )
-        .fetch_all(pool),
-        sqlx::query_scalar::<_, Option<i32>>(
-            "SELECT EXTRACT(YEAR FROM LEAST((SELECT min(performed_on) FROM maintenance_log_entries), \
-             (SELECT min(recorded_on) FROM repair_log_entries)))::int",
-        )
-        .fetch_one(pool),
+        .fetch_all(&equipment),
+        earliest_year(pool),
     )?;
     Ok(PlanOptions {
         groups,

@@ -19,6 +19,8 @@ use crate::server::import::report::{count, issue_dtos, Issue, Severity};
 use crate::server::import::text::key;
 use crate::server::sheet_sources::{self, SheetSourceRow};
 use crate::server::sheets::{self, GoogleApp, SheetError};
+use crate::server::databases::lookup::{self, BAO_TRI, SUA_CHUA, THIET_BI};
+use crate::server::databases::routing;
 use crate::server::sync_lock::{self, SyncTarget};
 
 #[derive(Debug)]
@@ -305,7 +307,8 @@ async fn save_column_map(tx: &mut Tx<'_>, src: &SheetSourceRow, mapping: &Mappin
 }
 
 async fn known_codes(tx: &mut Tx<'_>) -> Result<HashSet<String>, sqlx::Error> {
-    let rows: Vec<(String,)> = sqlx::query_as("SELECT code FROM equipment WHERE deleted_at IS NULL")
+    // Phần 2 (F1 a): ID thiết bị tra qua bản sao ở cùng database với nhóm lịch sử
+    let rows: Vec<(String,)> = sqlx::query_as("SELECT code FROM equipment_lookup WHERE deleted_at IS NULL")
         .fetch_all(&mut **tx)
         .await?;
     Ok(rows.into_iter().map(|(c,)| key(&c)).collect())
@@ -329,6 +332,9 @@ fn change_detail(changes: &[FieldChange]) -> String {
         .collect::<Vec<_>>()
         .join("; ")
 }
+
+/// Nhật ký thiết bị chờ ghi vào database chính sau khi lưu (action, mã ẩn, tóm tắt, trước, sau).
+type History = (&'static str, Vec<Uuid>, Vec<String>, Vec<Option<Value>>, Vec<Option<Value>>);
 
 async fn insert_history(
     tx: &mut Tx<'_>,
@@ -392,8 +398,12 @@ async fn sync_equipment(
         return Ok(nothing_to_sync(base, "thiết bị"));
     }
 
-    // Mọi thao tác nằm trong một transaction: lỗi giữa chừng thì không ghi gì cả.
-    let mut tx = pool.begin().await?;
+    // Mọi thao tác nằm trong một transaction trên database đang giữ Danh sách thiết bị: lỗi giữa chừng thì không ghi gì.
+    // Nhật ký, sơ đồ cột ghi vào database chính ngay sau khi lưu (Phần 2, E2 a).
+    let writer = if commit { Some(routing::writer_with(THIET_BI, pool).map_err(SyncError::Blocked)?) } else { None };
+    let data_pool = routing::pool_or(THIET_BI, pool);
+    let mut hist: Vec<History> = Vec::new();
+    let mut tx = data_pool.begin().await?;
     lock(&mut tx, SyncTarget::Equipment).await?;
 
     // Khóa các dòng thiết bị đang có đến hết transaction để không đè lên một lần sửa tay đang diễn ra.
@@ -540,7 +550,7 @@ async fn sync_equipment(
             })));
         }
         let before = vec![None; ids.len()];
-        insert_history(&mut tx, actor, "CREATE", ids, sums, before, after).await?;
+        hist.push(("CREATE", ids, sums, before, after));
     }
 
     // --- Thiết bị đã có: sheet thắng với tên, nhóm, loại, vị trí. Tần suất không bị đụng tới. ---
@@ -599,7 +609,7 @@ async fn sync_equipment(
         .bind(&model_codes)
         .execute(&mut *tx)
         .await?;
-        insert_history(&mut tx, actor, "UPDATE", ids, h_sums, h_before, h_after).await?;
+        hist.push(("UPDATE", ids, h_sums, h_before, h_after));
     }
 
     let inserted = plan.inserts.len();
@@ -607,25 +617,35 @@ async fn sync_equipment(
     let mut all_issues = parsed.issues.clone();
     all_issues.extend(plan.issues.iter().cloned());
 
-    log_import(
-        &mut tx,
-        actor,
-        src,
-        format!(
-            "Đồng bộ danh sách thiết bị từ Google Sheet «{}»: thêm {inserted}, sửa {updated}, giữ nguyên {}",
-            src.label, plan.unchanged
-        ),
-        json!({
-            "inserted": inserted, "updated": updated, "unchanged": plan.unchanged,
-            "not_in_sheet": plan.not_in_sheet.len(), "error_rows": count(&all_issues, Severity::Error),
-            "skipped_hidden": plan.skipped_hidden,
-        }),
-    )
-    .await?;
-    if commit {
-        save_column_map(&mut tx, src, &parsed.mapping).await?;
-    }
     finish(tx, commit).await?;
+    if commit {
+        let mut mtx = pool.begin().await?;
+        for (action, ids, sums, before, after) in hist {
+            insert_history(&mut mtx, actor, action, ids, sums, before, after).await?;
+        }
+        log_import(
+            &mut mtx,
+            actor,
+            src,
+            format!(
+                "Đồng bộ danh sách thiết bị từ Google Sheet «{}»: thêm {inserted}, sửa {updated}, giữ nguyên {}",
+                src.label, plan.unchanged
+            ),
+            json!({
+                "inserted": inserted, "updated": updated, "unchanged": plan.unchanged,
+                "not_in_sheet": plan.not_in_sheet.len(), "error_rows": count(&all_issues, Severity::Error),
+                "skipped_hidden": plan.skipped_hidden,
+            }),
+        )
+        .await?;
+        save_column_map(&mut mtx, src, &parsed.mapping).await?;
+        mtx.commit().await?;
+        drop(writer);
+        // C2 (a): bản sao tra cứu ở database khác cập nhật ngay (lỗi thì chờ, tự thử lại: C3 a)
+        if inserted + updated > 0 {
+            lookup::after_equipment_write(pool).await;
+        }
+    }
 
     let (issues, issues_truncated) = issue_dtos(&all_issues);
     let not_in_sheet_total = plan.not_in_sheet.len();
@@ -682,7 +702,9 @@ async fn sync_maintenance(
         return Ok(nothing_to_sync(base, "lịch sử bảo trì"));
     }
 
-    let mut tx = pool.begin().await?;
+    let writer = if commit { Some(routing::writer_with(BAO_TRI, pool).map_err(SyncError::Blocked)?) } else { None };
+    let data_pool = routing::pool_or(BAO_TRI, pool);
+    let mut tx = data_pool.begin().await?;
     lock(&mut tx, SyncTarget::MaintenanceLog).await?;
     let fps: Vec<String> = parsed.rows.iter().map(|r| r.fingerprint.clone()).collect();
     let existing: Vec<(String,)> =
@@ -726,21 +748,24 @@ async fn sync_maintenance(
         parsed.rows.iter().map(|r| (r.code.as_str(), r.name.as_deref(), r.location.as_deref())),
     ));
 
-    log_import(
-        &mut tx,
-        actor,
-        src,
-        format!(
-            "Đồng bộ lịch sử bảo trì từ Google Sheet «{}»: thêm {inserted}, đã có {}, ID chưa có thiết bị: {unknown_total}",
-            src.label, plan.unchanged
-        ),
-        json!({ "inserted": inserted, "unchanged": plan.unchanged, "unknown_ids": unknown_total }),
-    )
-    .await?;
-    if commit {
-        save_column_map(&mut tx, src, &parsed.mapping).await?;
-    }
     finish(tx, commit).await?;
+    if commit {
+        let mut mtx = pool.begin().await?;
+        log_import(
+            &mut mtx,
+            actor,
+            src,
+            format!(
+                "Đồng bộ lịch sử bảo trì từ Google Sheet «{}»: thêm {inserted}, đã có {}, ID chưa có thiết bị: {unknown_total}",
+                src.label, plan.unchanged
+            ),
+            json!({ "inserted": inserted, "unchanged": plan.unchanged, "unknown_ids": unknown_total }),
+        )
+        .await?;
+        save_column_map(&mut mtx, src, &parsed.mapping).await?;
+        mtx.commit().await?;
+        drop(writer);
+    }
 
     let message = if commit {
         format!("Đã đồng bộ: thêm {inserted} dòng lịch sử bảo trì, {} dòng đã có.", plan.unchanged)
@@ -802,7 +827,9 @@ async fn sync_repairs(
         return Ok(nothing_to_sync(base, "sửa chữa"));
     }
 
-    let mut tx = pool.begin().await?;
+    let writer = if commit { Some(routing::writer_with(SUA_CHUA, pool).map_err(SyncError::Blocked)?) } else { None };
+    let data_pool = routing::pool_or(SUA_CHUA, pool);
+    let mut tx = data_pool.begin().await?;
     lock(&mut tx, SyncTarget::RepairLog).await?;
     let fps: Vec<String> = parsed.rows.iter().map(|r| r.fingerprint.clone()).collect();
     type ExRow = (
@@ -907,21 +934,24 @@ async fn sync_repairs(
     ));
 
     let updated = plan.updates.len();
-    log_import(
-        &mut tx,
-        actor,
-        src,
-        format!(
-            "Đồng bộ sửa chữa từ Google Sheet «{}»: thêm {inserted}, cập nhật tiến độ {updated}, không đổi {}, ID chưa có thiết bị: {unknown_total}",
-            src.label, plan.unchanged
-        ),
-        json!({ "inserted": inserted, "updated": updated, "unchanged": plan.unchanged, "unknown_ids": unknown_total }),
-    )
-    .await?;
-    if commit {
-        save_column_map(&mut tx, src, &parsed.mapping).await?;
-    }
     finish(tx, commit).await?;
+    if commit {
+        let mut mtx = pool.begin().await?;
+        log_import(
+            &mut mtx,
+            actor,
+            src,
+            format!(
+                "Đồng bộ sửa chữa từ Google Sheet «{}»: thêm {inserted}, cập nhật tiến độ {updated}, không đổi {}, ID chưa có thiết bị: {unknown_total}",
+                src.label, plan.unchanged
+            ),
+            json!({ "inserted": inserted, "updated": updated, "unchanged": plan.unchanged, "unknown_ids": unknown_total }),
+        )
+        .await?;
+        save_column_map(&mut mtx, src, &parsed.mapping).await?;
+        mtx.commit().await?;
+        drop(writer);
+    }
 
     let message = if commit {
         format!("Đã đồng bộ: thêm {inserted} dòng sửa chữa, cập nhật tiến độ {updated}, không đổi {}.", plan.unchanged)
