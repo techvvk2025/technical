@@ -837,6 +837,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Nguyên nhân [Suy luận]:** email khóa Google (Service Account) mà ứng dụng MAINTENANCE REQUIRED đang dùng chưa được chia sẻ quyền trên Sheet hoặc thư mục ảnh Drive đã đặt ở Cài đặt Google của Sửa chữa. Code phân loại lỗi này là "chưa chia sẻ" (`google.rs::classify`, 403 + PERMISSION_DENIED). Chưa biết lỗi do Sheet hay thư mục Drive.
 - **Cách sửa (người dùng làm):** chia sẻ Sheet và thư mục ảnh cho email của khóa đang gán cho MAINTENANCE REQUIRED (tab Cài đặt, mục A/B), quyền Người chỉnh sửa. Không phải sửa code.
 - **Ghi thêm:** không thấy phần Phần 2 sửa `sua_chua/server/google.rs`; [Chưa xác minh] lỗi có từ trước bản `ed2fbc1` hay không.
+- **Lần 2 (20/12/2026, log 14:14–15:08 UTC):** người dùng gửi log mới, cả 403 và L024 vẫn còn; chưa rõ đã làm bước chia sẻ chưa. Đọc code: lỗi lặp khoảng 2 phút vì `sync.rs` thử lại sau `RETRY_AFTER_FAILURE` = 120 giây khi lượt trước lỗi và còn việc chờ (dòng `sheet_dirty` hoặc ảnh chờ tải lên Drive) hoặc đã bật tự đồng bộ. Log không ghi lỗi ở Sheet hay Drive; câu báo đầy đủ (phân biệt Sheets/Drive, kèm email tài khoản dịch vụ thật đang dùng) lưu ở `last_sync_message`, hiện trong khung "Sửa chữa: Google Sheet và thư mục ảnh" (Nguồn dữ liệu, MAINTENANCE REQUIRED) và ở dòng Phiếu yêu cầu mục D. Hướng dẫn người dùng đọc câu này để biết chia sẻ file nào.
 
 ### L024. Render: log "you don't own a lock of type ExclusiveLock" — Đang tìm nguyên nhân, chờ người dùng kiểm tra
 
