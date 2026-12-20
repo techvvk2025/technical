@@ -18,6 +18,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Màu buổi:** sáng màu vàng, chiều màu tím (viền trái thẻ, vạch trong ô lịch).
 - **Màu sảnh:** FELIX nền xanh, NORA nền tím.
 - **Menu Lịch tiệc:** Tổng quan · Lịch tuần · Lịch tháng · CHECKS-CC-DC.
+  - Bấm LỊCH TIỆC (menu, thẻ ở Trang chủ, danh sách ứng dụng) mở **Lịch tuần** (người dùng chọn 20/12/2026; trước đó mở Lịch tháng). Code: `href` của mục LỊCH TIỆC trong `src/components/nav.rs` và app `events` trong `src/apps.rs`.
   - Mục "Sân khấu & sàn" đổi thành "Check thiết bị", rồi thành "CHECKS-CC-DC" (19/12/2026). Code chưa có trang này.
 - **Bỏ hai thẻ "LỊCH THÁNG / LỊCH TUẦN"** ở đầu trang, vì menu đã có.
 - **Quét mail BEO, nguồn Banquet, ghép Banquet ↔ BEO:** xem `quan-tri.md` → Nguồn dữ liệu → ô Lịch tiệc (đã chốt).
@@ -185,6 +186,7 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
 - **Đồng ý vẽ tiếp:** thẻ 1 ở phạm vi Buổi / Ngày / Tháng; thẻ 1 có cộng dự phòng và đủ danh mục mới; bản điện thoại (G3: theo chuẩn điện thoại chung); đổi chữ "Check thiết bị" ở thanh dưới điện thoại thành CHECKS-CC-DC.
 
 - **Người dùng đã duyệt (19/12/2026): 10b-a, 10c-a, 11a.**
+- **Người dùng đã duyệt (20/12/2026): CHECKS-CC-DC #1a, #2a, #3a** — ô số line chọn 1–9; trùng phần chữ của mã thì code tự lấy số kế tiếp (mã không hiện cho người dùng); kiểu đếm A/B chưa có ô chọn, mặc định B, tính tiếp khi làm ô 13. Code giữ nguyên như bản đã merge.
   - 10b-a: dòng thông báo thiếu tiêu chuẩn chỉ hiện ở thẻ "Số lượng thiết bị dùng cho tiệc".
   - 10c-a: mỗi dòng thông báo ghi ngày, buổi, tên tiệc, loại sự kiện, bộ phận còn thiếu (kèm lý do: chưa có loại sự kiện / chưa có dòng N line, X khách).
   - 11a: nhóm mới "Kho CC-DC cho sự kiện" có bản cập nhật 0001 tạo bảng (nhóm cũ giữ 0001 chỉ kiểm tra).
