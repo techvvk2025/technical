@@ -110,9 +110,16 @@ git remote -v
 ```
 Kết quả phải có 4 dòng: 2 dòng bắt đầu bằng `origin` (có chữ `technical-dev`) và 2 dòng bắt đầu bằng `deploy` (có chữ `technical.git`).
 
+- Lệnh 3 báo `error: remote deploy already exists.` nghĩa là máy **đã nối sẵn** với repo deploy (ghi 20/12/2026, máy người dùng đã có). Không phải lỗi: bỏ qua Lệnh 3, chạy Lệnh 4 để xem.
+- Chữ `techvvk2025@` trong địa chỉ: git đăng nhập GitHub bằng tài khoản `techvvk2025` cho repo đó. Hai repo cùng tài khoản nên một lần đăng nhập dùng được cho cả hai.
+
 ## 3. Đồng bộ bằng tay: repo thử nghiệm → repo deploy
 
 Chỉ làm khi tính năng đã xong và người dùng đã duyệt. Mở PowerShell, chạy **từng lệnh một** theo thứ tự.
+
+**Trước khi làm (một lần):** chạy `git remote -v` (mục 2.3, Lệnh 4). Có 2 dòng `deploy … technical.git` là đã nối, làm tiếp được. Chưa có thì làm mục 2.3, Lệnh 3. Nếu tên ở đầu dòng không phải `deploy`, thay chữ `deploy` trong các lệnh dưới bằng tên đó.
+
+**`git pull` và `git pull origin main` khác gì (người dùng hỏi 20/12/2026):** khi đang đứng ở nhánh `main`, hai lệnh cho **cùng kết quả**. `git pull` lấy bản mới của **nhánh đang đứng** từ nhánh GitHub mà nó đã nối sẵn (`main` tạo từ `git clone` nối sẵn với `origin/main`). `git pull origin main` ghi rõ lấy từ `origin`, nhánh `main`. Nếu máy đang đứng ở nhánh khác (ví dụ `check-thiet-bi`), `git pull` lấy bản mới của nhánh đó chứ không phải `main`. Vì vậy luôn chạy `git checkout main` trước (Lệnh 2).
 
 Lệnh 1. Vào thư mục code:
 ```
@@ -138,7 +145,10 @@ Lệnh 5. Đẩy sang repo deploy:
 ```
 git push deploy main
 ```
-- **Thành công:** dòng cuối dạng `abc1234..def5678  main -> main`. Render tự build (nếu Auto-Deploy bật); nếu không: vào `dashboard.render.com` → bấm vào dịch vụ → góc trên phải **Manual Deploy** → **Deploy latest commit**.
+- **Thành công:** dòng cuối dạng `abc1234..def5678  main -> main` (số đầu là commit cũ của repo deploy, số sau là commit mới nhất của repo thử nghiệm). Render tự build (nếu Auto-Deploy bật); nếu không: vào `dashboard.render.com` → bấm vào dịch vụ → góc trên phải **Manual Deploy** → **Deploy latest commit**.
+- **Hiện cửa sổ đăng nhập GitHub:** đăng nhập bằng tài khoản `techvvk2025` (tài khoản có quyền ghi vào `techvvk2025/technical`), cách làm như mục 2.2, Lệnh 4.
+- **Báo `Permission denied to <tên>` hoặc `403`:** máy đang nhớ một tài khoản GitHub khác. Bấm nút **Start** của Windows → gõ `Credential Manager` → mở → chọn **Windows Credentials** → tìm dòng **git:https://github.com** → bấm vào → **Remove**. Chạy lại Lệnh 5, đăng nhập bằng `techvvk2025`. (Chưa gặp thực tế trên máy người dùng; ghi sẵn để tra.)
+- **Sau khi đẩy:** vào `dashboard.render.com` → bấm vào dịch vụ `technical-vo-van-kiet` → tab **Events**: thấy một lần deploy mới; chờ trạng thái **Live** (khoảng 18–20 phút ở gói miễn phí, xem README mục C5), rồi mở app kiểm tra theo README mục C10.
 - **Bị từ chối** (`rejected (fetch first)` hoặc `non-fast-forward`): repo deploy có commit mà repo thử nghiệm chưa có. **Không dùng `--force`.** Làm tiếp 3 lệnh dưới, từng lệnh một:
 
 Lệnh 6. Gộp commit của repo deploy vào:
