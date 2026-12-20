@@ -129,7 +129,7 @@ pub fn TheSoLuong(v: CcdcView, children: Children) -> impl IntoView {
             .collect_view();
         view! {
             <label class="flex min-h-10 max-w-[360px] items-center gap-2 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm">
-                <span class="text-ui-muted">"Sự kiện"</span>
+                <span class="whitespace-nowrap text-ui-muted">"Sự kiện"</span>
                 <select class="min-w-0 cursor-pointer truncate border-0 bg-transparent font-semibold" on:change=on_su_kien aria-label="Sự kiện">
                     <option value="" selected=chon.is_none()>"Tất cả"</option>
                     {opts}

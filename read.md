@@ -523,6 +523,24 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
 - **Gói SỬA CHỮA:** được phép dùng thêm `crate::server::databases` (`tests/sua_chua_isolation.rs`, `ALLOWED_OUTWARD`).
 - **Chưa làm:** F3 (quy tắc Sheet Chờ duyệt) làm phần riêng; B4 không có đường xóa hẳn thiết bị nên chưa có hộp "Thử lại / Vẫn xóa"; cảnh báo trùng mã khác tên (ghi chú B1, B2) là yêu cầu riêng.
 
+## 9l. Cố định tiêu đề khi cuộn, tự tải lại sau lỗi, Lịch tháng, thẻ 1 CHECKS-CC-DC (nhánh `giao-dien-co-dinh-tieu-de`, 20/12/2026, chờ người dùng duyệt)
+
+- **Cố định tiêu đề (1a, 1d):** hai lớp CSS chung ở `style/tailwind.css`.
+  - `.dau-co-dinh` (khối trên của trang: tên trang, dòng lọc, nút): `position: sticky; top: 0` từ 768px trở lên.
+  - `.bang-cuon` (khung bảng): tự cuộn ngang và dọc, `thead` sticky ở đầu khung. Máy tính cao tối đa `100dvh − --dau-cao − 24px`; điện thoại `100dvh − thanh menu dưới − 24px`.
+  - `--dau-cao` do `src/browser.rs::watch_sticky_heads` đo (MutationObserver + sự kiện resize, gọi một lần trong `hydrate()`), ghi vào phần tử cha của `.dau-co-dinh`.
+  - Lý do khung bảng tự cuộn: bảng rộng cần cuộn ngang (`overflow-x`), mà phần tử có overflow làm `sticky` của `thead` không bám theo trang.
+  - Trang đã áp dụng: Danh sách thiết bị, Kế hoạch năm, Lịch bảo trì tháng, Lịch sử bảo trì, Lịch sử sửa chữa (Bảo trì); Người dùng, Bộ phận, Nhật ký thay đổi, Cài đặt ứng dụng (chỉ khối trên) (Quản trị); MAINTENANCE REQUIRED danh sách (chỉ khối trên, danh sách là thẻ); CHECKS-CC-DC thẻ 1 và bảng Danh mục, Thông số tiêu chuẩn ở thẻ Cài đặt.
+- **Tự tải lại sau lỗi (2b):** `src/browser.rs::reload_after_crash` (thay `show_crash_banner`, bỏ CSS `.crash-banner`). Ghi `tu_tai_lai_luc` (ms) vào sessionStorage rồi `location.reload()`; lần tải lại trước chưa quá 5 phút thì không làm gì; không ghi được sessionStorage thì không tải lại. Vẫn đặt `data-hydrated="error"`.
+- **Lịch tháng (3a 3c 4a 4c):** `src/event_visual/giao_dien/lich_thang/luoi_thang.rs`: ô có tiệc nền `#e3f3e7`, viền `#c9e6d1`; chữ "N sự kiện" in đậm, màu theo 3 mức cũ (`ring_class`); dưới 768px xếp 2 dòng.
+- **CHECKS-CC-DC thẻ 1 (5.1a 5.2a 5.3a):**
+  - Phạm vi `ngay | tuan | thang` (`pv=tiec`, `pv=buoi` cũ mở như Ngày). Tuần = Thứ 2 – Chủ nhật (`server/ccdc/mod.rs::khoang`).
+  - Ô "Sự kiện" (chỉ Ngày): `t=<id>`; có tiệc thì `tinh::dung_bang` (bảng theo tiệc như cũ); không thì `tinh::dung_bang_gon`.
+  - `tinh::so_gon`: mỗi ngày Sáng = tổng tiệc sáng, Chiều = tổng tiệc chiều, Ngày = Sáng + Chiều; nhiều ngày lấy lớn nhất theo ngày của từng cột.
+  - `CcdcView` thêm `tiec_chon`, `gon`. Excel (`xuat.rs`) và PDF (`giao_dien/ccdc/chung.rs::html_in`) theo bảng đang xem; bảng thu gọn ghi "Đủ" hoặc "-N" (đỏ đậm).
+  - Ô ngày: bấm vào gọi `showPicker()` (`so_luong.rs`).
+  - Test: `bang_gon_mot_ngay`, `bang_gon_tuan_thang_lay_ngay_lon_nhat`, `khoang_ngay_tuan_thang`, `excel_khong_co_id` (thêm bảng thu gọn).
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.
@@ -804,3 +822,10 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Nguyên nhân:** test viết theo quy định cũ (4 nhóm chưa chuyển được, chỉ `tiec`, `ho_so` có 0001 chỉ chú thích).
 - **Cách sửa:** test từ chối dùng nhóm Hệ thống ("Luôn ở database chính"); file 0001 chỉ chú thích cho mọi nhóm trừ `kho_cc_dc`.
 - **Ghi thêm:** chạy riêng (lọc tên) `group_migrations_tests` báo "Database chưa được khởi tạo (thiếu init_pool)" vì `routing::writer` cần pool chung do test khác khởi tạo trước. Có từ trước Phần 2, chạy toàn bộ thì đạt. Chưa sửa.
+
+### L022. CHECKS-CC-DC: nhãn "Sự kiện" ở ô chọn tiệc xuống 2 dòng — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 20/12/2026, ảnh chụp Playwright thẻ 1 (máy tính 1400px).
+- **Hiện tượng:** chữ "Sự kiện" bên trái ô thả xuống bị ngắt thành "Sự / kiện" vì ô chọn tiệc dài chiếm chỗ.
+- **Cách sửa:** thêm `whitespace-nowrap` cho nhãn. Chụp lại: một dòng.
+- **Ghi thêm:** người dùng báo "ô ngày chưa chọn được". [Chưa xác minh] nguyên nhân trên máy người dùng: trên Chrome máy tính, bấm vào phần chữ của ô `date` trong suốt không tự mở lịch (chỉ biểu tượng lịch mở). Cách sửa: bấm vào ô gọi `showPicker()`. Playwright: bấm ô thì lịch mở; chọn 23/12 thì trang đổi sang ngày 23/12.
