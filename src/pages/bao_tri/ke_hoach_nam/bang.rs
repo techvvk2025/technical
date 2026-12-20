@@ -127,7 +127,7 @@ pub fn BangKeHoachNam(data: AnnualPageData, q: PlanQueryHandle) -> impl IntoView
 
     view! {
         <div class="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
-            <div class="hidden overflow-x-auto px-1.5 pt-2 md:block">
+            <div class="hidden bang-cuon px-1.5 pt-2 md:block">
                 <table class="w-full min-w-[960px] table-fixed border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
                     <thead>
                         <tr>

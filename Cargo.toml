@@ -15,8 +15,9 @@ leptos_axum = { version = "0.8.0", optional = true }
 leptos_meta = { version = "0.8.0" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "signal", "sync"], optional = true }
 wasm-bindgen = { version = "0.2.106", optional = true }
-web-sys = { version = "0.3", features = ["File", "FileList", "HtmlInputElement", "Blob", "Document", "Element", "DomRect", "HtmlElement", "Window", "Node", "Request", "RequestInit", "Response", "Headers", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageBitmap", "Url", "Selection"], optional = true }
+web-sys = { version = "0.3", features = ["File", "FileList", "HtmlInputElement", "Blob", "Document", "Element", "DomRect", "HtmlElement", "Window", "Node", "Request", "RequestInit", "Response", "Headers", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageBitmap", "Url", "Selection", "Storage", "Location", "MutationObserver", "MutationObserverInit", "NodeList", "CssStyleDeclaration"], optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
+js-sys = { version = "0.3", optional = true }
 tower-http = { version = "0.6", features = ["fs"], optional = true }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "chrono", "uuid", "json"], optional = true }
 dotenvy = { version = "0.15", optional = true }
@@ -45,6 +46,7 @@ hydrate = [
     "dep:wasm-bindgen",
     "dep:web-sys",
     "dep:wasm-bindgen-futures",
+    "dep:js-sys",
 ]
 ssr = [
     "dep:axum",

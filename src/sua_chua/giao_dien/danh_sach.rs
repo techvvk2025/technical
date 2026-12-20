@@ -70,6 +70,8 @@ pub fn SuaChuaPage() -> impl IntoView {
     };
 
     view! {
+        // Khối trên cố định khi cuộn (máy tính): tiêu đề, nút Báo sửa, ô tìm, ô hạng mục.
+        <div class="dau-co-dinh">
         <PageHeader title="Sửa chữa" description="Báo sửa thiết bị và cơ sở vật chất, kỹ thuật xác nhận, nhận sửa và ghi kết quả">
             <button type="button" class=PRIMARY_BTN on:click=move |_| report.set(Some(None))>"+ Báo sửa"</button>
         </PageHeader>
@@ -112,6 +114,7 @@ pub fn SuaChuaPage() -> impl IntoView {
                 })}
             </Transition>
         </form>
+        </div>
 
         <Transition fallback=|| view! { <TableSkeleton /> }>
             {move || rows.get().map(|result| match result {

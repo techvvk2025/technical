@@ -202,22 +202,35 @@ html:not([data-hydrated]) body::before {
   }
 }
 
-/* Băng báo lỗi nghiêm trọng (panic): nền tối, viền hổ phách, đọc được trên mọi nền trang */
-.crash-banner {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10000;
-  padding: 12px 16px;
-  text-align: center;
-  font-size: 14px;
-  background: #0a0f1c;
-  color: #ffffff;
-  border-top: 3px solid #f59e0b;
+/* Cố định tiêu đề khi cuộn (người dùng chọn 20/12/2026: máy tính 1a, điện thoại 1d). Viết ngoài @layer để thắng lớp tiện ích.
+   - `.dau-co-dinh`: khối trên cùng của trang (tên trang, dòng lọc, nút Xuất/Thêm); chỉ cố định trên máy tính.
+     `src/browser.rs` (`watch_sticky_heads`) đo chiều cao khối này và ghi vào `--dau-cao` của phần tử cha.
+   - `.bang-cuon`: khung bảng tự cuộn (ngang và dọc), cao tối đa bằng phần màn hình còn lại; hàng tiêu đề cột (`thead`)
+     đứng yên ở đầu khung. Máy tính: phần còn lại dưới khối trên; điện thoại: màn hình trừ thanh menu dưới. */
+.bang-cuon {
+  overflow: auto;
+  max-height: calc(100dvh - 3.5rem - env(safe-area-inset-bottom) - 24px);
 }
-.crash-banner a { color: #fbbf24; font-weight: 700; text-decoration: underline; margin-left: 6px; }
-
+.bang-cuon thead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background-color: var(--color-ui-surface);
+  box-shadow: 0 1px 0 var(--color-ui-line);
+}
+@media (min-width: 768px) {
+  .dau-co-dinh {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    background-color: var(--color-ui-bg);
+    padding-top: 8px;
+    margin-top: -8px;
+  }
+  .bang-cuon {
+    max-height: calc(100dvh - var(--dau-cao, 0px) - 24px);
+  }
+}
 
 /* Cố định dòng tiêu đề của bảng nhiều dòng (máy tính): bảng nằm trong khung cuộn có chiều cao tối đa theo màn hình,
    nên dòng tiêu đề (và cột ID nếu có) đứng yên khi cuộn. Viết ngoài @layer để thắng các lớp tiện ích. */

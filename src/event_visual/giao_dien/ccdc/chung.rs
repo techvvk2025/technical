@@ -65,10 +65,30 @@ pub fn html_in(v: &CcdcView, bo_phan: &str) -> String {
         "<html><head><meta charset=\"utf-8\"><title>CHECKS-CC-DC</title><style>body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:#16202a;margin:24px}\
          h1{font-size:20px;margin:0 0 4px}p{margin:0 0 12px;font-size:13px}table{border-collapse:collapse;font-size:12px}\
          th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:center}td:first-child,th:first-child{text-align:left}\
-         th{background:#e3efee}.thieu{color:#b4410c;font-weight:600}ul{font-size:12px}</style></head><body>",
+         th{background:#e3efee}.thieu{color:#b4410c;font-weight:700}ul{font-size:12px}</style></head><body>",
     );
     h.push_str("<h1>CHECKS-CC-DC – Số lượng thiết bị dùng cho tiệc</h1>");
     h.push_str(&format!("<p>{} · Bộ phận: {}</p>", thoat(&v.nhan_ngay), thoat(bo_phan)));
+    if v.gon {
+        // Bảng thu gọn: Thiết bị · Số lượng trong kho · (Tổng SL Sáng · kết quả) · (Chiều) · (Ngày)
+        h.push_str("<table><tr><th>Thiết bị</th><th>Số lượng trong kho</th>");
+        for c in &v.cot {
+            h.push_str(&format!("<th colspan=\"2\">{}</th>", thoat(&c.ten)));
+        }
+        h.push_str("</tr>");
+        for r in &v.hang {
+            h.push_str(&format!("<tr><td>{}</td><td>{}</td>", thoat(&r.ten), r.kho));
+            for (s, k) in r.so.iter().zip(r.ket_qua.iter()) {
+                h.push_str(&format!("<td>{}</td>", so_hien(*s)));
+                if *k > 0 {
+                    h.push_str(&format!("<td class=\"thieu\">-{k}</td>"));
+                } else {
+                    h.push_str("<td>Đủ</td>");
+                }
+            }
+            h.push_str("</tr>");
+        }
+    } else {
     h.push_str("<table><tr><th>Thiết bị</th>");
     for c in &v.cot {
         h.push_str(&format!("<th>{}</th>", ten_cot(c)));
@@ -92,6 +112,7 @@ pub fn html_in(v: &CcdcView, bo_phan: &str) -> String {
             }
         }
         h.push_str("</tr>");
+    }
     }
     h.push_str("</table>");
     if !v.thieu.is_empty() {

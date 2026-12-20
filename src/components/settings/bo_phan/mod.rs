@@ -85,6 +85,8 @@ pub fn DepartmentsPanel() -> impl IntoView {
     let on_delete = Callback::new(move |d: DepartmentItem| confirm.set(Some((d, Confirm::Delete))));
 
     view! {
+        // Khối trên cố định khi cuộn (máy tính): tiêu đề, ô tìm, nút lọc.
+        <div class="dau-co-dinh">
         <DauTrangBoPhan text=text on_create=on_create />
 
         <Transition fallback=|| view! { <div class="h-10"></div> }>
@@ -98,6 +100,7 @@ pub fn DepartmentsPanel() -> impl IntoView {
                 })
             }}
         </Transition>
+        </div>
 
         <Transition fallback=|| view! { <TableSkeleton /> }>
             {move || departments.get().map(|r| match r {

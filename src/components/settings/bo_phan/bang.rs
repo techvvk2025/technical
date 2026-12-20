@@ -57,7 +57,7 @@ pub(super) fn BangBoPhan(
         })
         .collect_view();
     view! {
-        <div class="overflow-auto rounded-xl border border-ui-line bg-ui-surface">
+        <div class="bang-cuon rounded-xl border border-ui-line bg-ui-surface">
             <table class="w-full min-w-[40rem] border-collapse">
                 <thead>
                     <tr>

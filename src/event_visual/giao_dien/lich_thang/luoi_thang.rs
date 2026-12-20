@@ -1,4 +1,5 @@
-//! Lưới tháng T2–CN của Lịch tiệc tháng: số ngày, vòng tròn số tiệc (3 mức), vạch sáng/chiều, nhãn Hôm nay.
+//! Lưới tháng T2–CN của Lịch tiệc tháng: số ngày, chữ "N sự kiện" in đậm (màu theo 3 mức), vạch sáng/chiều, nhãn Hôm nay.
+//! Ngày có tiệc tô nền xanh lá nhạt (người dùng chọn 3a, 3c, 4a, 4c, 20/12/2026; trước đây là vòng tròn số tiệc).
 //! Ô là nút bấm khi ngày có tiệc hoặc là hôm nay; ô trống khác chỉ là khung.
 
 use crate::event_visual::api::*;
@@ -6,19 +7,22 @@ use leptos::prelude::*;
 
 const DOW: [&str; 7] = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-const CELL: &str = "flex min-h-[84px] flex-col gap-1.5 rounded-lg border bg-ui-surface p-1.5 text-left text-ui-ink max-md:min-h-14 max-md:items-center max-md:gap-0.5 max-md:rounded-md max-md:p-[3px]";
+const CELL: &str = "flex min-h-[84px] flex-col gap-1.5 rounded-lg border p-1.5 text-left text-ui-ink max-md:min-h-14 max-md:items-center max-md:gap-0.5 max-md:rounded-md max-md:p-[3px]";
 
-/// Count ring colour by number of parties: under 3, 3-4, 5 or more (thresholds kept from the old page).
+/// Màu chữ "N sự kiện" theo số tiệc: dưới 3, 3–4, từ 5 (giữ mức của vòng tròn cũ).
 fn ring_class(events: i64) -> &'static str {
     // Full class names must appear literally for Tailwind to generate them.
     if events >= 5 {
-        "inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-ui-count-3-bg text-[13px] font-bold text-ui-count-3-ink max-md:h-5 max-md:min-w-5 max-md:text-[11px]"
+        "text-ui-count-3-ink"
     } else if events >= 3 {
-        "inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-ui-count-2-bg text-[13px] font-bold text-ui-count-2-ink max-md:h-5 max-md:min-w-5 max-md:text-[11px]"
+        "text-ui-count-2-ink"
     } else {
-        "inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-ui-count-1-bg text-[13px] font-bold text-ui-count-1-ink max-md:h-5 max-md:min-w-5 max-md:text-[11px]"
+        "text-ui-count-1-ink"
     }
 }
+
+/// Nền ô ngày có tiệc (xanh lá nhạt).
+const BUSY_BG: &str = "bg-[#e3f3e7]";
 
 #[component]
 pub(super) fn LuoiThang(month: MonthView, sel: RwSignal<u32>, today_day: Option<u32>) -> impl IntoView {
@@ -35,12 +39,14 @@ pub(super) fn LuoiThang(month: MonthView, sel: RwSignal<u32>, today_day: Option<
             let info = month.days.iter().find(|d| d.day == day);
             if info.is_none() && !is_today {
                 return view! {
-                    <div class=format!("{CELL} border-ui-line")>
+                    <div class=format!("{CELL} border-ui-line bg-ui-surface")>
                         <b class="text-sm max-md:text-xs">{day}</b>
                     </div>
                 }
                 .into_any();
             }
+            let busy = info.is_some_and(|d| d.events > 0);
+            let bg = if busy { BUSY_BG } else { "bg-ui-surface" };
             let (ring, am, pm) = match info {
                 Some(d) => (Some((d.events, ring_class(d.events))), d.morning > 0, d.afternoon > 0),
                 None => (None, false, false),
@@ -55,9 +61,11 @@ pub(super) fn LuoiThang(month: MonthView, sel: RwSignal<u32>, today_day: Option<
                     aria-pressed=move || (sel.get() == day).to_string()
                     class=move || {
                         if sel.get() == day {
-                            format!("{CELL} cursor-pointer border-ui-accent-2 ring-2 ring-inset ring-ui-accent-2 max-md:bg-ui-accent-bg-soft")
+                            format!("{CELL} {bg} cursor-pointer border-ui-accent-2 ring-2 ring-inset ring-ui-accent-2")
+                        } else if busy {
+                            format!("{CELL} {bg} cursor-pointer border-[#c9e6d1] hover:bg-[#d6ecdc]")
                         } else {
-                            format!("{CELL} cursor-pointer border-ui-line hover:bg-ui-chip-soft")
+                            format!("{CELL} {bg} cursor-pointer border-ui-line hover:bg-ui-chip-soft")
                         }
                     }
                     on:click=move |_| sel.set(day)
@@ -67,7 +75,14 @@ pub(super) fn LuoiThang(month: MonthView, sel: RwSignal<u32>, today_day: Option<
                         {today_label}
                     </span>
                     <span class="flex w-full flex-1 items-center justify-center">
-                        {ring.map(|(n, cls)| view! { <span class=cls>{n}</span> })}
+                        {ring.map(|(n, cls)| {
+                            view! {
+                                <span class=format!("flex flex-wrap items-baseline justify-center gap-x-1 text-center font-bold leading-tight max-md:flex-col max-md:items-center {cls}")>
+                                    <span class="text-[13px] max-md:text-[12px]">{n}</span>
+                                    <span class="text-[12px] max-md:text-[9px]">"sự kiện"</span>
+                                </span>
+                            }
+                        })}
                     </span>
                     <span class="flex w-full gap-[3px] max-md:gap-0.5">
                         {if am {

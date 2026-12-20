@@ -131,7 +131,7 @@ pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                 {them_duoc.then(|| view! { <button type="button" class=NUT on:click=them>"+ Thêm thiết bị"</button> })}
                 {co_sua.then(|| view! { <button type="button" class=NUT_CHINH on:click=luu disabled=move || dang.get()>"Lưu"</button> })}
             </div>
-            <div class="overflow-x-auto">
+            <div class="bang-cuon">
                 <table class="w-full border-collapse text-sm">
                     <thead>
                         <tr>

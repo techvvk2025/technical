@@ -75,29 +75,36 @@ pub fn ChecksCcdcPage() -> impl IntoView {
             </a>
         }
     };
+    // Tiêu đề trang: nằm trong khối trên cố định khi cuộn (`dau-co-dinh`), cùng dòng lọc của thẻ 1.
+    let dau = move || {
+        view! {
+            <header class="flex flex-wrap items-center justify-between gap-2">
+                <h1 class="m-0 text-[28px] font-bold tracking-wide max-md:text-xl">"CHECKS-CC-DC"</h1>
+                <nav class="flex gap-2" aria-label="Thẻ CHECKS-CC-DC">
+                    {tab(false, "Số lượng thiết bị dùng cho tiệc", DUONG_DAN)}
+                    {tab(true, "Cài đặt", "/events/checks-cc-dc?tab=cai-dat")}
+                </nav>
+            </header>
+        }
+    };
+    let loi = |e: ServerFnError| view! { <p class="m-0 rounded-lg bg-ui-late-bg p-3 text-sm text-ui-late-ink">{err_text(&e)}</p> };
     view! {
         <Protected>
             <div class="ccdc flex flex-col gap-3 text-ui-ink">
-                <header class="flex flex-wrap items-center justify-between gap-2">
-                    <h1 class="m-0 text-[28px] font-bold tracking-wide max-md:text-xl">"CHECKS-CC-DC"</h1>
-                    <nav class="flex gap-2" aria-label="Thẻ CHECKS-CC-DC">
-                        {tab(false, "Số lượng thiết bị dùng cho tiệc", DUONG_DAN)}
-                        {tab(true, "Cài đặt", "/events/checks-cc-dc?tab=cai-dat")}
-                    </nav>
-                </header>
-                <Transition fallback=|| ()>
+                <Transition fallback=move || view! { <div class="dau-co-dinh">{dau()}</div> }>
                     {move || Suspend::new(async move {
                         if cai_dat_mo.get() {
-                            match cai_dat.await {
+                            let than = match cai_dat.await {
                                 Ok(Some(s)) => view! { <cai_dat::TheCaiDat s tai_lai/> }.into_any(),
                                 Ok(None) => ().into_any(),
-                                Err(e) => view! { <p class="m-0 rounded-lg bg-ui-late-bg p-3 text-sm text-ui-late-ink">{err_text(&e)}</p> }.into_any(),
-                            }
+                                Err(e) => loi(e).into_any(),
+                            };
+                            view! { <div class="dau-co-dinh">{dau()}</div>{than} }.into_any()
                         } else {
                             match so_luong.await {
-                                Ok(Some(v)) => view! { <so_luong::TheSoLuong v/> }.into_any(),
-                                Ok(None) => ().into_any(),
-                                Err(e) => view! { <p class="m-0 rounded-lg bg-ui-late-bg p-3 text-sm text-ui-late-ink">{err_text(&e)}</p> }.into_any(),
+                                Ok(Some(v)) => view! { <so_luong::TheSoLuong v>{dau()}</so_luong::TheSoLuong> }.into_any(),
+                                Ok(None) => view! { <div class="dau-co-dinh">{dau()}</div> }.into_any(),
+                                Err(e) => view! { <div class="dau-co-dinh">{dau()}</div>{loi(e)} }.into_any(),
                             }
                         }
                     })}

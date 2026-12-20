@@ -70,7 +70,7 @@ pub(super) fn BoLocNhatKy(
     };
 
     view! {
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="dau-co-dinh flex flex-wrap items-center justify-between gap-2.5">
             <h1 class="w-full text-xl font-bold text-ui-ink md:w-auto md:text-[28px]">"Nhật ký thay đổi"</h1>
             <div class="flex w-full flex-1 items-center justify-end gap-2 md:max-w-[520px]">
                 <form class="flex-1" on:submit=on_search>

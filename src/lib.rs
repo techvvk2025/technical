@@ -23,8 +23,9 @@ pub fn hydrate() {
     // Panic hook first, so a panic during hydration is also caught
     std::panic::set_hook(Box::new(|info| {
         console_error_panic_hook::hook(info);
-        crate::browser::show_crash_banner();
+        crate::browser::reload_after_crash();
     }));
     leptos::mount::hydrate_body(App);
     crate::browser::mark_hydrated();
+    crate::browser::watch_sticky_heads();
 }
