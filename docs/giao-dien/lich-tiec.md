@@ -232,7 +232,7 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
 
 > 🔒 **CHỐT sửa thẻ 1 CHECKS-CC-DC (20/12/2026):** 5.1a, 5.2a, 5.3a · `docs/giao-dien/lich-tiec.md`, nhánh `giao-dien-co-dinh-tieu-de`
 
-**Code (20/12/2026, nhánh `giao-dien-co-dinh-tieu-de`, chờ người dùng duyệt):** chi tiết `read.md` mục 9l. Điểm Claude tự chọn khi viết code, chờ người dùng duyệt:
+**Code (20/12/2026, nhánh `giao-dien-co-dinh-tieu-de`, người dùng chốt và cho merge 20/12/2026):** chi tiết `read.md` mục 9l. Điểm Claude tự chọn khi viết code (người dùng chốt 20/12/2026):
 1. Tuần tính từ Thứ 2 đến Chủ nhật; nhãn "Tuần 14/12 – 20/12/2026"; nút ‹ › lùi / tiến một tuần; ô ngày ở phạm vi Tuần chọn một ngày bất kỳ, app mở tuần chứa ngày đó.
 2. Bảng thu gọn luôn có đủ 3 cột Sáng, Chiều, Ngày (kể cả kỳ không có tiệc buổi đó); số 0 hiện "–" như bảng cũ; ô "Đủ" giữ nhãn xanh như bảng cũ.
 3. Ô "Sự kiện" chọn một tiệc; đổi ngày, phạm vi hoặc bộ phận thì về "Tất cả". Mỗi tiệc ghi "☀/☾ sảnh · tên tiệc".

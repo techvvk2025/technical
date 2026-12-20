@@ -42,7 +42,7 @@ Quy tắc:
 
 > 🔒 **CHỐT cố định tiêu đề và báo lỗi đáy trang (20/12/2026):** 1a, 1d, 2b · `docs/giao-dien/tong-quan.md` mục 1, nhánh `giao-dien-co-dinh-tieu-de`
 
-  - **Code (20/12/2026, nhánh `giao-dien-co-dinh-tieu-de`, chờ người dùng duyệt):** chi tiết `read.md` mục 9l. Điểm Claude tự chọn, chờ người dùng duyệt:
+  - **Code (20/12/2026, nhánh `giao-dien-co-dinh-tieu-de`, người dùng chốt và cho merge 20/12/2026):** chi tiết `read.md` mục 9l. Điểm Claude tự chọn (người dùng chốt 20/12/2026):
     1. Bảng nằm trong khung tự cuộn: khi khối trên đã đứng ở đầu màn hình, khung bảng cao vừa phần màn hình còn lại, cuộn trong khung thì hàng tiêu đề cột đứng yên; dòng phân trang dưới bảng xem bằng cách cuộn trang tiếp. Lý do: bảng rộng phải cuộn ngang, cách này mới giữ được hàng tiêu đề.
     2. Điện thoại: khung bảng cao tối đa bằng màn hình trừ thanh menu dưới.
     3. Trang đã áp dụng: Danh sách thiết bị, Kế hoạch năm, Lịch bảo trì tháng, Lịch sử bảo trì, Lịch sử sửa chữa, Người dùng, Bộ phận, Nhật ký thay đổi, CHECKS-CC-DC (thẻ 1, bảng Danh mục và Thông số tiêu chuẩn); Cài đặt ứng dụng và MAINTENANCE REQUIRED chỉ cố định khối trên (bảng Cài đặt ứng dụng có hộp chọn nổi, để trong khung cuộn sẽ bị cắt; MAINTENANCE REQUIRED là danh sách thẻ, không có hàng tiêu đề). Chưa áp dụng: bảng nhỏ trong thẻ ở Tổng quan Bảo trì, Chi tiết thiết bị, các bảng trong tab Nguồn dữ liệu, Nhật ký đăng nhập / tải file, Hồ sơ (giao diện riêng), Bộ phận của tôi (trang cũ), Lịch tuần, Lịch tháng (không phải bảng).
