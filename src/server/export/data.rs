@@ -70,7 +70,8 @@ pub async fn equipment(pool: &PgPool, p: &ExportParams) -> Result<Table, ExportE
     qb.push(", e.code ASC LIMIT ").push_bind(MAX_ROWS + 1);
 
     type Row = (String, String, String, Option<String>, Option<String>, Option<String>, String);
-    let rows: Vec<Row> = qb.build_query_as::<Row>().fetch_all(pool).await?;
+    let equipment_pool = crate::server::databases::routing::pool_or(crate::server::databases::lookup::THIET_BI, pool);
+    let rows: Vec<Row> = qb.build_query_as::<Row>().fetch_all(&equipment_pool).await?;
     check_size(rows.len())?;
 
     Ok(Table {

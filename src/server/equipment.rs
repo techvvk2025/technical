@@ -9,6 +9,7 @@ use super::sheet_sync::parse::frequency_from_label;
 use crate::api::equipment::{
     push_filters, push_filters_except, sort_column, Facet, EquipmentFilter, EquipmentInput, EquipmentItem, EquipmentRows, FilterOptions, FROM_CLAUSE,
 };
+use crate::server::databases::{lookup, routing};
 use crate::api::validate::{check_code, check_name, check_optional};
 
 #[derive(Debug)]
@@ -145,8 +146,9 @@ pub fn changed_fields(a: &Snapshot, b: &Snapshot) -> Vec<&'static str> {
     changed
 }
 
+/// E2 (a): nhật ký thay đổi ở database chính, ghi ngay sau khi lưu thiết bị.
 async fn log_history(
-    conn: &mut PgConnection,
+    conn: &PgPool,
     actor: Uuid,
     entity_id: Uuid,
     action: &str,
@@ -168,6 +170,16 @@ async fn log_history(
     .execute(conn)
     .await?;
     Ok(())
+}
+
+/// Phần 2: database của nhóm Danh sách thiết bị (chính hoặc phụ).
+fn data(main: &PgPool) -> PgPool {
+    routing::pool_or(lookup::THIET_BI, main)
+}
+
+/// Quyền ghi của nhóm (đang chuyển thì từ chối: chỉ xem).
+fn writer(main: &PgPool) -> Result<routing::Writer, ServiceError> {
+    routing::writer_with(lookup::THIET_BI, main).map_err(ServiceError::Invalid)
 }
 
 async fn group_id(conn: &mut PgConnection, name: &str) -> Result<Uuid, ServiceError> {
@@ -226,9 +238,10 @@ async fn load_for_update(
 }
 
 /// Thêm thiết bị mới. Trả về mã thiết bị đã chuẩn hóa.
-pub async fn create(pool: &PgPool, actor: Uuid, input: &EquipmentInput) -> Result<String, ServiceError> {
+pub async fn create(main: &PgPool, actor: Uuid, input: &EquipmentInput) -> Result<String, ServiceError> {
     let n = normalize(input, true).map_err(ServiceError::Invalid)?;
-    let mut tx = pool.begin().await?;
+    let w = writer(main)?;
+    let mut tx = w.pool.begin().await?;
 
     let gid = group_id(&mut tx, &n.group).await?;
     ensure_known_type(&mut tx, &n.type_label).await?;
@@ -273,8 +286,9 @@ pub async fn create(pool: &PgPool, actor: Uuid, input: &EquipmentInput) -> Resul
         model_code: n.model_code.clone(),
         frequency_label: n.frequency_label.clone(),
     };
+    tx.commit().await?;
     log_history(
-        &mut tx,
+        main,
         actor,
         id,
         "CREATE",
@@ -283,21 +297,21 @@ pub async fn create(pool: &PgPool, actor: Uuid, input: &EquipmentInput) -> Resul
         Some(after.json(&n.code)),
     )
     .await?;
-
-    tx.commit().await?;
+    lookup::after_equipment_write(main).await;
     Ok(n.code)
 }
 
 /// Sửa thiết bị. `version` là phiên bản bản ghi lúc người dùng mở form.
 pub async fn update(
-    pool: &PgPool,
+    main: &PgPool,
     actor: Uuid,
     id: Uuid,
     version: i64,
     input: &EquipmentInput,
 ) -> Result<String, ServiceError> {
     let n = normalize(input, false).map_err(ServiceError::Invalid)?;
-    let mut tx = pool.begin().await?;
+    let w = writer(main)?;
+    let mut tx = w.pool.begin().await?;
 
     let (before, code) = load_for_update(&mut tx, id, version).await?;
     ensure_known_type(&mut tx, &n.type_label).await?;
@@ -332,8 +346,9 @@ pub async fn update(
     .execute(&mut *tx)
     .await?;
 
+    tx.commit().await?;
     log_history(
-        &mut tx,
+        main,
         actor,
         id,
         "UPDATE",
@@ -342,14 +357,14 @@ pub async fn update(
         Some(after.json(&code)),
     )
     .await?;
-
-    tx.commit().await?;
+    lookup::after_equipment_write(main).await;
     Ok(code)
 }
 
 /// Ẩn thiết bị (không xóa): kế hoạch, lịch và lịch sử vẫn được giữ.
-pub async fn hide(pool: &PgPool, actor: Uuid, id: Uuid, version: i64) -> Result<String, ServiceError> {
-    let mut tx = pool.begin().await?;
+pub async fn hide(main: &PgPool, actor: Uuid, id: Uuid, version: i64) -> Result<String, ServiceError> {
+    let w = writer(main)?;
+    let mut tx = w.pool.begin().await?;
 
     let (before, code) = load_for_update(&mut tx, id, version).await?;
     sqlx::query("UPDATE equipment SET deleted_at = now() WHERE id = $1")
@@ -357,8 +372,9 @@ pub async fn hide(pool: &PgPool, actor: Uuid, id: Uuid, version: i64) -> Result<
         .execute(&mut *tx)
         .await?;
 
+    tx.commit().await?;
     log_history(
-        &mut tx,
+        main,
         actor,
         id,
         "DELETE",
@@ -367,14 +383,14 @@ pub async fn hide(pool: &PgPool, actor: Uuid, id: Uuid, version: i64) -> Result<
         None,
     )
     .await?;
-
-    tx.commit().await?;
+    lookup::after_equipment_write(main).await;
     Ok(code)
 }
 
 /// Danh sách thiết bị đã lọc, sắp xếp, phân trang (bộ lọc `page`/`page_size` được kẹp vào khoảng hợp lệ).
-pub async fn list(pool: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRows, sqlx::Error> {
+pub async fn list(main: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRows, sqlx::Error> {
     use sqlx::{Postgres, QueryBuilder};
+    let pool = &data(main);
 
     let page_size = filter.page_size.clamp(10, 100);
 
@@ -478,7 +494,8 @@ async fn facets_and_total(pool: &PgPool, f: &EquipmentFilter) -> Result<(i64, Fi
 }
 
 /// Các giá trị có thể chọn trong ô lọc (và danh sách nhóm, Loại cho form thêm/sửa).
-pub async fn filter_options(pool: &PgPool) -> Result<FilterOptions, sqlx::Error> {
+pub async fn filter_options(main: &PgPool) -> Result<FilterOptions, sqlx::Error> {
+    let pool = &data(main);
     // Bốn truy vấn độc lập: chạy đồng thời để chỉ chờ một vòng đi-về tới database
     let (groups, types, locations, frequencies) = tokio::try_join!(
         sqlx::query_scalar::<_, String>("SELECT name FROM equipment_groups ORDER BY name").fetch_all(pool),

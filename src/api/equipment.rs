@@ -386,7 +386,8 @@ pub async fn get_equipment_detail(code: String) -> Result<Option<EquipmentDetail
          WHERE upper(e.code) = upper($1) AND e.deleted_at IS NULL",
     )
     .bind(&code)
-    .fetch_optional(pool)
+    // Phần 2: thiết bị đọc ở database của nhóm Danh sách thiết bị
+    .fetch_optional(&crate::server::databases::routing::pool_or(crate::server::databases::lookup::THIET_BI, pool))
     .await
     .map_err(db_error)?;
     let Some((id, code, name, group_name, location, model_code, type_label, frequency_label, version)) = row
