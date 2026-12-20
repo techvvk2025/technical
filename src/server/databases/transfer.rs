@@ -269,9 +269,39 @@ async fn prepare(main: &PgPool, code: &str, to: Option<Uuid>) -> Result<(&'stati
     if loc.database_id == to {
         return Err("Nhóm đang ở database này rồi. Chọn database khác.".to_string());
     }
+    if let Some(id) = to {
+        one_group_per_extra(main, code, id).await?;
+    }
     let from = endpoint(main, loc.database_id).await?;
     let target = endpoint(main, to).await?;
     Ok((def, loc, from, target))
+}
+
+/// A4 (b) và A3 (b), người dùng chọn 20/12/2026: mỗi database phụ chỉ giữ một nhóm (kể cả bản cũ chờ kiểm tra, kể cả
+/// nhóm đang chuyển tới). Database chính không tính.
+async fn one_group_per_extra(main: &PgPool, code: &str, id: Uuid) -> Result<(), String> {
+    let names = groups::names(main).await?;
+    for (other, l) in locations(main).await? {
+        if other == code {
+            continue;
+        }
+        if l.database_id == Some(id) || (l.old_kept && l.old_database_id == Some(id)) {
+            return Err(format!(
+                "Database này đang giữ nhóm \"{}\". Mỗi database phụ chỉ giữ một nhóm: chọn database khác hoặc thêm database mới ở mục C.",
+                groups::shown_name(&other, &names)
+            ));
+        }
+    }
+    let running: Option<String> = sqlx::query_scalar("SELECT group_code FROM data_transfers WHERE status = 'running' AND to_database_id = $1 AND group_code <> $2 LIMIT 1")
+        .bind(id)
+        .bind(code)
+        .fetch_optional(main)
+        .await
+        .map_err(db_err)?;
+    if let Some(other) = running {
+        return Err(format!("Đang chuyển nhóm \"{}\" tới database này. Mỗi database phụ chỉ giữ một nhóm.", groups::shown_name(&other, &names)));
+    }
+    Ok(())
 }
 
 pub async fn preview(main: &PgPool, code: &str, to: Option<Uuid>) -> Result<Preview, String> {
@@ -392,6 +422,9 @@ async fn run(
             } else {
                 // the old copy was locked until the group pointed at the target
                 let _ = src_tx.rollback().await;
+                // Phần 2 (G1 b): bản sao tra cứu thiết bị tạo lại trên database mới từ Danh sách; kiểm dữ liệu lệch (B8 a)
+                super::lookup::arrange(&main).await;
+                super::checks::check_links(&main).await;
             }
         }
         Err(f) => fail(&main, id, &code, &group_name, def, &from, &target, actor, f).await,

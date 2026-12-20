@@ -1,0 +1,6 @@
+-- Bản cập nhật số 1 của nhóm Lịch sử bảo trì (mã nhóm `lich_su_bao_tri`): cấu trúc hiện có lúc bắt đầu dùng thư mục migrations_nhom.
+-- File này CHỈ LÀ CHÚ THÍCH, không chạy lệnh nào. App chỉ ghi nhận bản số 1 vào `_nhom_migrations` khi database đang
+-- giữ nhóm có đủ các bảng của nhóm (maintenance_log_entries, maintenance_executions, maintenance_plans, plan_months, maintenance_schedules); thiếu bảng thì là lỗi và nhóm chỉ xem.
+--
+-- Bảng của nhóm Lịch sử bảo trì từ nay CHỈ SỬA bằng file mới trong thư mục này (0002_..., 0003_...), không sửa trong migrations/.
+-- Không sửa file đã chạy: app so checksum, file bị sửa thì nhóm chỉ xem.

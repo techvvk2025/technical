@@ -81,6 +81,11 @@ async fn main() {
     if failed > 0 {
         tracing::error!("Có {failed} nhóm dữ liệu chưa cập nhật được cấu trúc, đang chỉ xem (xem mã tra cứu ở dòng lỗi phía trên).");
     }
+    // Phần 2: bản sao tra cứu thiết bị đúng kiểu trên mọi database (VIEW / bảng chép lại), vòng tự thử lại khi chưa
+    // cập nhật được (C3 a), rồi kiểm dữ liệu lệch sau khi gỡ khóa ngoại (B8 a). Lỗi không dừng app.
+    maintenance_dashboard::server::databases::lookup::arrange(&pool).await;
+    maintenance_dashboard::server::databases::checks::check_links(&pool).await;
+    maintenance_dashboard::server::databases::lookup::spawn_retry(pool.clone());
 
     // Khóa Google nằm trong database (tab Cài đặt): nạp vào bộ nhớ.
     if let Err(e) = maintenance_dashboard::server::google_keys::load_all(&pool).await {

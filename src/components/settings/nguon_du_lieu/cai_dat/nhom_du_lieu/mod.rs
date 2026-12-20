@@ -131,6 +131,24 @@ fn update_error_line(g: &DataGroupItem) -> Option<impl IntoView> {
     })
 }
 
+/// Phần 2: H4 (a) bản sao tra cứu thiết bị chờ cập nhật (C3 a) · B8 (a) dữ liệu lệch · E3 (a) lần tự chạy bị bỏ qua.
+fn notice_lines(g: &DataGroupItem) -> impl IntoView {
+    let line = |text: String, testid: &'static str| view! {
+        <div class="mb-1 max-w-[320px] text-left text-[11px] text-ui-warn-ink" data-testid=testid>{format!("⚠ {text}")}</div>
+    };
+    let mut out = Vec::new();
+    if let Some(t) = g.lookup_pending.clone() {
+        out.push(line(t, "ban-sao-cho"));
+    }
+    for t in g.mismatches.iter().cloned() {
+        out.push(line(t, "du-lieu-lech"));
+    }
+    if let Some(t) = g.skipped_job.clone() {
+        out.push(line(t, "bo-qua"));
+    }
+    out.collect_view()
+}
+
 /// Banner above section C after a move (mockup `…_ChuyenXong`), while the old copy is kept.
 #[component]
 pub(super) fn ChuyenXongBanner() -> impl IntoView {
@@ -204,7 +222,7 @@ pub(super) fn NhomDuLieu(on_rename: Callback<DataGroupItem>, on_move: Callback<M
                                 <td class=TD>{name_view(g, on_rename)}</td>
                                 <td class=format!("{TD} whitespace-nowrap")>{size_view(g)}</td>
                                 <td class=format!("{TD} whitespace-nowrap")>{database_view(g)}</td>
-                                <td class=TD>{update_error_line(g)}{move_cell(g, false, on_move)}</td>
+                                <td class=TD>{update_error_line(g)}{notice_lines(g)}{move_cell(g, false, on_move)}</td>
                             </tr>
                         }).collect_view();
                         let cards = items.iter().map(|g| view! {
@@ -221,14 +239,11 @@ pub(super) fn NhomDuLieu(on_rename: Callback<DataGroupItem>, on_move: Callback<M
                                     })}
                                 </div>
                                 {update_error_line(g)}
+                                {notice_lines(g)}
                                 {move_cell(g, true, on_move)}
                             </article>
                         }).collect_view();
                         view! {
-                            <p class="m-0 mb-2 text-xs text-ui-muted" data-testid="ghi-chu-nhom">
-                                "Nhóm có sẵn theo ứng dụng, đổi tên được (✎). Dòng chữ nhỏ dưới tên là các bảng trong database của nhóm (tra trong code và read.md). "
-                                "Đổi database của một nhóm bằng nút Chuyển dữ liệu: app chép dữ liệu sang database mới, kiểm tra đủ rồi mới đổi; trong lúc chuyển, nhóm đó chỉ xem."
-                            </p>
                             <div class="hidden min-[1240px]:block overflow-x-auto">
                                 <table class="w-full border-collapse" data-testid="bang-nhom">
                                     <thead>

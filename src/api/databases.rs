@@ -69,20 +69,23 @@ pub fn group(code: &str) -> Option<&'static GroupDef> {
     GROUPS.iter().find(|g| g.code == code)
 }
 
-/// Why "Chuyển dữ liệu" is refused for a group (`None` = it can move). A group can move only when no table of it is
-/// joined, referenced by a foreign key, or read in the same SQL statement with a table of another group (analysis in
-/// read.md "Chuyển dữ liệu"): otherwise the app would break once the two groups are on different databases.
+/// Why "Chuyển dữ liệu" is refused for a group (`None` = it can move). Phần 2 (20/12/2026): bốn nhóm Bảo trì,
+/// MAINTENANCE REQUIRED chuyển được (khóa ngoại giữa nhóm đã gỡ, đọc chéo qua bản sao tra cứu). H1 (a): câu ngắn.
 pub fn move_block(code: &str) -> Option<&'static str> {
     match code {
         SYSTEM_GROUP => Some("Luôn ở database chính"),
-        "tiec" | "ho_so" | "kho_cc_dc" => None,
-        "thiet_bi" => Some("Chưa chuyển được: Lịch sử bảo trì, Phiếu yêu cầu nối khóa ngoại tới thiết bị; đồng bộ Sheet và trang thiết bị đọc chung câu lệnh với nhóm khác."),
-        "lich_su_bao_tri" => Some("Chưa chuyển được: nối khóa ngoại tới Danh sách thiết bị, Tài khoản; trang Kế hoạch đọc chung câu lệnh với Lịch sử sửa chữa."),
-        "lich_su_sua_chua" => Some("Chưa chuyển được: trang Lịch sử sửa chữa, Kế hoạch đọc chung một câu lệnh với Danh sách thiết bị, Phiếu yêu cầu, Lịch sử bảo trì."),
-        "phieu_yeu_cau" => Some("Chưa chuyển được: nối khóa ngoại tới Danh sách thiết bị, Tài khoản, Bộ phận."),
+        "tiec" | "ho_so" | "kho_cc_dc" | "thiet_bi" | "lich_su_bao_tri" | "lich_su_sua_chua" | "phieu_yeu_cau" => None,
+        c if group(c).is_some_and(|g| !g.tables.is_empty()) => Some(NOT_MOVABLE_YET),
         _ => Some("Chưa có bảng để chuyển."),
     }
 }
+
+/// H1 (a): dòng dưới nút "Chuyển dữ liệu" mờ của nhóm có bảng mà chưa chuyển được.
+pub const NOT_MOVABLE_YET: &str = "Nhóm này chưa chuyển được sang database khác.";
+
+/// Bảng phụ của app không thuộc nhóm nào: bản sao tra cứu thiết bị (`server/databases/lookup.rs`), tạo lại trên
+/// database cần đến, không chép khi chuyển (G1 b).
+pub const AUX_TABLES: &[&str] = &["equipment_lookup"];
 
 /// What the app may not do while the group is moving (dialog "Chuyển dữ liệu").
 pub fn read_only_phrase(code: &str) -> &'static str {
@@ -90,6 +93,10 @@ pub fn read_only_phrase(code: &str) -> &'static str {
         "tiec" => "không thêm, sửa, xóa tiệc được",
         "ho_so" => "không thêm, gia hạn file hồ sơ được",
         "kho_cc_dc" => "không sửa danh mục, thông số CHECKS-CC-DC được",
+        "thiet_bi" => "không thêm, sửa, ẩn thiết bị và không đồng bộ Sheet Danh sách thiết bị được; Lịch sử, Phiếu vẫn ghi được",
+        "lich_su_bao_tri" => "không thêm, xóa, nhập, đồng bộ lịch sử bảo trì được",
+        "lich_su_sua_chua" => "không đồng bộ lịch sử sửa chữa được",
+        "phieu_yeu_cau" => "không báo, nhận, cập nhật phiếu yêu cầu được",
         _ => "không thêm, sửa, xóa dữ liệu được",
     }
 }
@@ -100,6 +107,10 @@ pub fn reopen_phrase(code: &str) -> &'static str {
         "tiec" => "thêm, sửa, xóa tiệc được như cũ",
         "ho_so" => "thêm, gia hạn file hồ sơ được như cũ",
         "kho_cc_dc" => "sửa danh mục, thông số CHECKS-CC-DC được như cũ",
+        "thiet_bi" => "thêm, sửa, ẩn thiết bị được như cũ",
+        "lich_su_bao_tri" => "thêm, xóa, nhập lịch sử bảo trì được như cũ",
+        "lich_su_sua_chua" => "đồng bộ lịch sử sửa chữa được như cũ",
+        "phieu_yeu_cau" => "báo, nhận, cập nhật phiếu yêu cầu được như cũ",
         _ => "thêm, sửa, xóa dữ liệu được như cũ",
     }
 }
@@ -211,6 +222,12 @@ pub struct DataGroupItem {
     pub transfer: Option<TransferView>,
     /// The group's structure update failed at startup: the group is read-only (`migrations_nhom/`, khung 1).
     pub update_error: Option<UpdateErrorView>,
+    /// H4 (a): "Bản sao tra cứu thiết bị chờ cập nhật…" (C3 a).
+    pub lookup_pending: Option<String>,
+    /// B8 (a): dòng trỏ tới dữ liệu không còn (báo, không tự sửa), mỗi phần tử một câu.
+    pub mismatches: Vec<String>,
+    /// E3 (a): lần tự sinh kế hoạch / tự đánh dấu bị bỏ qua vì một database không trả lời.
+    pub skipped_job: Option<String>,
 }
 
 /// Line "✖ Chưa cập nhật được cấu trúc dữ liệu" of section D.
@@ -523,6 +540,9 @@ pub async fn list_data_groups() -> Result<Vec<DataGroupItem>, ServerFnError> {
                 old: loc.old_kept.then(|| OldCopyBrief { database_name: name_of(loc.old_database_id), size_bytes: sum(loc.old_database_id, g) }),
                 transfer: last.get(g.code).map(transfer_view),
                 update_error: crate::server::databases::routing::blocked(g.code).map(|(code, text)| UpdateErrorView { code, text }),
+                lookup_pending: crate::server::databases::lookup::pending_text(g.code),
+                mismatches: crate::server::databases::checks::mismatches(g.code),
+                skipped_job: crate::server::databases::checks::skipped(g.code),
             }
         })
         .collect())
