@@ -760,3 +760,9 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Nguyên nhân:** trang Chi tiết tiệc chưa có phần đầu cố định; nút Mô phỏng sân khấu nằm trong mục Kỹ thuật ở dưới.
 - **Cách sửa:** thêm khối đầu trang riêng cho điện thoại (`ev-phone-head`, `position: sticky; top: 0`, chừa vùng tai thỏ bằng `env(safe-area-inset-top)`): tên tiệc; quay lại · thứ ngày buổi; hàng nút BEO, Mô phỏng sân khấu, Layout. Dưới 768px ẩn phần đầu cũ và nút Mô phỏng trong mục Kỹ thuật. Không đổi đường dẫn, điều kiện hiện nút. Chụp Playwright (iPhone 13): đầu trang và khi cuộn đều giữ 3 hàng; máy tính không đổi. Toàn bộ test: 618 đạt, 0 lỗi.
 - **Lỗi phụ khi chạy test:** đĩa đầy ("No space left on device"). Sửa: xóa thư mục `target/*/incremental`, chạy lại với `CARGO_INCREMENTAL=0`.
+
+### L019. Lịch sử bảo trì: Người theo dõi đã có ngoại lệ "Luôn hiện" vẫn không thêm được lần bảo trì — Chờ người dùng chọn cách sửa
+
+- **Ngày ghi:** 20/12/2026, người dùng báo.
+- **Nguyên nhân (đã đọc code):** tính năng "Thêm lần bảo trì" (`maintenance.history_add`) có mức tối thiểu `min_role = EDITOR` (`src/apps.rs`). Ngoại lệ "Luôn hiện" chỉ mở lớp công tắc ngoài; lớp trong vẫn chặn: nút Thêm chỉ hiện khi người dùng là Người quản trị trở lên (`can_add_history`, `src/pages/bao_tri/lich_su/mod.rs`), và hàm `add_history_entry`, `history_device_options`, `delete_history_entry` gọi `require_editor()` (`src/api/history.rs`). Theo thiết kế ghi ở mục 1 read.md: "ngoại lệ không vượt qua được mức đó". Hộp Ngoại lệ ở Cài đặt ứng dụng vẫn cho chọn Người theo dõi mà không báo gì.
+- **Cách sửa:** chờ người dùng chọn.
