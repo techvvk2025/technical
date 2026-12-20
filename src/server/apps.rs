@@ -225,6 +225,21 @@ pub fn evaluate(snap: &Snapshot, app_key: &str, feature: Option<&FeatureDef>, wh
     Verdict::Allowed
 }
 
+/// Tính năng mà ngoại lệ "Luôn hiện" được vượt mức Người quản trị trong code (`min_role = EDITOR`), để Người theo dõi
+/// có ngoại lệ dùng được. Người dùng chọn 20/12/2026 (read.md L019, cách c): chỉ "Thêm lần bảo trì", không mở Xóa.
+/// Không bao giờ vượt mức Admin; muốn thêm tính năng vào đây phải được người dùng duyệt.
+pub const EXCEPTION_ABOVE_ROLE: [&str; 1] = ["maintenance.history_add"];
+
+/// Người dưới mức Người quản trị được dùng `feature_key` chỉ khi: tính năng nằm trong `EXCEPTION_ABOVE_ROLE`, có
+/// `min_role = EDITOR`, người này có ngoại lệ "Luôn hiện" và luật chung `evaluate` cho phép (app, tính năng đang bật).
+pub fn exception_above_role(snap: &Snapshot, feature_key: &str, who: &Who) -> bool {
+    let Some(def) = apps::find_feature(feature_key) else { return false };
+    EXCEPTION_ABOVE_ROLE.contains(&feature_key)
+        && def.min_role == "EDITOR"
+        && snap.overrides.get(feature_key).and_then(|m| m.get(&who.id)) == Some(&true)
+        && evaluate(snap, def.app(), Some(def), Some(who)) == Verdict::Allowed
+}
+
 /// Khóa các tính năng một người được dùng (xem `evaluate`).
 pub fn allowed_feature_keys(snap: &Snapshot, who: &Who) -> Vec<String> {
     FEATURES
@@ -612,6 +627,28 @@ mod tests {
     fn can(snap: &Snapshot, who: &Who, feature: &str) -> bool {
         let def = apps::find_feature(feature).unwrap();
         evaluate(snap, def.app(), Some(def), Some(who)) == Verdict::Allowed
+    }
+
+    #[test]
+    fn exception_above_role_only_for_history_add() {
+        let viewer = Who { id: Uuid::from_u128(30), role: "VIEWER", department: None };
+        let other = Who { id: Uuid::from_u128(31), role: "VIEWER", department: None };
+        let mut snap = default_snapshot();
+        assert!(!exception_above_role(&snap, "maintenance.history_add", &viewer), "chưa có ngoại lệ thì không được");
+        for key in ["maintenance.history_add", "maintenance.history_delete"] {
+            snap.overrides.entry(key.into()).or_default().insert(viewer.id, true);
+        }
+        assert!(exception_above_role(&snap, "maintenance.history_add", &viewer), "có Luôn hiện thì được Thêm");
+        assert!(!exception_above_role(&snap, "maintenance.history_delete", &viewer), "Xóa không mở bằng ngoại lệ");
+        assert!(!exception_above_role(&snap, "maintenance.history_add", &other), "người khác không có ngoại lệ");
+        snap.overrides.get_mut("maintenance.history_add").unwrap().insert(viewer.id, false);
+        assert!(!exception_above_role(&snap, "maintenance.history_add", &viewer), "Luôn ẩn thì không được");
+        snap.overrides.get_mut("maintenance.history_add").unwrap().insert(viewer.id, true);
+        snap.features.insert("maintenance.history_add".into(), setting(false, &["ADMIN", "EDITOR"]));
+        assert!(!exception_above_role(&snap, "maintenance.history_add", &viewer), "tính năng tắt thì không được");
+        snap.features.insert("maintenance.history_add".into(), setting(true, &["ADMIN", "EDITOR"]));
+        snap.apps.insert("maintenance".into(), setting(false, &["ADMIN", "EDITOR", "VIEWER"]));
+        assert!(!exception_above_role(&snap, "maintenance.history_add", &viewer), "app tắt thì không được");
     }
 
     #[test]
