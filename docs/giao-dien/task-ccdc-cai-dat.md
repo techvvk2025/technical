@@ -26,6 +26,16 @@ Quy định chung của trang: `docs/giao-dien/lich-tiec.md` (CHECKS-CC-DC). L�
      - **3.1 người dùng xác nhận "đúng" (21/12/2026):** một danh sách loại sự kiện chung cho mọi bộ phận; bộ phận được thêm loại riêng, loại riêng chỉ bộ phận đó thấy.
      - **3.2 người dùng xác nhận "đúng" (21/12/2026):** mỗi bộ phận có cách tính mặc định; từng thiết bị đổi được sang cách khác.
 
+## Ghi nhận từ 2 phiếu BEO mẫu người dùng gửi (21/12/2026)
+
+Không lưu file BEO vào repo (có tên khách thật). Chỉ ghi cách trình bày:
+- **Thực đơn (ô 14):** mỗi set ghi một dòng đầu kèm số khách, ví dụ "Set Menu Mặn - Portion (x473 KHÁCH)", "Set Menu Chay - Portion (x08 khách)", "SET MENU MẶN X 500". Các món cách nhau bằng dòng `**`; mỗi món có tên tiếng Anh và tiếng Việt; một dòng có thể gộp 2 món bằng " - " (ví dụ "Bò Hầm Xốt Tiêu - Bánh Mì"). Tên món khác nhau giữa các tiệc.
+- **Thức uống (ô 16):** chữ tự do, ví dụ "Nước ngọt, nước tinh khiết, bia … lon 330ml trong 2,5h", "Phục vụ bằng lon. Khui lon tại bàn", "Phục vụ bia bằng jug".
+- **Sắp xếp (ô 18):** có số bàn và số khách mỗi bàn, ví dụ "Set up 47 bàn tròn (44 bàn chính thức, 03 bàn dự phòng) - 11 khách/bàn", "Set up 50 bàn chính thức, 03 bàn dự phòng (bàn/10 khách)".
+- **Hình thức phục vụ (ô 20):** ví dụ "Dinner - Portion" (chia phần từng khách), "Phục vụ chia món tại bàn".
+- **Số khách:** khách đảm bảo có thể ghi kèm "(473 khách Mặn + 08 khách Chay)".
+- Câu hỏi tiếp theo (4–7): xem tin nhắn 21/12/2026.
+
 ## Còn mở từ trước
 
 - Nút thu gọn cho bảng Sảnh / các khung thẻ Cài đặt (2a / 2b / 2c): người dùng chưa trả lời.
