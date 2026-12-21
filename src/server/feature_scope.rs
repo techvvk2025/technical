@@ -75,7 +75,7 @@ pub async fn set_feature_departments(
         }
     };
     // đảm bảo có dòng cài đặt (tính năng mới chưa có dòng nào)
-    let roles: Vec<String> = def.default_roles().iter().map(|r| r.to_string()).collect();
+    let roles: Vec<String> = def.initial_roles().iter().map(|r| r.to_string()).collect();
     sqlx::query("INSERT INTO feature_settings (feature_key, allowed_roles) VALUES ($1, $2) ON CONFLICT (feature_key) DO NOTHING")
         .bind(def.key)
         .bind(&roles)
