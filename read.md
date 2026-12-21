@@ -855,3 +855,10 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Nguyên nhân 1 (mã KT):** `migrations_nhom/kho_cc_dc/0001_tao_bang.sql` dòng 66–71 tạo sẵn 4 dòng tấm sân khấu / catwalk với `bo_phan = 'KT'` viết cứng (lấy theo ví dụ "Kỹ thuật = KT" ở `docs/giao-dien/lich-tiec.md` dòng 177). Trên Render bộ phận Kỹ Thuật có mã khác "KT", nên app coi "KT" là một bộ phận riêng (không có tên → hiện nguyên mã) chưa có dòng tiêu chuẩn → "chưa có loại sự kiện này". Code tính: `src/event_visual/server/ccdc/mod.rs` dòng 100–106 lấy danh sách bộ phận từ cột `bo_phan` của thiết bị; `tinh.rs::tim_dong` so `bo_phan` đúng từng chữ.
 - **Nguyên nhân 2 (số khách):** cột `guests_guaranteed`, `guests_reserve` (`migrations_nhom/tiec/0002`) trống với BEO quét trước bản CHECKS-CC-DC. Cách sửa: quét lại mail từ ngày cần (người dùng làm).
 - **Cách sửa nguyên nhân 1:** chờ người dùng chọn.
+
+### L026. Lịch tiệc: khung Phiếu BEO báo "technical-vo-van-kiet.onrender.com đã từ chối kết nối" — Đã tìm ra nguyên nhân trong code, chờ người dùng đồng ý sửa
+
+- **Ngày ghi:** 21/12/2026, ảnh người dùng gửi (trang xem Phiếu BEO, tiệc 27/12/2026).
+- **Hiện tượng:** khung PDF trong trang không hiện, trình duyệt báo "đã từ chối kết nối".
+- **Nguyên nhân (đọc code):** `src/event_visual/server/events.rs` — `pdf_handler` (dòng ~169) và `layout_pdf_handler` (dòng ~200) đọc `events.pdf`, `event_layouts.pdf` bằng `State(pool)` = database chính, không qua `super::pool()` (database đang giữ nhóm Tiệc). Khi nhóm Tiệc ở database phụ (hoặc bản cũ trên database chính đã xóa), câu đọc trả 404/500. `src/server/security.rs` dòng 255 chỉ nới tiêu đề cho phép nhúng khi phản hồi thành công; phản hồi lỗi giữ `x-frame-options: DENY`, nên khung hiện "từ chối kết nối" thay vì câu lỗi. [Chưa xác minh] nhóm Tiệc trên Render đang ở database nào.
+- **Cách sửa đề xuất:** hai hàm đọc qua `super::pool()`; thêm test PDF đọc được khi nhóm Tiệc ở database phụ. Chờ người dùng đồng ý.
