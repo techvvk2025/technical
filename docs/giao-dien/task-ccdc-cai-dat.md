@@ -50,8 +50,11 @@ Hai mục này không riêng CHECKS-CC-DC, nhưng người dùng yêu cầu ghi 
 
 - **Nút sáng/mờ (người dùng chọn 2b):** mọi nút **"Lưu"** trong toàn app chỉ **sáng khi có thay đổi** so với dữ liệu đã lưu. Chưa thay đổi gì thì nút **mờ**, giống các nút đang mờ hiện nay.
 - **Nút đồng bộ (người dùng trả lời câu 1: "các nút có cơ chế đồng bộ"; câu 3: "c đồng bộ app, đồng bộ sheet"):** mọi nút có cơ chế đồng bộ đổi tên để rõ chiều:
-  - **"Đồng bộ app"** = lấy dữ liệu từ Google Sheet vào app. *(Claude hiểu như vậy, chờ người dùng xác nhận.)*
-  - **"Đồng bộ sheet"** = ghi dữ liệu từ app lên Google Sheet. *(Claude hiểu như vậy, chờ người dùng xác nhận.)*
+  - **"Đồng bộ app"** = lấy dữ liệu từ Google Sheet vào app. *(Người dùng xác nhận "đúng" 21/12/2026.)*
+  - **"Đồng bộ sheet"** = ghi dữ liệu từ app lên Google Sheet. *(Người dùng xác nhận "đúng" 21/12/2026.)*
   - Các nút tìm thấy trong code (21/12/2026), cần rà lại đủ khi viết code:
     - QUẢN TRỊ → Nguồn dữ liệu, nút "Đồng bộ" mỗi dòng nguồn và nút "Đồng bộ" trong hộp xem trước: chiều Sheet → app (`src/components/settings/nguon_du_lieu/hang_nguon.rs`, `src/components/sheet_sync_modal.rs`).
-    - Cài đặt Sửa chữa, nút "Đồng bộ ngay": chạy **cả hai chiều** (ghi thay đổi lên Sheet, nhập dòng mới từ Sheet, tải ảnh lên Drive) (`src/sua_chua/settings.rs`). **Còn mở:** tách thành 2 nút, hay đặt tên khác.
+    - Cài đặt Sửa chữa, nút "Đồng bộ ngay": chạy **cả hai chiều** (ghi thay đổi lên Sheet, nhập dòng mới từ Sheet, tải ảnh lên Drive) (`src/sua_chua/settings.rs`). **Người dùng chọn 2a (21/12/2026):** tách thành 2 nút "Đồng bộ app" và "Đồng bộ sheet".
+- **Mở rộng (người dùng nêu 21/12/2026): "tất cả các nút không tự sáng. chỉ sáng khi có nội dung mới, thay đổi".** Áp cho mọi nút, không chỉ nút Lưu: nút chỉ sáng khi có nội dung mới hoặc thay đổi; không có thì mờ.
+  - Với nút đồng bộ, Claude hiểu: "Đồng bộ app" sáng khi Sheet có dữ liệu mới/khác so với app; "Đồng bộ sheet" sáng khi app có thay đổi chưa ghi lên Sheet. *(Chờ người dùng xác nhận.)*
+  - **Còn mở:** để biết Sheet có dữ liệu mới, app phải đọc Sheet để so (mỗi lần mở trang, hoặc theo chu kỳ). Chọn cách nào.
