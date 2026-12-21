@@ -1,4 +1,5 @@
-//! Trang `/ho-so/:key`: xem file của một hạng mục.
+//! Trang `/ho-so/:key`: xem file của một hạng mục (khung xem nhúng trong trang),
+//! và `/ho-so/:key/xem/:id`: xem một file TOÀN MÀN HÌNH ("✕ Đóng" về lại `/ho-so/:key`).
 
 use leptos::prelude::*;
 use leptos_router::components::A;
@@ -8,6 +9,45 @@ use crate::ho_so::logic::kind_class;
 use crate::state::{feature_visible, FeaturesContext};
 use super::khung::{Protected, err_text};
 use super::them_file::AddDialog;
+use crate::components::trinh_xem::TrinhXem;
+
+/// Đường dẫn trình xem lấy nội dung file: bảng tính lấy JSON (`?bang=1`), loại khác lấy file gốc.
+fn view_url(f: &FileEntry) -> String {
+    if f.xem == "bang" { format!("/ho-so/tep/{}?bang=1", f.id) } else { format!("/ho-so/tep/{}", f.id) }
+}
+
+#[component]
+pub fn HoSoViewerPage() -> impl IntoView {
+    view! { <Protected><ViewerInner /></Protected> }
+}
+
+#[component]
+fn ViewerInner() -> impl IntoView {
+    let params = use_params_map();
+    let detail = Resource::new(
+        move || (params.read().get("key").unwrap_or_default(), params.read().get("id").unwrap_or_default()),
+        |(k, id)| async move { hoso_item(k).await.map(|d| (d.row.key.clone(), d.files.into_iter().find(|f| f.id == id))) },
+    );
+    view! {
+        <Suspense fallback=|| view! { <p class="hs-loading">"ĐANG TẢI FILE…"</p> }>
+            {move || detail.get().map(|r| match r {
+                Ok((key, Some(f))) if f.viewable => {
+                    view! { <TrinhXem loai=f.xem.clone() url=view_url(&f) ten=f.name.clone() dong=format!("/ho-so/{key}") tai=format!("/ho-so/tep/{}?dl=1", f.id)/> }.into_any()
+                }
+                Ok((key, _)) => view! {
+                    <p class="hs-note err" role="alert">"Không tìm thấy file này trong hạng mục, hoặc định dạng này không xem trong app được."</p>
+                    <A href=format!("/ho-so/{key}") attr:class="hs-btn fill">"« QUAY LẠI HỒ SƠ"</A>
+                }
+                .into_any(),
+                Err(e) => view! {
+                    <p class="hs-note err" role="alert">{err_text(&e)}</p>
+                    <A href="/ho-so" attr:class="hs-btn fill">"« QUAY LẠI DANH SÁCH"</A>
+                }
+                .into_any(),
+            })}
+        </Suspense>
+    }
+}
 
 #[component]
 pub fn HoSoItemPage() -> impl IntoView {
@@ -110,6 +150,7 @@ fn ItemBody(d: ItemDetail, add: RwSignal<Option<String>>) -> impl IntoView {
         (false, false) => format!("{} → {}", r.start, r.end),
     };
     let key_for_add = d.row.key.clone();
+    let key_for_view = StoredValue::new(d.row.key.clone());
 
     view! {
         <div class="hs-two">
@@ -121,8 +162,9 @@ fn ItemBody(d: ItemDetail, add: RwSignal<Option<String>>) -> impl IntoView {
             <div>
                 <div class="hs-bar2">
                     <A href="/ho-so" attr:class="hs-btn fill">"« QUAY LẠI DANH SÁCH"</A>
-                    {move || current.with_value(|c| c()).filter(|f| f.viewable).map(|f| view! {
-                        <a class="hs-btn" rel="external" target="_blank" href=format!("/ho-so/tep/{}", f.id)>"MỞ TOÀN MÀN HÌNH ↗"</a>
+                    {move || current.with_value(|c| c()).filter(|f| f.viewable).map(|f| {
+                        let href = format!("/ho-so/{}/xem/{}", key_for_view.get_value(), f.id);
+                        view! { <A href=href attr:class="hs-btn">"XEM TOÀN MÀN HÌNH ⤢"</A> }
                     })}
                     {move || current.with_value(|c| c()).map(|f| view! {
                         <a class="hs-btn" rel="external" download="" href=format!("/ho-so/tep/{}?dl=1", f.id)>"TẢI FILE ⬇"</a>
@@ -153,12 +195,11 @@ fn ItemBody(d: ItemDetail, add: RwSignal<Option<String>>) -> impl IntoView {
                 {(!d.files.is_empty()).then(|| view! { <div class="hs-flist">{file_rows}</div> })}
                 {move || current.with_value(|c| c()).map(|f| if f.viewable {
                     view! {
-                        <iframe class="hs-frame" title=f.name.clone() src=format!("/ho-so/tep/{}", f.id)></iframe>
-                        <p class="hs-foot">"Nếu điện thoại không hiện PDF trong khung, bấm MỞ TOÀN MÀN HÌNH hoặc TẢI FILE."</p>
+                        <TrinhXem loai=f.xem.clone() url=view_url(&f) ten=f.name.clone() tai=format!("/ho-so/tep/{}?dl=1", f.id)/>
                     }
                     .into_any()
                 } else {
-                    view! { <div class="hs-noview">"Định dạng này không xem trực tiếp trong app được. Bấm TẢI FILE để mở bằng ứng dụng trên máy."</div> }.into_any()
+                    view! { <div class="hs-noview">"Định dạng này không xem trực tiếp trong app được (xem được: PDF, ảnh, Word .docx, Excel). Bấm TẢI FILE để mở bằng ứng dụng trên máy."</div> }.into_any()
                 })}
             </div>
         </div>

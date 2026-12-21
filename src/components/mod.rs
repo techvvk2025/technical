@@ -19,4 +19,5 @@ pub mod slow_hint;
 pub mod ssr_once;
 pub mod sheet_sync_modal;
 pub mod toast;
+pub mod trinh_xem;
 pub mod ui;

@@ -613,6 +613,34 @@ pub fn inline_viewable(mime: &str) -> bool {
     matches!(mime, "application/pdf" | "image/png" | "image/jpeg" | "image/gif" | "image/webp")
 }
 
+/// Trình xem trong app dùng cho một file: "pdf", "anh", "word", "bang", hoặc "" (không xem được, chỉ tải).
+/// File Google (Docs/Sheets…) được xuất ra PDF khi mở nên là "pdf". Word cũ (.doc) không xem được.
+pub fn view_kind(name: &str, mime: &str) -> &'static str {
+    let n = name.to_lowercase();
+    let ext = |es: &[&str]| es.iter().any(|e| n.ends_with(e));
+    if mime == "application/pdf" || mime.starts_with("application/vnd.google-apps.") {
+        "pdf"
+    } else if inline_viewable(mime) {
+        "anh"
+    } else if mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || ext(&[".docx"]) {
+        "word"
+    } else if matches!(
+        mime,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            | "application/vnd.ms-excel"
+            | "application/vnd.ms-excel.sheet.macroEnabled.12"
+            | "application/vnd.ms-excel.sheet.binary.macroEnabled.12"
+            | "application/vnd.oasis.opendocument.spreadsheet"
+    ) || ext(&[".xlsx", ".xlsm", ".xls", ".xlsb", ".ods"])
+    {
+        "bang"
+    } else if ext(&[".pdf"]) {
+        "pdf"
+    } else {
+        ""
+    }
+}
+
 // ---------------------------------------------------------------- Kế hoạch ghi ô
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1012,6 +1040,14 @@ mod tests {
         assert!(!inline_viewable("image/svg+xml"));
         assert!(!inline_viewable("text/html"));
         assert!(!inline_viewable("application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+        assert_eq!(view_kind("a.pdf", "application/pdf"), "pdf");
+        assert_eq!(view_kind("Sheet", "application/vnd.google-apps.spreadsheet"), "pdf");
+        assert_eq!(view_kind("a.jpg", "image/jpeg"), "anh");
+        assert_eq!(view_kind("a.docx", "application/octet-stream"), "word");
+        assert_eq!(view_kind("a.XLSX", ""), "bang");
+        assert_eq!(view_kind("a.xls", "application/vnd.ms-excel"), "bang");
+        assert_eq!(view_kind("a.doc", "application/msword"), "");
+        assert_eq!(view_kind("a.svg", "image/svg+xml"), "");
         assert_eq!(mime_for_ext("a.JPG"), "image/jpeg");
     }
 }

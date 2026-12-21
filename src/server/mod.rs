@@ -4,6 +4,7 @@ pub mod auto_plan;
 pub mod auth;
 pub mod databases;
 pub mod db;
+pub mod doc_bang;
 pub mod equipment;
 pub mod equipment_changes;
 pub mod export;

@@ -32,6 +32,9 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
                 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap"/>
                 <link rel="stylesheet" href="/event-visual.css"/>
                 <link rel="stylesheet" href="/ho-so.css"/>
+                // Trình xem file trong app (PDF, ảnh, Word, bảng tính); thư viện nạp khi cần
+                <link rel="stylesheet" href="/xem/xem.css"/>
+                <script src="/xem/xem.js" defer=""></script>
             </head>
             <body>
                 <App/>
@@ -102,6 +105,7 @@ pub fn App() -> impl IntoView {
                 // Hồ sơ kỹ thuật: bố cục riêng (như Lịch tiệc), dùng chung Router và đăng nhập
                 <Route path=path!("/ho-so") view=crate::ho_so::pages::HoSoListPage/>
                 <Route path=path!("/ho-so/:key") view=crate::ho_so::pages::HoSoItemPage/>
+                <Route path=path!("/ho-so/:key/xem/:id") view=crate::ho_so::pages::HoSoViewerPage/>
                 // Phân hệ Event Visual dùng chung Router và xác thực, nhưng có bố cục riêng.
                 <Route path=path!("/events") view=crate::event_visual::pages::LichThangPage/>
                 <Route path=path!("/events/week") view=crate::event_visual::pages::LichTuanPage/>

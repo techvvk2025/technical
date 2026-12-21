@@ -7,6 +7,6 @@ mod hang;
 mod khung;
 mod them_file;
 
-pub use chi_tiet::HoSoItemPage;
+pub use chi_tiet::{HoSoItemPage, HoSoViewerPage};
 pub use danh_sach::HoSoListPage;
 

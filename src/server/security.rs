@@ -69,7 +69,7 @@ pub fn csp_policy(dev_websocket: bool) -> String {
          script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; \
          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; \
          img-src 'self' data: blob:; \
-         font-src 'self' https://fonts.gstatic.com; \
+         font-src 'self' data: blob: https://fonts.gstatic.com; \
          connect-src {connect}; \
          object-src 'none'; \
          base-uri 'self'; \
@@ -107,7 +107,7 @@ fn relax_for_embedded_pdf(headers: &mut HeaderMap, cfg: &SecurityConfig) {
 /// File tĩnh dùng chung (JS, WASM, CSS): file có hash trong tên được cache lâu,
 /// file khác phải hỏi lại server. Mọi thứ còn lại là riêng tư.
 pub fn is_static_path(path: &str) -> bool {
-    path.starts_with("/pkg/") || path == "/favicon.ico" || path == "/event-visual.css" || path == "/ho-so.css"
+    path.starts_with("/pkg/") || path.starts_with("/xem/") || path == "/favicon.ico" || path == "/event-visual.css" || path == "/ho-so.css"
 }
 
 /// Cache policy for a response, decided from the request path (and status for static files).

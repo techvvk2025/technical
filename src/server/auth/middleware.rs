@@ -12,6 +12,7 @@ fn is_public(path: &str) -> bool {
         || path == "/event-visual.css"
         || path == "/ho-so.css"
         || path.starts_with("/pkg/")
+        || path.starts_with("/xem/")
         || path.starts_with("/api/")
 }
 
@@ -59,6 +60,8 @@ mod tests {
             "/ho-so.css",
             "/pkg/maintenance_dashboard.css",
             "/pkg/app.wasm",
+            "/xem/xem.js",
+            "/xem/pdfjs/pdf.worker.min.mjs",
             "/api/login12345",
             "/healthz",
         ] {

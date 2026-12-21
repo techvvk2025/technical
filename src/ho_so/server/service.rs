@@ -355,8 +355,9 @@ pub fn file_entries(items: Vec<super::google::DriveItem>, current_id: Option<&st
     let mut out: Vec<FileEntry> = v
         .into_iter()
         .map(|i| {
-            let viewable = inline_viewable(&i.mime) || i.mime.starts_with("application/vnd.google-apps.");
-            FileEntry { current: Some(i.id.as_str()) == current_id, id: i.id, name: i.name, modified: modified_vn(&i.modified), size: size_text(i.size), viewable }
+            let xem = view_kind(&i.name, &i.mime).to_string();
+            let viewable = !xem.is_empty();
+            FileEntry { current: Some(i.id.as_str()) == current_id, id: i.id, name: i.name, modified: modified_vn(&i.modified), size: size_text(i.size), viewable, xem }
         })
         .collect();
     out.sort_by_key(|f| !f.current);
@@ -964,6 +965,15 @@ mod tests {
             f.add_file("GAZCUR000000", "Kiem Dinh Gas 2026.pdf", "GAZFOLDER01", "2026-12-01T03:00:00Z", &pdf);
             f.add_file("GAZOLD202500", "Kiem Dinh Gas 2025.pdf", "GAZFOLDER01", "2025-12-01T03:00:00Z", &pdf);
             f.add_file("GAZOLD202400", "Kiem Dinh Gas 2024.pdf", "GAZFOLDER01", "2024-12-01T03:00:00Z", &pdf);
+            // Tùy chọn: thêm file Word / Excel để chụp trình xem file (FAKE_DOCX, FAKE_XLSX)
+            for (var, id, name, mime) in [
+                ("FAKE_DOCX", "GAZDOCX00001", "Thong bao ket qua 2026.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+                ("FAKE_XLSX", "GAZXLSX00001", "Bang do ap suat 2026.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            ] {
+                if let Some(data) = std::env::var(var).ok().and_then(|p| std::fs::read(p).ok()) {
+                    f.files.push(fake::FFile { id: id.into(), name: name.into(), mime: mime.into(), parents: vec!["GAZFOLDER01".into()], modified: "2026-12-02T03:00:00Z".into(), trashed: false, data });
+                }
+            }
         }
         tokio::time::sleep(std::time::Duration::from_secs(1500)).await;
     }

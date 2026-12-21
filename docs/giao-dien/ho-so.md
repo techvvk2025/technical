@@ -46,6 +46,10 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
     - Excel (đã chốt, khung `ChiTietHoSo_Excel`): hiện thành bảng kiểu của app trong khung xem. Đầu khung: tên file · nút "Toàn màn hình ⤢". Hàng tiêu đề đứng yên khi cuộn; cuộn ngang và dọc. Dưới cùng: dãy chọn sheet (sheet đang xem gạch trên, tô đậm) và số sheet ở góc phải.
     - Word (đã chốt, khung `ChiTietHoSo_Word`): hiện trong khung xem giống hệt PDF (nền xám, trang trắng, thanh thu phóng −, %, +, Vừa khung, Toàn màn hình ⤢).
     - Cách làm kỹ thuật (đổi file, lấy từ Drive…) người dùng quyết khi viết code.
+    - **Đã làm (21/12/2026, nhánh `trinh-xem-file`):** trình xem riêng của app cho PDF, ảnh, Word .docx, Excel (.xlsx .xlsm .xls .xlsb .ods; server đọc bằng `calamine`). Khung xem nhúng trong trang chi tiết thay khung iframe cũ; nút "XEM TOÀN MÀN HÌNH ⤢" (thay "MỞ TOÀN MÀN HÌNH ↗") mở `/ho-so/:key/xem/:id`, thanh trên chỉ "✕ Đóng" (về chi tiết hồ sơ) và tên file. Thu phóng: chụm 2 ngón, hoặc − · mức % · + · Vừa khung. Excel: hàng tiêu đề (A, B, C…) đứng yên, dãy sheet ở dưới (sheet đang xem gạch trên, tô đậm), số sheet ở góc phải. Word cũ .doc chưa xem được (chỉ tải). Dải báo lỗi: "Không mở được file <tên>" · "Lý do: …" · Thử lại · Tải file ⬇.
+
+> 🔒 **CHỐT trình xem file Hồ sơ (21/12/2026):** như CHỐT trình xem file ở `docs/giao-dien/lich-tiec.md` · nhánh `trinh-xem-file`
+- **Điểm tự chọn (chờ duyệt)** và **thư viện + giấy phép** của trình xem file: ghi chung ở `docs/giao-dien/lich-tiec.md`, mục "Xem phiếu BEO / layout".
   - Danh sách file mẫu (dùng chung cho mọi khung Chi tiết hồ sơ): Bien-ban-kiem-dinh-gaz-2025.pdf · Bang-do-ap-suat-gaz-2025.xlsx · Thong-bao-ket-qua-kiem-dinh-gaz-2025.docx (3 file Hiện hành) · 2 bản PDF cũ 2024, 2023.
 - **Đã bỏ:** dòng đường dẫn "Hồ sơ kỹ thuật › … › …", chú thích chấm màu, chú thích xem PDF trên điện thoại.
 - **Dải báo lỗi (`notice`) khi file không mở được (G4, đã chốt, khung `ChiTietHoSo_Loi`):** dải đỏ ở đầu khung xem, khung xem để trống.
