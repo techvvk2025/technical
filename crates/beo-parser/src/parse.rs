@@ -35,6 +35,10 @@ pub struct Beo {
     /// Ô 11 "KHÁCH DỰ PHÒNG" (số); `None` nếu phiếu không ghi hoặc không đọc được.
     #[serde(default)]
     pub guests_reserve: Option<i32>,
+    /// Ô 13 "CỤ THỂ" (nguyên văn, mỗi dòng một dòng), ví dụ "Set menu mặn - share (x400)"; rỗng nếu không đọc được.
+    /// Dùng cho CHECKS-CC-DC: số khách set Mặn / set Chay (docs/giao-dien/beo-o.md, O13).
+    #[serde(default)]
+    pub specifics: String,
     /// Ô 14 "THỰC ĐƠN" (nguyên văn, mỗi dòng một dòng); rỗng nếu không đọc được. Dùng cho CHECKS-CC-DC (theo món).
     #[serde(default)]
     pub menu: String,
@@ -298,6 +302,12 @@ pub fn parse_items(items: &[Item]) -> Result<Beo, String> {
     let guests_guaranteed = guests_below(items, "KHÁCH ĐẢM BẢO");
     let guests_reserve = guests_below(items, "KHÁCH DỰ PHÒNG");
 
+    // ---- Ô 13 Cụ thể (số khách set Mặn / set Chay; không có thì để trống). Mỗi dòng giữ riêng, không ghép dòng:
+    // các dòng "Set menu … (xN)" dài gần bằng nhau nên `join_wrapped` có thể ghép nhầm hai set thành một dòng.
+    let specifics = section_lines(items, "CỤ THỂ")
+        .map(|g| g.into_iter().map(|l| l.2).collect::<Vec<_>>().join("\n"))
+        .unwrap_or_default();
+
     // ---- Ô 14 Thực đơn, 16 Thức uống, 18 Sắp xếp, 20 Hình thức phục vụ (CHECKS-CC-DC; không có thì để trống) ----
     let menu = menu_block(items).unwrap_or_default();
     let drinks = section_lines(items, "THỨC UỐNG").map(|g| join_wrapped(&g)).unwrap_or_default();
@@ -323,6 +333,7 @@ pub fn parse_items(items: &[Item]) -> Result<Beo, String> {
         layout_code,
         guests_guaranteed,
         guests_reserve,
+        specifics,
         menu,
         drinks,
         arrangement,
@@ -452,6 +463,24 @@ mod tests {
         let m = menu_block(&items).unwrap();
         assert_eq!(m, "Set Menu Mặn - Portion (x473 KHÁCH)\nSúp Kem Bí Đỏ\n**\nGà Quay");
         assert_eq!(menu_block(&items[..2]), None);
+    }
+
+    /// Ô 13 "CỤ THỂ" ở cột nhãn bên trái: mỗi dòng set giữ riêng; mục kế tiếp ("THỰC ĐƠN") không bị lấy.
+    #[test]
+    fn specifics_section_lines() {
+        let items = vec![
+            item(20.0, 70.0, 520.0, "GIÁ TRỊ"),
+            item(80.0, 200.0, 520.0, "100.000.000"),
+            item(20.0, 60.0, 497.0, "CỤ THỂ"),
+            item(80.0, 230.0, 505.0, "Set menu mặn - share (x400)"),
+            item(80.0, 232.0, 490.0, "Set menu chay - portion (x01)"),
+            item(20.0, 70.0, 465.0, "THỰC ĐƠN"),
+            item(80.0, 200.0, 465.0, "Súp cua"),
+        ];
+        let g = section_lines(&items, "CỤ THỂ").unwrap();
+        let t = g.into_iter().map(|l| l.2).collect::<Vec<_>>().join("\n");
+        assert_eq!(t, "Set menu mặn - share (x400)\nSet menu chay - portion (x01)");
+        assert_eq!(section_lines(&items[..2], "CỤ THỂ"), None);
     }
 
     #[test]

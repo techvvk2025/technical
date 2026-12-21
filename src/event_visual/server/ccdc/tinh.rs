@@ -180,6 +180,8 @@ pub struct Tiec {
     pub thuc_uong: Option<String>,
     pub sap_xep: Option<String>,
     pub hinh_thuc: Option<String>,
+    /// Chữ ô O13 Cụ thể (số khách set Mặn / set Chay); None = phiếu quét trước khi app đọc ô này.
+    pub cu_the: Option<String>,
 }
 
 impl Tiec {
@@ -362,7 +364,11 @@ fn nhan_len(n: i32, he_so: f64) -> i32 {
 /// khi "chia món tại bàn" (5a), còn lại theo khách của set (7a: set Chay theo số khách chay).
 fn theo_mon(t: &Tiec, x: &ThietBi, cfg: &CauHinh) -> Result<i32, Thieu> {
     let menu = t.thuc_don.as_deref().ok_or(Thieu::ThucDon)?;
-    let sets = doc_beo::thuc_don(menu);
+    let mut sets = doc_beo::thuc_don(menu);
+    // O13 Cụ thể có số khách set Mặn / Chay thì dùng thay dòng đầu set của ô 14; không có thì giữ như cũ.
+    if let Some(o13) = t.cu_the.as_deref().and_then(doc_beo::khach_cu_the) {
+        doc_beo::ap_khach_cu_the(&mut sets, o13);
+    }
     let tk: Vec<&TuKhoa> = cfg.tu_khoa.iter().filter(|k| !k.thuc_uong && k.bo_phan == x.bo_phan && k.dung_cu.iter().any(|d| d.0 == x.an_id)).collect();
     if sets.is_empty() || tk.is_empty() {
         return Ok(0);

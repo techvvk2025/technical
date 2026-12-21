@@ -1,5 +1,6 @@
 //! LOGIC (hàm thuần): đọc chữ ô 14 Thực đơn, ô 16 Thức uống, ô 18 Sắp xếp, ô 20 Hình thức phục vụ của phiếu BEO cho
 //! cách tính theo bàn / theo món / theo thức uống (task-ccdc-cai-dat.md, "Ghi nhận từ 2 phiếu BEO mẫu", 21/12/2026).
+//! Ô O13 Cụ thể: số khách set Mặn / set Chay, dùng thay dòng đầu set của ô 14 (docs/giao-dien/beo-o.md, O13).
 //! Mọi so sánh chữ dùng `fold` (bỏ dấu, viết hoa, dấu câu thành khoảng trắng).
 
 use super::super::matching::fold;
@@ -135,6 +136,61 @@ pub fn thuc_don(text: &str) -> Vec<SetMon> {
     out
 }
 
+/// Số khách đọc từ ô O13 Cụ thể: set Mặn, set Chay (None = ô không ghi số cho loại đó).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct KhachCuThe {
+    pub man: Option<i32>,
+    pub chay: Option<i32>,
+}
+
+/// Ô O13 Cụ thể → số khách set Mặn / set Chay. Đọc lần lượt các từ (đã `fold`: bỏ dấu, không phân biệt hoa thường):
+/// chữ "MẶN" / "CHAY" chọn loại; số dạng "xN" / "x N" (ví dụ "(x400)", "(x01)") ngay sau đó là số khách của loại đó.
+/// Số không có chữ "mặn" / "chay" đứng trước thì bỏ qua; nhiều dòng cùng loại thì cộng. Không đọc được số nào → None.
+/// - "Set menu mặn - share (x400)\nSet menu chay - portion (x01)" → mặn 400, chay 1
+pub fn khach_cu_the(text: &str) -> Option<KhachCuThe> {
+    let f = fold(text);
+    let w: Vec<&str> = f.split_whitespace().collect();
+    let mut out = KhachCuThe::default();
+    let mut loai: Option<bool> = None; // Some(true) = chay
+    let mut i = 0;
+    while i < w.len() {
+        let (n, buoc) = match w[i] {
+            "CHAY" => {
+                loai = Some(true);
+                (None, 1)
+            }
+            "MAN" => {
+                loai = Some(false);
+                (None, 1)
+            }
+            "X" => match w.get(i + 1).and_then(|x| so(x)) {
+                Some(n) => (Some(n), 2),
+                None => (None, 1),
+            },
+            t => (t.strip_prefix('X').and_then(so), 1),
+        };
+        if let (Some(n), Some(chay)) = (n, loai) {
+            let o = if chay { &mut out.chay } else { &mut out.man };
+            *o = Some(o.unwrap_or(0) + n);
+            loai = None;
+        }
+        i += buoc;
+    }
+    (out.man.is_some() || out.chay.is_some()).then_some(out)
+}
+
+/// Ghi số khách ô O13 vào các set của ô 14: loại (Mặn / Chay) có số ở O13 và có đúng một set cùng loại ở ô 14 thì
+/// set đó lấy số của O13. Loại không có số ở O13, hoặc ô 14 không có / có nhiều set cùng loại: giữ số dòng đầu set.
+pub fn ap_khach_cu_the(sets: &mut [SetMon], k: KhachCuThe) {
+    for (chay, n) in [(false, k.man), (true, k.chay)] {
+        let Some(n) = n else { continue };
+        let mut cung_loai = sets.iter_mut().filter(|s| s.chay == chay);
+        if let (Some(s), None) = (cung_loai.next(), cung_loai.next()) {
+            s.khach = Some(n);
+        }
+    }
+}
+
 /// Từ khóa (đã `fold`) có nằm trong chữ (đã `fold`) như một cụm từ trọn vẹn không.
 pub fn co_tu_khoa(chu: &str, tu_khoa: &str) -> bool {
     let k = fold(tu_khoa);
@@ -196,6 +252,33 @@ mod tests {
         let s = thuc_don("Súp cua\nGà quay");
         assert_eq!((s.len(), s[0].khach), (1, None));
         assert!(thuc_don("").is_empty());
+    }
+
+    #[test]
+    fn doc_o_13_cu_the() {
+        let k = khach_cu_the("Set menu mặn - share (x400)\nSet menu chay - portion (x01)");
+        assert_eq!(k, Some(KhachCuThe { man: Some(400), chay: Some(1) }));
+        // không dấu, hoa thường, "x 25", số bị ngắt sang dòng sau
+        assert_eq!(khach_cu_the("SET MENU MAN X 25\nset menu Chay -\n(x3)"), Some(KhachCuThe { man: Some(25), chay: Some(3) }));
+        // chỉ có set mặn; số không có loại đứng trước thì bỏ qua
+        assert_eq!(khach_cu_the("Phụ thu (x2)\nSet menu mặn (x120)"), Some(KhachCuThe { man: Some(120), chay: None }));
+        assert_eq!(khach_cu_the(""), None);
+        assert_eq!(khach_cu_the("Set menu mặn - share"), None);
+    }
+
+    #[test]
+    fn o_13_thay_dong_dau_set_o_14() {
+        let mut s = thuc_don("Set Menu Mặn - Portion (x473 KHÁCH)\nSúp\nSet Menu Chay - Portion (x08 khách)\nSúp Nấm");
+        ap_khach_cu_the(&mut s, KhachCuThe { man: Some(400), chay: Some(1) });
+        assert_eq!(s.iter().map(|x| x.khach).collect::<Vec<_>>(), [Some(400), Some(1)]);
+        // O13 chỉ có số chay: set mặn giữ số dòng đầu
+        let mut s = thuc_don("Set Menu Mặn (x473)\nSúp\nSet Menu Chay (x08)\nSúp Nấm");
+        ap_khach_cu_the(&mut s, KhachCuThe { man: None, chay: Some(5) });
+        assert_eq!(s.iter().map(|x| x.khach).collect::<Vec<_>>(), [Some(473), Some(5)]);
+        // hai set mặn ở ô 14: không biết chia, giữ như cũ
+        let mut s = thuc_don("Set Menu Mặn A (x10)\nSúp\nSet Menu Mặn B (x20)\nGà");
+        ap_khach_cu_the(&mut s, KhachCuThe { man: Some(400), chay: None });
+        assert_eq!(s.iter().map(|x| x.khach).collect::<Vec<_>>(), [Some(10), Some(20)]);
     }
 
     #[test]

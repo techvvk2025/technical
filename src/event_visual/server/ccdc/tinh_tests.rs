@@ -37,6 +37,7 @@ fn tiec(id: i64, ngay: u32, slot: i32, loai: &str, vi_tri: &str, khach: Option<i
         thuc_uong: None,
         sap_xep: None,
         hinh_thuc: None,
+        cu_the: None,
     }
 }
 
@@ -300,6 +301,15 @@ fn cach_tinh_theo_khach_ban_mon_thuc_uong() {
     let c2 = can_theo_cau_hinh(&t2, &tbs, &cfg);
     assert_eq!(c2.so[&u(32)], Some(47));
     assert_eq!(c2.so[&u(30)], Some(481)); // chén cá nhân vẫn theo khách
+
+    // O13 Cụ thể có số khách set Mặn / Chay: dùng thay dòng đầu set của ô 14
+    let t4 = Tiec { cu_the: Some("Set menu mặn - share (x400)\nSet menu chay - portion (x01)".into()), ..t.clone() };
+    let c4 = can_theo_cau_hinh(&t4, &tbs, &cfg);
+    assert_eq!(c4.so[&u(30)], Some(401)); // súp: 400 mặn + 1 chay
+    assert_eq!(c4.so[&u(31)], Some(400)); // bánh mì chỉ ở set mặn
+    // O13 không có số: giữ dòng đầu ô 14
+    let t5 = Tiec { cu_the: Some("Set menu mặn - share".into()), ..t.clone() };
+    assert_eq!(can_theo_cau_hinh(&t5, &tbs, &cfg).so[&u(30)], Some(481));
 
     // BEO quét trước bản này: thiếu thực đơn / thức uống, chỉ thiết bị đó không tính
     let t3 = Tiec { thuc_don: None, thuc_uong: None, sap_xep: None, ..t.clone() };
