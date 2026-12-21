@@ -93,7 +93,7 @@ Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi vi�
 16. Nguồn dữ liệu: "Sheet có dữ liệu mới/khác" = có dòng mới hoặc dòng khác app; với lịch Banquet tính cả dòng app có mà Sheet không còn. Hộp xem trước "Đồng bộ app" chỉ sáng nút xác nhận khi có thay đổi. Ở Sửa chữa, đồng bộ xong thì kết quả kiểm tra bị xóa, hai nút mờ lại cho tới lần kiểm tra sau.
 
 **Nút sáng khi có thay đổi (5a)** — các form trong `src/components/settings/`, `src/ho_so/settings.rs`, `src/pages/bao_tri/thiet_bi/form_thiet_bi.rs`, `src/sua_chua/giao_dien/`, `src/components/dat_mat_khau_lan_dau.rs`
-17. Form sửa: nút Lưu sáng khi có ô khác giá trị đã lưu. Form thêm mới: sáng khi ô bắt buộc (tên, mã, địa chỉ…) đã có nội dung. Đổi mật khẩu: sáng khi đủ các ô. "Lưu ghi chú": sáng khi ô ghi chú có chữ. "Gửi yêu cầu" sửa chữa: sáng khi đã chọn hạng mục hoặc nhập mô tả (các lỗi còn lại vẫn báo bằng chữ khi bấm). Mật khẩu hộp thư: gõ mật khẩu mới tính là thay đổi.
+17. **(Người dùng "Đồng ý" 21/12/2026.)** Form sửa: nút Lưu sáng khi có ô khác giá trị đã lưu. Form thêm mới: sáng khi ô bắt buộc (tên, mã, địa chỉ…) đã có nội dung. Đổi mật khẩu: sáng khi đủ các ô. "Lưu ghi chú": sáng khi ô ghi chú có chữ. "Gửi yêu cầu" sửa chữa: sáng khi đã chọn hạng mục hoặc nhập mô tả (các lỗi còn lại vẫn báo bằng chữ khi bấm). Mật khẩu hộp thư: gõ mật khẩu mới tính là thay đổi.
 18. **(Người dùng "Đồng ý" 21/12/2026.)** Không đổi các nút hành động không lưu nội dung (Xóa, Khóa, Nhận sửa, Quét mail, công tắc, Xác nhận/Từ chối…), và form "Thêm" của Lịch sử bảo trì / Lịch sử sửa chữa (đã có ngày điền sẵn, ô bắt buộc báo lỗi bằng chữ).
 
 > 🔒 **CHỐT L025:** đổi mã KT sang bộ phận "Kỹ thuật" lúc khởi động · `src/event_visual/server/ccdc/bo_phan_kt.rs`, commit 4f802c7
