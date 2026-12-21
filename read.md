@@ -856,9 +856,10 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Nguyên nhân 2 (số khách):** cột `guests_guaranteed`, `guests_reserve` (`migrations_nhom/tiec/0002`) trống với BEO quét trước bản CHECKS-CC-DC. Cách sửa: quét lại mail từ ngày cần (người dùng làm).
 - **Cách sửa nguyên nhân 1:** chờ người dùng chọn.
 
-### L026. Lịch tiệc: khung Phiếu BEO báo "technical-vo-van-kiet.onrender.com đã từ chối kết nối" — Đã tìm ra nguyên nhân trong code, chờ người dùng đồng ý sửa
+### L026. Lịch tiệc: khung Phiếu BEO báo "technical-vo-van-kiet.onrender.com đã từ chối kết nối" — Đã sửa, chờ người dùng xác nhận
 
 - **Ngày ghi:** 21/12/2026, ảnh người dùng gửi (trang xem Phiếu BEO, tiệc 27/12/2026).
 - **Hiện tượng:** khung PDF trong trang không hiện, trình duyệt báo "đã từ chối kết nối".
 - **Nguyên nhân (đọc code):** `src/event_visual/server/events.rs` — `pdf_handler` (dòng ~169) và `layout_pdf_handler` (dòng ~200) đọc `events.pdf`, `event_layouts.pdf` bằng `State(pool)` = database chính, không qua `super::pool()` (database đang giữ nhóm Tiệc). Khi nhóm Tiệc ở database phụ (hoặc bản cũ trên database chính đã xóa), câu đọc trả 404/500. `src/server/security.rs` dòng 255 chỉ nới tiêu đề cho phép nhúng khi phản hồi thành công; phản hồi lỗi giữ `x-frame-options: DENY`, nên khung hiện "từ chối kết nối" thay vì câu lỗi. [Chưa xác minh] nhóm Tiệc trên Render đang ở database nào.
 - **Cách sửa đề xuất:** hai hàm đọc qua `super::pool()`; thêm test PDF đọc được khi nhóm Tiệc ở database phụ. Chờ người dùng đồng ý.
+- **Cách sửa (người dùng chọn b, 21/12/2026; nhánh `pdf-doc-dung-database`):** `read_pdf`, `read_layout_pdf` đọc ở `routing::pool_or("tiec", main)`; phản hồi lỗi là câu chữ thường ("Không tìm thấy PDF của tiệc này." / "Không tìm thấy file layout của tiệc này." / "Phiên đăng nhập đã hết. Tải lại trang để đăng nhập lại." / "Không đọc được PDF. Thử lại sau ít phút."); `security.rs` nới tiêu đề nhúng cùng origin cho mọi phản hồi của đường dẫn PDF (cả lỗi) để khung hiện câu báo. Test: `transfer_tests::move_tiec_there_and_back` đọc layout qua database đích sau khi bảng trên database chính đã xóa. Toàn bộ test 625 đạt, 0 lỗi, 4 bỏ qua; kiểm wasm không lỗi.

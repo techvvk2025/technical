@@ -148,6 +148,13 @@ async fn move_tiec_there_and_back() {
     assert_eq!(row_counts(&w.main, def).await.unwrap(), vec![0, 0, 0, 0, 0]);
     let gone: Option<String> = sqlx::query_scalar("SELECT to_regclass('public.events')::text").fetch_one(&w.main).await.unwrap();
     assert!(gone.is_none(), "bản cũ trên database chính phải bị xóa bảng");
+    // L026: PDF đọc ở database đang giữ nhóm Tiệc (bảng trên database chính đã xóa)
+    let ev: i64 = sqlx::query_scalar("SELECT event_id FROM event_layouts").fetch_one(&w.target).await.unwrap();
+    let tiec = routing::pool_or("tiec", &w.main);
+    let layout = crate::event_visual::http::read_layout_pdf(&tiec, ev).await.unwrap();
+    assert_eq!(layout, Some(vec![1, 2]));
+    assert!(crate::event_visual::http::read_pdf(&tiec, ev).await.is_ok());
+    assert!(crate::event_visual::http::read_layout_pdf(&w.main, ev).await.is_err(), "database chính không còn bảng");
     assert_eq!(row_counts(&w.target, def).await.unwrap(), vec![3, 1, 2, 1, 2]);
     assert!(!location(&w.main, "tiec").await.unwrap().old_kept);
     assert_eq!(audit_count(&w.main).await, 3);

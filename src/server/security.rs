@@ -252,7 +252,9 @@ pub async fn security_layer(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
     let policy = cache_policy(&path, response.status());
     apply_headers(response.headers_mut(), cfg, policy, hsts);
-    if is_embeddable_pdf_path(&path) && response.status().is_success() {
+    // Cả phản hồi lỗi (404/401/500) cũng nhúng được cùng origin, để khung xem PDF hiện câu báo thay cho
+    // "từ chối kết nối" (L026).
+    if is_embeddable_pdf_path(&path) {
         relax_for_embedded_pdf(response.headers_mut(), cfg);
     }
     response

@@ -165,64 +165,71 @@ pub async fn get_event(id: i64) -> Result<EventDetail, ServerFnError> {
     })
 }
 
-/// GET /event/{id}/pdf: trả PDF gốc, chỉ cho người đã đăng nhập.
+/// Phản hồi PDF lỗi: câu báo chữ thường (hiện được trong khung xem PDF, L026) thay cho trang trống.
+fn pdf_error(status: axum::http::StatusCode, message: &'static str) -> axum::response::Response {
+    use axum::{http::header, response::IntoResponse};
+    (status, [(header::CONTENT_TYPE, "text/plain; charset=utf-8")], message).into_response()
+}
+
+fn pdf_ok(bytes: Vec<u8>, file_name: &'static str) -> axum::response::Response {
+    use axum::{http::header, response::IntoResponse};
+    let disposition = format!("inline; filename=\"{file_name}\"");
+    ([(header::CONTENT_TYPE, "application/pdf".to_string()), (header::CONTENT_DISPOSITION, disposition)], bytes).into_response()
+}
+
+const PDF_LOGIN: &str = "Phiên đăng nhập đã hết. Tải lại trang để đăng nhập lại.";
+const PDF_READ_ERROR: &str = "Không đọc được PDF. Thử lại sau ít phút.";
+
+/// PDF phiếu BEO của tiệc `id`, đọc ở database đang giữ nhóm Tiệc (`pool`). `None` = không có tiệc hoặc chưa có PDF.
+pub async fn read_pdf(pool: &PgPool, id: i64) -> Result<Option<Vec<u8>>, sqlx::Error> {
+    let row: Option<Option<Vec<u8>>> = sqlx::query_scalar("SELECT pdf FROM events WHERE id = $1").bind(id).fetch_optional(pool).await?;
+    Ok(row.flatten())
+}
+
+/// File layout đi kèm phiếu lệch của tiệc `id`, đọc ở database đang giữ nhóm Tiệc (`pool`).
+pub async fn read_layout_pdf(pool: &PgPool, id: i64) -> Result<Option<Vec<u8>>, sqlx::Error> {
+    sqlx::query_scalar("SELECT pdf FROM event_layouts WHERE event_id = $1").bind(id).fetch_optional(pool).await
+}
+
+/// GET /events/{id}/pdf: trả PDF gốc, chỉ cho người đã đăng nhập. Đọc ở database của nhóm Tiệc (L026: trước đây
+/// đọc nhầm database chính, nên khi nhóm Tiệc ở database phụ khung PDF báo "từ chối kết nối").
 pub async fn pdf_handler(
-    axum::extract::State(pool): axum::extract::State<PgPool>,
+    axum::extract::State(main): axum::extract::State<PgPool>,
     axum::extract::Path(id): axum::extract::Path<i64>,
     headers: axum::http::HeaderMap,
 ) -> axum::response::Response {
-    use axum::{http::{header, StatusCode}, response::IntoResponse};
-    if !super::auth::session_ok(&pool, &headers).await {
-        return StatusCode::UNAUTHORIZED.into_response();
+    use axum::http::StatusCode;
+    if !super::auth::session_ok(&main, &headers).await {
+        return pdf_error(StatusCode::UNAUTHORIZED, PDF_LOGIN);
     }
-    match sqlx::query_scalar::<_, Option<Vec<u8>>>("SELECT pdf FROM events WHERE id = $1")
-        .bind(id)
-        .fetch_optional(&pool)
-        .await
-    {
-        Ok(Some(Some(bytes))) => (
-            [
-                (header::CONTENT_TYPE, "application/pdf"),
-                (header::CONTENT_DISPOSITION, "inline; filename=\"beo.pdf\""),
-            ],
-            bytes,
-        )
-            .into_response(),
-        Ok(_) => StatusCode::NOT_FOUND.into_response(),
+    let pool = crate::server::databases::routing::pool_or("tiec", &main);
+    match read_pdf(&pool, id).await {
+        Ok(Some(bytes)) => pdf_ok(bytes, "beo.pdf"),
+        Ok(None) => pdf_error(StatusCode::NOT_FOUND, "Không tìm thấy PDF của tiệc này."),
         Err(e) => {
             tracing::error!("đọc PDF: {e}");
-            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+            pdf_error(StatusCode::INTERNAL_SERVER_ERROR, PDF_READ_ERROR)
         }
     }
 }
 
-/// GET /events/{id}/layout-pdf: file layout đi kèm phiếu lệch, chỉ cho người đã đăng nhập.
+/// GET /events/{id}/layout-pdf: file layout đi kèm phiếu lệch, chỉ cho người đã đăng nhập. Đọc ở database của nhóm Tiệc.
 pub async fn layout_pdf_handler(
-    axum::extract::State(pool): axum::extract::State<PgPool>,
+    axum::extract::State(main): axum::extract::State<PgPool>,
     axum::extract::Path(id): axum::extract::Path<i64>,
     headers: axum::http::HeaderMap,
 ) -> axum::response::Response {
-    use axum::{http::{header, StatusCode}, response::IntoResponse};
-    if !super::auth::session_ok(&pool, &headers).await {
-        return StatusCode::UNAUTHORIZED.into_response();
+    use axum::http::StatusCode;
+    if !super::auth::session_ok(&main, &headers).await {
+        return pdf_error(StatusCode::UNAUTHORIZED, PDF_LOGIN);
     }
-    match sqlx::query_scalar::<_, Vec<u8>>("SELECT pdf FROM event_layouts WHERE event_id = $1")
-        .bind(id)
-        .fetch_optional(&pool)
-        .await
-    {
-        Ok(Some(bytes)) => (
-            [
-                (header::CONTENT_TYPE, "application/pdf"),
-                (header::CONTENT_DISPOSITION, "inline; filename=\"layout.pdf\""),
-            ],
-            bytes,
-        )
-            .into_response(),
-        Ok(None) => StatusCode::NOT_FOUND.into_response(),
+    let pool = crate::server::databases::routing::pool_or("tiec", &main);
+    match read_layout_pdf(&pool, id).await {
+        Ok(Some(bytes)) => pdf_ok(bytes, "layout.pdf"),
+        Ok(None) => pdf_error(StatusCode::NOT_FOUND, "Không tìm thấy file layout của tiệc này."),
         Err(e) => {
             tracing::error!("đọc PDF layout: {e}");
-            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+            pdf_error(StatusCode::INTERNAL_SERVER_ERROR, PDF_READ_ERROR)
         }
     }
 }
