@@ -173,3 +173,30 @@ async fn quyen_doc_tu_database() {
     let q = quyen::doc(&p, &au(tv, Role::Viewer, Some(dep))).await.unwrap();
     assert!(q.sua("KT") && !q.chon_nguoi(dep));
 }
+
+/// L025: 4 dòng tấm sân khấu / catwalk đổi "KT" sang mã bộ phận tên "Kỹ thuật"; không đúng một bộ phận thì không đổi,
+/// mục D có câu báo.
+#[tokio::test]
+async fn doi_ma_kt_sang_bo_phan_ky_thuat() {
+    use super::bo_phan_kt;
+    use crate::server::databases::checks;
+    let Some(p) = pool().await else { return };
+    let dem = |ma: &'static str| {
+        let p = p.clone();
+        async move { sqlx::query_scalar::<_, i64>("SELECT count(*) FROM ccdc_thiet_bi WHERE bo_phan = $1").bind(ma).fetch_one(&p).await.unwrap() }
+    };
+    assert_eq!(dem("KT").await, 4);
+    // chưa có bộ phận Kỹ thuật: không đổi, có câu báo
+    assert_eq!(bo_phan_kt::sua(&p).await.unwrap(), 0);
+    assert!(checks::note("kho_cc_dc").unwrap().contains("không có bộ phận"));
+    // hai bộ phận cùng tên: không đổi
+    sqlx::query("INSERT INTO departments (name, code) VALUES ('Kỹ Thuật', 'TECH'), ('KY THUAT', 'TECH2')").execute(&p).await.unwrap();
+    assert_eq!(bo_phan_kt::sua(&p).await.unwrap(), 0);
+    assert!(checks::note("kho_cc_dc").unwrap().contains("2 bộ phận"));
+    // đúng một bộ phận: đổi 4 dòng, câu báo mất; chạy lại không đổi gì
+    sqlx::query("DELETE FROM departments WHERE code = 'TECH2'").execute(&p).await.unwrap();
+    assert_eq!(bo_phan_kt::sua(&p).await.unwrap(), 4);
+    assert_eq!((dem("KT").await, dem("TECH").await), (0, 4));
+    assert!(checks::note("kho_cc_dc").is_none());
+    assert_eq!(bo_phan_kt::sua(&p).await.unwrap(), 0);
+}

@@ -7,8 +7,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Năm "cửa" duy nhất mà module khác được dùng (khớp `src/event_visual/mod.rs`).
-const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
+/// Sáu "cửa" duy nhất mà module khác được dùng (khớp `src/event_visual/mod.rs`).
+const DOORS: [&str; 6] = ["api", "pages", "ui", "http", "sync", "khoi_dong"];
 
 /// Phần còn lại của ứng dụng mà gói Lịch tiệc được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
@@ -100,7 +100,7 @@ fn the_package_exposes_only_its_five_doors() {
     pub_mods.sort();
     let mut want: Vec<String> = DOORS.iter().map(|s| s.to_string()).collect();
     want.sort();
-    assert_eq!(pub_mods, want, "src/event_visual/mod.rs chỉ được có `pub mod` của năm cửa");
+    assert_eq!(pub_mods, want, "src/event_visual/mod.rs chỉ được có `pub mod` của sáu cửa");
 }
 
 #[test]

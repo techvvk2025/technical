@@ -146,6 +146,9 @@ fn notice_lines(g: &DataGroupItem) -> impl IntoView {
     if let Some(t) = g.skipped_job.clone() {
         out.push(line(t, "bo-qua"));
     }
+    if let Some(t) = g.update_note.clone() {
+        out.push(line(t, "sua-sau-cap-nhat"));
+    }
     out.collect_view()
 }
 

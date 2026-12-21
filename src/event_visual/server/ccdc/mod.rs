@@ -7,6 +7,7 @@
 //! - GIAO DIỆN: `src/event_visual/giao_dien/ccdc/`.
 //! Hàm ở đây là thân của các hàm server trong `api/ccdc.rs`.
 
+pub mod bo_phan_kt;
 pub mod du_lieu;
 pub mod ma;
 pub mod quyen;

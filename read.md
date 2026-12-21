@@ -359,6 +359,7 @@ Toàn bộ Lịch tiệc nằm trong `src/event_visual/` và chỉ lộ ra ngoà
 - Phụ thuộc mới `server::sync_lock` (TASK-148): đường Banquet lấy khoá đồng bộ dùng chung số 5 (một khoá cho mọi nguồn Banquet) ở cả xem trước, bấm tay và lượt tự động.
 - Banquet nhiều nguồn (TASK-148, migration 0023 `banquet_events.source_id`): mỗi nguồn chỉ so/xóa/nạp lịch của mình + "dòng không rõ nguồn" (`source_id` NULL, nguồn đã xóa hoặc không còn là loại banquet). Nguồn khác đang tồn tại (kể cả đang tắt) không bị đụng. Tắt nguồn: giữ lịch. Xóa/đổi loại nguồn: lịch còn đó, bị thay ở lần đồng bộ Banquet kế tiếp (xem trước có cảnh báo). Không có khoá ngoại tới `sheet_sources` (cố ý).
 - Đã xóa hai hàm chết `banquet::fetch_rows`, `banquet::week_view` (không còn ai gọi; đọc sheet đi qua nguồn Google Sheet trong Cài đặt).
+- Cửa thứ sáu `khoi_dong` (21/12/2026, L025): bước sửa dữ liệu lúc khởi động `sua_ma_bo_phan_ccdc` (đổi mã bộ phận "KT" của 4 dòng tấm sân khấu / catwalk), gọi từ `src/main.rs` ngay sau bản cập nhật theo nhóm. `tests/lich_tiec_isolation.rs` có 6 cửa.
 
 ## Gói HỒ SƠ KỸ THUẬT (đóng kín, 13/12/2026, migration 0017)
 
@@ -848,13 +849,14 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Ảnh hưởng [Suy luận]:** chỉ là cảnh báo; khóa không còn giữ đúng tác dụng chống chạy trùng lượt đồng bộ. Render gói free chạy một máy nên rủi ro chạy trùng thấp. Khóa bị bỏ lại ở phiên khác có thể làm lượt sau bỏ qua (chờ 60 giây).
 - **Cách sửa:** người dùng kiểm tra `DATABASE_URL` trên Render có chữ `-pooler` không (không dán chuỗi vào chat). Nếu có: đổi sang chuỗi trực tiếp (bỏ `-pooler` trong tên máy chủ). Nếu không có: báo lại để tìm nguyên nhân khác.
 
-### L025. CHECKS-CC-DC: báo "Bộ phận còn thiếu: KT, Kỹ Thuật" dù đã nhập tiêu chuẩn cho Kỹ Thuật — Đã tìm ra nguyên nhân, chờ người dùng chọn cách sửa
+### L025. CHECKS-CC-DC: báo "Bộ phận còn thiếu: KT, Kỹ Thuật" dù đã nhập tiêu chuẩn cho Kỹ Thuật — Đã sửa nguyên nhân 1 (chọn a), chờ người dùng xác nhận
 
 - **Ngày ghi:** 21/12/2026, ảnh người dùng gửi (thẻ 1 CHECKS-CC-DC trên Render).
 - **Hiện tượng:** dòng thông báo ghi "Bộ phận còn thiếu: KT, Kỹ Thuật (chưa có loại sự kiện này; BEO chưa có số khách)".
 - **Nguyên nhân 1 (mã KT):** `migrations_nhom/kho_cc_dc/0001_tao_bang.sql` dòng 66–71 tạo sẵn 4 dòng tấm sân khấu / catwalk với `bo_phan = 'KT'` viết cứng (lấy theo ví dụ "Kỹ thuật = KT" ở `docs/giao-dien/lich-tiec.md` dòng 177). Trên Render bộ phận Kỹ Thuật có mã khác "KT", nên app coi "KT" là một bộ phận riêng (không có tên → hiện nguyên mã) chưa có dòng tiêu chuẩn → "chưa có loại sự kiện này". Code tính: `src/event_visual/server/ccdc/mod.rs` dòng 100–106 lấy danh sách bộ phận từ cột `bo_phan` của thiết bị; `tinh.rs::tim_dong` so `bo_phan` đúng từng chữ.
 - **Nguyên nhân 2 (số khách):** cột `guests_guaranteed`, `guests_reserve` (`migrations_nhom/tiec/0002`) trống với BEO quét trước bản CHECKS-CC-DC. Cách sửa: quét lại mail từ ngày cần (người dùng làm).
 - **Cách sửa nguyên nhân 1:** chờ người dùng chọn.
+- **Đã sửa (người dùng chọn a, 21/12/2026; nhánh `ccdc-cai-dat-code`):** `src/event_visual/server/ccdc/bo_phan_kt.rs` chạy lúc khởi động ngay sau bản cập nhật theo nhóm (`src/main.rs`, qua cửa mới `event_visual::khoi_dong`): còn dòng tấm sân khấu / catwalk có `bo_phan = 'KT'` thì tìm bộ phận đang dùng có tên "Kỹ thuật" (bỏ dấu, không phân biệt hoa thường); đúng một bộ phận thì đổi 4 dòng sang mã đó và ghi Nhật ký thay đổi; không có hoặc nhiều hơn một thì không đổi, dòng nhóm "Kho CC-DC cho sự kiện" ở mục D hiện câu "⚠ CHECKS-CC-DC: chưa đổi mã bộ phận…" (`checks::set_note`, trường `update_note`). Không dùng file SQL trong `migrations_nhom/kho_cc_dc/` vì bảng bộ phận ở database chính còn nhóm có thể ở database riêng. Test `bo_phan_kt::tests::chon_dung_mot_bo_phan_ky_thuat`, `ccdc::pg_tests::doi_ma_kt_sang_bo_phan_ky_thuat`.
 
 ### L026. Lịch tiệc: khung Phiếu BEO báo "technical-vo-van-kiet.onrender.com đã từ chối kết nối" — Đã sửa, chờ người dùng xác nhận
 
