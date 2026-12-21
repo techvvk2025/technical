@@ -24,7 +24,7 @@ Quy định chung của trang: `docs/giao-dien/lich-tiec.md` (CHECKS-CC-DC). L�
      - 3.1, 3.2: hai phương án a/b loại trừ nhau; Claude đề xuất cách hiểu gộp, chờ người dùng xác nhận: 3.1 = danh sách chung, bộ phận được thêm loại riêng của mình; 3.2 = mỗi bộ phận có cách tính mặc định, từng thiết bị đổi được.
      - 3.4: chưa có ảnh, chưa trả lời câu nhiều loại chén/dĩa.
      - **3.1 người dùng xác nhận "đúng" (21/12/2026):** một danh sách loại sự kiện chung cho mọi bộ phận; bộ phận được thêm loại riêng, loại riêng chỉ bộ phận đó thấy.
-     - 3.2: chưa xác nhận cách hiểu gộp.
+     - **3.2 người dùng xác nhận "đúng" (21/12/2026):** mỗi bộ phận có cách tính mặc định; từng thiết bị đổi được sang cách khác.
 
 ## Còn mở từ trước
 
