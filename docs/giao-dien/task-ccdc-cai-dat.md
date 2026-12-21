@@ -1,6 +1,6 @@
 # Task: CHECKS-CC-DC – thẻ Cài đặt (ghi nhận yêu cầu)
 
-Trạng thái: **đã viết code (21/12/2026)** sau khi người dùng báo "xong". Các điểm Claude tự chọn khi viết code ở mục "Điểm tự chọn khi viết code (chờ duyệt)" cuối file.
+Trạng thái: **đã viết code (21/12/2026)** sau khi người dùng báo "xong". Các điểm Claude tự chọn khi viết code ở mục "Điểm tự chọn khi viết code" cuối file — người dùng đồng ý cả 18 điểm (21/12/2026).
 Quy định chung của trang: `docs/giao-dien/lich-tiec.md` (CHECKS-CC-DC). Lỗi liên quan: `read.md` L025.
 
 ## Yêu cầu đã chốt
@@ -64,7 +64,9 @@ Hai mục này không riêng CHECKS-CC-DC, nhưng người dùng yêu cầu ghi 
     - Cài đặt Sửa chữa: một khung viền ngay sau "Kiểm tra kết nối", chứa 3 nút "Kiểm tra dữ liệu" · "Đồng bộ app" · "Đồng bộ sheet"; kết quả hiện dưới hàng nút.
 - **Bảng từ khóa thức uống (Claude đề xuất, người dùng đồng ý 21/12/2026):** F&B tính ly theo bảng từ khóa thức uống giống bảng từ khóa món (từ khóa trong ô 16 → loại ly + số lượng mỗi khách hoặc mỗi bàn).
 
-## Điểm tự chọn khi viết code (chờ duyệt)
+## Điểm tự chọn khi viết code (người dùng đồng ý cả 18 điểm, 21/12/2026)
+
+Người dùng trả lời: điểm 18 "Đồng ý", điểm 17 "Đồng ý", điểm 1–16 "đồng ý cả 16 điểm" (21/12/2026).
 
 Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi viết code. Người dùng xem và báo nếu muốn đổi. Hai điểm đã được người dùng đồng ý ghi ở trên (bảng từ khóa thức uống; vị trí nút "Kiểm tra dữ liệu").
 
@@ -101,3 +103,4 @@ Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi vi�
 > 🔒 **CHỐT Cách tính theo bộ phận (3, 4a–7a, từ khóa thức uống):** · `migrations_nhom/kho_cc_dc/0002_cach_tinh_theo_bo_phan.sql`, `src/event_visual/server/ccdc/`, commit 64db27b
 > 🔒 **CHỐT Nút đồng bộ (5b, Kiểm tra dữ liệu):** · `src/components/settings/nguon_du_lieu/hang_nguon.rs`, `src/sua_chua/settings.rs`, commit 6aff5c3
 > 🔒 **CHỐT Nút sáng khi có thay đổi (5a):** · các form Lưu/Thêm, commit b8ce292
+> 🔒 **CHỐT 18 điểm tự chọn task CHECKS-CC-DC Cài đặt (21/12/2026):** người dùng đồng ý · `docs/giao-dien/task-ccdc-cai-dat.md`, merge bc76473
