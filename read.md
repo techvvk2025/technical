@@ -829,3 +829,37 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Hiện tượng:** chữ "Sự kiện" bên trái ô thả xuống bị ngắt thành "Sự / kiện" vì ô chọn tiệc dài chiếm chỗ.
 - **Cách sửa:** thêm `whitespace-nowrap` cho nhãn. Chụp lại: một dòng.
 - **Ghi thêm:** người dùng báo "ô ngày chưa chọn được". [Chưa xác minh] nguyên nhân trên máy người dùng: trên Chrome máy tính, bấm vào phần chữ của ô `date` trong suốt không tự mở lịch (chỉ biểu tượng lịch mở). Cách sửa: bấm vào ô gọi `showPicker()`. Playwright: bấm ô thì lịch mở; chọn 23/12 thì trang đổi sang ngày 23/12.
+
+### L023. Render: MAINTENANCE REQUIRED tự đồng bộ bị Google trả 403 "The caller does not have permission" — Đang tìm nguyên nhân, chờ người dùng kiểm tra
+
+- **Ngày ghi:** 20/12/2026, log Render người dùng gửi (12:37–13:30 UTC, khoảng 2 phút một lần).
+- **Hiện tượng:** `sua_chua::server::google: Google trả 403 Forbidden … PERMISSION_DENIED` lặp lại theo lịch tự đồng bộ của MAINTENANCE REQUIRED.
+- **Nguyên nhân [Suy luận]:** email khóa Google (Service Account) mà ứng dụng MAINTENANCE REQUIRED đang dùng chưa được chia sẻ quyền trên Sheet hoặc thư mục ảnh Drive đã đặt ở Cài đặt Google của Sửa chữa. Code phân loại lỗi này là "chưa chia sẻ" (`google.rs::classify`, 403 + PERMISSION_DENIED). Chưa biết lỗi do Sheet hay thư mục Drive.
+- **Cách sửa (người dùng làm):** chia sẻ Sheet và thư mục ảnh cho email của khóa đang gán cho MAINTENANCE REQUIRED (tab Cài đặt, mục A/B), quyền Người chỉnh sửa. Không phải sửa code.
+- **Ghi thêm:** không thấy phần Phần 2 sửa `sua_chua/server/google.rs`; [Chưa xác minh] lỗi có từ trước bản `ed2fbc1` hay không.
+- **Lần 2 (20/12/2026, log 14:14–15:08 UTC):** người dùng gửi log mới, cả 403 và L024 vẫn còn; chưa rõ đã làm bước chia sẻ chưa. Đọc code: lỗi lặp khoảng 2 phút vì `sync.rs` thử lại sau `RETRY_AFTER_FAILURE` = 120 giây khi lượt trước lỗi và còn việc chờ (dòng `sheet_dirty` hoặc ảnh chờ tải lên Drive) hoặc đã bật tự đồng bộ. Log không ghi lỗi ở Sheet hay Drive; câu báo đầy đủ (phân biệt Sheets/Drive, kèm email tài khoản dịch vụ thật đang dùng) lưu ở `last_sync_message`, hiện trong khung "Sửa chữa: Google Sheet và thư mục ảnh" (Nguồn dữ liệu, MAINTENANCE REQUIRED) và ở dòng Phiếu yêu cầu mục D. Hướng dẫn người dùng đọc câu này để biết chia sẻ file nào.
+
+### L024. Render: log "you don't own a lock of type ExclusiveLock" — Đang tìm nguyên nhân, chờ người dùng kiểm tra
+
+- **Ngày ghi:** 20/12/2026, log Render người dùng gửi; xuất hiện ngay sau một số lượt tự đồng bộ.
+- **Hiện tượng:** `sqlx::postgres::notice: you don't own a lock of type ExclusiveLock` — Postgres báo khi `pg_advisory_unlock` chạy mà phiên kết nối không giữ khóa.
+- **Code:** `src/server/scheduler.rs::tick` lấy `pg_try_advisory_lock` rồi `pg_advisory_unlock` trên cùng một kết nối. Phần 2 không đổi đoạn này.
+- **Nguyên nhân [Suy luận]:** `DATABASE_URL` trên Render dùng chuỗi Neon có `-pooler` (PgBouncer chế độ transaction): hai câu lệnh trên cùng một kết nối của app có thể đi qua hai phiên Postgres khác nhau, nên khóa lấy ở phiên này, mở ở phiên khác. README B/A3 mục 6 đã khuyên dùng chuỗi kết nối trực tiếp vì lý do này.
+- **Ảnh hưởng [Suy luận]:** chỉ là cảnh báo; khóa không còn giữ đúng tác dụng chống chạy trùng lượt đồng bộ. Render gói free chạy một máy nên rủi ro chạy trùng thấp. Khóa bị bỏ lại ở phiên khác có thể làm lượt sau bỏ qua (chờ 60 giây).
+- **Cách sửa:** người dùng kiểm tra `DATABASE_URL` trên Render có chữ `-pooler` không (không dán chuỗi vào chat). Nếu có: đổi sang chuỗi trực tiếp (bỏ `-pooler` trong tên máy chủ). Nếu không có: báo lại để tìm nguyên nhân khác.
+
+### L025. CHECKS-CC-DC: báo "Bộ phận còn thiếu: KT, Kỹ Thuật" dù đã nhập tiêu chuẩn cho Kỹ Thuật — Đã tìm ra nguyên nhân, chờ người dùng chọn cách sửa
+
+- **Ngày ghi:** 21/12/2026, ảnh người dùng gửi (thẻ 1 CHECKS-CC-DC trên Render).
+- **Hiện tượng:** dòng thông báo ghi "Bộ phận còn thiếu: KT, Kỹ Thuật (chưa có loại sự kiện này; BEO chưa có số khách)".
+- **Nguyên nhân 1 (mã KT):** `migrations_nhom/kho_cc_dc/0001_tao_bang.sql` dòng 66–71 tạo sẵn 4 dòng tấm sân khấu / catwalk với `bo_phan = 'KT'` viết cứng (lấy theo ví dụ "Kỹ thuật = KT" ở `docs/giao-dien/lich-tiec.md` dòng 177). Trên Render bộ phận Kỹ Thuật có mã khác "KT", nên app coi "KT" là một bộ phận riêng (không có tên → hiện nguyên mã) chưa có dòng tiêu chuẩn → "chưa có loại sự kiện này". Code tính: `src/event_visual/server/ccdc/mod.rs` dòng 100–106 lấy danh sách bộ phận từ cột `bo_phan` của thiết bị; `tinh.rs::tim_dong` so `bo_phan` đúng từng chữ.
+- **Nguyên nhân 2 (số khách):** cột `guests_guaranteed`, `guests_reserve` (`migrations_nhom/tiec/0002`) trống với BEO quét trước bản CHECKS-CC-DC. Cách sửa: quét lại mail từ ngày cần (người dùng làm).
+- **Cách sửa nguyên nhân 1:** chờ người dùng chọn.
+
+### L026. Lịch tiệc: khung Phiếu BEO báo "technical-vo-van-kiet.onrender.com đã từ chối kết nối" — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 21/12/2026, ảnh người dùng gửi (trang xem Phiếu BEO, tiệc 27/12/2026).
+- **Hiện tượng:** khung PDF trong trang không hiện, trình duyệt báo "đã từ chối kết nối".
+- **Nguyên nhân (đọc code):** `src/event_visual/server/events.rs` — `pdf_handler` (dòng ~169) và `layout_pdf_handler` (dòng ~200) đọc `events.pdf`, `event_layouts.pdf` bằng `State(pool)` = database chính, không qua `super::pool()` (database đang giữ nhóm Tiệc). Khi nhóm Tiệc ở database phụ (hoặc bản cũ trên database chính đã xóa), câu đọc trả 404/500. `src/server/security.rs` dòng 255 chỉ nới tiêu đề cho phép nhúng khi phản hồi thành công; phản hồi lỗi giữ `x-frame-options: DENY`, nên khung hiện "từ chối kết nối" thay vì câu lỗi. [Chưa xác minh] nhóm Tiệc trên Render đang ở database nào.
+- **Cách sửa đề xuất:** hai hàm đọc qua `super::pool()`; thêm test PDF đọc được khi nhóm Tiệc ở database phụ. Chờ người dùng đồng ý.
+- **Cách sửa (người dùng chọn b, 21/12/2026; nhánh `pdf-doc-dung-database`):** `read_pdf`, `read_layout_pdf` đọc ở `routing::pool_or("tiec", main)`; phản hồi lỗi là câu chữ thường ("Không tìm thấy PDF của tiệc này." / "Không tìm thấy file layout của tiệc này." / "Phiên đăng nhập đã hết. Tải lại trang để đăng nhập lại." / "Không đọc được PDF. Thử lại sau ít phút."); `security.rs` nới tiêu đề nhúng cùng origin cho mọi phản hồi của đường dẫn PDF (cả lỗi) để khung hiện câu báo. Test: `transfer_tests::move_tiec_there_and_back` đọc layout qua database đích sau khi bảng trên database chính đã xóa. Toàn bộ test 625 đạt, 0 lỗi, 4 bỏ qua; kiểm wasm không lỗi.
