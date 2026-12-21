@@ -102,6 +102,19 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Khung PDF có thanh thu phóng:** − · mức % · + · Vừa khung. Người dùng phóng to, thu nhỏ tùy ý.
 - **Tạm giữ** nút "Toàn màn hình ⤢" và "Tải PDF ⬇" ở cuối thanh thu phóng (điện thoại: chỉ biểu tượng ⤢ ⬇). Chỉ bỏ 2 nút này **sau khi** có trình xem PDF riêng, thu phóng chạy được trên Android và iPhone (L3 trong bản đánh giá).
 - **Trình xem riêng của app (người dùng chọn 21/12/2026, L005; nhánh `trinh-xem-file`):** trang mở TOÀN MÀN HÌNH, phủ cả menu. Thanh trên chỉ có "✕ Đóng" (về chi tiết tiệc) và tên file; nút quay lại của điện thoại cũng về chi tiết tiệc. Thu phóng: chụm 2 ngón, hoặc thanh góc dưới phải − · mức % · + · Vừa khung. Đã bỏ nút "MỞ TOÀN MÀN HÌNH ↗" và "TẢI PDF ⬇" trên thanh; file không mở được thì dải đỏ "Không mở được file …" có nút Thử lại · Tải file ⬇. Code: `src/components/trinh_xem.rs`, `public/xem/` (xem `read.md` mục 9m).
+- **Thư viện đặt sẵn trong repo (không CDN) và giấy phép:** pdf.js 6.5.438 bản legacy — Apache-2.0 (`public/xem/pdfjs/LICENSE`, giấy phép phần wasm ở `public/xem/pdfjs/wasm/LICENSE_*`); docx-preview 0.4.1 — Apache-2.0 (`public/xem/LICENSE-docx-preview`); jszip 3.10.2 — MIT hoặc GPLv3, app dùng theo MIT (`public/xem/LICENSE-jszip.md`); crate Rust `calamine` 0.40 (đọc Excel ở server) — MIT.
+- **Điểm tự chọn (chờ duyệt)** — Claude tự chọn khi viết code trình xem file, người dùng chưa duyệt riêng:
+  1. Excel đọc ở server bằng `calamine` (Rust) rồi trả bảng chữ; không dùng SheetJS vì bản 0.18.5 trên npm có lỗ hổng CVE-2023-30533. Chỉ hiện giá trị ô (không công thức, không màu/định dạng, không ô gộp).
+  2. Giới hạn bảng tính: tối đa 30 sheet, 3000 dòng, 80 cột; quá thì cắt và ghi "chỉ hiện phần đầu, tải file về máy để xem đủ".
+  3. Mỗi lần bấm − / + đổi 1,25 lần; mức phóng 50%–500% so với "Vừa khung". Máy tính thêm Ctrl + lăn chuột để phóng.
+  4. "Vừa khung": PDF vừa chiều ngang khung (máy tính tối đa 1000px cho dễ đọc); ảnh vừa cả khung, không phóng quá cỡ thật; Word vừa chiều ngang (tối đa 1,5 lần); bảng không phóng to hơn cỡ thật.
+  5. Mức % của PDF tính so với cỡ thật của trang (100% = 96 điểm ảnh một inch).
+  6. PDF vẽ từng trang khi cuộn tới; một trang vẽ tối đa 12 triệu điểm ảnh (iPhone giới hạn khung vẽ), phóng lớn hơn thì ảnh mờ hơn chút.
+  7. Ảnh xem được: PNG, JPEG, GIF, WEBP (không SVG, vì SVG có thể chứa mã chạy).
+  8. Word cũ `.doc` không xem trong app (chỉ tải); file Google Docs/Sheets vẫn xem dạng PDF như trước.
+  9. Hồ sơ kỹ thuật: khung xem nhúng trong trang chi tiết giữ lại (thay iframe), nút "XEM TOÀN MÀN HÌNH ⤢" mở trình xem toàn màn hình của app.
+  10. Tiệc chưa có file: trang xem hiện "Chưa có file này cho tiệc này." và link "« QUAY LẠI CHI TIẾT TIỆC".
+  11. CSP: chỉ thêm `data: blob:` vào `font-src` (font nhúng trong file Word/PDF); `/xem/` là file tĩnh công khai (như `/pkg/`, không chứa dữ liệu).
 
 > 🔒 **CHỐT trình xem file (21/12/2026):** 1a, 2 (PDF, Word, Excel: 2.1a 2.2a 2.3a), 3a, 4b, 5a, 6b, 7a · `docs/giao-dien/lich-tiec.md`, `docs/giao-dien/ho-so.md`, nhánh `trinh-xem-file`
 - **Đã bỏ:** câu giải thích dưới khung.
