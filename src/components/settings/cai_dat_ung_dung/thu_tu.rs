@@ -37,7 +37,8 @@ pub const ORDER: &[(&str, &[Row])] = &[
             sub("maintenance.history_add", "Thêm lần bảo trì"),
             sub("maintenance.history_delete", "Xóa lần bảo trì"),
             page("maintenance.repairs", "Lịch sử sửa chữa"),
-            sub("maintenance.repairs_edit", "Sửa chữa thiết bị"),
+            sub("maintenance.repair_add", "Sửa chữa thiết bị"),
+            sub("maintenance.repair_delete", "Xóa lần sửa chữa"),
             page("maintenance.export", "Xuất file (CSV/Excel)"),
             page("maintenance.sheet_sync", "Đồng bộ Google Sheet"),
         ],
@@ -275,11 +276,17 @@ mod tests {
     }
 
     #[test]
-    fn repairs_edit_only_when_present() {
+    fn repair_rows_sit_under_the_repairs_page() {
         let without = rows_for("maintenance", &[feat("maintenance.repairs", "x")]);
         assert_eq!(without.len(), 1);
-        let with = rows_for("maintenance", &[feat("maintenance.repairs_edit", "x"), feat("maintenance.repairs", "x")]);
-        assert_eq!(with.iter().map(|l| l.item.key.as_str()).collect::<Vec<_>>(), ["maintenance.repairs", "maintenance.repairs_edit"]);
+        let data = [feat("maintenance.repair_delete", "x"), feat("maintenance.repair_add", "x"), feat("maintenance.repairs", "x")];
+        let with = rows_for("maintenance", &data);
+        assert_eq!(
+            with.iter().map(|l| l.item.key.as_str()).collect::<Vec<_>>(),
+            ["maintenance.repairs", "maintenance.repair_add", "maintenance.repair_delete"]
+        );
+        assert!(!with[0].sub && with[1].sub && with[2].sub);
+        assert_eq!((with[1].label.as_str(), with[2].label.as_str()), ("Sửa chữa thiết bị", "Xóa lần sửa chữa"));
     }
 
     #[test]

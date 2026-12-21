@@ -128,7 +128,18 @@ impl FeatureDef {
     pub fn default_roles(&self) -> Vec<&'static str> {
         roles_at_least(self.min_role)
     }
+
+    /// Vai trò được bật khi dòng cài đặt mới được tạo: như `default_roles`, trừ tính năng có trong `INITIAL_ROLES_FROM`
+    /// (bật từ mức cao hơn; Admin bật thêm vai trò thấp hơn ở Cài đặt ứng dụng, không thấp hơn `min_role`).
+    pub fn initial_roles(&self) -> Vec<&'static str> {
+        let from = INITIAL_ROLES_FROM.iter().find(|(k, _)| *k == self.key).map(|(_, r)| *r).unwrap_or(self.min_role);
+        roles_at_least(from)
+    }
 }
+
+/// Tính năng mới tạo chỉ bật cho vai trò từ mức này trở lên, dù code cho phép thấp hơn (`min_role`). "Sửa chữa thiết bị":
+/// mặc định Admin + Người quản trị, Admin bật thêm Người theo dõi ở Cài đặt ứng dụng (1b, điểm tự chọn chờ duyệt).
+pub const INITIAL_ROLES_FROM: &[(&str, &str)] = &[("maintenance.repair_add", "EDITOR")];
 
 /// Các vai trò từ `min` trở lên (ADMIN > EDITOR > VIEWER), theo thứ tự chuẩn.
 pub fn roles_at_least(min: &str) -> Vec<&'static str> {
@@ -151,6 +162,8 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "maintenance.history_delete", name: "Xóa lần bảo trì", description: "Xóa dòng nhập tay hoặc từ file (dòng từ Google Sheet không xóa được).", min_role: "EDITOR" },
     FeatureDef { key: "maintenance.history_edit", name: "Thêm, xóa lịch sử bảo trì", description: "Đã tách thành Thêm / Xóa lần bảo trì, không còn hàm nào dùng (giữ lại để không mất dữ liệu cũ).", min_role: "EDITOR" },
     FeatureDef { key: "maintenance.repairs", name: "Lịch sử sửa chữa", description: "Trang Lịch sử sửa chữa: sheet, nhập tay và phiếu MAINTENANCE REQUIRED đã hoàn thành.", min_role: "VIEWER" },
+    FeatureDef { key: "maintenance.repair_add", name: "Sửa chữa thiết bị", description: "Thêm tay một lần sửa chữa ở Lịch sử sửa chữa (chỉ lưu trong app, không ghi lên Google Sheet).", min_role: "VIEWER" },
+    FeatureDef { key: "maintenance.repair_delete", name: "Xóa lần sửa chữa", description: "Xóa dòng sửa chữa thêm tay (dòng từ Google Sheet và phiếu MAINTENANCE REQUIRED không xóa được).", min_role: "EDITOR" },
     FeatureDef { key: "suachua.view", name: "Xem yêu cầu sửa chữa", description: "Danh sách và chi tiết yêu cầu sửa chữa, ảnh đính kèm (người xem thường chỉ thấy yêu cầu của mình và của bộ phận mình; kỹ thuật thấy tất cả). Tắt là chặn cả trang.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.report", name: "Báo sửa chữa", description: "Gửi yêu cầu sửa kèm ảnh, tìm thiết bị, ghi chú và thêm ảnh cho yêu cầu của mình.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.handle", name: "Xử lý yêu cầu sửa chữa", description: "Xác nhận thông tin, nhận sửa, ghi kết quả (thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy), trả lại hàng đợi.", min_role: "EDITOR" },
@@ -214,6 +227,9 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("delete_history_entry", "maintenance.history_delete"),
     ("repair_page", "maintenance.repairs"),
     ("repair_filter_options", "maintenance.repairs"),
+    ("repair_device_options", "maintenance.repair_add"),
+    ("add_repair_entry", "maintenance.repair_add"),
+    ("delete_repair_entry", "maintenance.repair_delete"),
     ("preview_import", "maintenance.import"),
     ("commit_import", "maintenance.import"),
     ("list_imports", "maintenance.import"),

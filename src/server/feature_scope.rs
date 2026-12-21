@@ -21,6 +21,13 @@ fn rank(role: &str) -> usize {
     ROLES.iter().position(|r| *r == role).unwrap_or(ROLES.len())
 }
 
+/// Ngoại lệ "Luôn hiện" đặt được cho vai trò `role` ở tính năng `def` không: vai trò phải đạt mức tối thiểu trong code,
+/// trừ các tính năng trong `EXCEPTION_ABOVE_ROLE` (chỉ khi `min_role = EDITOR`; read.md L019, L027).
+fn show_allowed(role: &str, def: &FeatureDef) -> bool {
+    rank(role) <= rank(def.min_role)
+        || (crate::server::apps::EXCEPTION_ABOVE_ROLE.contains(&def.key) && def.min_role == "EDITOR")
+}
+
 async fn log(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     actor: Uuid,
@@ -68,7 +75,7 @@ pub async fn set_feature_departments(
         }
     };
     // đảm bảo có dòng cài đặt (tính năng mới chưa có dòng nào)
-    let roles: Vec<String> = def.default_roles().iter().map(|r| r.to_string()).collect();
+    let roles: Vec<String> = def.initial_roles().iter().map(|r| r.to_string()).collect();
     sqlx::query("INSERT INTO feature_settings (feature_key, allowed_roles) VALUES ($1, $2) ON CONFLICT (feature_key) DO NOTHING")
         .bind(def.key)
         .bind(&roles)
@@ -145,7 +152,7 @@ pub async fn set_override(
             if reason.is_empty() || reason.chars().count() > 200 {
                 return Err(AppError::Invalid("Ghi lý do ngoại lệ (1 đến 200 ký tự).".into()));
             }
-            if m == "SHOW" && rank(&role) > rank(def.min_role) {
+            if m == "SHOW" && !show_allowed(&role, def) {
                 return Err(AppError::Invalid(format!(
                     "Chức năng này trong code chỉ dành cho vai trò từ {} trở lên; ngoại lệ không mở rộng hơn mức đó. Hãy nâng vai trò của {username} trước.",
                     crate::api::settings::role_label(def.min_role)
@@ -216,4 +223,21 @@ pub async fn features_of_user(pool: &PgPool, user_id: Uuid) -> Result<Option<Vec
             .map(|f| f.key.to_string())
             .collect(),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn show_above_role_only_for_listed_features() {
+        let add = apps::find_feature("maintenance.history_add").unwrap();
+        let delete = apps::find_feature("maintenance.history_delete").unwrap();
+        assert!(show_allowed("VIEWER", add), "Thêm lần bảo trì: Người theo dõi đặt được Luôn hiện (L027)");
+        assert!(show_allowed("EDITOR", add));
+        assert!(!show_allowed("VIEWER", delete), "Xóa lần bảo trì vẫn chặn");
+        assert!(show_allowed("EDITOR", delete));
+        let admin_only = apps::FEATURES.iter().find(|f| f.min_role == "ADMIN").unwrap();
+        assert!(!show_allowed("EDITOR", admin_only) && !show_allowed("VIEWER", admin_only), "không vượt mức Admin");
+    }
 }

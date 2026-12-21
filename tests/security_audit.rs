@@ -37,7 +37,16 @@ const EDITOR: &[&str] = &[
     "update_equipment",
     "hide_equipment",
     "delete_history_entry",
+    "delete_repair_entry",
 ];
+
+/// Mọi người dùng đã đăng nhập, nhưng hàm GHI chỉ chạy khi đúng dòng ở Cài đặt ứng dụng bật cho người đó
+/// (`feature_allowed`), không cần ngoại lệ trên vai trò: "Sửa chữa thiết bị" (người dùng chọn 1b).
+const USER_BY_FEATURE: &[(&str, &str)] =
+    &[("repair_device_options", "maintenance.repair_add"), ("add_repair_entry", "maintenance.repair_add")];
+
+/// Hàm EDITOR còn phải kiểm đúng dòng của nó ở Cài đặt ứng dụng (3a: "Xóa lần sửa chữa").
+const EDITOR_FEATURE: &[(&str, &str)] = &[("delete_repair_entry", "maintenance.repair_delete")];
 
 /// Editor và Admin, hoặc Người theo dõi có ngoại lệ "Luôn hiện" cho đúng tính năng trong `EXCEPTION_ABOVE_ROLE`
 /// (read.md L019, người dùng chọn cách c 20/12/2026): chỉ Thêm lần bảo trì.
@@ -186,6 +195,7 @@ fn every_server_function_is_classified_and_guarded() {
         .chain(ROOT)
         .chain(HEAD)
         .copied()
+        .chain(USER_BY_FEATURE.iter().map(|(f, _)| *f))
         .collect();
     let expected: BTreeSet<&str> = classified.iter().copied().collect();
     assert_eq!(expected.len(), classified.len(), "Một hàm bị xếp vào hai mức quyền");
@@ -210,7 +220,7 @@ fn every_server_function_is_classified_and_guarded() {
             Some("require_editor().await")
         } else if EDITOR_OR_EXCEPTION.contains(&name) {
             Some("require_editor_or_exception(\"maintenance.history_add\").await")
-        } else if USER.contains(&name) || HEAD.contains(&name) {
+        } else if USER.contains(&name) || HEAD.contains(&name) || USER_BY_FEATURE.iter().any(|(f, _)| *f == name) {
             Some("require_user().await")
         } else {
             None
@@ -226,6 +236,15 @@ fn every_server_function_is_classified_and_guarded() {
 
     // Các hàm tự kiểm tra: đảm bảo những lớp bảo vệ quan trọng không bị lỡ tay gỡ mất
     let body_of = |name: &str| found.iter().find(|f| f.name == name).map(|f| f.body.as_str()).unwrap_or("");
+    for (name, key) in USER_BY_FEATURE.iter().chain(EDITOR_FEATURE) {
+        let check = format!("feature_allowed(&user, \"{key}\").await");
+        assert!(body_of(name).contains(&check), "Hàm `{name}` PHẢI gọi `{check}` (quyền theo dòng ở Cài đặt ứng dụng)");
+        assert!(
+            maintenance_dashboard::apps::FEATURE_FNS.contains(&(*name, *key)),
+            "Hàm `{name}` phải có trong FEATURE_FNS với khóa {key}"
+        );
+        assert!(!body_of(name).contains("require_editor_or_exception"), "`{name}` không dùng ngoại lệ trên vai trò (1b, 3a)");
+    }
     assert!(body_of("db_schema_warning").contains("require_admin().await"), "db_schema_warning chỉ được lộ cho Admin");
     assert!(body_of("login").contains("throttle::check"), "login phải kiểm tra khóa tạm");
     assert!(body_of("login").contains("throttle::record"), "login phải ghi lần thử");

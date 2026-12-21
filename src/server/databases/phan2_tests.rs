@@ -263,3 +263,74 @@ async fn group_updates_drop_only_cross_group_keys() {
     assert!(keys.contains(&("plan_months".into(), "maintenance_plans".into())));
     assert!(!keys.iter().any(|(f, t)| f == "facility_repairs" && t == "users"));
 }
+
+/// "Thêm lần sửa chữa" (1b 2a 3a 4a) when Lịch sử sửa chữa lives on an extra database: the device list and the check
+/// come from the copy there, the row is written there (not on the main database), the log goes to the main database;
+/// deleting works there too and Sheet rows stay.
+#[tokio::test]
+async fn manual_repairs_on_an_extra_database() {
+    use crate::server::repair_history::{add_entry, delete_entry, device_options, NewRepair};
+    let Some(w) = world().await else { return };
+    seed(&w).await;
+    move_to(&w, lookup::SUA_CHUA, w.extra_id).await;
+    let col: Option<String> = sqlx::query_scalar(
+        "SELECT column_name::text FROM information_schema.columns WHERE table_name = 'repair_log_entries' AND column_name = 'origin'",
+    )
+    .fetch_optional(&w.extra)
+    .await
+    .unwrap();
+    assert_eq!(col.as_deref(), Some("origin"), "cột origin đi theo nhóm sang database phụ");
+
+    let devices = device_options(&w.main).await.expect("chọn thiết bị");
+    assert_eq!(devices.iter().map(|d| (d.code.as_str(), d.location.as_str())).collect::<Vec<_>>(), [("A0001", "Tầng 1"), ("A0002", "Tầng 2"), ("A0003", "Tầng 3")]);
+    let today = NaiveDate::from_ymd_opt(2026, 6, 1).unwrap();
+    let entry = NewRepair {
+        code: "A0002".into(),
+        recorded_on: "20/05/2026".into(),
+        status: "Bơm kêu".into(),
+        cause: String::new(),
+        solution: "Thay vòng bi".into(),
+        status_after: "Tốt".into(),
+        started_on: "21/05/2026".into(),
+        completed_on: String::new(),
+    };
+    add_entry(&w.main, w.me, "Quản trị", entry, today).await.expect("thêm");
+    let on = |p: PgPool| async move {
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM repair_log_entries WHERE origin = 'manual'").fetch_one(&p).await.unwrap()
+    };
+    assert_eq!((on(w.extra.clone()).await, on(w.main.clone()).await), (1, 0), "ghi ở database đang giữ nhóm");
+    let logged: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'repair_log' AND action = 'CREATE'")
+        .fetch_one(&w.main)
+        .await
+        .unwrap();
+    assert_eq!(logged, 1, "nhật ký ở database chính");
+
+    let rf = RepairFilter { month: 0, group: String::new(), type_label: String::new(), page: 1, page_size: 50 };
+    let rows = crate::server::repair_history::list(&w.main, 2026, &rf).await.expect("đọc");
+    assert_eq!(rows.total, 6);
+    let manual = rows.items.iter().find(|i| i.deletable).expect("dòng tay");
+    assert_eq!((manual.code.as_str(), manual.location.as_str(), manual.group_name.as_str()), ("A0002", "Tầng 2", "Nước"));
+    assert_eq!(rows.items.iter().filter(|i| i.deletable).count(), 1, "dòng Sheet và phiếu không xóa được");
+    let sheet = rows.items.iter().find(|i| i.id.starts_with("log:") && !i.deletable).unwrap();
+    assert!(delete_entry(&w.main, w.me, &sheet.id).await.is_err());
+    delete_entry(&w.main, w.me, &manual.id).await.expect("xóa");
+    assert_eq!(on(w.extra.clone()).await, 0);
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM repair_log_entries").fetch_one(&w.extra).await.unwrap();
+    assert_eq!(left, 3, "3 dòng Sheet còn nguyên");
+
+    // the group update failed: the group is read-only, writing is refused
+    routing::block(lookup::SUA_CHUA, "U-TEST", "thử");
+    let again = NewRepair {
+        code: "A0001".into(),
+        recorded_on: "20/05/2026".into(),
+        status: "Hỏng".into(),
+        cause: String::new(),
+        solution: String::new(),
+        status_after: String::new(),
+        started_on: String::new(),
+        completed_on: String::new(),
+    };
+    assert!(add_entry(&w.main, w.me, "Quản trị", again, today).await.is_err(), "nhóm chỉ xem thì không ghi");
+    routing::unblock(lookup::SUA_CHUA);
+    reset_routing();
+}

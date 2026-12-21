@@ -36,7 +36,7 @@ impl Setting {
     }
 
     fn default_for_feature(def: &FeatureDef) -> Self {
-        Setting { enabled: true, allowed_roles: def.default_roles().iter().map(|r| r.to_string()).collect() }
+        Setting { enabled: true, allowed_roles: def.initial_roles().iter().map(|r| r.to_string()).collect() }
     }
 
     /// Mọi vai trò đều được dùng (khi đó khỏi cần tra phiên đăng nhập để biết vai trò).
@@ -283,7 +283,7 @@ pub async fn ensure_defaults(pool: &PgPool) -> Result<(), sqlx::Error> {
             .await?;
     }
     for f in FEATURES {
-        let roles: Vec<String> = f.default_roles().iter().map(|r| r.to_string()).collect();
+        let roles: Vec<String> = f.initial_roles().iter().map(|r| r.to_string()).collect();
         sqlx::query(
             "INSERT INTO feature_settings (feature_key, allowed_roles) VALUES ($1, $2) ON CONFLICT (feature_key) DO NOTHING",
         )
@@ -827,5 +827,16 @@ mod tests {
     fn default_feature_setting_follows_min_role() {
         let f = apps::find_feature("maintenance.history_edit").unwrap();
         assert_eq!(Setting::default_for_feature(f), setting(true, &["ADMIN", "EDITOR"]));
+    }
+
+    #[test]
+    fn repair_add_starts_with_admin_and_editor_but_viewer_may_be_added() {
+        let f = apps::find_feature("maintenance.repair_add").unwrap();
+        assert_eq!(f.min_role, "VIEWER");
+        assert_eq!(Setting::default_for_feature(f), setting(true, &["ADMIN", "EDITOR"]));
+        assert_eq!(clean_feature_roles(f, &["VIEWER".to_string()]).unwrap(), vec!["VIEWER".to_string()]);
+        let d = apps::find_feature("maintenance.repair_delete").unwrap();
+        assert_eq!(clean_feature_roles(d, &["VIEWER".to_string()]).unwrap(), Vec::<String>::new());
+        assert!(!EXCEPTION_ABOVE_ROLE.contains(&"maintenance.repair_add"));
     }
 }

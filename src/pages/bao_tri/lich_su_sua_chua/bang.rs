@@ -1,4 +1,5 @@
-//! Table block of the repair history page: desktop table (9 columns), phone card list and the page buttons.
+//! Table block of the repair history page: desktop table (9 columns, + Xóa when "Xóa lần sửa chữa" is on), phone card
+//! list and the page buttons. With the Xóa column, Thiết bị 15 → 12 and Xử lý 17 → 14 make room for it (6).
 //! Column widths (%): Ngày 9 · ID 7 · Thiết bị 15 · Loại 8 · Nhóm 8 · Tình trạng 14 · Xử lý 17 · Sau sửa chữa 13 · Người nhập 9 (the
 //! drawing's Ngày 8 is too narrow for "dd/mm/yyyy", as on the maintenance history page).
 //! A plain component: it gets the loaded page, reads no Resource and no URL while rendering.
@@ -7,7 +8,7 @@ use leptos::prelude::*;
 
 use super::the::TheSuaChua;
 use super::PATH;
-use crate::api::repair_history::{RepairHistoryItem, RepairPageData};
+use crate::api::repair_history::{RepairHistoryItem, RepairPageData, ID_TICKET};
 use crate::pages::bao_tri::ke_hoach_chung::phan_trang::PhanTrang;
 use crate::pages::bao_tri::ke_hoach_chung::PlanQueryHandle;
 
@@ -16,6 +17,18 @@ const TH: &str = "border-b border-ui-line-soft px-2 py-1 text-left text-xs font-
 const TD: &str = "border-b border-ui-line-soft px-2 py-1 align-top leading-[1.35]";
 const SUB: &str = "block text-xs text-ui-muted [overflow-wrap:anywhere]";
 pub(super) const UNKNOWN_TITLE: &str = "ID chưa có trong danh sách thiết bị";
+const DELETE_TABLE: &str = "h-7 whitespace-nowrap rounded-md border border-ui-line bg-ui-surface px-2 text-xs text-ui-late-ink";
+pub(super) const DELETE_CARD: &str = "h-9 whitespace-nowrap rounded-md border border-ui-line bg-ui-surface px-2.5 text-xs text-ui-late-ink";
+pub(super) const SOURCE_NOTE: &str = "text-[11px] text-[#8a9098]";
+
+/// Why a row has no Delete button (3a): (short text, tooltip).
+pub(super) fn source_note(item: &RepairHistoryItem) -> (&'static str, &'static str) {
+    if item.id.starts_with(ID_TICKET) {
+        ("Phiếu", "Dòng từ phiếu MAINTENANCE REQUIRED đã hoàn thành: không xóa ở đây")
+    } else {
+        ("Sheet", "Dòng đọc từ Google Sheet: sửa hoặc xóa trên Google Sheet")
+    }
+}
 
 /// Same frame and size as the loaded block while the first page arrives.
 #[component]
@@ -70,13 +83,29 @@ fn type_chip(item: &RepairHistoryItem) -> Option<impl IntoView> {
 }
 
 #[component]
-pub fn BangSuaChua(data: RepairPageData, q: PlanQueryHandle) -> impl IntoView {
-    let RepairPageData { items, total, page, page_size, missing, .. } = data;
+pub fn BangSuaChua(data: RepairPageData, q: PlanQueryHandle, on_delete: Callback<RepairHistoryItem>) -> impl IntoView {
+    let RepairPageData { items, total, page, page_size, missing, can_delete, .. } = data;
     let empty = items.is_empty();
+    let (device_width, work_width) = if can_delete { ("w-[12%]", "w-[14%]") } else { ("w-[15%]", "w-[17%]") };
 
     let table_rows = items
         .iter()
         .map(|item| {
+            let action = can_delete.then(|| {
+                let cell = if item.deletable {
+                    let target = item.clone();
+                    view! {
+                        <button type="button" class=DELETE_TABLE on:click=move |_| on_delete.run(target.clone())>
+                            "Xóa"
+                        </button>
+                    }
+                    .into_any()
+                } else {
+                    let (text, title) = source_note(item);
+                    view! { <span class=SOURCE_NOTE title=title>{text}</span> }.into_any()
+                };
+                view! { <td class=format!("{TD} text-right")>{cell}</td> }
+            });
             view! {
                 <tr>
                     <td class=format!("{TD} whitespace-nowrap")>{item.recorded_on.clone()}</td>
@@ -101,12 +130,16 @@ pub fn BangSuaChua(data: RepairPageData, q: PlanQueryHandle) -> impl IntoView {
                         <span class=SUB>{progress_text(item)}</span>
                     </td>
                     <td class=format!("{TD} [overflow-wrap:anywhere]")>{dash(&item.entered_by)}</td>
+                    {action}
                 </tr>
             }
         })
         .collect_view();
 
-    let cards = items.iter().map(|item| view! { <TheSuaChua item=item.clone() /> }).collect_view();
+    let cards = items
+        .iter()
+        .map(|item| view! { <TheSuaChua item=item.clone() can_delete=can_delete on_delete=on_delete /> })
+        .collect_view();
 
     view! {
         <crate::components::ui::MissingGroups missing=missing />
@@ -117,13 +150,14 @@ pub fn BangSuaChua(data: RepairPageData, q: PlanQueryHandle) -> impl IntoView {
                         <tr>
                             <th scope="col" class=format!("{TH} w-[9%]")>"Ngày ghi nhận"</th>
                             <th scope="col" class=format!("{TH} w-[7%]")>"ID"</th>
-                            <th scope="col" class=format!("{TH} w-[15%]")>"Thiết bị / sự cố"</th>
+                            <th scope="col" class=format!("{TH} {device_width}")>"Thiết bị / sự cố"</th>
                             <th scope="col" class=format!("{TH} w-[8%]")>"Loại"</th>
                             <th scope="col" class=format!("{TH} w-[8%]")>"Nhóm"</th>
                             <th scope="col" class=format!("{TH} w-[14%]")>"Tình trạng / mã lỗi"</th>
-                            <th scope="col" class=format!("{TH} w-[17%]")>"Xử lý"</th>
+                            <th scope="col" class=format!("{TH} {work_width}")>"Xử lý"</th>
                             <th scope="col" class=format!("{TH} w-[13%]")>"Sau sửa chữa"</th>
                             <th scope="col" class=format!("{TH} w-[9%]")>"Người nhập"</th>
+                            {can_delete.then(|| view! { <th scope="col" class=format!("{TH} w-[6%]")><span class="sr-only">"Xóa"</span></th> })}
                         </tr>
                     </thead>
                     <tbody>{table_rows}</tbody>
@@ -147,6 +181,14 @@ mod tests {
         assert_eq!(progress_text(&i), "Bắt đầu: 10/03/2026 · Xong: —");
         i.completed_on = "12/03/2026".into();
         assert_eq!(progress_text(&i), "Bắt đầu: 10/03/2026 · Xong: 12/03/2026");
+    }
+
+    #[test]
+    fn source_note_names_the_origin() {
+        let ticket = RepairHistoryItem { id: "mr:1".into(), ..Default::default() };
+        let sheet = RepairHistoryItem { id: "log:1".into(), ..Default::default() };
+        assert_eq!(source_note(&ticket).0, "Phiếu");
+        assert_eq!(source_note(&sheet).0, "Sheet");
     }
 
     #[test]

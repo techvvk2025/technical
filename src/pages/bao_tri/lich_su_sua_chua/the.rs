@@ -3,7 +3,7 @@
 
 use leptos::prelude::*;
 
-use super::bang::UNKNOWN_TITLE;
+use super::bang::{source_note, DELETE_CARD, SOURCE_NOTE, UNKNOWN_TITLE};
 use crate::api::repair_history::RepairHistoryItem;
 
 const CHIP_CARD: &str = "inline-block max-w-[160px] truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px align-middle text-[11px] text-ui-ink-2";
@@ -35,7 +35,22 @@ pub(super) fn footer(item: &RepairHistoryItem) -> String {
 }
 
 #[component]
-pub fn TheSuaChua(item: RepairHistoryItem) -> impl IntoView {
+pub fn TheSuaChua(item: RepairHistoryItem, can_delete: bool, on_delete: Callback<RepairHistoryItem>) -> impl IntoView {
+    // 3a: Xóa only on rows added by hand; other rows say where they come from (only when Delete is on for the user).
+    let action = if can_delete && item.deletable {
+        let target = item.clone();
+        view! {
+            <button type="button" class=DELETE_CARD on:click=move |_| on_delete.run(target.clone())>
+                "Xóa"
+            </button>
+        }
+        .into_any()
+    } else if can_delete {
+        let (text, title) = source_note(&item);
+        view! { <span class=SOURCE_NOTE title=title>{text}</span> }.into_any()
+    } else {
+        ().into_any()
+    };
     let name_class = if item.known || item.code.is_empty() {
         "min-w-0 truncate text-[15px] font-semibold text-ui-ink"
     } else {
@@ -66,7 +81,10 @@ pub fn TheSuaChua(item: RepairHistoryItem) -> impl IntoView {
     let end = footer(&item);
     view! {
         <li class="flex flex-col gap-[3px] border-t border-ui-line-soft px-3 py-2.5 first:border-t-0">
-            <span class="text-xs text-ui-muted">{item.recorded_on.clone()}</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-xs text-ui-muted">{item.recorded_on.clone()}</span>
+                {action}
+            </div>
             <div class="flex min-w-0 items-baseline gap-2">
                 {id}
                 <span class=name_class title=name_title>{item.name.clone()}</span>
