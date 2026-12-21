@@ -31,6 +31,10 @@ pub(super) fn SuaCauHinhMail(current: MailSettingsView, rev: RwSignal<u32>, on_c
     let days = RwSignal::new(if fresh { "7".to_string() } else { current.initial_days.to_string() });
     let accept = RwSignal::new(current.accept_invalid_certs);
     let error = RwSignal::new(None::<String>);
+    // Lưu chỉ sáng khi có thay đổi so với đã lưu (task-ccdc-cai-dat.md, 21/12/2026); mật khẩu: gõ mới là thay đổi
+    let snap = move || (host.get(), port.get(), tls.get(), prefix.get(), user.get(), days.get(), accept.get());
+    let goc = untrack(snap);
+    let doi = Memo::new(move |_| snap() != goc || !password.get().is_empty());
     let has_password = current.has_password;
 
     let action = Action::new(move |input: &MailSettingsInput| {
@@ -167,7 +171,7 @@ pub(super) fn SuaCauHinhMail(current: MailSettingsView, rev: RwSignal<u32>, on_c
                 <p class=ERROR_BOX class:hidden=move || error.get().is_none() role="alert">{move || error.get()}</p>
                 <DialogActions>
                     <button type="button" class=CANCEL_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="submit" data-main="" class=MAIN_BTN disabled=move || pending.get()>
+                    <button type="submit" data-main="" class=MAIN_BTN disabled=move || pending.get() || !doi.get()>
                         {move || if pending.get() { "Đang lưu…" } else { "Lưu" }}
                     </button>
                 </DialogActions>

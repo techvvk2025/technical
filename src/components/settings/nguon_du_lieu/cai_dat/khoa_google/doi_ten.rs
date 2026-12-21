@@ -12,6 +12,9 @@ pub(in super::super) fn DoiTenKhoa(item: GoogleKeyItem, on_close: Callback<()>) 
     let toasts = expect_context::<Toasts>();
     let ctx = expect_context::<KeysCtx>();
     let name = RwSignal::new(item.name.clone());
+    // Lưu chỉ sáng khi có thay đổi so với đã lưu (task-ccdc-cai-dat.md, 21/12/2026)
+    let goc = item.name.trim().to_string();
+    let doi = Memo::new(move |_| name.get().trim() != goc);
     let error = RwSignal::new(None::<String>);
     let id = item.id.clone();
     let action = Action::new(move |new_name: &String| {
@@ -63,7 +66,7 @@ pub(in super::super) fn DoiTenKhoa(item: GoogleKeyItem, on_close: Callback<()>) 
                 <p class=ERROR_BOX class:hidden=move || error.get().is_none() role="alert">{move || error.get()}</p>
                 <DialogActions>
                     <button type="button" class=CANCEL_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="submit" data-main="" class=MAIN_BTN disabled=move || pending.get()>
+                    <button type="submit" data-main="" class=MAIN_BTN disabled=move || pending.get() || !doi.get()>
                         {move || if pending.get() { "Đang lưu…" } else { "Lưu" }}
                     </button>
                 </DialogActions>

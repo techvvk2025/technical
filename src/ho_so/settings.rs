@@ -41,6 +41,10 @@ fn Form(v: SettingsView) -> impl IntoView {
     let busy = RwSignal::new(false);
     let note = RwSignal::new(None::<(bool, String)>);
     let lines = RwSignal::new(Vec::<CheckLine>::new());
+    // Lưu chỉ sáng khi có thay đổi so với đã lưu (task-ccdc-cai-dat.md, 21/12/2026)
+    let snap = move || (sheet.get(), tab.get(), folder.get(), soon.get());
+    let goc = RwSignal::new(untrack(snap));
+    let doi = Memo::new(move |_| goc.with(|g| *g != snap()));
 
     let save = move |_| {
         let Ok(days) = soon.get_untracked().trim().parse::<i64>() else {
@@ -58,6 +62,7 @@ fn Form(v: SettingsView) -> impl IntoView {
                     tab.set(s.tab);
                     folder.set(s.folder);
                     soon.set(s.soon_days.to_string());
+                    goc.set(untrack(snap));
                     note.set(Some((true, "Đã lưu. Bấm KIỂM TRA KẾT NỐI để chắc chắn Sheet và thư mục đã chia sẻ đúng.".into())));
                 }
                 Err(e) => note.set(Some((false, err_text(&e)))),
@@ -109,7 +114,7 @@ fn Form(v: SettingsView) -> impl IntoView {
             </div>
         </div>
         <div class="mt-4 flex flex-wrap gap-3">
-            <button type="button" class=SUBMIT_CLASS disabled=move || busy.get() on:click=save>
+            <button type="button" class=SUBMIT_CLASS disabled=move || busy.get() || !doi.get() on:click=save>
                 {move || if busy.get() { "Đang xử lý…" } else { "Lưu" }}
             </button>
             <button type="button" class=SECONDARY_CLASS disabled=move || busy.get() on:click=check>"Kiểm tra kết nối"</button>

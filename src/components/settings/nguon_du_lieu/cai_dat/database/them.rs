@@ -144,7 +144,7 @@ pub(in super::super) fn ThemDb(on_close: Callback<()>) -> impl IntoView {
                 <p class=ERROR_BOX class:hidden=move || save_error.get().is_none() role="alert">{move || save_error.get()}</p>
                 <DialogActions>
                     <button type="button" class=CANCEL_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="submit" data-main="" class=MAIN_BTN disabled=move || pending.get()>
+                    <button type="submit" data-main="" class=MAIN_BTN disabled=move || pending.get() || name.with(|n| n.trim().is_empty()) || raw.with(|r| r.trim().is_empty())>
                         {move || if pending.get() { "Đang kiểm tra…" } else { "Lưu và kiểm tra" }}
                     </button>
                 </DialogActions>

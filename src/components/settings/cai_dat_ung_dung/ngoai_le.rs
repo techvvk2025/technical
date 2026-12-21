@@ -200,7 +200,7 @@ fn HopNgoaiLe(
                 <p class=ERROR_CLASS class:hidden=move || error.get().is_none() role="alert">{move || error.get()}</p>
                 <DialogActions>
                     <button type="button" class=CANCEL_CLASS on:click=move |_| on_close.run(())>"Đóng"</button>
-                    <button type="submit" data-main="" class=SUBMIT_CLASS disabled=pending>
+                    <button type="submit" data-main="" class=SUBMIT_CLASS disabled=move || pending() || person.get().is_empty()>
                         {move || if save.pending().get() { "Đang lưu..." } else { "Lưu ngoại lệ" }}
                     </button>
                 </DialogActions>
