@@ -56,5 +56,5 @@ Hai mục này không riêng CHECKS-CC-DC, nhưng người dùng yêu cầu ghi 
     - QUẢN TRỊ → Nguồn dữ liệu, nút "Đồng bộ" mỗi dòng nguồn và nút "Đồng bộ" trong hộp xem trước: chiều Sheet → app (`src/components/settings/nguon_du_lieu/hang_nguon.rs`, `src/components/sheet_sync_modal.rs`).
     - Cài đặt Sửa chữa, nút "Đồng bộ ngay": chạy **cả hai chiều** (ghi thay đổi lên Sheet, nhập dòng mới từ Sheet, tải ảnh lên Drive) (`src/sua_chua/settings.rs`). **Người dùng chọn 2a (21/12/2026):** tách thành 2 nút "Đồng bộ app" và "Đồng bộ sheet".
 - **Mở rộng (người dùng nêu 21/12/2026): "tất cả các nút không tự sáng. chỉ sáng khi có nội dung mới, thay đổi".** Áp cho mọi nút, không chỉ nút Lưu: nút chỉ sáng khi có nội dung mới hoặc thay đổi; không có thì mờ.
-  - Với nút đồng bộ, Claude hiểu: "Đồng bộ app" sáng khi Sheet có dữ liệu mới/khác so với app; "Đồng bộ sheet" sáng khi app có thay đổi chưa ghi lên Sheet. *(Chờ người dùng xác nhận.)*
-  - **Còn mở:** để biết Sheet có dữ liệu mới, app phải đọc Sheet để so (mỗi lần mở trang, hoặc theo chu kỳ). Chọn cách nào.
+  - Với nút đồng bộ, Claude hiểu: "Đồng bộ app" sáng khi Sheet có dữ liệu mới/khác so với app; "Đồng bộ sheet" sáng khi app có thay đổi chưa ghi lên Sheet. *(Người dùng xác nhận "đúng" 21/12/2026.)*
+  - **Người dùng chọn 2c (21/12/2026):** thêm nút nhỏ **"Kiểm tra"** cạnh nút đồng bộ; bấm thì app mới đọc Sheet để so. Trước khi bấm, nút "Đồng bộ app" mờ. *(Claude tự hiểu: "Đồng bộ sheet" không cần bấm Kiểm tra vì app tự biết mình có thay đổi chưa ghi — chờ người dùng xác nhận.)*
