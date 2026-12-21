@@ -862,3 +862,10 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Hiện tượng:** khung PDF trong trang không hiện, trình duyệt báo "đã từ chối kết nối".
 - **Nguyên nhân (đọc code):** `src/event_visual/server/events.rs` — `pdf_handler` (dòng ~169) và `layout_pdf_handler` (dòng ~200) đọc `events.pdf`, `event_layouts.pdf` bằng `State(pool)` = database chính, không qua `super::pool()` (database đang giữ nhóm Tiệc). Khi nhóm Tiệc ở database phụ (hoặc bản cũ trên database chính đã xóa), câu đọc trả 404/500. `src/server/security.rs` dòng 255 chỉ nới tiêu đề cho phép nhúng khi phản hồi thành công; phản hồi lỗi giữ `x-frame-options: DENY`, nên khung hiện "từ chối kết nối" thay vì câu lỗi. [Chưa xác minh] nhóm Tiệc trên Render đang ở database nào.
 - **Cách sửa đề xuất:** hai hàm đọc qua `super::pool()`; thêm test PDF đọc được khi nhóm Tiệc ở database phụ. Chờ người dùng đồng ý.
+
+### L027. Ngoại lệ "Thêm lần bảo trì": lưu Luôn hiện cho Người theo dõi bị từ chối — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 21/12/2026, ảnh người dùng gửi (hộp "Ngoại lệ: Thêm lần bảo trì", chọn một Người theo dõi, Luôn hiện, bấm Lưu ngoại lệ).
+- **Hiện tượng:** báo "Chức năng này trong code chỉ dành cho vai trò từ Người quản trị trở lên; ngoại lệ không mở rộng hơn mức đó. Hãy nâng vai trò của … trước."
+- **Nguyên nhân:** khi sửa L019 (20/12/2026) đã cho Người theo dõi có ngoại lệ dùng được Thêm lần bảo trì (`server/apps.rs` `EXCEPTION_ABOVE_ROLE`, `api/auth.rs` `require_editor_or_exception`), nhưng **bỏ sót chỗ lưu ngoại lệ**: `src/server/feature_scope.rs` `set_override` vẫn chặn "Luôn hiện" khi vai trò dưới `min_role`. Vì vậy ngoại lệ không lưu được; L019 chưa dùng được thật. Test L019 chỉ kiểm phần xét quyền, không kiểm phần lưu.
+- **Cách sửa:** hàm `show_allowed` trong `feature_scope.rs`: cho lưu "Luôn hiện" dưới mức trong code chỉ với tính năng nằm trong `EXCEPTION_ABOVE_ROLE` có `min_role = EDITOR`; tính năng khác (kể cả Xóa lần bảo trì, tính năng chỉ Admin) vẫn chặn. Test `feature_scope::tests::show_above_role_only_for_listed_features`.
