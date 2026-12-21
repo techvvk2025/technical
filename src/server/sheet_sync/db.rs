@@ -440,7 +440,7 @@ async fn sync_equipment(
             p.ok = false;
             p.confirm_reason = r.clone();
             p.message = format!(
-                "{r} Cần người xác nhận: mở Cài đặt → Nguồn dữ liệu → Đồng bộ, xem trước, tick xác nhận rồi bấm Đồng bộ. Chưa ghi gì."
+                "{r} Cần người xác nhận: mở Cài đặt → Nguồn dữ liệu → Đồng bộ app, xem trước, tick xác nhận rồi bấm Đồng bộ app. Chưa ghi gì."
             );
             return Ok(p);
         }

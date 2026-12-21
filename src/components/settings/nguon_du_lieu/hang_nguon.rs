@@ -2,6 +2,8 @@
 
 use leptos::prelude::*;
 use crate::components::toast::Toasts;
+use crate::api::sheet_sync::{preview_sheet_sync, SyncPreview};
+use crate::event_visual::api::preview_banquet_sync;
 use crate::api::sheet_sources::{set_sheet_source_active, set_sheet_source_interval, test_sheet_source, SheetCheckResult, SheetSourceItem};
 use super::chi_tiet_loi::ChiTietLoi;
 use super::nhan_khop_cot::NhanKhopCot;
@@ -77,7 +79,20 @@ pub(super) fn HangNguon(
         let m = *m;
         async move { set_sheet_source_interval(id, if m > 0 { Some(m) } else { None }).await }
     });
-    let busy = Signal::derive(move || test.pending().get() || toggle.pending().get() || interval.pending().get());
+    // "Kiểm tra dữ liệu" (người dùng chọn 2c, 21/12/2026): đọc Sheet, chạy thử như xem trước, không ghi gì. Trước khi bấm,
+    // "Đồng bộ app" mờ; sau khi bấm, sáng khi Sheet có dữ liệu mới / khác app. Nguồn Sheet chỉ có chiều Sheet → app nên
+    // không có nút "Đồng bộ sheet".
+    let id_for_data = item.id.clone();
+    let is_banquet = item.kind == "banquet";
+    let data_check = Action::new(move |_: &()| {
+        let id = id_for_data.clone();
+        async move { if is_banquet { preview_banquet_sync(id).await } else { preview_sheet_sync(id).await } }
+    });
+    let data_result = Signal::derive(move || {
+        data_check.value().get().map(|r| r.unwrap_or_else(|_| SyncPreview::blocked(NETWORK_ERROR)))
+    });
+    let app_has_new = Signal::derive(move || data_result.with(|r| r.as_ref().is_some_and(|p| p.has_changes())));
+    let busy = Signal::derive(move || test.pending().get() || toggle.pending().get() || interval.pending().get() || data_check.pending().get());
     let set_live_effect = set_live.clone();
     Effect::new(move |_| match test.value().get() {
         Some(Ok(r)) => set_live_effect(Some(r)),
@@ -194,7 +209,7 @@ pub(super) fn HangNguon(
                             interval.dispatch(m);
                         }
                     >
-                        <option value="0" selected=item.sync_interval_minutes.is_none()>"Tắt (chỉ khi bấm Đồng bộ)"</option>
+                        <option value="0" selected=item.sync_interval_minutes.is_none()>"Tắt (chỉ khi bấm Đồng bộ app)"</option>
                         {INTERVAL_CHOICES.iter().map(|m| {
                             let m = *m;
                             view! { <option value=m.to_string() selected=item.sync_interval_minutes == Some(m)>{interval_label(m)}</option> }
@@ -202,7 +217,14 @@ pub(super) fn HangNguon(
                     </select>
                     {(!item.next_sync_at.is_empty()).then(|| view! { <p class="mt-1 text-slate-400">"Lần tới " {item.next_sync_at.clone()}</p> })}
                 </div>
-                <div class="space-y-1 text-xs">{sync_line}{check_line}</div>
+                <div class="space-y-1 text-xs">
+                    {sync_line}
+                    {check_line}
+                    {move || data_result.get().map(|p| {
+                        let class = if !p.ok { "text-ui-danger" } else if p.has_changes() { "text-amber-300" } else { "text-slate-400" };
+                        view! { <p class=class data-testid="ket-qua-kiem-tra-du-lieu">{p.check_line()}</p> }
+                    })}
+                </div>
                 <div class="flex items-center gap-2 whitespace-nowrap">
                     <button
                         type="button"
@@ -215,11 +237,27 @@ pub(super) fn HangNguon(
                     <button
                         type="button"
                         class=SMALL_BTN_CLASS
+                        data-testid="kiem-tra-du-lieu"
                         disabled=move || busy.get() || !is_active
-                        title=if is_active { "Đọc sheet, xem trước rồi lưu vào ứng dụng" } else { "Bật nguồn trước khi đồng bộ" }
+                        title=if is_active { "Đọc Sheet và so với dữ liệu trong app (không ghi gì)" } else { "Bật nguồn trước khi kiểm tra" }
+                        on:click=move |_| { data_check.dispatch(()); }
+                    >
+                        {move || if data_check.pending().get() { "Đang kiểm tra..." } else { "Kiểm tra dữ liệu" }}
+                    </button>
+                    <button
+                        type="button"
+                        class=SMALL_BTN_CLASS
+                        data-testid="dong-bo-app"
+                        disabled=move || busy.get() || !is_active || !app_has_new.get()
+                        title=move || {
+                            if !is_active { "Bật nguồn trước khi đồng bộ" }
+                            else if data_result.with(|r| r.is_none()) { "Bấm \"Kiểm tra dữ liệu\" trước" }
+                            else if app_has_new.get() { "Lấy dữ liệu từ Google Sheet vào app: xem trước rồi lưu" }
+                            else { "Sheet không có dữ liệu mới" }
+                        }
                         on:click=move |_| { set_live_sync(None); on_sync.run(item_sync.clone()) }
                     >
-                        "Đồng bộ"
+                        "Đồng bộ app"
                     </button>
                     <MenuNguon
                         is_active=is_active

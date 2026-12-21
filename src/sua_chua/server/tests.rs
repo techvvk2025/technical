@@ -662,3 +662,48 @@ async fn home_summary_follows_visibility_and_the_list_counts() {
         assert_eq!((s.waiting, s.in_progress, s.pending_approval), (c.open, c.in_progress, c.waiting));
     }
 }
+
+/// "Kiểm tra dữ liệu" chỉ đọc; "Đồng bộ app" chỉ nhập dòng mới từ Sheet; "Đồng bộ sheet" chỉ ghi lên Sheet + tải ảnh
+/// (người dùng chọn 2a, 2c, 21/12/2026).
+#[tokio::test]
+async fn kiem_tra_du_lieu_va_dong_bo_hai_chieu_rieng() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let (base, fk) = fake::start("Phiếu SC").await;
+    let g = Google::with_bases(&base, &base);
+    {
+        let mut f = fk.lock().unwrap();
+        f.rows.push(user_header());
+        let mut form = vec![String::new(); 16];
+        form[0] = "10/12/2026 09:00:00".into();
+        form[1] = "Bếp".into();
+        form[2] = "Lan".into();
+        form[3] = "Bàn inox - Bếp nóng".into();
+        form[4] = "Gãy chân bàn".into();
+        f.rows.push(form);
+        f.add_folder("ROOTFOLDER01", "Ảnh sửa chữa", None);
+    }
+    store::save(p, w.boss.id, "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789", "Phiếu SC", "ROOTFOLDER01", None).await.unwrap();
+    let (_, a) = repo::report(p, &w.bep, &input(w.cat_equipment, Some(w.tu_dong), "", "", "", "URGENT")).await.unwrap();
+    let t = repo::photo_target(p, &w.bep, &a, "REQUEST").await.unwrap();
+    repo::photo_insert(p, &w.bep, &t, "REQUEST", "SC-x_bao_1.jpg", "image/jpeg", &[0xFF, 0xD8, 0xFF, 9, 9]).await.unwrap();
+
+    let writes0 = fk.lock().unwrap().writes;
+    let k = sync::kiem_tra_with(p, &g).await.unwrap_or_else(|e| panic!("{}", e.message()));
+    assert_eq!((k.sheet_moi, k.app_chua_ghi, k.anh_cho), (1, 1, 1));
+    {
+        let f = fk.lock().unwrap();
+        assert_eq!((f.writes, f.rows.len()), (writes0, 2), "kiểm tra không ghi gì");
+    }
+
+    let rep = sync::run_with_dir(p, &g, sync::Chieu::APP).await.unwrap_or_else(|e| panic!("{}", e.message()));
+    assert_eq!((rep.imported, rep.appended, rep.updated, rep.photos), (1, 0, 0, 0), "{rep:?}");
+    let k = sync::kiem_tra_with(p, &g).await.unwrap();
+    assert_eq!((k.sheet_moi, k.app_chua_ghi, k.anh_cho), (0, 1, 1));
+
+    let rep = sync::run_with_dir(p, &g, sync::Chieu::SHEET).await.unwrap_or_else(|e| panic!("{}", e.message()));
+    assert_eq!((rep.imported, rep.appended, rep.photos), (0, 1, 1), "{rep:?}");
+    let k = sync::kiem_tra_with(p, &g).await.unwrap();
+    assert_eq!((k.sheet_moi, k.app_chua_ghi, k.anh_cho), (0, 0, 0));
+    assert_eq!(fk.lock().unwrap().rows.len(), 3);
+}
