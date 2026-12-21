@@ -1,6 +1,6 @@
 # Task: CHECKS-CC-DC – thẻ Cài đặt (ghi nhận yêu cầu)
 
-Trạng thái: **đang ghi nhận yêu cầu, chưa viết code.** Người dùng báo "xong" thì mới viết code (người dùng yêu cầu 21/12/2026).
+Trạng thái: **đã viết code (21/12/2026)** sau khi người dùng báo "xong". Các điểm Claude tự chọn khi viết code ở mục "Điểm tự chọn khi viết code (chờ duyệt)" cuối file.
 Quy định chung của trang: `docs/giao-dien/lich-tiec.md` (CHECKS-CC-DC). Lỗi liên quan: `read.md` L025.
 
 ## Yêu cầu đã chốt
@@ -58,3 +58,46 @@ Hai mục này không riêng CHECKS-CC-DC, nhưng người dùng yêu cầu ghi 
 - **Mở rộng (người dùng nêu 21/12/2026): "tất cả các nút không tự sáng. chỉ sáng khi có nội dung mới, thay đổi".** Áp cho mọi nút, không chỉ nút Lưu: nút chỉ sáng khi có nội dung mới hoặc thay đổi; không có thì mờ.
   - Với nút đồng bộ, Claude hiểu: "Đồng bộ app" sáng khi Sheet có dữ liệu mới/khác so với app; "Đồng bộ sheet" sáng khi app có thay đổi chưa ghi lên Sheet. *(Người dùng xác nhận "đúng" 21/12/2026.)*
   - **Người dùng chọn 2c (21/12/2026):** thêm nút nhỏ **"Kiểm tra"** cạnh nút đồng bộ; bấm thì app mới đọc Sheet để so. Trước khi bấm, **cả 2 nút** "Đồng bộ app" và "Đồng bộ sheet" đều mờ (người dùng chọn b, 21/12/2026).
+  - **Tên nút (người dùng chọn 21/12/2026, nguyên văn: "thì kiểm tra kết nối và kiểm tra dữ liệu"):** nút cũ giữ tên **"Kiểm tra kết nối"**; nút mới tên **"Kiểm tra dữ liệu"**, dùng ở mọi chỗ có nút đồng bộ.
+  - **Vị trí nút "Kiểm tra dữ liệu" (Claude chọn, người dùng đồng ý 21/12/2026):**
+    - QUẢN TRỊ → Nguồn dữ liệu: ở cột nút của mỗi hàng nguồn, ngay sau "Kiểm tra kết nối", trước "Đồng bộ app". Kết quả kiểm tra ("Sheet có N dòng mới, N dòng khác app…" hoặc "Không có gì mới") hiện ở cột trạng thái của hàng. Nguồn ở đây chỉ một chiều (Sheet → app) nên chỉ có nút "Đồng bộ app".
+    - Cài đặt Sửa chữa: một khung viền ngay sau "Kiểm tra kết nối", chứa 3 nút "Kiểm tra dữ liệu" · "Đồng bộ app" · "Đồng bộ sheet"; kết quả hiện dưới hàng nút.
+- **Bảng từ khóa thức uống (Claude đề xuất, người dùng đồng ý 21/12/2026):** F&B tính ly theo bảng từ khóa thức uống giống bảng từ khóa món (từ khóa trong ô 16 → loại ly + số lượng mỗi khách hoặc mỗi bàn).
+
+## Điểm tự chọn khi viết code (chờ duyệt)
+
+Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi viết code. Người dùng xem và báo nếu muốn đổi. Hai điểm đã được người dùng đồng ý ghi ở trên (bảng từ khóa thức uống; vị trí nút "Kiểm tra dữ liệu").
+
+**L025 (mã bộ phận KT)** — `src/event_visual/server/ccdc/bo_phan_kt.rs`, `src/event_visual/mod.rs` (cửa `khoi_dong`), `src/main.rs`, `src/server/databases/checks.rs`, `src/components/settings/nguon_du_lieu/cai_dat/nhom_du_lieu/mod.rs`
+1. Sửa bằng Rust lúc app khởi động (sau khi chạy migration), không bằng file SQL, vì bảng bộ phận ở database chính còn nhóm Kho CC-DC có thể ở database phụ. Mở thêm cửa thứ sáu `event_visual::khoi_dong` cho `main.rs` gọi.
+2. Chỉ xét bộ phận đang dùng (`is_active`). Không tìm thấy hoặc thấy nhiều hơn một bộ phận tên "Kỹ thuật": không đổi, câu báo hiện ở mục D (nhóm dữ liệu Kho CC-DC). Đã đổi rồi thì lần khởi động sau không làm gì.
+3. Ghi nhật ký thay đổi với người làm để trống (hệ thống tự sửa).
+
+**Thu gọn khung (2c)** — `src/event_visual/giao_dien/ccdc/cai_dat/mod.rs`, `chung.rs`
+4. Trạng thái Ẩn/Hiện của từng khung giữ nguyên khi bấm Lưu (trang tải lại dữ liệu); bấm "+ Thêm" ở khung đang thu gọn thì khung tự mở.
+
+**Cách tính theo bộ phận (3, 4a–7a)** — `migrations_nhom/kho_cc_dc/0002_cach_tinh_theo_bo_phan.sql`, `migrations_nhom/tiec/0003_o_beo_bep_fb.sql`, `crates/beo-parser/src/parse.rs`, `src/event_visual/server/ccdc/` (`tinh.rs`, `doc_beo.rs`, `du_lieu.rs`, `mod.rs`), `src/event_visual/api/ccdc.rs`, `src/event_visual/giao_dien/ccdc/cai_dat/` (`loai_su_kien.rs`, `cach_tinh.rs`, `tu_khoa.rs`, `tieu_chuan.rs`)
+5. Loại sự kiện chung: chỉ Admin thêm/sửa/xóa; loại riêng: người được sửa bộ phận đó. Lần cập nhật đầu, các loại đã có trong bảng tiêu chuẩn tự thành loại chung.
+6. Bảng tiêu chuẩn: ô Loại thành ô chọn trong danh sách loại; lưu loại không có trong danh sách bị từ chối. Đổi tên loại thì tự đổi theo ở bảng tiêu chuẩn và bảng hệ số; xóa loại đang được dùng bị từ chối.
+7. Một bộ lọc bộ phận dùng chung cho các khung theo bộ phận (loại sự kiện, cách tính, hệ số, tiêu chuẩn, từ khóa).
+8. Hệ số (cách theo khách, theo bàn): mỗi thiết bị một hệ số cho "Mọi loại", có thể thêm hệ số riêng từng loại sự kiện; loại riêng được ưu tiên. Kết quả làm tròn lên.
+9. Số bàn: đọc tổng số bàn ô 18 (gồm dự phòng); ô 18 không ghi số bàn thì lấy số khách ÷ số khách mỗi bàn (làm tròn lên); không có cả hai thì báo "thiếu số bàn".
+10. Thực đơn: dòng đầu mỗi set ("Set Menu …", "SET MENU …") kèm số khách lấy đúng số ghi trên thực đơn; set không ghi số khách = phần khách còn lại. Số bàn của mỗi set chia theo tỷ lệ khách, làm tròn lên. Món tách bằng dòng `**`; mỗi từ khóa chỉ đếm 1 lần trong một món; so cụm từ trọn vẹn, bỏ dấu, không phân biệt hoa thường.
+11. Dụng cụ của từ khóa món ghi số lượng mỗi khách; đánh dấu "Món chia" thì khi BEO ghi "chia món tại bàn" tính theo bàn. Từ khóa thức uống: mỗi từ khóa tính 1 lần cho cả tiệc; đánh dấu "Theo bàn" thì luôn nhân số bàn, không thì nhân số khách.
+12. Thiết bị không tính theo tiêu chuẩn vẫn cộng dự phòng % của dòng tiêu chuẩn khớp (nếu có). Tấm sân khấu vẫn đi với bảng tiêu chuẩn như cũ. Bảng tiêu chuẩn chỉ hiện cột cho thiết bị tính theo tiêu chuẩn.
+13. Xóa thiết bị đang là dụng cụ của một từ khóa bị từ chối (báo từ khóa nào đang dùng).
+14. BEO đã nhập trước bản cập nhật chưa có ô 14/16/18/20: app báo "BEO chưa có …", cần quét lại mail. Ô 14 nằm ở cột phải thì đọc tới nhãn "GHI CHÚ"; ô 20 tìm theo nhãn "HÌNH THỨC". [Chưa xác minh trên BEO thật.]
+
+**Nút đồng bộ (5b)** — `src/components/settings/nguon_du_lieu/hang_nguon.rs`, `src/components/sheet_sync_modal.rs`, `src/api/sheet_sync.rs`, `src/sua_chua/settings.rs`, `src/sua_chua/api.rs`, `src/sua_chua/server/sync.rs`, `src/sua_chua/server/service.rs`
+15. Sửa chữa: "Đồng bộ app" chỉ nhập dòng mới từ Sheet, nhưng vẫn có thể thêm tiêu đề cột còn thiếu và ghi mã yêu cầu vào chính dòng vừa nhập (để lần sau không nhập trùng). "App có thay đổi chưa ghi" gồm cả ảnh chờ tải lên Drive. Tự đồng bộ theo lịch vẫn chạy cả hai chiều.
+16. Nguồn dữ liệu: "Sheet có dữ liệu mới/khác" = có dòng mới hoặc dòng khác app; với lịch Banquet tính cả dòng app có mà Sheet không còn. Hộp xem trước "Đồng bộ app" chỉ sáng nút xác nhận khi có thay đổi. Ở Sửa chữa, đồng bộ xong thì kết quả kiểm tra bị xóa, hai nút mờ lại cho tới lần kiểm tra sau.
+
+**Nút sáng khi có thay đổi (5a)** — các form trong `src/components/settings/`, `src/ho_so/settings.rs`, `src/pages/bao_tri/thiet_bi/form_thiet_bi.rs`, `src/sua_chua/giao_dien/`, `src/components/dat_mat_khau_lan_dau.rs`
+17. Form sửa: nút Lưu sáng khi có ô khác giá trị đã lưu. Form thêm mới: sáng khi ô bắt buộc (tên, mã, địa chỉ…) đã có nội dung. Đổi mật khẩu: sáng khi đủ các ô. "Lưu ghi chú": sáng khi ô ghi chú có chữ. "Gửi yêu cầu" sửa chữa: sáng khi đã chọn hạng mục hoặc nhập mô tả (các lỗi còn lại vẫn báo bằng chữ khi bấm). Mật khẩu hộp thư: gõ mật khẩu mới tính là thay đổi.
+18. Không đổi các nút hành động không lưu nội dung (Xóa, Khóa, Nhận sửa, Quét mail, công tắc, Xác nhận/Từ chối…), và form "Thêm" của Lịch sử bảo trì / Lịch sử sửa chữa (đã có ngày điền sẵn, ô bắt buộc báo lỗi bằng chữ).
+
+> 🔒 **CHỐT L025:** đổi mã KT sang bộ phận "Kỹ thuật" lúc khởi động · `src/event_visual/server/ccdc/bo_phan_kt.rs`, commit 4f802c7
+> 🔒 **CHỐT Thu gọn khung (2c):** nút Ẩn ▴ / Hiện ▾, mở trang thu gọn hết · `src/event_visual/giao_dien/ccdc/cai_dat/`, commit f3b98d6
+> 🔒 **CHỐT Cách tính theo bộ phận (3, 4a–7a, từ khóa thức uống):** · `migrations_nhom/kho_cc_dc/0002_cach_tinh_theo_bo_phan.sql`, `src/event_visual/server/ccdc/`, commit 64db27b
+> 🔒 **CHỐT Nút đồng bộ (5b, Kiểm tra dữ liệu):** · `src/components/settings/nguon_du_lieu/hang_nguon.rs`, `src/sua_chua/settings.rs`, commit 6aff5c3
+> 🔒 **CHỐT Nút sáng khi có thay đổi (5a):** · các form Lưu/Thêm, commit b8ce292
