@@ -40,7 +40,7 @@ Cột "Trong code": trường của `Beo` trong `crates/beo-parser/src/parse.rs`
 
 ## Chọn lại từng ô
 
-Người dùng chọn lại từng ô (dùng hay không, cho bộ phận nào, đọc nội dung gì, hiện ở đâu) trên bảng chọn (chỉ chủ sở hữu xem được). Kết quả chọn ghi vào mục dưới, từng ô một, kèm ngày.
+Người dùng chọn lại từng ô (dùng hay không, cho bộ phận nào, đọc nội dung gì, hiện ở đâu) trên bảng chọn "Chọn ô BEO O01–O28": https://claude.ai/artifact/U5P2ynerf5r28kcyYCzKqD (chỉ chủ sở hữu xem được). Kết quả chọn ghi vào mục dưới, từng ô một, kèm ngày.
 
 ### Kết quả người dùng chọn
 
