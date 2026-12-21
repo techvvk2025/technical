@@ -847,3 +847,11 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Nguyên nhân [Suy luận]:** `DATABASE_URL` trên Render dùng chuỗi Neon có `-pooler` (PgBouncer chế độ transaction): hai câu lệnh trên cùng một kết nối của app có thể đi qua hai phiên Postgres khác nhau, nên khóa lấy ở phiên này, mở ở phiên khác. README B/A3 mục 6 đã khuyên dùng chuỗi kết nối trực tiếp vì lý do này.
 - **Ảnh hưởng [Suy luận]:** chỉ là cảnh báo; khóa không còn giữ đúng tác dụng chống chạy trùng lượt đồng bộ. Render gói free chạy một máy nên rủi ro chạy trùng thấp. Khóa bị bỏ lại ở phiên khác có thể làm lượt sau bỏ qua (chờ 60 giây).
 - **Cách sửa:** người dùng kiểm tra `DATABASE_URL` trên Render có chữ `-pooler` không (không dán chuỗi vào chat). Nếu có: đổi sang chuỗi trực tiếp (bỏ `-pooler` trong tên máy chủ). Nếu không có: báo lại để tìm nguyên nhân khác.
+
+### L025. CHECKS-CC-DC: báo "Bộ phận còn thiếu: KT, Kỹ Thuật" dù đã nhập tiêu chuẩn cho Kỹ Thuật — Đã tìm ra nguyên nhân, chờ người dùng chọn cách sửa
+
+- **Ngày ghi:** 21/12/2026, ảnh người dùng gửi (thẻ 1 CHECKS-CC-DC trên Render).
+- **Hiện tượng:** dòng thông báo ghi "Bộ phận còn thiếu: KT, Kỹ Thuật (chưa có loại sự kiện này; BEO chưa có số khách)".
+- **Nguyên nhân 1 (mã KT):** `migrations_nhom/kho_cc_dc/0001_tao_bang.sql` dòng 66–71 tạo sẵn 4 dòng tấm sân khấu / catwalk với `bo_phan = 'KT'` viết cứng (lấy theo ví dụ "Kỹ thuật = KT" ở `docs/giao-dien/lich-tiec.md` dòng 177). Trên Render bộ phận Kỹ Thuật có mã khác "KT", nên app coi "KT" là một bộ phận riêng (không có tên → hiện nguyên mã) chưa có dòng tiêu chuẩn → "chưa có loại sự kiện này". Code tính: `src/event_visual/server/ccdc/mod.rs` dòng 100–106 lấy danh sách bộ phận từ cột `bo_phan` của thiết bị; `tinh.rs::tim_dong` so `bo_phan` đúng từng chữ.
+- **Nguyên nhân 2 (số khách):** cột `guests_guaranteed`, `guests_reserve` (`migrations_nhom/tiec/0002`) trống với BEO quét trước bản CHECKS-CC-DC. Cách sửa: quét lại mail từ ngày cần (người dùng làm).
+- **Cách sửa nguyên nhân 1:** chờ người dùng chọn.
