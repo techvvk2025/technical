@@ -8,7 +8,9 @@ use leptos::prelude::*;
 
 #[component]
 pub fn Sanh(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
-    let dong = RwSignal::new(s.sanh.clone());
+    let goc = s.sanh.clone();
+    let dong = RwSignal::new(goc.clone());
+    let doi = Memo::new(move |_| dong.with(|d| *d != goc));
     let msg = RwSignal::new(None::<Result<String, String>>);
     let dang = RwSignal::new(false);
     let mo = expect_context::<super::MoKhung>().sanh;
@@ -85,7 +87,7 @@ pub fn Sanh(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                 <span class="ml-auto"><LoiNhan msg/></span>
                 {sua.then(|| view! {
                     <button type="button" class=NUT on:click=them>"+ Thêm sảnh"</button>
-                    <button type="button" class=NUT_CHINH on:click=luu disabled=move || dang.get()>"Lưu"</button>
+                    <button type="button" class=NUT_CHINH on:click=luu disabled=move || dang.get() || !doi.get()>"Lưu"</button>
                 })}
             </div>
             <Show when=move || mo.get()>

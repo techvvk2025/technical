@@ -1,21 +1,24 @@
 //! Ô 6: Thông số tiêu chuẩn theo loại sự kiện — lọc Bộ phận · "+ Thêm loại sự kiện" · "Lưu".
 //! Cột: Loại sự kiện · Bộ phận · Số line sảnh · Số khách (từ – đến) · Dự phòng (%) · thiết bị của bộ phận đang lọc
 //! (theo Danh mục thiết bị; tấm sân khấu / catwalk app tự tính nên không có cột). Bảng cuộn ngang.
-//! Xóa trống ô Loại sự kiện của một dòng rồi Lưu = bỏ dòng đó.
+//! Chọn "(trống – bỏ dòng khi Lưu)" ở ô Loại sự kiện của một dòng rồi Lưu = bỏ dòng đó.
+//! Loại sự kiện chọn từ khung "Loại sự kiện" (chung + riêng của bộ phận, 3.1). Cột thiết bị chỉ gồm thiết bị đang tính
+//! theo bảng tiêu chuẩn (khung "Cách tính", 3.2). Lưu chỉ sáng khi có thay đổi.
 
 use super::super::chung::*;
 use super::loi;
 use crate::event_visual::api::ccdc::*;
 use leptos::prelude::*;
-use leptos_router::hooks::use_navigate;
 
 /// Số line chọn được (1–3 theo bản vẽ, thêm tới 9 cho sảnh lớn như GRAND FELIX).
 const SO_LINE: [i32; 9] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 #[component]
 pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
-    let navigate = use_navigate();
-    let dong = RwSignal::new(s.tieu_chuan.clone());
+    let goc = s.tieu_chuan.clone();
+    let dong = RwSignal::new(goc.clone());
+    let doi = Memo::new(move |_| dong.with(|d| *d != goc));
+    let loai: Vec<String> = s.loai_su_kien.iter().map(|l| l.ten.clone()).collect();
     let msg = RwSignal::new(None::<Result<String, String>>);
     let dang = RwSignal::new(false);
     let mo = expect_context::<super::MoKhung>().tieu_chuan;
@@ -59,18 +62,19 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
             });
         }
     };
-    let on_bp = move |ev: leptos::ev::Event| navigate(&format!("{}?tab=cai-dat&bptc={}", super::super::DUONG_DAN, event_target_value(&ev)), Default::default());
-    let bp_opts = s.bo_phan_chon.iter().map(|b| view! { <option value=b.ma.clone() selected=b.ma == bp>{b.ten.clone()}</option> }).collect_view();
     let cot_dau = cot.clone();
     let dau_cot = move || cot_dau.iter().map(|(_, t)| view! { <th class=format!("{TH} min-w-20 text-center! align-bottom")>{t.clone()}</th> }).collect_view();
     let hang = move || {
         let ds_bp = ds_bp.clone();
+        let loai = loai.clone();
         dong.get()
             .into_iter()
             .enumerate()
             .map(|(i, r)| {
                 let upd = move |f: Box<dyn Fn(&mut TieuChuanCcdc)>| dong.update(|d| if let Some(x) = d.get_mut(i) { f(x) });
                 let line = r.so_line;
+                let chon_loai = r.loai_su_kien.trim().to_string();
+                let lech = !chon_loai.is_empty() && !loai.iter().any(|l| l.to_lowercase() == chon_loai.to_lowercase());
                 let o_sl = r
                     .so_luong
                     .iter()
@@ -93,13 +97,15 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                 view! {
                     <tr class="border-t border-ui-line-soft">
                         <td class="px-2 py-1.5">
-                            <input
-                                class=format!("{O_CHU} min-w-36 font-semibold")
-                                placeholder="Loại sự kiện"
+                            <select
+                                class="h-8 min-w-36 rounded-md border border-ui-line-strong bg-ui-surface px-1 text-sm font-semibold disabled:bg-ui-chip-soft"
                                 disabled=!sua
-                                prop:value=r.loai_su_kien.clone()
-                                on:input=move |ev| { let v = event_target_value(&ev); upd(Box::new(move |x| x.loai_su_kien = v.clone())) }
-                            />
+                                on:change=move |ev| { let v = event_target_value(&ev); upd(Box::new(move |x| x.loai_su_kien = v.clone())) }
+                            >
+                                <option value="" selected=chon_loai.is_empty()>{if r.id.is_empty() { "Chọn loại sự kiện" } else { "(trống – bỏ dòng khi Lưu)" }}</option>
+                                {loai.iter().map(|l| view! { <option value=l.clone() selected=l.to_lowercase() == chon_loai.to_lowercase()>{l.clone()}</option> }).collect_view()}
+                                {lech.then(|| view! { <option value=chon_loai.clone() selected=true>{format!("{chon_loai} (không còn trong danh sách)")}</option> })}
+                            </select>
                         </td>
                         <td class="px-2 py-1.5"><NhanBoPhan ma=r.bo_phan.clone() ds=ds_bp.clone()/></td>
                         <td class="px-2 py-1.5 text-center">
@@ -153,14 +159,11 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
             <div class="flex flex-wrap items-center gap-2 border-b border-ui-line px-4 py-2.5">
                 <h2 class="m-0 text-base font-bold">"Thông số tiêu chuẩn theo loại sự kiện"</h2>
                 <NutAnHien mo/>
-                <label class="flex min-h-9 items-center gap-2 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm">
-                    <span class="text-ui-muted">"Bộ phận"</span>
-                    <select class="cursor-pointer border-0 bg-transparent font-semibold" on:change=on_bp>{bp_opts}</select>
-                </label>
+                <super::LocBoPhan s=s.clone()/>
                 <span class="ml-auto"><LoiNhan msg/></span>
                 {sua.then(|| view! {
                     <button type="button" class=NUT on:click=them.clone()>"+ Thêm loại sự kiện"</button>
-                    <button type="button" class=NUT_CHINH on:click=luu.clone() disabled=move || dang.get()>"Lưu"</button>
+                    <button type="button" class=NUT_CHINH on:click=luu.clone() disabled=move || dang.get() || !doi.get()>"Lưu"</button>
                 })}
             </div>
             <Show when=move || mo.get()>

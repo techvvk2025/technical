@@ -35,6 +35,18 @@ pub struct Beo {
     /// Ô 11 "KHÁCH DỰ PHÒNG" (số); `None` nếu phiếu không ghi hoặc không đọc được.
     #[serde(default)]
     pub guests_reserve: Option<i32>,
+    /// Ô 14 "THỰC ĐƠN" (nguyên văn, mỗi dòng một dòng); rỗng nếu không đọc được. Dùng cho CHECKS-CC-DC (theo món).
+    #[serde(default)]
+    pub menu: String,
+    /// Ô 16 "THỨC UỐNG" (nguyên văn); rỗng nếu không đọc được.
+    #[serde(default)]
+    pub drinks: String,
+    /// Ô 18 "SẮP XẾP" (nguyên văn): số bàn, số khách mỗi bàn.
+    #[serde(default)]
+    pub arrangement: String,
+    /// Ô 20 "HÌNH THỨC PHỤC VỤ" (nguyên văn): "Portion", "chia món tại bàn"…
+    #[serde(default)]
+    pub service_style: String,
     /// Những trường không đọc được (hiển thị cho admin sau khi quét).
     pub warnings: Vec<String>,
 }
@@ -286,6 +298,12 @@ pub fn parse_items(items: &[Item]) -> Result<Beo, String> {
     let guests_guaranteed = guests_below(items, "KHÁCH ĐẢM BẢO");
     let guests_reserve = guests_below(items, "KHÁCH DỰ PHÒNG");
 
+    // ---- Ô 14 Thực đơn, 16 Thức uống, 18 Sắp xếp, 20 Hình thức phục vụ (CHECKS-CC-DC; không có thì để trống) ----
+    let menu = menu_block(items).unwrap_or_default();
+    let drinks = section_lines(items, "THỨC UỐNG").map(|g| join_wrapped(&g)).unwrap_or_default();
+    let arrangement = section_lines(items, "SẮP XẾP").map(|g| join_wrapped(&g)).unwrap_or_default();
+    let service_style = section_lines(items, "HÌNH THỨC").map(|g| join_wrapped(&g)).unwrap_or_default();
+
     Ok(Beo {
         contract_no,
         appendix_no,
@@ -305,6 +323,10 @@ pub fn parse_items(items: &[Item]) -> Result<Beo, String> {
         layout_code,
         guests_guaranteed,
         guests_reserve,
+        menu,
+        drinks,
+        arrangement,
+        service_style,
         warnings,
     })
 }
@@ -413,6 +435,25 @@ mod tests {
         assert_eq!(guests_below(&items, "KHÁCH DỰ PHÒNG"), Some(20));
     }
 
+    /// Ô 14 ở cột phải: lấy các dòng dưới nhãn, dừng ở "GHI CHÚ"; chữ ở cột nhãn bên trái không lấy.
+    #[test]
+    fn menu_block_right_column() {
+        let items = vec![
+            item(20.0, 60.0, 500.0, "KỸ THUẬT"),
+            item(80.0, 200.0, 500.0, "Âm thanh tiêu chuẩn"),
+            item(320.0, 380.0, 520.0, "THỰC ĐƠN"),
+            item(320.0, 500.0, 505.0, "Set Menu Mặn - Portion (x473 KHÁCH)"),
+            item(320.0, 420.0, 490.0, "Súp Kem Bí Đỏ"),
+            item(320.0, 340.0, 478.0, "**"),
+            item(320.0, 420.0, 466.0, "Gà Quay"),
+            item(320.0, 380.0, 440.0, "GHI CHÚ"),
+            item(320.0, 420.0, 425.0, "Không lấy"),
+        ];
+        let m = menu_block(&items).unwrap();
+        assert_eq!(m, "Set Menu Mặn - Portion (x473 KHÁCH)\nSúp Kem Bí Đỏ\n**\nGà Quay");
+        assert_eq!(menu_block(&items[..2]), None);
+    }
+
     #[test]
     fn guests_cells_same_line_or_missing() {
         let items = vec![item(100.0, 220.0, 500.0, "KHÁCH ĐẢM BẢO: 1.200 khách"), item(250.0, 330.0, 500.0, "KHÁCH DỰ PHÒNG")];
@@ -423,6 +464,32 @@ mod tests {
         assert_eq!(first_number("30."), Some(30));
         assert_eq!(first_number("không"), None);
     }
+}
+
+/// Ô 14 "THỰC ĐƠN". Nhãn nằm ở cột nhãn bên trái thì đọc như các mục khác; nhãn nằm ở cột phải (khối thực đơn) thì
+/// lấy các dòng dưới nhãn, cùng trang, từ mép trái của nhãn trở sang phải, dừng ở dòng "GHI CHÚ".
+/// [Chưa xác minh trên phiếu thật trong repo: không lưu BEO thật.]
+fn menu_block(items: &[Item]) -> Option<String> {
+    let label = items.iter().find(|i| norm(&i.text).starts_with("THỰC ĐƠN"))?;
+    let min_x = items.iter().filter(|i| i.page == label.page).map(|i| i.x0).fold(f64::MAX, f64::min);
+    if label.x0 < min_x + 6.0 {
+        return section_lines(items, "THỰC ĐƠN").map(|g| g.into_iter().map(|l| l.2).collect::<Vec<_>>().join("\n"));
+    }
+    // chữ ngay sau nhãn trên cùng đoạn (ví dụ "THỰC ĐƠN: Set Menu…")
+    let rest: String = label.text.chars().skip("THỰC ĐƠN".chars().count()).collect();
+    let rest = rest.trim_start_matches([':', ' ']).trim().to_string();
+    let col: Vec<&Item> = items.iter().filter(|i| i.page == label.page && i.y < label.y - 1.0 && i.x0 >= label.x0 - 15.0).collect();
+    let mut out: Vec<String> = Vec::new();
+    if !rest.is_empty() {
+        out.push(rest);
+    }
+    for (_, _, t) in lines_of(col) {
+        if norm(&t).trim_start().starts_with("GHI CHÚ") {
+            break;
+        }
+        out.push(t);
+    }
+    Some(out.join("\n")).filter(|s| !s.trim().is_empty())
 }
 
 /// Dòng thuộc khối thông tin gia đình (không phải tên sự kiện)?

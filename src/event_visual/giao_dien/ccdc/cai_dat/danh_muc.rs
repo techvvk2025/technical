@@ -8,7 +8,9 @@ use leptos::prelude::*;
 
 #[component]
 pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
-    let dong = RwSignal::new(s.thiet_bi.clone());
+    let goc = s.thiet_bi.clone();
+    let dong = RwSignal::new(goc.clone());
+    let doi = Memo::new(move |_| dong.with(|d| *d != goc));
     let msg = RwSignal::new(None::<Result<String, String>>);
     let dang = RwSignal::new(false);
     let mo = expect_context::<super::MoKhung>().danh_muc;
@@ -132,7 +134,7 @@ pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                 <NutAnHien mo/>
                 <span class="ml-auto"><LoiNhan msg/></span>
                 {them_duoc.then(|| view! { <button type="button" class=NUT on:click=them>"+ Thêm thiết bị"</button> })}
-                {co_sua.then(|| view! { <button type="button" class=NUT_CHINH on:click=luu disabled=move || dang.get()>"Lưu"</button> })}
+                {co_sua.then(|| view! { <button type="button" class=NUT_CHINH on:click=luu disabled=move || dang.get() || !doi.get()>"Lưu"</button> })}
             </div>
             <Show when=move || mo.get()>
             <div class="bang-cuon">

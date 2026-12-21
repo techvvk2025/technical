@@ -8,6 +8,7 @@
 //! Hàm ở đây là thân của các hàm server trong `api/ccdc.rs`.
 
 pub mod bo_phan_kt;
+pub mod doc_beo;
 pub mod du_lieu;
 pub mod ma;
 pub mod quyen;
@@ -93,13 +94,12 @@ pub async fn so_luong(user: &AuthUser, q: CcdcQuery) -> Result<CcdcView, ServerF
 
     let kho = kho_pool();
     let tb = du_lieu::thiet_bi(&kho).await.map_err(internal)?;
-    let tc = du_lieu::tieu_chuan(&kho).await.map_err(internal)?;
-    let sanh: Vec<(String, i32)> = du_lieu::sanh(&kho).await.map_err(internal)?.into_iter().map(|(_, t, n)| (t, n)).collect();
+    let cfg = du_lieu::cau_hinh(&kho).await.map_err(internal)?;
     let ds = du_lieu::tiec(&super::pool(), tu, den).await.map_err(internal)?;
 
     // Thiết bị tính cho thông báo: mọi bộ phận người này được nhận thông báo (admin: tất cả; người khác: bộ phận mình).
     let tinh_tb: Vec<ThietBi> = tb.iter().filter(|x| x.hien && quyen.xem_ma(&x.bo_phan)).cloned().collect();
-    let can: HashMap<i64, CanTiec> = ds.iter().map(|t| (t.id, tinh::can_cho_tiec(t, &tinh_tb, &tc, &sanh))).collect();
+    let can: HashMap<i64, CanTiec> = ds.iter().map(|t| (t.id, tinh::can_theo_cau_hinh(t, &tinh_tb, &cfg))).collect();
     let mut bo_phan_tb: Vec<String> = tinh_tb.iter().map(|x| x.bo_phan.clone()).collect();
     bo_phan_tb.sort();
     bo_phan_tb.dedup();
@@ -231,7 +231,14 @@ pub async fn cai_dat(user: &AuthUser, bo_phan_tc: String) -> Result<CcdcSettings
     } else {
         quyen.bo_phan.as_ref().map(|b| b.ma.clone()).or_else(|| xem.first().map(|b| b.ma.clone())).unwrap_or_default()
     };
-    let cot: Vec<&ThietBi> = tb.iter().filter(|x| x.bo_phan == bo_phan_tc && x.nguon_so == tinh::NguonSo::TieuChuan).collect();
+    // Cách tính theo bộ phận: cột của Thông số tiêu chuẩn chỉ gồm thiết bị đang tính theo bảng tiêu chuẩn.
+    let md = du_lieu::mac_dinh(&kho, &bo_phan_tc).await.map_err(internal)?;
+    let cua_bp: Vec<&ThietBi> = tb.iter().filter(|x| x.bo_phan == bo_phan_tc && x.nguon_so == tinh::NguonSo::TieuChuan).collect();
+    let cot: Vec<&ThietBi> = cua_bp.iter().copied().filter(|x| x.cach_tinh.unwrap_or(md) == tinh::CachTinh::TieuChuan).collect();
+    let loai_rows = du_lieu::loai_su_kien(&kho).await.map_err(internal)?;
+    let hs_rows = du_lieu::he_so(&kho).await.map_err(internal)?;
+    let tk_rows = du_lieu::tu_khoa(&kho).await.map_err(internal)?;
+    let ids_bp: Vec<Uuid> = cua_bp.iter().map(|x| x.an_id).collect();
     let tc = du_lieu::tieu_chuan(&kho).await.map_err(internal)?;
     let tieu_chuan = tc
         .iter()
@@ -248,6 +255,9 @@ pub async fn cai_dat(user: &AuthUser, bo_phan_tc: String) -> Result<CcdcSettings
         })
         .collect();
 
+    let loai_su_kien = du_lieu::api_loai(&loai_rows, &bo_phan_tc);
+    let tu_khoa_mon = du_lieu::api_tu_khoa(&tk_rows, &bo_phan_tc, "mon");
+    let tu_khoa_thuc_uong = du_lieu::api_tu_khoa(&tk_rows, &bo_phan_tc, "thuc_uong");
     Ok(CcdcSettings {
         nguon,
         nguon_noi,
@@ -264,6 +274,17 @@ pub async fn cai_dat(user: &AuthUser, bo_phan_tc: String) -> Result<CcdcSettings
         bo_phan_tc,
         thiet_bi_cot: cot.iter().map(|x| (x.an_id.to_string(), x.ten.clone())).collect(),
         tieu_chuan,
+        loai_su_kien,
+        sua_loai_chung: quyen.admin,
+        cach_tinh_ds: tinh::CACH_TINH.iter().map(|c| (c.ma().to_string(), c.ten().to_string())).collect(),
+        cach_tinh_mac_dinh: md.ma().to_string(),
+        cach_tinh_tb: cua_bp
+            .iter()
+            .map(|x| CachTinhTbCcdc { id: x.an_id.to_string(), ten: x.ten.clone(), cach_tinh: x.cach_tinh.map(|c| c.ma().to_string()).unwrap_or_default() })
+            .collect(),
+        he_so: du_lieu::api_he_so(&hs_rows, &ids_bp),
+        tu_khoa_mon,
+        tu_khoa_thuc_uong,
     })
 }
 
@@ -318,6 +339,30 @@ pub async fn luu_sanh(user: &AuthUser, dong: Vec<SanhCcdc>) -> Result<String, Se
         return Err(ServerFnError::new(quyen::KHONG_SUA));
     }
     let n = ghi(user, move |tx| Box::pin(async move { du_lieu::luu_sanh(tx, &dong).await })).await?;
+    Ok(da_luu(n))
+}
+
+pub async fn luu_loai_su_kien(user: &AuthUser, bo_phan: String, dong: Vec<LoaiSuKienCcdc>) -> Result<String, ServerFnError> {
+    let (q, _) = quyen_cua(user).await?;
+    let n = ghi(user, move |tx| Box::pin(async move { du_lieu::luu_loai_su_kien(tx, &q, &bo_phan, &dong).await })).await?;
+    Ok(da_luu(n))
+}
+
+pub async fn luu_cach_tinh(user: &AuthUser, bo_phan: String, mac_dinh: String, dong: Vec<CachTinhTbCcdc>) -> Result<String, ServerFnError> {
+    let (q, _) = quyen_cua(user).await?;
+    let n = ghi(user, move |tx| Box::pin(async move { du_lieu::luu_cach_tinh(tx, &q, &bo_phan, &mac_dinh, &dong).await })).await?;
+    Ok(da_luu(n))
+}
+
+pub async fn luu_he_so(user: &AuthUser, bo_phan: String, dong: Vec<HeSoCcdc>) -> Result<String, ServerFnError> {
+    let (q, _) = quyen_cua(user).await?;
+    let n = ghi(user, move |tx| Box::pin(async move { du_lieu::luu_he_so(tx, &q, &bo_phan, &dong).await })).await?;
+    Ok(da_luu(n))
+}
+
+pub async fn luu_tu_khoa(user: &AuthUser, bo_phan: String, thuc_uong: bool, dong: Vec<TuKhoaCcdc>) -> Result<String, ServerFnError> {
+    let (q, _) = quyen_cua(user).await?;
+    let n = ghi(user, move |tx| Box::pin(async move { du_lieu::luu_tu_khoa(tx, &q, &bo_phan, thuc_uong, &dong).await })).await?;
     Ok(da_luu(n))
 }
 
