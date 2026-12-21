@@ -396,6 +396,7 @@ impl SyncError {
 }
 
 /// Một lượt đồng bộ đầy đủ (cả hai chiều). Dùng `Google` do người gọi tạo (test dùng máy giả).
+#[cfg(test)]
 pub async fn run_with(pool: &PgPool, g: &Google) -> Result<Report, SyncError> {
     run_with_dir(pool, g, Chieu::CA_HAI).await
 }
