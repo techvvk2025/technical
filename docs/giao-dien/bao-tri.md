@@ -88,12 +88,12 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 - Form "Sửa chữa thiết bị" (mới, code hiện chỉ xem): Thiết bị (ID) · Tên thiết bị · Vị trí · Ngày ghi nhận · Tình trạng / mã lỗi · Nguyên nhân · Phương án · Tình trạng sau sửa chữa · Ngày bắt đầu · Ngày xong · Người nhập · Hủy / Thêm. Tên ô đã đối chiếu với cột Sheet (xem B8 bên dưới).
 
 > 🔒 **CHỐT "Thêm lần sửa chữa" (người dùng chọn 1b 2a 3a 4a):**
-> - **1b:** dòng mới "Sửa chữa thiết bị" (`maintenance.repair_add`) dưới Lịch sử sửa chữa ở Cài đặt ứng dụng, vai trò thấp nhất Người xem; ai được bật ở Cài đặt ứng dụng thì dùng được, không cần ngoại lệ trên vai trò. Hàm máy chủ kiểm quyền theo dòng này.
+> - **1b:** dòng mới "Sửa chữa thiết bị" (`maintenance.repair_add`) dưới Lịch sử sửa chữa ở Cài đặt ứng dụng, vai trò thấp nhất Người theo dõi (VIEWER); ai được bật ở Cài đặt ứng dụng thì dùng được, không cần ngoại lệ trên vai trò. Hàm máy chủ kiểm quyền theo dòng này.
 > - **2a:** dòng thêm tay chỉ lưu trong app (bảng `repair_log_entries`, nhóm `lich_su_sua_chua`), không ghi lên Google Sheet. Ghi nhật ký thao tác ở DB chính ngay sau khi lưu. Đồng bộ Sheet không xóa, không ghi đè dòng thêm tay.
-> - **3a:** dòng mới "Xóa lần sửa chữa" (`maintenance.repair_delete`), vai trò thấp nhất Người sửa, ngoại lệ không mở được. Chỉ xóa dòng thêm tay; dòng từ Sheet và dòng phiếu MAINTENANCE REQUIRED không xóa được.
+> - **3a:** dòng mới "Xóa lần sửa chữa" (`maintenance.repair_delete`), vai trò thấp nhất Người quản trị (EDITOR), ngoại lệ không mở được. Chỉ xóa dòng thêm tay; dòng từ Sheet và dòng phiếu MAINTENANCE REQUIRED không xóa được.
 > - **4a:** chọn thiết bị theo ID trong danh sách thiết bị (bảng tra `equipment_lookup`); Tên thiết bị và Vị trí tự điền, chỉ xem.
 >
-> **Điểm tự chọn khi viết code (chờ người dùng duyệt):**
+> **Điểm tự chọn khi viết code (người dùng đồng ý cả 7 điểm, 21/12/2026):**
 > - Mặc định khi tạo: "Sửa chữa thiết bị" bật cho Admin + Người quản trị (Admin bật thêm Người theo dõi ở Cài đặt ứng dụng); "Xóa lần sửa chữa" bật cho Admin + Người quản trị (`apps::INITIAL_ROLES_FROM`).
 > - Dòng giữ chỗ cũ `maintenance.repairs_edit` ở bảng Cài đặt ứng dụng thay bằng `maintenance.repair_add` + `maintenance.repair_delete`.
 > - Đánh dấu dòng tay: cột `origin` ('sheet' | 'manual') + `created_by` (`migrations_nhom/lich_su_sua_chua/0003_dong_them_tay.sql`); dấu vân tay `manual:<id>`. Code đồng bộ Sheet không sửa (chỉ thêm / sửa theo dấu vân tay, không xóa).
