@@ -14,7 +14,15 @@ Quy định chung của trang: `docs/giao-dien/lich-tiec.md` (CHECKS-CC-DC). L�
    - Kỹ thuật: cố định có âm thanh, ánh sáng hay không.
    - F&B: số bàn, ghế, ly phục vụ loại nào.
    - Bếp: số chén, dĩa cho từng món ăn, mỗi món cần loại riêng.
-   - Câu hỏi và phương án: xem tin nhắn 21/12/2026, ghi lại khi người dùng chọn.
+   - Phương án đưa ra (21/12/2026):
+     - 3.1 Danh sách loại sự kiện: (a) một danh sách chung cho mọi bộ phận · (b) mỗi bộ phận tự gõ.
+     - 3.2 Cách tính gắn vào: (a) từng thiết bị (cột "Cách tính" ở Danh mục) · (b) từng bộ phận.
+     - 3.3 Các cách tính: (a) theo bảng tiêu chuẩn (số cố định theo loại sự kiện + line + khoảng khách) · (b) theo khách (số khách × hệ số) · (c) theo bàn (số bàn = khách ÷ số khách mỗi bàn, làm tròn lên; × hệ số) · (d) theo món (danh mục món → loại chén/dĩa, đọc ô 14 Thực đơn BEO) · (e) theo thức uống (từ khóa ô 16 Thức uống → loại ly). Hệ số b, c có thể khác theo loại sự kiện.
+     - 3.4 Cần ảnh ô 14, ô 16 của 1–2 BEO (che tên khách); một món có dùng nhiều loại chén/dĩa không.
+   - **Người dùng trả lời (21/12/2026): "tôi chọn hết. không bỏ qua".**
+     - 3.3: chọn đủ a, b, c, d, e.
+     - 3.1, 3.2: hai phương án a/b loại trừ nhau; Claude đề xuất cách hiểu gộp, chờ người dùng xác nhận: 3.1 = danh sách chung, bộ phận được thêm loại riêng của mình; 3.2 = mỗi bộ phận có cách tính mặc định, từng thiết bị đổi được.
+     - 3.4: chưa có ảnh, chưa trả lời câu nhiều loại chén/dĩa.
 
 ## Còn mở từ trước
 
