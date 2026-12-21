@@ -43,3 +43,15 @@ Không lưu file BEO vào repo (có tên khách thật). Chỉ ghi cách trình 
 ## Còn mở từ trước
 
 - **Nút thu gọn (người dùng chọn 21/12/2026: "có. dạng bảng đều thu gọn hết", tức 2c):** mọi khung dạng bảng trong thẻ Cài đặt CHECKS-CC-DC (Danh mục thiết bị, Thông số tiêu chuẩn, Sảnh – số line, và các bảng mới của task này) có nút **Ẩn ▴ / Hiện ▾**; mở trang thì **thu gọn hết**.
+
+## Yêu cầu áp toàn app: nút Lưu và nút đồng bộ (người dùng nêu 21/12/2026)
+
+Hai mục này không riêng CHECKS-CC-DC, nhưng người dùng yêu cầu ghi vào task này.
+
+- **Nút sáng/mờ (người dùng chọn 2b):** mọi nút **"Lưu"** trong toàn app chỉ **sáng khi có thay đổi** so với dữ liệu đã lưu. Chưa thay đổi gì thì nút **mờ**, giống các nút đang mờ hiện nay.
+- **Nút đồng bộ (người dùng trả lời câu 1: "các nút có cơ chế đồng bộ"; câu 3: "c đồng bộ app, đồng bộ sheet"):** mọi nút có cơ chế đồng bộ đổi tên để rõ chiều:
+  - **"Đồng bộ app"** = lấy dữ liệu từ Google Sheet vào app. *(Claude hiểu như vậy, chờ người dùng xác nhận.)*
+  - **"Đồng bộ sheet"** = ghi dữ liệu từ app lên Google Sheet. *(Claude hiểu như vậy, chờ người dùng xác nhận.)*
+  - Các nút tìm thấy trong code (21/12/2026), cần rà lại đủ khi viết code:
+    - QUẢN TRỊ → Nguồn dữ liệu, nút "Đồng bộ" mỗi dòng nguồn và nút "Đồng bộ" trong hộp xem trước: chiều Sheet → app (`src/components/settings/nguon_du_lieu/hang_nguon.rs`, `src/components/sheet_sync_modal.rs`).
+    - Cài đặt Sửa chữa, nút "Đồng bộ ngay": chạy **cả hai chiều** (ghi thay đổi lên Sheet, nhập dòng mới từ Sheet, tải ảnh lên Drive) (`src/sua_chua/settings.rs`). **Còn mở:** tách thành 2 nút, hay đặt tên khác.
