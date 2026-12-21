@@ -44,4 +44,17 @@ Người dùng chọn lại từng ô (dùng hay không, cho bộ phận nào, �
 
 ### Kết quả người dùng chọn
 
-(chưa có)
+21/12/2026: bảng chọn để trống; Claude điền sẵn cột "dùng?" và "bộ phận" theo các lựa chọn đã chốt (19/12, 21/12); người dùng: "Có thông tin rồi thì làm" → áp dụng như dưới.
+
+| Mã | Dùng | Bộ phận |
+|---|---|---|
+| O01, O03 | Giữ như hiện tại | Mọi bộ phận |
+| O05, O06, O08, O09, O10, O11 | Dùng để tính | Mọi bộ phận |
+| O07 | Chỉ hiện thông tin | Mọi bộ phận |
+| O13, O14 | Dùng để tính | Kit |
+| O16, O18, O20 | Dùng để tính | F&B |
+| O22, O26 | Dùng để tính | Kỹ thuật |
+| O02, O04, O12, O15, O17, O19, O21, O23, O24, O25, O27, O28 | Không dùng | — |
+
+- **O13 (làm code):** đọc số khách set mặn / set chay từ ô "CỤ THỂ" (ví dụ "Set menu mặn - share (x400)", "Set menu chay - portion (x01)"), dùng thay cho dòng đầu O14; O13 không đọc được thì vẫn lấy từ dòng đầu O14 như cũ.
+- Cột "hiện ở đâu": chưa chọn, giữ như app hiện tại.

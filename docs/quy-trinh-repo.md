@@ -200,3 +200,11 @@ Chia theo 3 dạng, mỗi dạng theo cấp bậc **chung → từng thẻ → t
   - Ghi rõ chạy ở đâu (PowerShell, thư mục nào) trước lệnh đầu tiên.
   - Mọi lệnh `git` chạy khi dòng nhắc là `PS E:\technical-dev>`. Chạy ở chỗ khác sẽ báo `fatal: not a git repository` (lỗi L002).
 - **Thư mục (thói quen của người dùng, mặc định):** thư mục đã có thì dùng luôn, không tạo thêm thư mục con trùng tên. Đã đứng trong thư mục chính thì `git clone <địa chỉ> .` (dấu chấm); chưa có thư mục thì `git clone <địa chỉ> <đường dẫn đầy đủ>`.
+
+## 7. Cách làm việc với người dùng (người dùng yêu cầu 21/12/2026)
+
+- Nguyên văn: "Có thông tin rồi thì làm, trước khi làm đọc file lại. Không nhắc nữa."
+- Việc đã có thông tin (quy tắc, lựa chọn đã chốt trong docs): **làm luôn, không hỏi lại**, rồi báo kết quả.
+- **Trước khi làm, đọc lại file liên quan** (docs, file task, bảng chọn) để làm đúng nội dung mới nhất.
+- Không nhắc lại câu hỏi người dùng chưa trả lời. Chỉ hỏi khi thật sự thiếu thông tin; gom thành một câu ngắn, có sẵn đề xuất.
+- Xưng hô: người dùng là anh, Claude xưng em.
