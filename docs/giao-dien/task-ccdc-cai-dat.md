@@ -34,7 +34,11 @@ Không lưu file BEO vào repo (có tên khách thật). Chỉ ghi cách trình 
 - **Sắp xếp (ô 18):** có số bàn và số khách mỗi bàn, ví dụ "Set up 47 bàn tròn (44 bàn chính thức, 03 bàn dự phòng) - 11 khách/bàn", "Set up 50 bàn chính thức, 03 bàn dự phòng (bàn/10 khách)".
 - **Hình thức phục vụ (ô 20):** ví dụ "Dinner - Portion" (chia phần từng khách), "Phục vụ chia món tại bàn".
 - **Số khách:** khách đảm bảo có thể ghi kèm "(473 khách Mặn + 08 khách Chay)".
-- Câu hỏi tiếp theo (4–7): xem tin nhắn 21/12/2026.
+- **Người dùng chọn (21/12/2026):**
+  - 4a: Bếp tính theo **bảng từ khóa món**; mỗi từ khóa gắn một hoặc nhiều dụng cụ và số lượng (ví dụ "Súp" → chén súp + muỗng + dĩa lót; "Chè", "Kem" → chén tráng miệng; "Bánh Mì" → dĩa bánh mì). Món trong thực đơn chứa từ khóa thì cộng dụng cụ tương ứng.
+  - 5a: hình thức phục vụ (ô 20) ảnh hưởng cách tính: "Portion" tính theo khách; "chia món tại bàn" thì món chia tính theo bàn, chén cá nhân vẫn tính theo khách.
+  - 6a: số bàn đọc từ ô 18 Sắp xếp, gồm cả bàn dự phòng (ví dụ 47 = 44 chính thức + 03 dự phòng).
+  - 7a: phần Chay tính riêng theo số khách chay (ví dụ x08).
 
 ## Còn mở từ trước
 
