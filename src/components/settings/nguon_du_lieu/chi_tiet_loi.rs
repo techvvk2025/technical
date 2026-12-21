@@ -182,7 +182,7 @@ fn source_level_block(item: &SheetSourceItem, d: &SourceIssues, missing: &[Strin
                     </li>
                     <li>
                         <b>"Kiểm tra lại rồi đồng bộ"</b>
-                        <p class="text-slate-400">"Bấm Kiểm tra lại. Nhãn chuyển xanh thì bấm Đồng bộ."</p>
+                        <p class="text-slate-400">"Bấm Kiểm tra lại. Nhãn chuyển xanh thì bấm Kiểm tra dữ liệu rồi Đồng bộ app."</p>
                     </li>
                 </ol>
             </div>

@@ -92,7 +92,7 @@ pub fn DoiMatKhauForm(
                 {on_cancel.map(|_| view! {
                     <button type="button" class=cancel_class on:click=cancel>"Hủy"</button>
                 })}
-                <button type="submit" data-main="" class=submit_class disabled=move || pending.get()>
+                <button type="submit" data-main="" class=submit_class disabled=move || pending.get() || current.get().is_empty() || new_password.get().is_empty() || confirm.get().is_empty()>
                     {move || if pending.get() { "Đang lưu..." } else { "Lưu mật khẩu mới" }}
                 </button>
             </div>

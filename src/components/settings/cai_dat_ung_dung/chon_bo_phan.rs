@@ -78,6 +78,14 @@ fn Hop(
     let chosen = RwSignal::new(initial.clone().unwrap_or_default());
     let error = RwSignal::new(false);
     let current = initial.unwrap_or_default();
+    // Lưu chỉ sáng khi lựa chọn khác lúc mở (task-ccdc-cai-dat.md, 21/12/2026)
+    let goc = (all.get_untracked(), { let mut c = chosen.get_untracked(); c.sort(); c });
+    let doi = Memo::new(move |_| {
+        let mut c = chosen.get();
+        c.sort();
+        let now = (all.get(), c);
+        now.0 != goc.0 || (!now.0 && now.1 != goc.1)
+    });
     let boxes = departments
         .iter()
         .filter(|d| d.is_active || current.contains(&d.id))
@@ -148,6 +156,7 @@ fn Hop(
                 <button
                     type="button"
                     class=SUBMIT_CLASS
+                    disabled=move || !doi.get()
                     on:click=move |_| {
                         let is_all = all.get_untracked();
                         let ids = chosen.get_untracked();

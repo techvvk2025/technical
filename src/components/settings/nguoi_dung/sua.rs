@@ -32,6 +32,10 @@ pub(super) fn EditAccountModal(item: AccountItem, on_close: Callback<()>, on_sav
     let is_head = RwSignal::new(item.is_head);
     let new_dept_name = RwSignal::new(String::new());
     let new_dept_code = RwSignal::new(String::new());
+    // Lưu thay đổi chỉ sáng khi có thay đổi so với đã lưu (task-ccdc-cai-dat.md, 21/12/2026)
+    let snap = move || (full_name.get(), role.get(), dept.get(), is_head.get(), new_dept_name.get(), new_dept_code.get());
+    let goc = untrack(snap);
+    let doi = Memo::new(move |_| snap() != goc);
     let departments = Resource::new(|| (), |_| list_departments());
 
     // Một lần Lưu: sửa họ tên/vai trò (nếu đổi) rồi bộ phận (nếu đổi). Dừng ở bước đầu tiên bị từ chối.
@@ -187,7 +191,7 @@ pub(super) fn EditAccountModal(item: AccountItem, on_close: Callback<()>, on_sav
                 </p>
                 <DialogActions>
                     <button type="button" class=CANCEL_CLASS on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="submit" data-main="" class=SUBMIT_CLASS disabled=move || pending.get()>
+                    <button type="submit" data-main="" class=SUBMIT_CLASS disabled=move || pending.get() || !doi.get()>
                         {move || if pending.get() { "Đang lưu…" } else { "Lưu thay đổi" }}
                     </button>
                 </DialogActions>

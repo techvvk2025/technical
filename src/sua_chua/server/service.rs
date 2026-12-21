@@ -193,7 +193,7 @@ pub async fn check_connection() -> Result<Vec<CheckLine>, ServerFnError> {
     Ok(out)
 }
 
-pub async fn sync_now(u: &AuthUser) -> Result<Outcome, ServerFnError> {
+pub async fn sync_now(u: &AuthUser, chieu: sync::Chieu) -> Result<Outcome, ServerFnError> {
     let p = pool();
     let s = store::load(p).await.map_err(db_error)?;
     if !s.sheet_configured() && !s.folder_configured() {
@@ -203,7 +203,7 @@ pub async fn sync_now(u: &AuthUser) -> Result<Outcome, ServerFnError> {
     // Chạy nhiều lượt nếu còn việc (mỗi lượt có giới hạn số dòng/ảnh)
     let mut total = sync::Report::default();
     for _ in 0..5 {
-        match sync::run(p, false).await {
+        match sync::run_dir(p, false, chieu).await {
             Ok(r) => {
                 total.photos += r.photos;
                 total.imported += r.imported;
@@ -218,4 +218,17 @@ pub async fn sync_now(u: &AuthUser) -> Result<Outcome, ServerFnError> {
         }
     }
     Ok(Outcome { ok: true, message: format!("Đã đồng bộ: {}", total.summary()), code: String::new() })
+}
+
+/// "Kiểm tra dữ liệu": đọc Sheet để so với app, không ghi gì.
+pub async fn check_data() -> Result<crate::sua_chua::api::DataCheck, ServerFnError> {
+    let p = pool();
+    let s = store::load(p).await.map_err(db_error)?;
+    if !s.sheet_configured() && !s.folder_configured() {
+        return Ok(crate::sua_chua::api::DataCheck { ok: false, message: "Chưa đặt Google Sheet hoặc thư mục ảnh trong Cài đặt.".into(), ..Default::default() });
+    }
+    Ok(match sync::kiem_tra(p).await {
+        Ok(k) => crate::sua_chua::api::DataCheck::from_counts(k.sheet_moi, k.app_chua_ghi, k.anh_cho),
+        Err(m) => crate::sua_chua::api::DataCheck { ok: false, message: m, ..Default::default() },
+    })
 }

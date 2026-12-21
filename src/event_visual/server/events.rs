@@ -272,8 +272,9 @@ pub async fn upsert(
     let row: Option<(bool,)> = sqlx::query_as(
         "INSERT INTO events (event_key, contract_no, appendix_no, revision, event_date, slot, \
             event_type, event_name, guide_info, setup_time, event_time, event_start, event_end, \
-            location, technical, pdf, banner, layout_code, guests_guaranteed, guests_reserve) \
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) \
+            location, technical, pdf, banner, layout_code, guests_guaranteed, guests_reserve, \
+            menu_text, drinks_text, arrangement_text, service_text) \
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) \
          ON CONFLICT (event_key) DO UPDATE SET \
             contract_no = EXCLUDED.contract_no, appendix_no = EXCLUDED.appendix_no, \
             revision = EXCLUDED.revision, event_date = EXCLUDED.event_date, slot = EXCLUDED.slot, \
@@ -284,6 +285,8 @@ pub async fn upsert(
             technical = EXCLUDED.technical, pdf = COALESCE(EXCLUDED.pdf, events.pdf), \
             banner = EXCLUDED.banner, layout_code = EXCLUDED.layout_code, \
             guests_guaranteed = EXCLUDED.guests_guaranteed, guests_reserve = EXCLUDED.guests_reserve, \
+            menu_text = EXCLUDED.menu_text, drinks_text = EXCLUDED.drinks_text, \
+            arrangement_text = EXCLUDED.arrangement_text, service_text = EXCLUDED.service_text, \
             updated_at = now() \
          WHERE events.revision <= EXCLUDED.revision \
          RETURNING (xmax = 0)",
@@ -308,6 +311,10 @@ pub async fn upsert(
     .bind(&b.layout_code)
     .bind(b.guests_guaranteed)
     .bind(b.guests_reserve)
+    .bind(&b.menu)
+    .bind(&b.drinks)
+    .bind(&b.arrangement)
+    .bind(&b.service_style)
     .fetch_optional(pool)
     .await?;
     Ok(match row {
@@ -391,6 +398,10 @@ mod tests {
             layout_code: None,
             guests_guaranteed: Some(300),
             guests_reserve: Some(20),
+            menu: String::new(),
+            drinks: String::new(),
+            arrangement: String::new(),
+            service_style: String::new(),
             warnings: vec![],
         }
     }
@@ -440,6 +451,7 @@ mod tests {
             include_str!("../../../migrations/0008_event_visual.sql"),
             include_str!("../../../migrations/0016_stage_layout.sql"),
             include_str!("../../../migrations_nhom/tiec/0002_so_khach_beo.sql"),
+            include_str!("../../../migrations_nhom/tiec/0003_o_beo_bep_fb.sql"),
         ] {
             sqlx::raw_sql(sql).execute(&pool).await.ok()?;
         }

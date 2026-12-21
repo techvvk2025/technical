@@ -132,7 +132,7 @@ pub(super) fn DetailModal(id: String, on_close: Callback<()>, on_changed: Callba
                                                 <button type="button" class=PRIMARY_BTN disabled=move || busy.get() on:click=move |_| act.run("scrap_ok")>"Duyệt hủy thiết bị"</button>
                                                 <button type="button" class=DANGER_BTN disabled=move || busy.get() on:click=move |_| act.run("scrap_no")>"Từ chối hủy"</button>
                                             })}
-                                            {a.note.then(|| view! { <button type="button" class=GHOST_BTN disabled=move || busy.get() on:click=move |_| act.run("note")>"Lưu ghi chú"</button> })}
+                                            {a.note.then(|| view! { <button type="button" class=GHOST_BTN disabled=move || busy.get() || note.with(|n| n.trim().is_empty()) on:click=move |_| act.run("note")>"Lưu ghi chú"</button> })}
                                             {a.release.then(|| view! { <button type="button" class=GHOST_BTN disabled=move || busy.get() on:click=move |_| act.run("release")>"Trả lại hàng đợi"</button> })}
                                         </div>
                                     </div>

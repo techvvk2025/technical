@@ -99,6 +99,33 @@ impl SyncPreview {
         s
     }
 
+    /// Sheet có dữ liệu mới / khác app (nút "Kiểm tra dữ liệu" → "Đồng bộ app" sáng): dòng mới, dòng cập nhật, hoặc
+    /// (lịch Banquet) dòng trong app không còn trong Sheet sẽ bị xóa khi đồng bộ.
+    pub fn has_changes(&self) -> bool {
+        self.ok && !self.committed && (self.new_rows > 0 || self.updated_rows > 0 || (self.kind == "banquet" && self.not_in_sheet_total > 0))
+    }
+
+    /// Câu ngắn sau "Kiểm tra dữ liệu".
+    pub fn check_line(&self) -> String {
+        if !self.ok {
+            return self.message.clone();
+        }
+        if !self.has_changes() {
+            return "Sheet không có dữ liệu mới so với app.".to_string();
+        }
+        let mut parts = Vec::new();
+        if self.new_rows > 0 {
+            parts.push(format!("{} mới", self.new_rows));
+        }
+        if self.updated_rows > 0 {
+            parts.push(format!("{} cập nhật", self.updated_rows));
+        }
+        if self.kind == "banquet" && self.not_in_sheet_total > 0 {
+            parts.push(format!("{} không còn trong Sheet", self.not_in_sheet_total));
+        }
+        format!("Sheet có dữ liệu mới: {}.", parts.join(", "))
+    }
+
     pub fn blocked(message: impl Into<String>) -> Self {
         Self { ok: false, message: message.into(), ..Default::default() }
     }
@@ -219,4 +246,21 @@ pub async fn equipment_maintenance_log(code: String) -> Result<Vec<MaintenanceLo
             note,
         })
         .collect())
+}
+
+#[cfg(test)]
+mod kiem_tra_du_lieu_tests {
+    use super::SyncPreview;
+
+    /// "Đồng bộ app" chỉ sáng khi Sheet có dữ liệu mới / khác app (task-ccdc-cai-dat.md, 21/12/2026).
+    #[test]
+    fn has_changes_only_with_new_updated_or_banquet_removed() {
+        let p = |kind: &str, new_rows, updated_rows, gone| SyncPreview { ok: true, kind: kind.into(), new_rows, updated_rows, not_in_sheet_total: gone, ..Default::default() };
+        assert!(!p("equipment", 0, 0, 5).has_changes(), "thiết bị không có trong Sheet được giữ nguyên");
+        assert!(p("equipment", 1, 0, 0).has_changes() && p("repair_log", 0, 2, 0).has_changes());
+        assert!(p("banquet", 0, 0, 1).has_changes());
+        assert!(!SyncPreview::blocked("lỗi").has_changes());
+        assert_eq!(p("equipment", 0, 0, 0).check_line(), "Sheet không có dữ liệu mới so với app.");
+        assert_eq!(p("banquet", 2, 0, 1).check_line(), "Sheet có dữ liệu mới: 2 mới, 1 không còn trong Sheet.");
+    }
 }

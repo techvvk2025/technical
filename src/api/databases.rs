@@ -45,7 +45,7 @@ pub const GROUPS: &[GroupDef] = &[
         code: "kho_cc_dc",
         app: "Lịch tiệc",
         default_name: "Kho CC-DC cho sự kiện",
-        tables: &["ccdc_thiet_bi", "ccdc_tieu_chuan", "ccdc_tieu_chuan_so_luong", "ccdc_sanh"],
+        tables: &["ccdc_thiet_bi", "ccdc_tieu_chuan", "ccdc_tieu_chuan_so_luong", "ccdc_sanh", "ccdc_loai_su_kien", "ccdc_bo_phan_cach_tinh", "ccdc_he_so", "ccdc_tu_khoa", "ccdc_tu_khoa_dung_cu"],
     },
     GroupDef { code: "ho_so", app: "Hồ sơ", default_name: "Hồ sơ", tables: &["ho_so_log"] },
     GroupDef { code: "huong_dan_van_hanh", app: "Hồ sơ", default_name: "Hướng dẫn vận hành", tables: &[] },
@@ -228,6 +228,10 @@ pub struct DataGroupItem {
     pub mismatches: Vec<String>,
     /// E3 (a): lần tự sinh kế hoạch / tự đánh dấu bị bỏ qua vì một database không trả lời.
     pub skipped_job: Option<String>,
+    /// Bước sửa dữ liệu chạy sau bản cập nhật nhóm không làm được (ví dụ L025: không tìm thấy đúng một bộ phận
+    /// "Kỹ thuật" để đổi mã "KT" của kho CC-DC).
+    #[serde(default)]
+    pub update_note: Option<String>,
 }
 
 /// Line "✖ Chưa cập nhật được cấu trúc dữ liệu" of section D.
@@ -543,6 +547,7 @@ pub async fn list_data_groups() -> Result<Vec<DataGroupItem>, ServerFnError> {
                 lookup_pending: crate::server::databases::lookup::pending_text(g.code),
                 mismatches: crate::server::databases::checks::mismatches(g.code),
                 skipped_job: crate::server::databases::checks::skipped(g.code),
+                update_note: crate::server::databases::checks::note(g.code),
             }
         })
         .collect())

@@ -7,7 +7,7 @@ fn u(n: u128) -> Uuid {
 }
 
 fn tb(n: u128, ten: &str, bp: &str, nguon: NguonSo, kho: i32, du_phong: bool) -> ThietBi {
-    ThietBi { an_id: u(n), ten: ten.into(), bo_phan: bp.into(), nguon_so: nguon, co_trong_kho: kho, cong_du_phong: du_phong, hien: true }
+    ThietBi { an_id: u(n), ten: ten.into(), bo_phan: bp.into(), nguon_so: nguon, co_trong_kho: kho, cong_du_phong: du_phong, hien: true, cach_tinh: None }
 }
 
 fn dong(n: u128, bp: &str, loai: &str, line: i32, tu: i32, den: i32, dp: i32, sl: &[(u128, i32)]) -> TieuChuan {
@@ -33,6 +33,10 @@ fn tiec(id: i64, ngay: u32, slot: i32, loai: &str, vi_tri: &str, khach: Option<i
         vi_tri: vi_tri.into(),
         khach,
         tam: Tam { san_khau_lon: 7, san_khau_nho: 1, catwalk_lon: 2, catwalk_nho: 0 },
+        thuc_don: None,
+        thuc_uong: None,
+        sap_xep: None,
+        hinh_thuc: None,
     }
 }
 
@@ -228,4 +232,98 @@ fn chip_chon_tiec() {
     assert_eq!(all.iter().map(|c| (c.id, c.chon, c.sang)).collect::<Vec<_>>(), [(2, true, true), (1, true, false)]);
     let one = chip_tiec(&ds, Some(&[1]));
     assert_eq!(one.iter().map(|c| c.chon).collect::<Vec<_>>(), [false, true]);
+}
+
+fn tiec_beo(menu: &str, uong: &str, sap_xep: &str, hinh_thuc: &str) -> Tiec {
+    Tiec {
+        thuc_don: Some(menu.into()),
+        thuc_uong: Some(uong.into()),
+        sap_xep: Some(sap_xep.into()),
+        hinh_thuc: Some(hinh_thuc.into()),
+        ..tiec(9, 20, 18, "HAPPY WEDDING", "FELIX 1 - 2 LINES", Some(481))
+    }
+}
+
+fn tk(bp: &str, uong: bool, chu: &str, dc: &[(u128, i32, bool)]) -> TuKhoa {
+    TuKhoa { bo_phan: bp.into(), thuc_uong: uong, tu_khoa: chu.into(), dung_cu: dc.iter().map(|(a, n, b)| (u(*a), *n, *b)).collect() }
+}
+
+fn cau_hinh() -> (Vec<ThietBi>, CauHinh) {
+    let mut ghe = tb(20, "Ghế", "FB", NguonSo::TieuChuan, 600, false);
+    ghe.cach_tinh = Some(CachTinh::Khach);
+    let tbs = vec![
+        ghe,
+        tb(21, "Khăn bàn", "FB", NguonSo::TieuChuan, 60, true),
+        tb(22, "Ly bia", "FB", NguonSo::TieuChuan, 1000, false),
+        tb(23, "Jug", "FB", NguonSo::TieuChuan, 40, false),
+        tb(30, "Chén súp", "BEP", NguonSo::TieuChuan, 600, false),
+        tb(31, "Dĩa bánh mì", "BEP", NguonSo::TieuChuan, 600, false),
+        tb(32, "Dĩa lớn", "BEP", NguonSo::TieuChuan, 100, false),
+    ];
+    let mut cfg = CauHinh::default();
+    cfg.mac_dinh.insert("FB".into(), CachTinh::Ban);
+    cfg.mac_dinh.insert("BEP".into(), CachTinh::Mon);
+    cfg.he_so = vec![
+        HeSo { thiet_bi: u(20), loai: String::new(), he_so: 1.0 },
+        HeSo { thiet_bi: u(21), loai: String::new(), he_so: 1.0 },
+        HeSo { thiet_bi: u(21), loai: "happy wedding".into(), he_so: 2.0 },
+    ];
+    cfg.tu_khoa = vec![
+        tk("BEP", false, "Súp", &[(30, 1, false)]),
+        tk("BEP", false, "Bánh mì", &[(31, 1, false)]),
+        tk("BEP", false, "Gà", &[(32, 1, true)]),
+        tk("FB", true, "Bia", &[(22, 2, false), (23, 1, true)]),
+    ];
+    // dòng tiêu chuẩn FB có dự phòng 10 % (Khăn bàn có tích "Cộng dự phòng %")
+    cfg.tc = vec![dong(9, "FB", "Happy Wedding", 2, 1, 1000, 10, &[])];
+    (tbs, cfg)
+}
+
+#[test]
+fn cach_tinh_theo_khach_ban_mon_thuc_uong() {
+    let (mut tbs, cfg) = cau_hinh();
+    tbs[2].cach_tinh = Some(CachTinh::ThucUong);
+    tbs[3].cach_tinh = Some(CachTinh::ThucUong);
+    let menu = "Set Menu Mặn - Portion (x473 KHÁCH)\nSúp Kem\n**\nBò Hầm - Bánh Mì\n**\nGà Quay\nSet Menu Chay - Portion (x08 khách)\nSúp Nấm";
+    let t = tiec_beo(menu, "Nước ngọt, bia lon 330ml. Phục vụ bia bằng jug", "Set up 47 bàn tròn (44 bàn chính thức, 03 bàn dự phòng) - 11 khách/bàn", "Dinner - Portion");
+    let c = can_theo_cau_hinh(&t, &tbs, &cfg);
+    assert!(c.thieu.is_empty(), "{:?}", c.thieu);
+    assert_eq!(c.so[&u(20)], Some(481)); // ghế theo khách × 1
+    assert_eq!(c.so[&u(21)], Some(104)); // khăn bàn theo bàn × 2 (Happy Wedding) = 94, + 10 % → 104
+    assert_eq!(c.so[&u(22)], Some(962)); // ly bia 2 / khách
+    assert_eq!(c.so[&u(23)], Some(47)); // jug 1 / bàn
+    assert_eq!(c.so[&u(30)], Some(481)); // súp ở cả set mặn và set chay
+    assert_eq!(c.so[&u(31)], Some(473));
+    assert_eq!(c.so[&u(32)], Some(473)); // Portion: món chia vẫn theo khách
+    // chia món tại bàn: dĩa lớn (món chia) theo bàn của set mặn
+    let t2 = Tiec { hinh_thuc: Some("Phục vụ chia món tại bàn".into()), ..t.clone() };
+    let c2 = can_theo_cau_hinh(&t2, &tbs, &cfg);
+    assert_eq!(c2.so[&u(32)], Some(47));
+    assert_eq!(c2.so[&u(30)], Some(481)); // chén cá nhân vẫn theo khách
+
+    // BEO quét trước bản này: thiếu thực đơn / thức uống, chỉ thiết bị đó không tính
+    let t3 = Tiec { thuc_don: None, thuc_uong: None, sap_xep: None, ..t.clone() };
+    let c3 = can_theo_cau_hinh(&t3, &tbs, &cfg);
+    assert_eq!(c3.so[&u(30)], None);
+    assert_eq!(c3.so[&u(20)], Some(481));
+    assert_eq!(c3.so[&u(21)], None); // không có ô 18, không có số khách mỗi bàn
+    let ly: Vec<String> = c3.thieu.iter().map(|(_, w)| w.cau()).collect();
+    assert!(ly.iter().any(|l| l.contains("thực đơn")) && ly.iter().any(|l| l.contains("số bàn")) && ly.iter().any(|l| l.contains("thức uống")), "{ly:?}");
+    // hệ số chưa nhập
+    let mut cfg2 = cfg.clone();
+    cfg2.he_so.retain(|h| h.thiet_bi != u(20));
+    let c4 = can_theo_cau_hinh(&t, &tbs, &cfg2);
+    assert_eq!(c4.so[&u(20)], None);
+    assert!(c4.thieu.iter().any(|(bp, w)| bp == "FB" && *w == Thieu::HeSo("Ghế".into())));
+    // FB không dùng bảng tiêu chuẩn: không báo thiếu loại sự kiện dù không có dòng khớp
+    let t5 = Tiec { loai: "Gala".into(), ..t.clone() };
+    let c5 = can_theo_cau_hinh(&t5, &tbs, &cfg);
+    assert!(c5.thieu.is_empty(), "{:?}", c5.thieu);
+    assert_eq!(c5.so[&u(21)], Some(47)); // hệ số mọi loại = 1, không có dự phòng
+}
+
+#[test]
+fn so_ban_tu_khach_khi_o_18_khong_ghi_so_ban() {
+    let t = Tiec { sap_xep: Some("Bàn tròn, 10 khách/bàn".into()), ..tiec(1, 1, 18, "X", "", Some(95)) };
+    assert_eq!(so_ban_tiec(&t), Some(10));
 }

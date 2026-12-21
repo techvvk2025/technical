@@ -57,6 +57,13 @@ pub fn FormThietBi(
     let model_code = RwSignal::new(initial.model_code.clone());
     let frequency = RwSignal::new(initial.frequency_label.clone());
     let error = RwSignal::new(None::<String>);
+    // Nút lưu chỉ sáng khi có nội dung mới / thay đổi so với đã lưu (task-ccdc-cai-dat.md, 21/12/2026)
+    let snap = move || (code.get(), name.get(), group.get(), type_label.get(), location.get(), model_code.get(), frequency.get());
+    let goc = untrack(snap);
+    let doi = Memo::new(move |_| {
+        let now = snap();
+        if editing { now != goc } else { !now.1.trim().is_empty() }
+    });
 
     let action = Action::new(move |input: &EquipmentInput| {
         let input = input.clone();
@@ -232,7 +239,7 @@ pub fn FormThietBi(
                         type="submit"
                         data-main=""
                         class="h-10 rounded-[10px] bg-ui-accent-2 px-5 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60"
-                        disabled=move || pending.get()
+                        disabled=move || pending.get() || !doi.get()
                     >
                         {move || if pending.get() { "Đang lưu..." } else { submit_label }}
                     </button>

@@ -220,7 +220,7 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
                 <div class=FOOTER>
                     <span class="mr-auto text-xs text-slate-400">{move || progress.get()}</span>
                     <button type="button" class=GHOST_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="button" class=PRIMARY_BTN disabled=move || busy.get() on:click=submit>{move || if busy.get() { "Đang gửi…" } else { "Gửi yêu cầu" }}</button>
+                    <button type="button" class=PRIMARY_BTN disabled=move || busy.get() || (category.with(String::is_empty) && description.with(|d| d.trim().is_empty())) on:click=submit>{move || if busy.get() { "Đang gửi…" } else { "Gửi yêu cầu" }}</button>
                 </div>
             </div>
         </Modal>

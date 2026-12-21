@@ -37,6 +37,30 @@ const LINKS: &[(&str, &str, &str, Target)] = &[
 
 static MISMATCH: OnceLock<RwLock<HashMap<String, Vec<String>>>> = OnceLock::new();
 static SKIPPED: OnceLock<RwLock<HashMap<String, String>>> = OnceLock::new();
+/// Câu báo của bước sửa dữ liệu chạy sau bản cập nhật nhóm (ví dụ L025: mã bộ phận "KT" của kho CC-DC), theo nhóm.
+static NOTES: OnceLock<RwLock<HashMap<String, String>>> = OnceLock::new();
+
+fn notes_map() -> &'static RwLock<HashMap<String, String>> {
+    NOTES.get_or_init(Default::default)
+}
+
+/// Câu báo bước sửa dữ liệu sau cập nhật của nhóm (`None` = không có).
+pub fn note(code: &str) -> Option<String> {
+    notes_map().read().unwrap_or_else(|e| e.into_inner()).get(code).cloned()
+}
+
+/// Đặt (`Some`) hoặc xóa (`None`) câu báo bước sửa dữ liệu sau cập nhật của nhóm.
+pub fn set_note(code: &str, text: Option<String>) {
+    let mut map = notes_map().write().unwrap_or_else(|e| e.into_inner());
+    match text {
+        Some(t) => {
+            map.insert(code.to_string(), t);
+        }
+        None => {
+            map.remove(code);
+        }
+    }
+}
 
 fn mismatch_map() -> &'static RwLock<HashMap<String, Vec<String>>> {
     MISMATCH.get_or_init(Default::default)

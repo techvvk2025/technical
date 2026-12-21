@@ -396,11 +396,48 @@ pub async fn suachua_settings_check() -> Result<Vec<CheckLine>, ServerFnError> {
     crate::sua_chua::server::service::check_connection().await
 }
 
-/// Đồng bộ ngay: ghi các thay đổi lên Sheet, nhập dòng mới trong Sheet, tải ảnh đang chờ lên Drive.
+/// Kết quả "Kiểm tra dữ liệu" (người dùng chọn 2c, 21/12/2026): `sheet_new` > 0 thì "Đồng bộ app" sáng; `app_pending` > 0
+/// (yêu cầu chưa ghi lên Sheet + ảnh chờ tải lên Drive) thì "Đồng bộ sheet" sáng.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DataCheck {
+    pub ok: bool,
+    pub message: String,
+    pub sheet_new: usize,
+    pub app_pending: i64,
+}
+
+impl DataCheck {
+    pub fn from_counts(sheet_new: usize, dirty: i64, photos: i64) -> Self {
+        let mut parts = Vec::new();
+        parts.push(if sheet_new > 0 { format!("Sheet có {sheet_new} dòng mới chưa có trong app") } else { "Sheet không có dòng mới".to_string() });
+        if dirty > 0 || photos > 0 {
+            parts.push(format!("app có {dirty} yêu cầu chưa ghi lên Sheet, {photos} ảnh chờ tải lên Drive"));
+        } else {
+            parts.push("app không có thay đổi chưa ghi".to_string());
+        }
+        DataCheck { ok: true, message: format!("{}.", parts.join("; ")), sheet_new, app_pending: dirty + photos }
+    }
+}
+
+/// Kiểm tra dữ liệu: đọc Sheet để so với app (không ghi gì).
 #[server(prefix = "/api/suachua")]
-pub async fn suachua_sync_now() -> Result<Outcome, ServerFnError> {
+pub async fn suachua_check_data() -> Result<DataCheck, ServerFnError> {
+    crate::sua_chua::server::auth::admin().await?;
+    crate::sua_chua::server::service::check_data().await
+}
+
+/// Đồng bộ app (Sheet → app): nhập dòng mới do người khác nhập vào Sheet (ghi mã yêu cầu vào dòng đó).
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_sync_app() -> Result<Outcome, ServerFnError> {
     let user = crate::sua_chua::server::auth::admin().await?;
-    crate::sua_chua::server::service::sync_now(&user).await
+    crate::sua_chua::server::service::sync_now(&user, crate::sua_chua::server::sync::Chieu::APP).await
+}
+
+/// Đồng bộ sheet (app → Sheet): ghi các yêu cầu có thay đổi lên Sheet, tải ảnh đang chờ lên Drive.
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_sync_sheet() -> Result<Outcome, ServerFnError> {
+    let user = crate::sua_chua::server::auth::admin().await?;
+    crate::sua_chua::server::service::sync_now(&user, crate::sua_chua::server::sync::Chieu::SHEET).await
 }
 
 /// Thêm/sửa/ẩn một hạng mục (`id` rỗng = thêm mới).

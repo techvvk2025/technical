@@ -119,7 +119,7 @@ pub(super) fn HuongDan(kind: &'static str) -> impl IntoView {
                 <li><b class="text-white">"Chia sẻ sheet cho tài khoản dịch vụ. "</b>{share}</li>
                 <li><b class="text-white">"Thêm nguồn. "</b>"Bấm \"+ Thêm nguồn\" ở nhóm này, dán ID hoặc nguyên đường link của file, ghi tên tab (hoặc A:Z) và số hàng tiêu đề."</li>
                 <li><b class="text-white">"Kiểm tra. "</b>"Bấm \"Kiểm tra kết nối\" để chắc ứng dụng đọc được sheet và thấy đủ cột."</li>
-                <li><b class="text-white">"Đồng bộ lần đầu. "</b>"Bấm \"Đồng bộ\", xem trước dữ liệu rồi xác nhận để lưu vào ứng dụng."</li>
+                <li><b class="text-white">"Đồng bộ lần đầu. "</b>"Bấm \"Kiểm tra dữ liệu\" để app đọc Sheet và so với dữ liệu đang có; Sheet có dữ liệu mới thì nút \"Đồng bộ app\" sáng. Bấm \"Đồng bộ app\", xem trước dữ liệu rồi xác nhận để lưu vào ứng dụng."</li>
                 <li><b class="text-white">"Tự đồng bộ. "</b>"Chọn chu kỳ ở cột Tự đồng bộ nếu muốn ứng dụng tự cập nhật; để Tắt thì chỉ đồng bộ khi bấm."</li>
             </ol>
             <p class="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">"Lưu ý"</p>

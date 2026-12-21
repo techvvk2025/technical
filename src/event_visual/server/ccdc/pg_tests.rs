@@ -7,7 +7,7 @@ use sqlx::PgPool;
 
 use super::du_lieu;
 use super::quyen::{self, Quyen};
-use crate::event_visual::api::ccdc::{SanhCcdc, ThietBiCcdc, TieuChuanCcdc};
+use crate::event_visual::api::ccdc::{CachTinhTbCcdc, DungCuCcdc, HeSoCcdc, LoaiSuKienCcdc, SanhCcdc, ThietBiCcdc, TieuChuanCcdc, TuKhoaCcdc};
 use crate::server::auth::users::{AuthUser, Role};
 use crate::server::databases::group_migrations::run_bundled_on;
 
@@ -64,6 +64,11 @@ async fn danh_muc_tao_id_va_xoa_bi_tu_choi() {
         du_phong: None,
         so_luong: vec![(loa.to_string(), Some(n))],
     };
+    // loại sự kiện phải có trong danh sách Loại sự kiện (3.1)
+    let mut tx = p.begin().await.unwrap();
+    assert!(du_lieu::luu_tieu_chuan(&mut tx, &q, "KT", &[dong("Tiệc cưới", 4)]).await.unwrap_err().contains("chưa có trong danh sách"));
+    drop(tx);
+    sqlx::query("INSERT INTO ccdc_loai_su_kien (ten) VALUES ('Tiệc cưới'), ('Hội nghị'), ('Gala')").execute(&p).await.unwrap();
     let mut tx = p.begin().await.unwrap();
     du_lieu::luu_tieu_chuan(&mut tx, &q, "KT", &[dong("Tiệc cưới", 4), dong("Hội nghị", 2), dong("Gala", 0)]).await.unwrap();
     tx.commit().await.unwrap();
@@ -172,4 +177,95 @@ async fn quyen_doc_tu_database() {
     sqlx::query("INSERT INTO ccdc_nguoi_sua (user_id, department_id, added_by) VALUES ($1, $2, $3)").bind(tv).bind(dep).bind(truong).execute(&p).await.unwrap();
     let q = quyen::doc(&p, &au(tv, Role::Viewer, Some(dep))).await.unwrap();
     assert!(q.sua("KT") && !q.chon_nguoi(dep));
+}
+
+/// L025: 4 dòng tấm sân khấu / catwalk đổi "KT" sang mã bộ phận tên "Kỹ thuật"; không đúng một bộ phận thì không đổi,
+/// mục D có câu báo.
+#[tokio::test]
+async fn doi_ma_kt_sang_bo_phan_ky_thuat() {
+    use super::bo_phan_kt;
+    use crate::server::databases::checks;
+    let Some(p) = pool().await else { return };
+    let dem = |ma: &'static str| {
+        let p = p.clone();
+        async move { sqlx::query_scalar::<_, i64>("SELECT count(*) FROM ccdc_thiet_bi WHERE bo_phan = $1").bind(ma).fetch_one(&p).await.unwrap() }
+    };
+    assert_eq!(dem("KT").await, 4);
+    // chưa có bộ phận Kỹ thuật: không đổi, có câu báo
+    assert_eq!(bo_phan_kt::sua(&p).await.unwrap(), 0);
+    assert!(checks::note("kho_cc_dc").unwrap().contains("không có bộ phận"));
+    // hai bộ phận cùng tên: không đổi
+    sqlx::query("INSERT INTO departments (name, code) VALUES ('Kỹ Thuật', 'TECH'), ('KY THUAT', 'TECH2')").execute(&p).await.unwrap();
+    assert_eq!(bo_phan_kt::sua(&p).await.unwrap(), 0);
+    assert!(checks::note("kho_cc_dc").unwrap().contains("2 bộ phận"));
+    // đúng một bộ phận: đổi 4 dòng, câu báo mất; chạy lại không đổi gì
+    sqlx::query("DELETE FROM departments WHERE code = 'TECH2'").execute(&p).await.unwrap();
+    assert_eq!(bo_phan_kt::sua(&p).await.unwrap(), 4);
+    assert_eq!((dem("KT").await, dem("TECH").await), (0, 4));
+    assert!(checks::note("kho_cc_dc").is_none());
+    assert_eq!(bo_phan_kt::sua(&p).await.unwrap(), 0);
+}
+
+/// Cách tính theo bộ phận: loại sự kiện chung / riêng, cách tính, hệ số, bảng từ khóa; đọc lại thành cài đặt để tính.
+#[tokio::test]
+async fn cach_tinh_theo_bo_phan_luu_va_doc_lai() {
+    use super::tinh::CachTinh;
+    let Some(p) = pool().await else { return };
+    let q = admin();
+    let mut tx = p.begin().await.unwrap();
+    du_lieu::luu_danh_muc(&mut tx, &q, &[moi("Chén súp", "BEP", 600), moi("Ly bia", "FB", 900), moi("Ghế", "FB", 600)]).await.unwrap();
+    tx.commit().await.unwrap();
+    let (chen, ly, ghe) = (id_cua(&p, "Chén súp").await, id_cua(&p, "Ly bia").await, id_cua(&p, "Ghế").await);
+
+    // 3.1: loại chung (admin) + loại riêng của FB; trưởng bộ phận FB không thêm được loại chung
+    let loai = |ten: &str, rieng: bool| LoaiSuKienCcdc { id: String::new(), ten: ten.into(), rieng };
+    let mut tx = p.begin().await.unwrap();
+    let d = du_lieu::luu_loai_su_kien(&mut tx, &q, "FB", &[loai("HAPPY WEDDING", false), loai("Tiệc buffet đứng", true)]).await.unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(d.len(), 2);
+    let ds = du_lieu::loai_su_kien(&p).await.unwrap();
+    assert_eq!(du_lieu::api_loai(&ds, "FB").len(), 2);
+    assert_eq!(du_lieu::api_loai(&ds, "BEP").len(), 1, "loại riêng chỉ bộ phận FB thấy");
+    let truong_fb = Quyen { admin: false, bo_phan: Some(quyen::BoPhan { id: Uuid::nil(), ma: "FB".into(), ten: "F&B".into(), mau: "#000".into() }), truong: true, ..admin() };
+    let mut tx = p.begin().await.unwrap();
+    let mut them = du_lieu::api_loai(&ds, "FB");
+    them.push(loai("Gala", false));
+    assert!(du_lieu::luu_loai_su_kien(&mut tx, &truong_fb, "FB", &them).await.unwrap_err().contains("quản trị viên"));
+    drop(tx);
+
+    // 3.2: FB mặc định theo bàn, Ly bia đổi sang theo thức uống; BEP theo món
+    let mut tx = p.begin().await.unwrap();
+    let ct = |id: Uuid, c: &str| CachTinhTbCcdc { id: id.to_string(), ten: String::new(), cach_tinh: c.into() };
+    du_lieu::luu_cach_tinh(&mut tx, &q, "FB", "ban", &[ct(ly, "thuc_uong"), ct(ghe, "")]).await.unwrap();
+    du_lieu::luu_cach_tinh(&mut tx, &q, "BEP", "mon", &[]).await.unwrap();
+    // hệ số: Ghế 1 cho mọi loại, 1,5 cho HAPPY WEDDING; loại không có trong danh sách thì từ chối
+    let hs = |l: &str, h: f64| HeSoCcdc { thiet_bi_id: ghe.to_string(), loai_su_kien: l.into(), he_so: Some(h) };
+    assert!(du_lieu::luu_he_so(&mut tx, &q, "FB", &[hs("Không có", 1.0)]).await.unwrap_err().contains("chưa có trong danh sách"));
+    du_lieu::luu_he_so(&mut tx, &q, "FB", &[hs("", 1.0), hs("happy wedding", 1.5)]).await.unwrap();
+    assert!(du_lieu::luu_he_so(&mut tx, &q, "FB", &[hs("", 1.0), hs("happy wedding", 1.5)]).await.unwrap().is_empty(), "không đổi thì không ghi");
+    // từ khóa
+    let tk = |chu: &str, tb: Uuid, n: i32, theo_ban: bool| TuKhoaCcdc { id: String::new(), tu_khoa: chu.into(), dung_cu: vec![DungCuCcdc { thiet_bi_id: tb.to_string(), so_luong: Some(n), theo_ban }] };
+    du_lieu::luu_tu_khoa(&mut tx, &q, "BEP", false, &[tk("Súp", chen, 1, false)]).await.unwrap();
+    du_lieu::luu_tu_khoa(&mut tx, &q, "FB", true, &[tk("Bia", ly, 2, false)]).await.unwrap();
+    assert!(du_lieu::luu_tu_khoa(&mut tx, &q, "FB", true, &[tk("Bia", ly, 2, false), tk("BIA", ly, 1, false)]).await.unwrap_err().contains("trùng"));
+    tx.commit().await.unwrap();
+
+    let cfg = du_lieu::cau_hinh(&p).await.unwrap();
+    assert_eq!(cfg.mac_dinh.get("FB"), Some(&CachTinh::Ban));
+    assert_eq!(cfg.he_so.len(), 2);
+    assert_eq!(cfg.tu_khoa.len(), 2);
+    let tb = du_lieu::thiet_bi(&p).await.unwrap();
+    assert_eq!(tb.iter().find(|x| x.an_id == ly).unwrap().cach_tinh, Some(CachTinh::ThucUong));
+    assert_eq!(cfg.cach(tb.iter().find(|x| x.an_id == ghe).unwrap()), CachTinh::Ban);
+
+    // đổi tên loại chung: hệ số đổi theo; dụng cụ đang dùng ở từ khóa thì không xóa được
+    let ds = du_lieu::loai_su_kien(&p).await.unwrap();
+    let mut doi_ten = du_lieu::api_loai(&ds, "FB");
+    doi_ten[0].ten = "Happy Wedding 2".into();
+    let mut tx = p.begin().await.unwrap();
+    du_lieu::luu_loai_su_kien(&mut tx, &q, "FB", &doi_ten).await.unwrap();
+    assert!(du_lieu::xoa_thiet_bi(&mut tx, &q, chen).await.unwrap_err().contains("Súp"));
+    tx.commit().await.unwrap();
+    let l: i64 = sqlx::query_scalar("SELECT count(*) FROM ccdc_he_so WHERE loai_su_kien = 'Happy Wedding 2'").fetch_one(&p).await.unwrap();
+    assert_eq!(l, 1);
 }

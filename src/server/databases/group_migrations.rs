@@ -311,7 +311,7 @@ mod tests {
     }
 
     /// Every folder is a movable group, numbers run 1, 2, 3… with no gap. Update 1 holds only comments for the groups
-    /// whose tables `migrations/` made (tiec, ho_so); for a new group (kho_cc_dc) it creates every table of the group.
+    /// whose tables `migrations/` made (tiec, ho_so); for a new group (kho_cc_dc) the update files together create every table of the group.
     #[test]
     fn bundled_files_are_well_formed() {
         let codes = groups_with_updates();
@@ -325,9 +325,10 @@ mod tests {
             if code != "kho_cc_dc" {
                 assert!(is_comment_only(first), "nhóm {code}: file 0001 chỉ được có chú thích");
             } else {
-                let low = first.to_lowercase();
+                // nhóm mới: các file cập nhật (0001 và các bản sau) cùng nhau tạo đủ mọi bảng của nhóm
+                let low = list.iter().map(|m| m.sql.to_lowercase()).collect::<Vec<_>>().join("\n");
                 for t in group(code).unwrap().tables {
-                    assert!(low.contains(&format!("create table if not exists {t} ")), "nhóm {code}: file 0001 phải tạo bảng {t}");
+                    assert!(low.contains(&format!("create table if not exists {t} ")), "nhóm {code}: các file cập nhật phải tạo bảng {t}");
                 }
             }
         }

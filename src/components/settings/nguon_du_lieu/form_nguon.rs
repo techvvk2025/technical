@@ -38,6 +38,13 @@ pub(super) fn SourceFormModal(
     let header_row = RwSignal::new(item.as_ref().map(|i| i.header_row.to_string()).unwrap_or_else(|| "1".to_string()));
     let error = RwSignal::new(None::<String>);
     let check_result = RwSignal::new(None::<SheetCheckResult>);
+    // Lưu chỉ sáng khi có nội dung mới / thay đổi so với đã lưu (task-ccdc-cai-dat.md, 21/12/2026)
+    let snap = move || (kind.get(), label.get(), sheet_input.get(), range.get(), header_row.get());
+    let goc = untrack(snap);
+    let doi = Memo::new(move |_| {
+        let now = snap();
+        if is_edit { now != goc } else { !now.1.trim().is_empty() && !now.2.trim().is_empty() }
+    });
 
     let build = move || -> Result<SheetSourceInput, String> {
         let h = header_row
@@ -194,7 +201,7 @@ pub(super) fn SourceFormModal(
                 <button type="button" class=CANCEL_CLASS disabled=move || busy.get() on:click=on_test>
                     {move || if test.pending().get() { "Đang kiểm tra..." } else { "Kiểm tra kết nối" }}
                 </button>
-                <button type="button" class=SUBMIT_CLASS disabled=move || busy.get() on:click=on_save>
+                <button type="button" class=SUBMIT_CLASS disabled=move || busy.get() || !doi.get() on:click=on_save>
                     {move || if save.pending().get() { "Đang lưu..." } else { "Lưu" }}
                 </button>
             </div>

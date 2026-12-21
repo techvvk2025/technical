@@ -83,7 +83,7 @@ pub fn DatMatKhauLanDau(
             <button
                 type="submit"
                 class="h-11 w-full rounded-xl bg-cyan-400 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled=move || pending.get()
+                disabled=move || pending.get() || new_password.with(|p| p.is_empty()) || confirm.with(|c| c.is_empty())
             >
                 {move || if pending.get() { "Đang lưu…" } else { "Đặt mật khẩu và đăng nhập" }}
             </button>

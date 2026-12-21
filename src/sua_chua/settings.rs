@@ -1,5 +1,5 @@
 //! Cài đặt → Nguồn dữ liệu → Sửa chữa (ADMIN): link Sheet, tên tab, thư mục Drive chứa ảnh, chu kỳ tự đồng bộ, kiểm tra kết nối,
-//! đồng bộ ngay, và danh sách hạng mục / khu vực dùng trong form báo sửa.
+//! kiểm tra dữ liệu + "Đồng bộ app" (Sheet → app) / "Đồng bộ sheet" (app → Sheet), và danh sách hạng mục / khu vực dùng trong form báo sửa.
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -31,12 +31,17 @@ fn err_text(e: &ServerFnError) -> String {
     }
 }
 
+/// Kết quả "Kiểm tra dữ liệu" gần nhất (None = chưa kiểm hoặc vừa đồng bộ).
+#[derive(Clone, Copy)]
+struct DataCheckState(RwSignal<Option<DataCheck>>);
+
 #[component]
 pub fn SuaChuaSourcePanel() -> impl IntoView {
     let reload = RwSignal::new(0u32);
     // Thông báo nằm ở đây (không nằm trong Form) để không mất khi Form được dựng lại sau khi tải lại số liệu
     let note = RwSignal::new(None::<(bool, String)>);
     let loaded = Resource::new(move || reload.get(), |_| suachua_settings_get());
+    provide_context(DataCheckState(RwSignal::new(None)));
     view! {
         <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-5">
             <Transition fallback=|| view! { <p class="text-sm text-slate-400">"Đang tải…"</p> }>
@@ -90,14 +95,32 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
             }
         });
     };
-    let sync = move |_| {
+    // "Kiểm tra dữ liệu" (người dùng chọn 2c, 21/12/2026): trước khi bấm, cả "Đồng bộ app" và "Đồng bộ sheet" đều mờ.
+    // Kết quả nằm ở trang (không nằm trong Form) để bấm đồng bộ xong (tải lại số liệu) vẫn biết đã kiểm hay chưa.
+    let data = expect_context::<DataCheckState>().0;
+    let check_data = move |_| {
+        busy.set(true);
+        note.set(None);
+        data.set(None);
+        spawn_local(async move {
+            let r = suachua_check_data().await;
+            busy.set(false);
+            match r {
+                Ok(d) => data.set(Some(d)),
+                Err(e) => note.set(Some((false, err_text(&e)))),
+            }
+        });
+    };
+    let sync = move |sheet: bool| {
         busy.set(true);
         note.set(None);
         spawn_local(async move {
-            let r = suachua_sync_now().await;
+            let r = if sheet { suachua_sync_sheet().await } else { suachua_sync_app().await };
             busy.set(false);
             match r {
                 Ok(o) => {
+                    // đã đồng bộ chiều này: phải kiểm tra lại mới sáng
+                    data.set(None);
                     note.set(Some((o.ok, o.message)));
                     reload.update(|n| *n += 1);
                 }
@@ -105,6 +128,11 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
             }
         });
     };
+    let app_sang = Signal::derive(move || data.with(|d| d.as_ref().is_some_and(|d| d.ok && d.sheet_new > 0)));
+    let sheet_sang = Signal::derive(move || data.with(|d| d.as_ref().is_some_and(|d| d.ok && d.app_pending > 0)));
+    // Lưu chỉ sáng khi có thay đổi so với đã lưu
+    let goc = (v.sheet.clone(), v.tab.clone(), v.folder.clone(), v.interval_minutes.map(|m| m.to_string()).unwrap_or_default());
+    let doi = Memo::new(move |_| (sheet.get(), tab.get(), folder.get(), interval.get()) != goc);
 
     let last = v.last_sync_at.clone();
     let last_ok = v.last_sync_ok;
@@ -146,10 +174,17 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
             </div>
         </div>
         <div class="mt-4 flex flex-wrap gap-3">
-            <button type="button" class=SUBMIT_CLASS disabled=move || busy.get() on:click=save>{move || if busy.get() { "Đang xử lý…" } else { "Lưu" }}</button>
+            <button type="button" class=SUBMIT_CLASS disabled=move || busy.get() || !doi.get() on:click=save>{move || if busy.get() { "Đang xử lý…" } else { "Lưu" }}</button>
             <button type="button" class=SECONDARY_CLASS disabled=move || busy.get() on:click=check>"Kiểm tra kết nối"</button>
-            <button type="button" class=SECONDARY_CLASS disabled=move || busy.get() on:click=sync>"Đồng bộ ngay"</button>
+            <span class="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 p-1">
+                <button type="button" class=SMALL_BTN data-testid="kiem-tra-du-lieu" disabled=move || busy.get() on:click=check_data title="Đọc Sheet và so với dữ liệu trong app (không ghi gì)">"Kiểm tra dữ liệu"</button>
+                <button type="button" class=SECONDARY_CLASS data-testid="dong-bo-app" disabled=move || busy.get() || !app_sang.get() on:click=move |_| sync(false) title="Sheet → app: nhập dòng mới do người khác nhập vào Sheet">"Đồng bộ app"</button>
+                <button type="button" class=SECONDARY_CLASS data-testid="dong-bo-sheet" disabled=move || busy.get() || !sheet_sang.get() on:click=move |_| sync(true) title="App → Sheet: ghi các yêu cầu có thay đổi lên Sheet, tải ảnh chờ lên Drive">"Đồng bộ sheet"</button>
+            </span>
         </div>
+        {move || data.get().map(|d| view! {
+            <p class=if d.ok { "mt-2 text-xs text-slate-300" } else { "mt-2 text-xs text-rose-300" } data-testid="ket-qua-kiem-tra-du-lieu">{d.message}</p>
+        })}
         <div class="mt-4 space-y-1 rounded-xl border border-white/10 bg-slate-950/60 p-4 text-xs text-slate-300">
             <p>
                 "Lần gần nhất: "
@@ -231,7 +266,7 @@ fn Categories(items: Vec<Category>, reload: RwSignal<u32>) -> impl IntoView {
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <input class=format!("{INPUT_CLASS} !h-10 min-w-0 flex-1") placeholder="Tên hạng mục mới" maxlength="60" prop:value=move || name.get() on:input=move |ev| name.set(event_target_value(&ev)) />
                 <label class="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" prop:checked=move || requires.get() on:change=move |ev| requires.set(event_target_checked(&ev)) />"Bắt buộc vị trí"</label>
-                <button type="button" class=SMALL_BTN disabled=move || busy.get() on:click=add>"Thêm"</button>
+                <button type="button" class=SMALL_BTN disabled=move || busy.get() || name.with(|n| n.trim().is_empty()) on:click=add>"Thêm"</button>
             </div>
             {move || { let n = note.get(); (!n.is_empty()).then(|| view! { <p class="mt-1 text-xs text-rose-300">{n}</p> }) }}
         </div>
@@ -274,7 +309,7 @@ fn Areas(items: Vec<AreaItem>, reload: RwSignal<u32>) -> impl IntoView {
             </ul>
             <div class="mt-2 flex items-center gap-2">
                 <input class=format!("{INPUT_CLASS} !h-10 min-w-0 flex-1") placeholder="Tên khu vực mới" maxlength="80" prop:value=move || name.get() on:input=move |ev| name.set(event_target_value(&ev)) />
-                <button type="button" class=SMALL_BTN disabled=move || busy.get() on:click=add>"Thêm"</button>
+                <button type="button" class=SMALL_BTN disabled=move || busy.get() || name.with(|n| n.trim().is_empty()) on:click=add>"Thêm"</button>
             </div>
             {move || { let n = note.get(); (!n.is_empty()).then(|| view! { <p class="mt-1 text-xs text-rose-300">{n}</p> }) }}
         </div>

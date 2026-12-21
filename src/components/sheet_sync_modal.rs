@@ -1,5 +1,6 @@
 //! Hộp thoại đồng bộ Google Sheet -> ứng dụng (TASK-105): xem trước rồi mới lưu.
-//! Mở hộp thoại là tự chạy "xem trước" (đọc sheet, chạy thử, hoàn tác). Chỉ nút "Đồng bộ" mới ghi dữ liệu.
+//! Mở hộp thoại là tự chạy "xem trước" (đọc sheet, chạy thử, hoàn tác). Chỉ nút "Đồng bộ app" mới ghi dữ liệu; nút này
+//! chỉ sáng khi bản xem trước có dữ liệu mới / khác app (task-ccdc-cai-dat.md, 21/12/2026).
 
 use leptos::prelude::*;
 
@@ -35,7 +36,7 @@ pub fn SheetSyncModal(
 ) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
 
-    // Kết quả đang hiển thị: lúc đầu là bản xem trước, sau khi bấm "Đồng bộ" là kết quả thật.
+    // Kết quả đang hiển thị: lúc đầu là bản xem trước, sau khi bấm "Đồng bộ app" là kết quả thật.
     let shown = RwSignal::new(None::<SyncPreview>);
 
     let is_banquet = kind == "banquet";
@@ -89,7 +90,7 @@ pub fn SheetSyncModal(
         shown.with(|s| s.as_ref().is_some_and(|p| p.ok && !p.committed && !p.confirm_reason.is_empty()))
     });
     let can_commit = Signal::derive(move || {
-        shown.with(|s| s.as_ref().is_some_and(|p| p.ok && !p.committed))
+        shown.with(|s| s.as_ref().is_some_and(|p| p.has_changes()))
             && (!needs_confirm.get() || confirmed.get())
             && !saving.get()
             && !preview.pending().get()
@@ -97,7 +98,7 @@ pub fn SheetSyncModal(
     let done = Signal::derive(move || shown.with(|s| s.as_ref().is_some_and(|p| p.committed)));
 
     view! {
-        <Modal title=format!("Đồng bộ: {label}") on_close=on_close wide=true>
+        <Modal title=format!("Đồng bộ app: {label}") on_close=on_close wide=true>
             {move || {
                 if loading.get() {
                     view! { <p class="py-8 text-center text-sm text-slate-400">"Đang đọc Google Sheet và kiểm tra dữ liệu..."</p> }
@@ -146,7 +147,7 @@ pub fn SheetSyncModal(
                                 commit.dispatch((confirmed.get_untracked(), hash));
                             }
                         >
-                            {move || if saving.get() { "Đang đồng bộ..." } else { "Đồng bộ" }}
+                            {move || if saving.get() { "Đang đồng bộ..." } else { "Đồng bộ app" }}
                         </button>
                     })
                 }}
@@ -214,7 +215,7 @@ fn PreviewBody(p: SyncPreview) -> impl IntoView {
     } else {
         view! {
             <p class="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-sm text-amber-200" role="status">
-                "Đây là bản xem trước, chưa lưu gì. Kiểm tra rồi bấm \"Đồng bộ\" để lưu."
+                "Đây là bản xem trước, chưa lưu gì. Kiểm tra rồi bấm \"Đồng bộ app\" để lưu."
             </p>
         }
         .into_any()

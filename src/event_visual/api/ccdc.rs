@@ -134,6 +134,46 @@ pub struct SanhCcdc {
     pub so_line: Option<i32>,
 }
 
+/// Một loại sự kiện (3.1): `rieng` = loại riêng của bộ phận đang lọc (chỉ bộ phận đó thấy); không = loại chung.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LoaiSuKienCcdc {
+    pub id: String,
+    pub ten: String,
+    pub rieng: bool,
+}
+
+/// Cách tính của một thiết bị (3.2): `cach_tinh` trống = theo mặc định của bộ phận.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CachTinhTbCcdc {
+    pub id: String,
+    pub ten: String,
+    pub cach_tinh: String,
+}
+
+/// Hệ số theo khách / theo bàn (3.3 b, c): `loai_su_kien` trống = mọi loại sự kiện.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HeSoCcdc {
+    pub thiet_bi_id: String,
+    pub loai_su_kien: String,
+    pub he_so: Option<f64>,
+}
+
+/// Một dụng cụ của từ khóa: số lượng mỗi khách (hoặc mỗi bàn khi `theo_ban` = món chia).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DungCuCcdc {
+    pub thiet_bi_id: String,
+    pub so_luong: Option<i32>,
+    pub theo_ban: bool,
+}
+
+/// Một dòng bảng từ khóa món (4a) / thức uống.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TuKhoaCcdc {
+    pub id: String,
+    pub tu_khoa: String,
+    pub dung_cu: Vec<DungCuCcdc>,
+}
+
 /// Người được sửa (ô 12): `nhan` = "Trưởng bộ phận …" hoặc họ tên; `bo_duoc` = có nút bỏ.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct NguoiSuaCcdc {
@@ -173,6 +213,20 @@ pub struct CcdcSettings {
     /// (id, tên) thiết bị làm cột của Thông số tiêu chuẩn
     pub thiet_bi_cot: Vec<(String, String)>,
     pub tieu_chuan: Vec<TieuChuanCcdc>,
+    /// loại sự kiện chung + loại riêng của bộ phận đang lọc (3.1)
+    pub loai_su_kien: Vec<LoaiSuKienCcdc>,
+    /// sửa được danh sách loại sự kiện chung (admin)
+    pub sua_loai_chung: bool,
+    /// (mã, tên) 5 cách tính (3.3)
+    pub cach_tinh_ds: Vec<(String, String)>,
+    /// cách tính mặc định của bộ phận đang lọc (3.2)
+    pub cach_tinh_mac_dinh: String,
+    /// thiết bị của bộ phận đang lọc (trừ tấm sân khấu / catwalk) và cách tính riêng
+    pub cach_tinh_tb: Vec<CachTinhTbCcdc>,
+    /// hệ số của thiết bị bộ phận đang lọc
+    pub he_so: Vec<HeSoCcdc>,
+    pub tu_khoa_mon: Vec<TuKhoaCcdc>,
+    pub tu_khoa_thuc_uong: Vec<TuKhoaCcdc>,
 }
 
 /// Thẻ 1 "Số lượng thiết bị dùng cho tiệc".
@@ -229,4 +283,33 @@ pub async fn ccdc_luu_sanh(dong: Vec<SanhCcdc>) -> Result<String, ServerFnError>
 pub async fn ccdc_nguoi_sua(bo_phan_id: String, user_id: String, them: bool) -> Result<String, ServerFnError> {
     let user = crate::api::auth::require_user().await?;
     crate::event_visual::server::ccdc::nguoi_sua(&user, bo_phan_id, user_id, them).await
+}
+
+/// Lưu danh sách loại sự kiện (3.1): loại chung (chỉ admin đổi) và loại riêng của bộ phận `bo_phan`. Danh sách đầy đủ:
+/// loại không còn trong danh sách bị xóa (đang dùng ở Thông số tiêu chuẩn hoặc hệ số thì từ chối).
+#[server(prefix = "/api/events")]
+pub async fn ccdc_luu_loai_su_kien(bo_phan: String, dong: Vec<LoaiSuKienCcdc>) -> Result<String, ServerFnError> {
+    let user = crate::api::auth::require_user().await?;
+    crate::event_visual::server::ccdc::luu_loai_su_kien(&user, bo_phan, dong).await
+}
+
+/// Lưu cách tính mặc định của bộ phận và cách tính riêng từng thiết bị (3.2).
+#[server(prefix = "/api/events")]
+pub async fn ccdc_luu_cach_tinh(bo_phan: String, mac_dinh: String, dong: Vec<CachTinhTbCcdc>) -> Result<String, ServerFnError> {
+    let user = crate::api::auth::require_user().await?;
+    crate::event_visual::server::ccdc::luu_cach_tinh(&user, bo_phan, mac_dinh, dong).await
+}
+
+/// Lưu hệ số theo khách / theo bàn của các thiết bị bộ phận `bo_phan` (danh sách đầy đủ).
+#[server(prefix = "/api/events")]
+pub async fn ccdc_luu_he_so(bo_phan: String, dong: Vec<HeSoCcdc>) -> Result<String, ServerFnError> {
+    let user = crate::api::auth::require_user().await?;
+    crate::event_visual::server::ccdc::luu_he_so(&user, bo_phan, dong).await
+}
+
+/// Lưu bảng từ khóa món (`thuc_uong` = false) hoặc thức uống của bộ phận `bo_phan` (danh sách đầy đủ).
+#[server(prefix = "/api/events")]
+pub async fn ccdc_luu_tu_khoa(bo_phan: String, thuc_uong: bool, dong: Vec<TuKhoaCcdc>) -> Result<String, ServerFnError> {
+    let user = crate::api::auth::require_user().await?;
+    crate::event_visual::server::ccdc::luu_tu_khoa(&user, bo_phan, thuc_uong, dong).await
 }

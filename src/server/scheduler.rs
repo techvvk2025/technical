@@ -124,7 +124,7 @@ fn note_skipped(kind: &str, label: &str, ok: bool, msg: &str) {
     }
 }
 
-/// Chạy một nguồn như khi Admin bấm "Đồng bộ" rồi lưu. Trả về (thành công?, câu mô tả);
+/// Chạy một nguồn như khi Admin bấm "Đồng bộ app" rồi lưu. Trả về (thành công?, câu mô tả);
 /// `None` = đang có lượt đồng bộ khác giữ khoá (không phải lỗi, để lượt sau).
 pub async fn run_one(pool: &PgPool, actor: Uuid, id: Uuid, kind: &str) -> Option<(bool, String)> {
     use crate::server::sheet_sync::db::{fetch, run_labeled, RunOpts, SyncError};

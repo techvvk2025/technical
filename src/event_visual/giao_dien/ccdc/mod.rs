@@ -59,6 +59,7 @@ pub fn ChecksCcdcPage() -> impl IntoView {
         },
     );
     let tai_lai = Callback::new(move |_: ()| cai_dat.refetch());
+    provide_context(cai_dat::MoKhung::moi());
     let tab = move |mo: bool, chu: &'static str, href: &'static str| {
         view! {
             <a

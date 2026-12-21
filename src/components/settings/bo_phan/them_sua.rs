@@ -20,6 +20,14 @@ pub(super) fn CuaSoBoPhan(item: Option<DepartmentItem>, on_close: Callback<()>, 
     let color = RwSignal::new(start_color.clone());
     let dots = palette_with(&start_color);
     let error = RwSignal::new(None::<String>);
+    // Lưu chỉ sáng khi có nội dung mới / thay đổi so với đã lưu (task-ccdc-cai-dat.md, 21/12/2026)
+    let is_edit = editing_id.is_some();
+    let snap = move || (name.get(), code.get(), description.get(), color.get());
+    let goc = untrack(snap);
+    let doi = Memo::new(move |_| {
+        let now = snap();
+        if is_edit { now != goc } else { !now.0.trim().is_empty() }
+    });
 
     let action = Action::new(move |input: &(String, String, String, String)| {
         let (name, code, description, color) = input.clone();
@@ -92,7 +100,7 @@ pub(super) fn CuaSoBoPhan(item: Option<DepartmentItem>, on_close: Callback<()>, 
                 <p class=ERROR class:hidden=move || error.get().is_none() role="alert">{move || error.get()}</p>
                 <DialogActions>
                     <button type="button" class=CANCEL on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="submit" class=SUBMIT disabled=move || pending.get()>
+                    <button type="submit" class=SUBMIT disabled=move || pending.get() || !doi.get()>
                         {move || if pending.get() { "Đang lưu…" } else { "Lưu" }}
                     </button>
                 </DialogActions>

@@ -1,7 +1,11 @@
-//! Đồng bộ Sửa chữa với Google (chạy nền trong bộ lập lịch, hoặc ngay khi Admin bấm "Đồng bộ ngay"):
+//! Đồng bộ Sửa chữa với Google (chạy nền trong bộ lập lịch, hoặc khi Admin bấm "Đồng bộ app" / "Đồng bộ sheet"):
 //! 1. tải ảnh đang chờ lên Drive (thư mục `năm-tháng / mã thiết bị`),
 //! 2. đọc Sheet: thêm tiêu đề còn thiếu, nhập dòng mới do người khác nhập (Google Form...), ghi mã yêu cầu vào dòng đó,
 //! 3. ghi các yêu cầu có thay đổi (`sheet_dirty`) lên Sheet: cập nhật dòng đã có (theo cột Mã yêu cầu) hoặc thêm dòng mới.
+//!
+//! Hai chiều tách được (người dùng chọn 2a, 21/12/2026): "Đồng bộ app" = Sheet → app (bước 2, kèm ghi mã yêu cầu vào
+//! dòng vừa nhập để lần sau không nhập lại); "Đồng bộ sheet" = app → Sheet (bước 1 và 3). Bộ lập lịch chạy cả hai.
+//! "Kiểm tra dữ liệu" (`kiem_tra`) chỉ đọc Sheet để đếm dòng mới, không ghi gì.
 //!
 //! Database là nơi lưu chính; Sheet là bản ghi ra. Chỉ yêu cầu có thay đổi mới bị ghi đè, và chỉ các cột đã nhận theo tiêu đề.
 
@@ -274,7 +278,20 @@ async fn import_one(pool: &PgPool, actor: Uuid, r: &ImportRow) -> Result<String,
     Ok(code)
 }
 
-async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Option<Uuid>, rep: &mut Report) -> Result<(), SyncError> {
+/// Chiều đồng bộ: `nhap` = Sheet → app (nhập dòng mới), `ghi` = app → Sheet (ghi yêu cầu có thay đổi, tải ảnh lên Drive).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Chieu {
+    pub nhap: bool,
+    pub ghi: bool,
+}
+
+impl Chieu {
+    pub const CA_HAI: Chieu = Chieu { nhap: true, ghi: true };
+    pub const APP: Chieu = Chieu { nhap: true, ghi: false };
+    pub const SHEET: Chieu = Chieu { nhap: false, ghi: true };
+}
+
+async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Option<Uuid>, rep: &mut Report, chieu: Chieu) -> Result<(), SyncError> {
     // Tên tab người dùng nhập có thể lệch hoa/thường hay dấu cách: dùng tên THẬT trong file cho mọi lệnh đọc/ghi
     let tab_info = g.resolve_tab(&s.sheet_id, &s.tab_name).await?;
     let tab = &tab_info.title;
@@ -298,7 +315,7 @@ async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Opti
 
     // 2. Nhập dòng mới do người khác nhập
     let code_col = cols.index[&Field::Code];
-    if let Some(actor) = actor {
+    if let Some(actor) = actor.filter(|_| chieu.nhap) {
         for imp in sheet_map::find_imports(data, 2, &cols) {
             let code = import_one(pool, actor, &imp).await.map_err(db_err)?;
             writes.push((format!("{}!{}{}", sheet_map::quote_tab(tab), sheet_map::col_letter(code_col), imp.row1), vec![vec![code.clone()]]));
@@ -309,8 +326,9 @@ async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Opti
 
     // 3. Yêu cầu có thay đổi
     let group_pool = repo::data(pool);
-    let ids_at: Vec<(Uuid, DateTime<Utc>)> = sqlx::query_as("SELECT id, updated_at FROM facility_repairs WHERE sheet_dirty ORDER BY updated_at, id LIMIT $1")
+    let ids_at: Vec<(Uuid, DateTime<Utc>)> = sqlx::query_as("SELECT id, updated_at FROM facility_repairs WHERE sheet_dirty AND $2 ORDER BY updated_at, id LIMIT $1")
         .bind(MAX_ROWS_PER_RUN + 1)
+        .bind(chieu.ghi)
         .fetch_all(&group_pool)
         .await
         .map_err(db_err)?;
@@ -377,19 +395,25 @@ impl SyncError {
     }
 }
 
-/// Một lượt đồng bộ đầy đủ. Dùng `Google` do người gọi tạo (test dùng máy giả).
+/// Một lượt đồng bộ đầy đủ (cả hai chiều). Dùng `Google` do người gọi tạo (test dùng máy giả).
+#[cfg(test)]
 pub async fn run_with(pool: &PgPool, g: &Google) -> Result<Report, SyncError> {
+    run_with_dir(pool, g, Chieu::CA_HAI).await
+}
+
+/// Một lượt đồng bộ theo chiều `chieu`.
+pub async fn run_with_dir(pool: &PgPool, g: &Google, chieu: Chieu) -> Result<Report, SyncError> {
     let s = store::load(pool).await.map_err(db_err)?;
     let mut rep = Report::default();
     let mut first_err: Option<SyncError> = None;
-    if s.folder_configured() {
+    if s.folder_configured() && chieu.ghi {
         if let Err(e) = upload_pending(pool, g, &s.folder_id, &mut rep).await {
             first_err = Some(e.into());
         }
     }
     if s.sheet_configured() {
         let actor = crate::server::sync_schedule::system_actor(pool).await.map_err(db_err)?;
-        if let Err(e) = sheet_stage(pool, g, &s, actor, &mut rep).await {
+        if let Err(e) = sheet_stage(pool, g, &s, actor, &mut rep, chieu).await {
             first_err.get_or_insert(e);
         }
     }
@@ -401,6 +425,11 @@ pub async fn run_with(pool: &PgPool, g: &Google) -> Result<Report, SyncError> {
 
 /// Đồng bộ với Google thật (cần khóa Service Account) và ghi kết quả vào cài đặt.
 pub async fn run(pool: &PgPool, auto: bool) -> Result<Report, String> {
+    run_dir(pool, auto, Chieu::CA_HAI).await
+}
+
+/// Như `run`, theo chiều `chieu` (nút "Đồng bộ app" / "Đồng bộ sheet").
+pub async fn run_dir(pool: &PgPool, auto: bool, chieu: Chieu) -> Result<Report, String> {
     let g = match Google::connect().await {
         Ok(g) => g,
         Err(e) => {
@@ -409,7 +438,7 @@ pub async fn run(pool: &PgPool, auto: bool) -> Result<Report, String> {
             return Err(m);
         }
     };
-    match run_with(pool, &g).await {
+    match run_with_dir(pool, &g, chieu).await {
         Ok(rep) => {
             let _ = store::record(pool, true, &rep.summary(), auto).await;
             Ok(rep)
@@ -420,6 +449,45 @@ pub async fn run(pool: &PgPool, auto: bool) -> Result<Report, String> {
             Err(m)
         }
     }
+}
+
+/// Kết quả "Kiểm tra dữ liệu": số dòng mới trong Sheet chưa có trong app; số yêu cầu chưa ghi lên Sheet và ảnh chờ
+/// tải lên Drive (app có thay đổi chưa ghi).
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct KiemTra {
+    pub sheet_moi: usize,
+    pub app_chua_ghi: i64,
+    pub anh_cho: i64,
+}
+
+/// Đọc Sheet (không ghi gì) để so với app.
+pub async fn kiem_tra_with(pool: &PgPool, g: &Google) -> Result<KiemTra, SyncError> {
+    let s = store::load(pool).await.map_err(db_err)?;
+    let data = repo::data(pool);
+    let mut out = KiemTra::default();
+    if s.sheet_configured() {
+        let tab_info = g.resolve_tab(&s.sheet_id, &s.tab_name).await?;
+        let rows = g.read(&s.sheet_id, &tab_info.title).await?;
+        let header: Vec<String> = rows.first().cloned().unwrap_or_default();
+        let (cols, _) = sheet_map::plan_headers(&header);
+        let body: &[Vec<String>] = if rows.len() > 1 { &rows[1..] } else { &[] };
+        out.sheet_moi = sheet_map::find_imports(body, 2, &cols).len();
+        out.app_chua_ghi = sqlx::query_scalar("SELECT count(*) FROM facility_repairs WHERE sheet_dirty").fetch_one(&data).await.map_err(db_err)?;
+    }
+    if s.folder_configured() {
+        out.anh_cho = sqlx::query_scalar("SELECT count(*) FROM facility_repair_photos WHERE drive_file_id IS NULL AND pending_data IS NOT NULL")
+            .fetch_one(&data)
+            .await
+            .map_err(db_err)?;
+    }
+    Ok(out)
+}
+
+/// "Kiểm tra dữ liệu" với Google thật.
+pub async fn kiem_tra(pool: &PgPool) -> Result<KiemTra, String> {
+    let email = || crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua);
+    let g = Google::connect().await.map_err(|e| e.message(email().as_deref()))?;
+    kiem_tra_with(pool, &g).await.map_err(|e| e.message())
 }
 
 // ------------------------------------------------------------------ lập lịch

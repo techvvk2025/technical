@@ -9,6 +9,12 @@
 //! - Dự phòng %: chỉ thiết bị có tích "Cộng dự phòng %"; số lẻ làm tròn lên (5a).
 //! - Sân khấu, catwalk: số tấm app đã tính từ BEO và layout (7a, `stage_info::compute`), không lấy từ bảng tiêu chuẩn.
 //! - Tiệc không tìm được dòng tiêu chuẩn của một bộ phận: không tính tiệc đó cho bộ phận đó, ghi vào thông báo (2b).
+//! - Cách tính theo bộ phận (task-ccdc-cai-dat.md, 21/12/2026): mỗi bộ phận có cách tính mặc định, từng thiết bị đổi
+//!   được (3.2); 5 cách (3.3): bảng tiêu chuẩn · theo khách (khách × hệ số) · theo bàn (số bàn ô 18 gồm bàn dự phòng
+//!   (6a) × hệ số) · theo món (bảng từ khóa món, ô 14, 4a) · theo thức uống (bảng từ khóa thức uống, ô 16). Hệ số theo
+//!   loại sự kiện. "Portion" tính theo khách; "chia món tại bàn" thì dụng cụ món chia tính theo bàn (5a). Set Chay
+//!   tính riêng theo số khách chay (7a). Số lẻ làm tròn lên. Thiết bị không dùng bảng tiêu chuẩn vẫn cộng dự phòng %
+//!   của dòng tiêu chuẩn khớp (nếu có; không có thì 0).
 
 use std::collections::HashMap;
 
@@ -16,6 +22,7 @@ use chrono::NaiveDate;
 use sqlx::types::Uuid;
 
 use super::super::matching::{fold, parse_hall};
+use super::doc_beo;
 use crate::event_visual::api::ccdc::{CotCcdc, HangCcdc, ThieuCcdc, TiecCcdc};
 
 /// Sảnh có số line cố định (bảng sảnh, ô 14).
@@ -42,6 +49,87 @@ impl NguonSo {
     }
 }
 
+/// Cách tính (3.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CachTinh {
+    TieuChuan,
+    Khach,
+    Ban,
+    Mon,
+    ThucUong,
+}
+
+pub const CACH_TINH: [CachTinh; 5] = [CachTinh::TieuChuan, CachTinh::Khach, CachTinh::Ban, CachTinh::Mon, CachTinh::ThucUong];
+
+impl CachTinh {
+    pub fn from_db(s: &str) -> Option<Self> {
+        CACH_TINH.iter().copied().find(|c| c.ma() == s)
+    }
+    /// Giá trị lưu trong database (cột `cach_tinh`).
+    pub fn ma(self) -> &'static str {
+        match self {
+            CachTinh::TieuChuan => "tieu_chuan",
+            CachTinh::Khach => "khach",
+            CachTinh::Ban => "ban",
+            CachTinh::Mon => "mon",
+            CachTinh::ThucUong => "thuc_uong",
+        }
+    }
+    pub fn ten(self) -> &'static str {
+        match self {
+            CachTinh::TieuChuan => "Theo bảng tiêu chuẩn",
+            CachTinh::Khach => "Theo khách",
+            CachTinh::Ban => "Theo bàn",
+            CachTinh::Mon => "Theo món",
+            CachTinh::ThucUong => "Theo thức uống",
+        }
+    }
+}
+
+/// Hệ số theo khách / theo bàn của một thiết bị; `loai` trống = mọi loại sự kiện.
+#[derive(Clone, Debug)]
+pub struct HeSo {
+    pub thiet_bi: Uuid,
+    pub loai: String,
+    pub he_so: f64,
+}
+
+/// Một từ khóa món / thức uống của bộ phận và các dụng cụ: (thiết bị, số lượng, món chia = theo bàn).
+#[derive(Clone, Debug)]
+pub struct TuKhoa {
+    pub bo_phan: String,
+    pub thuc_uong: bool,
+    pub tu_khoa: String,
+    pub dung_cu: Vec<(Uuid, i32, bool)>,
+}
+
+/// Cài đặt dùng để tính (đọc một lần cho cả kỳ).
+#[derive(Clone, Debug, Default)]
+pub struct CauHinh {
+    pub tc: Vec<TieuChuan>,
+    pub sanh: Vec<(String, i32)>,
+    /// cách tính mặc định theo mã bộ phận (không có = bảng tiêu chuẩn)
+    pub mac_dinh: HashMap<String, CachTinh>,
+    pub he_so: Vec<HeSo>,
+    pub tu_khoa: Vec<TuKhoa>,
+}
+
+impl CauHinh {
+    /// Cách tính của thiết bị: riêng của thiết bị, không có thì mặc định của bộ phận, không có thì bảng tiêu chuẩn.
+    /// Tấm sân khấu / catwalk luôn đi với bảng tiêu chuẩn (số tấm app tự tính, như cũ).
+    pub fn cach(&self, x: &ThietBi) -> CachTinh {
+        if x.nguon_so != NguonSo::TieuChuan {
+            return CachTinh::TieuChuan;
+        }
+        x.cach_tinh.or_else(|| self.mac_dinh.get(&x.bo_phan).copied()).unwrap_or(CachTinh::TieuChuan)
+    }
+
+    fn he_so(&self, x: &ThietBi, loai: &str) -> Option<f64> {
+        let cua: Vec<&HeSo> = self.he_so.iter().filter(|h| h.thiet_bi == x.an_id).collect();
+        cua.iter().find(|h| !h.loai.trim().is_empty() && cung_chu(&h.loai, loai)).or_else(|| cua.iter().find(|h| h.loai.trim().is_empty())).map(|h| h.he_so)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct ThietBi {
     pub an_id: Uuid,
@@ -51,6 +139,8 @@ pub struct ThietBi {
     pub co_trong_kho: i32,
     pub cong_du_phong: bool,
     pub hien: bool,
+    /// cách tính riêng của thiết bị (None = theo mặc định của bộ phận)
+    pub cach_tinh: Option<CachTinh>,
 }
 
 #[derive(Clone, Debug)]
@@ -85,6 +175,11 @@ pub struct Tiec {
     /// Khách đảm bảo + khách dự phòng; `None` = BEO chưa có cả hai ô.
     pub khach: Option<i32>,
     pub tam: Tam,
+    /// Chữ ô 14 Thực đơn, 16 Thức uống, 18 Sắp xếp, 20 Hình thức phục vụ; None = phiếu quét trước khi app đọc các ô này.
+    pub thuc_don: Option<String>,
+    pub thuc_uong: Option<String>,
+    pub sap_xep: Option<String>,
+    pub hinh_thuc: Option<String>,
 }
 
 impl Tiec {
@@ -170,6 +265,10 @@ pub enum Thieu {
     SoKhach,
     SoLine,
     Dong { so_line: i32, khach: i32 },
+    HeSo(String),
+    SoBan,
+    ThucDon,
+    ThucUong,
 }
 
 impl Thieu {
@@ -179,6 +278,10 @@ impl Thieu {
             Thieu::SoKhach => "BEO chưa có số khách".to_string(),
             Thieu::SoLine => "chưa có số line của sảnh".to_string(),
             Thieu::Dong { so_line, khach } => format!("chưa có dòng {so_line} line, {khach} khách"),
+            Thieu::HeSo(ten) => format!("chưa có hệ số của \"{ten}\""),
+            Thieu::SoBan => "BEO chưa có số bàn (ô 18 Sắp xếp)".to_string(),
+            Thieu::ThucDon => "BEO chưa có thực đơn (ô 14; quét lại mail)".to_string(),
+            Thieu::ThucUong => "BEO chưa có thức uống (ô 16; quét lại mail)".to_string(),
         }
     }
 }
@@ -233,20 +336,117 @@ pub struct CanTiec {
     pub thieu: Vec<(String, Thieu)>,
 }
 
-/// Tính một tiệc cho các thiết bị `tb` (mọi bộ phận có trong `tb`).
+/// Tính một tiệc cho các thiết bị `tb` (mọi bộ phận có trong `tb`), mọi thiết bị theo bảng tiêu chuẩn (dùng ở test).
+#[cfg(test)]
 pub fn can_cho_tiec(t: &Tiec, tb: &[ThietBi], tc: &[TieuChuan], sanh: &[(String, i32)]) -> CanTiec {
-    let line = so_line(&t.vi_tri, sanh);
+    let cfg = CauHinh { tc: tc.to_vec(), sanh: sanh.to_vec(), ..Default::default() };
+    can_theo_cau_hinh(t, tb, &cfg)
+}
+
+/// Số bàn của tiệc: ô 18 (gồm bàn dự phòng, 6a); không có thì khách ÷ số khách mỗi bàn, làm tròn lên.
+pub fn so_ban_tiec(t: &Tiec) -> Option<i32> {
+    let (ban, moi_ban) = t.sap_xep.as_deref().map(doc_beo::so_ban).unwrap_or((None, None));
+    ban.or_else(|| match (t.khach, moi_ban) {
+        (Some(k), Some(m)) if m > 0 => Some((k + m - 1) / m),
+        _ => None,
+    })
+}
+
+fn nhan_len(n: i32, he_so: f64) -> i32 {
+    let v = n as f64 * he_so;
+    // bỏ sai số dấu phẩy động trước khi làm tròn lên (2 × 0,1 × 10 không thành 3)
+    ((v * 1000.0).round() / 1000.0).ceil() as i32
+}
+
+/// Số theo món (ô 14) của thiết bị `x`: cộng mọi từ khóa khớp từng món của từng set; dụng cụ món chia tính theo bàn
+/// khi "chia món tại bàn" (5a), còn lại theo khách của set (7a: set Chay theo số khách chay).
+fn theo_mon(t: &Tiec, x: &ThietBi, cfg: &CauHinh) -> Result<i32, Thieu> {
+    let menu = t.thuc_don.as_deref().ok_or(Thieu::ThucDon)?;
+    let sets = doc_beo::thuc_don(menu);
+    let tk: Vec<&TuKhoa> = cfg.tu_khoa.iter().filter(|k| !k.thuc_uong && k.bo_phan == x.bo_phan && k.dung_cu.iter().any(|d| d.0 == x.an_id)).collect();
+    if sets.is_empty() || tk.is_empty() {
+        return Ok(0);
+    }
+    let khach = doc_beo::khach_moi_set(&sets, t.khach).ok_or(Thieu::SoKhach)?;
+    let chia = t.hinh_thuc.as_deref().is_some_and(doc_beo::chia_mon);
+    let can_ban = chia && tk.iter().any(|k| k.dung_cu.iter().any(|d| d.0 == x.an_id && d.2));
+    let ban = if can_ban { doc_beo::ban_moi_set(&khach, so_ban_tiec(t).ok_or(Thieu::SoBan)?) } else { vec![0; sets.len()] };
+    let mut tong = 0;
+    for (i, s) in sets.iter().enumerate() {
+        for mon in &s.mon {
+            for k in tk.iter().filter(|k| doc_beo::co_tu_khoa(mon, &k.tu_khoa)) {
+                for (_, n, theo_ban) in k.dung_cu.iter().filter(|d| d.0 == x.an_id) {
+                    tong += n * if *theo_ban && chia { ban[i] } else { khach[i] };
+                }
+            }
+        }
+    }
+    Ok(tong)
+}
+
+/// Số theo thức uống (ô 16): mỗi từ khóa khớp tính một lần; dụng cụ đánh dấu "theo bàn" nhân số bàn, còn lại số khách.
+fn theo_thuc_uong(t: &Tiec, x: &ThietBi, cfg: &CauHinh) -> Result<i32, Thieu> {
+    let chu = fold(t.thuc_uong.as_deref().ok_or(Thieu::ThucUong)?);
+    let mut tong = 0;
+    for k in cfg.tu_khoa.iter().filter(|k| k.thuc_uong && k.bo_phan == x.bo_phan && doc_beo::co_tu_khoa(&chu, &k.tu_khoa)) {
+        for (_, n, theo_ban) in k.dung_cu.iter().filter(|d| d.0 == x.an_id) {
+            let nhan = if *theo_ban { so_ban_tiec(t).ok_or(Thieu::SoBan)? } else { t.khach.ok_or(Thieu::SoKhach)? };
+            tong += n * nhan;
+        }
+    }
+    Ok(tong)
+}
+
+/// Số thiết bị `x` cần cho tiệc theo cách tính không dùng bảng tiêu chuẩn (chưa cộng dự phòng).
+fn so_khong_tieu_chuan(t: &Tiec, x: &ThietBi, cach: CachTinh, cfg: &CauHinh) -> Result<i32, Thieu> {
+    match cach {
+        CachTinh::Khach => {
+            let k = t.khach.ok_or(Thieu::SoKhach)?;
+            Ok(nhan_len(k, cfg.he_so(x, &t.loai).ok_or_else(|| Thieu::HeSo(x.ten.clone()))?))
+        }
+        CachTinh::Ban => {
+            let hs = cfg.he_so(x, &t.loai).ok_or_else(|| Thieu::HeSo(x.ten.clone()))?;
+            Ok(nhan_len(so_ban_tiec(t).ok_or(Thieu::SoBan)?, hs))
+        }
+        CachTinh::Mon => theo_mon(t, x, cfg),
+        CachTinh::ThucUong => theo_thuc_uong(t, x, cfg),
+        CachTinh::TieuChuan => Ok(0),
+    }
+}
+
+/// Tính một tiệc theo cài đặt `cfg` (cách tính của từng thiết bị).
+pub fn can_theo_cau_hinh(t: &Tiec, tb: &[ThietBi], cfg: &CauHinh) -> CanTiec {
+    let line = so_line(&t.vi_tri, &cfg.sanh);
     let mut out = CanTiec::default();
     let mut bo_phan: Vec<&str> = tb.iter().map(|x| x.bo_phan.as_str()).collect();
     bo_phan.sort();
     bo_phan.dedup();
     for bp in bo_phan {
-        let dong = tim_dong(tc, bp, &t.loai, line, t.khach);
-        if let Err(why) = &dong {
-            out.thieu.push((bp.to_string(), why.clone()));
+        let cua: Vec<&ThietBi> = tb.iter().filter(|x| x.bo_phan == bp).collect();
+        let dong = tim_dong(&cfg.tc, bp, &t.loai, line, t.khach);
+        let can_tc = cua.iter().any(|x| cfg.cach(x) == CachTinh::TieuChuan);
+        let mut ly_do: Vec<Thieu> = Vec::new();
+        if let (true, Err(why)) = (can_tc, &dong) {
+            ly_do.push(why.clone());
         }
-        for x in tb.iter().filter(|x| x.bo_phan == bp) {
-            out.so.insert(x.an_id, dong.as_ref().ok().map(|d| so_luong(x, t, d)));
+        let du_phong = dong.as_ref().map(|d| d.du_phong).unwrap_or(0);
+        for x in cua {
+            let so = match cfg.cach(x) {
+                CachTinh::TieuChuan => dong.as_ref().ok().map(|d| so_luong(x, t, d)),
+                cach => match so_khong_tieu_chuan(t, x, cach, cfg) {
+                    Ok(n) => Some(if x.cong_du_phong { cong_du_phong(n, du_phong) } else { n }),
+                    Err(why) => {
+                        if !ly_do.contains(&why) {
+                            ly_do.push(why);
+                        }
+                        None
+                    }
+                },
+            };
+            out.so.insert(x.an_id, so);
+        }
+        for why in ly_do {
+            out.thieu.push((bp.to_string(), why));
         }
     }
     out
@@ -379,7 +579,16 @@ pub fn thong_bao(ds: &[Tiec], can: &HashMap<i64, CanTiec>, bo_phan_xem: &[String
             buoi: format!("{}h · {}", t.slot, buoi_text(t.sang())),
             ten: t.ten.clone(),
             loai: t.loai.clone(),
-            bo_phan: thieu.iter().map(|(bp, _)| ten_bo_phan.get(bp).cloned().unwrap_or_else(|| bp.clone())).collect(),
+            bo_phan: {
+                let mut v: Vec<String> = Vec::new();
+                for (bp, _) in &thieu {
+                    let ten = ten_bo_phan.get(bp).cloned().unwrap_or_else(|| bp.clone());
+                    if !v.contains(&ten) {
+                        v.push(ten);
+                    }
+                }
+                v
+            },
             ly_do: ly_do.join("; "),
         });
     }
