@@ -334,9 +334,12 @@ fn ccdc_functions_check_login_and_department_rights() {
         assert!(body.contains(&format!("crate::{}::server::ccdc::", "event_visual")), "{name}: thân hàm phải ở server::ccdc");
         n += 1;
     }
-    assert_eq!(n, 8, "số hàm server CHECKS-CC-DC");
+    assert_eq!(n, 12, "số hàm server CHECKS-CC-DC");
     let srv = fs::read_to_string(manifest_dir().join("src/event_visual/server/ccdc/mod.rs")).expect("đọc server/ccdc/mod.rs");
-    for f in ["so_luong", "cai_dat", "luu_danh_muc", "xoa_thiet_bi", "luu_tieu_chuan", "luu_sanh", "nguoi_sua"] {
+    for f in [
+        "so_luong", "cai_dat", "luu_danh_muc", "xoa_thiet_bi", "luu_tieu_chuan", "luu_sanh", "nguoi_sua",
+        "luu_loai_su_kien", "luu_cach_tinh", "luu_he_so", "luu_tu_khoa",
+    ] {
         let body = srv.split(&format!("pub async fn {f}(")).nth(1).unwrap_or_else(|| panic!("thiếu {f}"));
         let body = body.split("\n}\n").next().unwrap();
         assert!(body.contains("quyen_cua(user).await?"), "{f}: phải đọc quyền 9a trước");
