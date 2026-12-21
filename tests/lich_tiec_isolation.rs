@@ -12,7 +12,7 @@ const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Lịch tiệc được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 15] = [
+const ALLOWED_OUTWARD: [&str; 16] = [
     "server::databases", // nhóm dữ liệu nằm ở database nào + quyền ghi (chỉ xem khi đang chuyển dữ liệu, Cài đặt › D)
     "api::auth",         // người dùng của yêu cầu hiện tại
     "api::sheet_sync",   // kiểu kết quả xem trước đồng bộ Google Sheet
@@ -28,6 +28,7 @@ const ALLOWED_OUTWARD: [&str; 15] = [
     "server::source_issues", // lưu lỗi lượt đồng bộ của nguồn để hiện "Chi tiết lỗi" (TASK-182)
     "server::sync_lock",     // khoá đồng bộ dùng chung (số 5 = Banquet, TASK-148)
     "server::sync_schedule", // ghi nhận lần đồng bộ thủ công để lịch tự động tính tiếp
+    "components::trinh_xem", // trình xem file trong app (xem phiếu BEO / layout toàn màn hình)
 ];
 
 fn root() -> PathBuf {

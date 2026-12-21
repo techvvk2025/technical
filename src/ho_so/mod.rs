@@ -7,7 +7,7 @@
 //! | Cửa | Nội dung | Ai dùng |
 //! |---|---|---|
 //! | `api` | hàm server (`/api/hoso/...`) và kiểu dữ liệu | `src/apps.rs` (đối chiếu tên hàm), giao diện |
-//! | `pages` | trang `/ho-so` và `/ho-so/:key` | `src/app.rs` (bảng đường dẫn) |
+//! | `pages` | trang `/ho-so`, `/ho-so/:key` và `/ho-so/:key/xem/:id` (xem file toàn màn hình) | `src/app.rs` (bảng đường dẫn) |
 //! | `ui` | panel Cài đặt → Nguồn dữ liệu → Hồ sơ kỹ thuật | trang Cài đặt |
 //! | `http` | `GET /ho-so/tep/{id}` (xem/tải file) và `POST /ho-so/them` (thêm/gia hạn) | `src/main.rs` |
 
@@ -22,7 +22,7 @@ mod server;
 
 /// Các trang (gắn vào bảng đường dẫn ở `src/app.rs`).
 pub mod pages {
-    pub use super::giao_dien::{HoSoItemPage, HoSoListPage};
+    pub use super::giao_dien::{HoSoItemPage, HoSoListPage, HoSoViewerPage};
 }
 
 /// Thành phần giao diện đặt vào trang của module khác.

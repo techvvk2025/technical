@@ -355,6 +355,7 @@ Toàn bộ Lịch tiệc nằm trong `src/event_visual/` và chỉ lộ ra ngoà
 - Gói chỉ được bám vào các module ngoài trong danh sách trắng (`ALLOWED_OUTWARD` ở `tests/lich_tiec_isolation.rs`): đăng nhập, kết nối database, khung đồng bộ Google Sheet, `AppHeader`, `ChartCard`, `fmt_int`, và `server::databases` (từ nhánh `chuyen-du-lieu`: hỏi nhóm Tiệc đang ở database nào, chặn ghi khi đang chuyển).
 - CSS: `public/event-visual.css` chỉ có bộ chọn bắt đầu bằng `.event-visual` (file nạp cho cả ứng dụng nên không được có quy tắc trần); `style/tailwind.css` không được nhắc `.event-visual` hay `.lt-`.
 - `tests/lich_tiec_isolation.rs` canh cả bốn điều trên. Test hỏng nghĩa là ranh giới bị phá; muốn bám thêm một module ngoài thì thêm vào danh sách trắng và ghi lý do ở đây.
+- 21/12/2026: danh sách trắng thêm `components::trinh_xem` (trình xem file dùng chung, mục 9m).
 - Thêm/sửa Lịch tiệc: sửa trong gói; thêm hàm server mới phải xếp vào app `events` (`src/apps.rs`, `tests/app_isolation.rs`).
 - Phụ thuộc mới `server::sync_lock` (TASK-148): đường Banquet lấy khoá đồng bộ dùng chung số 5 (một khoá cho mọi nguồn Banquet) ở cả xem trước, bấm tay và lượt tự động.
 - Banquet nhiều nguồn (TASK-148, migration 0023 `banquet_events.source_id`): mỗi nguồn chỉ so/xóa/nạp lịch của mình + "dòng không rõ nguồn" (`source_id` NULL, nguồn đã xóa hoặc không còn là loại banquet). Nguồn khác đang tồn tại (kể cả đang tắt) không bị đụng. Tắt nguồn: giữ lịch. Xóa/đổi loại nguồn: lịch còn đó, bị thay ở lần đồng bộ Banquet kế tiếp (xem trước có cảnh báo). Không có khoá ngoại tới `sheet_sources` (cố ý).
@@ -370,7 +371,7 @@ Mã nằm hết trong `src/ho_so/`, lộ ra qua 4 cửa ở `src/ho_so/mod.rs`: 
 - Ghi ngược Sheet: chỉ ghi các ô cần (Ngày bắt đầu, Ngày kết thúc, Đơn giá nếu nhập, File dạng chip Drive; dòng mới: STT, Danh mục, Loại, Mức độ, Tần suất, ngày, đơn giá, File, Ghi chú). **Không bao giờ ghi cột Tình trạng** (công thức mảng đầu cột của Sheet). Ghi nhật ký ở bảng `ho_so_log` (chỉ thêm, có trigger chặn sửa/xóa).
 - `server/google.rs`: Sheets/Drive REST bằng Service Account (scope `spreadsheets` + `drive`); địa chỉ gốc đổi được bằng `GOOGLE_SHEETS_API_BASE`, `GOOGLE_DRIVE_API_BASE` (chỉ để thử với máy giả).
 - CSS: `public/ho-so.css`, mọi bộ chọn bắt đầu bằng `.ho-so`.
-- Test: `src/ho_so/**` (logic thuần, parse Sheet, luồng gia hạn/thêm mới trên máy Google giả `server/fake.rs`), `tests/ho_so_isolation.rs` (ranh giới + CSS; danh sách trắng có thêm `server::databases` từ nhánh `chuyen-du-lieu` để tải file lên hỏi nhóm Hồ sơ ở database nào và bị chặn khi đang chuyển), `tests/app_isolation.rs`, `tests/app_hub_pg.rs`. Chụp màn hình thử: `cargo test --features ssr --lib serve_fake_google_for_screenshots -- --ignored` (cần `FAKE_PORT`, `FAKE_PDF`).
+- Test: `src/ho_so/**` (logic thuần, parse Sheet, luồng gia hạn/thêm mới trên máy Google giả `server/fake.rs`), `tests/ho_so_isolation.rs` (ranh giới + CSS; danh sách trắng có thêm `components::trinh_xem`, `server::doc_bang` cho trình xem file mục 9m, và `server::databases` từ nhánh `chuyen-du-lieu` để tải file lên hỏi nhóm Hồ sơ ở database nào và bị chặn khi đang chuyển), `tests/app_isolation.rs`, `tests/app_hub_pg.rs`. Chụp màn hình thử: `cargo test --features ssr --lib serve_fake_google_for_screenshots -- --ignored` (cần `FAKE_PORT`, `FAKE_PDF`).
 - **Chưa kiểm chứng với Google thật** (chỉ máy giả): chip file trong Sheet hiển thị y hệt chip nhập tay; scope `drive` có thể rộng hơn mức cần; API ghi có bỏ qua danh sách chọn của Sheet không; PDF trong khung trên Chrome thật; giới hạn tải 20 MB trên Render.
 
 ## Sân khấu lệch, layout, số tấm, BIỂU NGỮ (14/12/2026, migration 0016)
@@ -541,6 +542,25 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
   - Ô ngày: bấm vào gọi `showPicker()` (`so_luong.rs`).
   - Test: `bang_gon_mot_ngay`, `bang_gon_tuan_thang_lay_ngay_lon_nhat`, `khoang_ngay_tuan_thang`, `excel_khong_co_id` (thêm bảng thu gọn).
 
+## 9m. Trình xem file trong app: PDF, ảnh, Word, Excel (L005, nhánh `trinh-xem-file`, 21/12/2026, chờ người dùng duyệt)
+
+- **Người dùng chọn:** 1a; 2 = mọi file PDF, Word, Excel (2.1a 2.2a 2.3a); 3a; 4b; 5a; 6b; 7a.
+- **Khung dựng:** `src/components/trinh_xem.rs` (`TrinhXem`): có `dong` → toàn màn hình (`.tx-man`, phủ cả menu), thanh trên chỉ "✕ Đóng" + tên file; không có → khung nhúng trong trang (`.tx-nhung`). Góc dưới phải: "−", "Vừa khung", "+".
+- **Phần hiển thị:** `public/xem/xem.js` + `xem.css` (nạp ở `src/app.rs`). xem.js tự nhận khung `.tx-khung[data-tx-url]` khi xuất hiện (MutationObserver) và tự dọn khi khung bị gỡ.
+  - PDF: pdf.js 6.5.438 bản legacy (`public/xem/pdfjs/`, kèm `cmaps/`, `standard_fonts/`, `wasm/`; bỏ quickjs vì không chạy script trong PDF), `isEvalSupported: false`. Trang vẽ khi cuộn tới; phóng thì vẽ lại theo cỡ mới, tối đa 12 triệu điểm ảnh một trang.
+  - Word .docx: docx-preview 0.4.1 + jszip 3.10.2 (`public/xem/`). Word cũ .doc không xem được (chỉ tải).
+  - Excel (.xlsx .xlsm .xls .xlsb .ods): server đọc bằng crate `calamine` 0.40 (`src/server/doc_bang.rs`), `GET /ho-so/tep/{id}?bang=1` trả JSON; xem.js vẽ bảng (chữ đưa vào bằng `textContent`). Giới hạn 30 trang tính, 3000 dòng, 80 cột (cắt bớt có ghi chú). Không dùng SheetJS vì bản trên npm (0.18.5) có lỗ hổng CVE-2023-30533.
+  - Ảnh: PNG, JPEG, GIF, WEBP.
+  - Phóng: chụm 2 ngón, thanh góc dưới phải − · mức % · + · Vừa khung (theo bản đã chốt ở `docs/giao-dien/lich-tiec.md`, `ho-so.md`; mỗi lần ×1,25); máy tính thêm Ctrl + lăn chuột. Mức % của PDF tính so với cỡ thật của trang (100% = 96 điểm ảnh một inch).
+  - Excel: dãy sheet ở dưới khung (sheet đang xem gạch trên, tô đậm), số sheet góc phải; hàng tên cột đứng yên khi cuộn.
+  - File không mở được: dải đỏ "Không mở được file <tên>" · "Lý do: …" · nút Thử lại · Tải file ⬇ (theo khung `ChiTietHoSo_Loi` đã chốt).
+  - Mọi phần xem.js dựng nằm TRONG `.tx-khung` (Leptos dựng khung rỗng) để không lệch phần Leptos quản lý khi hydrate. Mức 0,5–5 lần. "Vừa khung": PDF vừa chiều ngang (máy tính tối đa 1000px), ảnh vừa cả khung, Word vừa chiều ngang, bảng không phóng to hơn cỡ thật.
+- **Lịch tiệc:** `/events/:id/xem-beo`, `/events/:id/xem-layout` (`xem_pdf.rs`) là trình xem toàn màn hình; "✕ Đóng" về `/events/{id}` (giữ tham số lọc).
+- **Hồ sơ kỹ thuật:** trang chi tiết dùng khung nhúng thay iframe; nút "XEM TOÀN MÀN HÌNH ⤢" mở `/ho-so/:key/xem/:id` ("✕ Đóng" về `/ho-so/:key`). `FileEntry.xem` (`logic::view_kind`) cho biết loại trình xem.
+- **Khác:** `/xem/` là file tĩnh công khai (middleware, cache `no-cache`); CSP `font-src` thêm `data: blob:` (font nhúng trong Word/PDF). Bỏ CSS `.pdf-bar`, `.pdf-frame`. Danh sách trắng của gói Lịch tiệc thêm `components::trinh_xem`; gói Hồ sơ thêm `components::trinh_xem`, `server::doc_bang`.
+- **Giấy phép:** pdf.js Apache-2.0 (`public/xem/pdfjs/LICENSE`, `wasm/LICENSE_*`), docx-preview Apache-2.0, jszip MIT (chọn MIT trong hai giấy phép MIT/GPLv3), calamine MIT.
+- **Test:** `server::doc_bang::tests` (đọc mọi trang tính, cắt bớt, file hỏng), `ho_so::logic` thêm kiểm `view_kind`, middleware `/xem/` công khai. Thử bằng trình duyệt (Chromium giả lập iPhone 13 và máy tính 1366px): PDF, Word, Excel, ảnh mở được, nút phóng và Vừa khung đúng. [Chưa xác minh] trên iPhone/Android thật.
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.
@@ -703,7 +723,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa:** chưa làm; chờ người dùng đồng ý.
 - **Kết luận (19/12/2026):** người dùng kiểm trên bản web thật, không thấy lỗi. Không sửa code. Lỗi chỉ thấy khi chạy với database thử còn trống; nếu sau này gặp lại thì mở lại mục này.
 
-### L005. Điện thoại: bấm "MỞ TOÀN MÀN HÌNH ↗" ở chi tiết tiệc (phiếu BEO) không có nút tắt, phải thoát ứng dụng — Đã tạm sửa (ẩn nút trên điện thoại), chờ người dùng xác nhận
+### L005. Điện thoại: bấm "MỞ TOÀN MÀN HÌNH ↗" ở chi tiết tiệc (phiếu BEO) không có nút tắt, phải thoát ứng dụng — Đã sửa hẳn (trình xem file riêng của app), chờ người dùng xác nhận
 
 - **Ngày ghi:** 19/12/2026, người dùng báo trên bản chạy chính.
 - **Nơi xảy ra:** Lịch tiệc › chi tiết tiệc › khung xem phiếu BEO › nút "MỞ TOÀN MÀN HÌNH ↗" (`src/event_visual/giao_dien/xem_pdf.rs:66`).
@@ -714,6 +734,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Người dùng cho biết (19/12/2026):** chỉ một số điện thoại mở toàn màn hình thì không có nút thoát.
 - **Cách sửa tạm (người dùng yêu cầu 19/12/2026):** ẩn nút "MỞ TOÀN MÀN HÌNH ↗" khi màn hình hẹp hơn 768px (class `max-md:hidden!` ở `xem_pdf.rs`). Máy tính vẫn có nút. Điện thoại còn "« QUAY LẠI CHI TIẾT TIỆC" và "TẢI PDF ⬇". Đã kiểm bằng trình duyệt: rộng 1280px nút hiện, rộng 390px nút ẩn.
 - **Chưa sửa theo:** dòng chữ dưới khung PDF vẫn ghi "bấm MỞ TOÀN MÀN HÌNH hoặc TẢI PDF" (chờ người dùng quyết định).
+- **Cách sửa hẳn (người dùng chọn b ngày 21/12/2026: app tự làm trình xem; nhánh `trinh-xem-file`):** bỏ nút "MỞ TOÀN MÀN HÌNH ↗" và khung iframe ở Lịch tiệc và Hồ sơ kỹ thuật. Xem phiếu BEO / layout mở trình xem TOÀN MÀN HÌNH của app (pdf.js để sẵn trong `public/xem/`), thanh trên chỉ có "✕ Đóng" (về chi tiết tiệc) và tên file; nút quay lại của điện thoại cũng về chi tiết tiệc. Chi tiết ở mục 9m.
 - **Đề xuất của người dùng (chưa làm, chưa có trên bản điện thoại):** trên điện thoại luôn giữ dòng tiêu đề của nội dung đang xem (khi đó mới mở lại nút toàn màn hình). Cần hỏi kỹ và được duyệt trước khi viết.
 
 ### L006. Chạy bản local báo "Không kết nối được database: error with configuration: Thiếu biến môi trường DATABASE_URL" — Đang sửa (chờ người dùng thử)

@@ -1,0 +1,52 @@
+/* Trình xem file trong app (PDF, ảnh, Word, bảng tính). Đi cùng /xem/xem.js. */
+.tx-vo{ display: flex; flex-direction: column; background: #525659; color: #1f2937; font-family: inherit; }
+/* Toàn màn hình: phủ cả menu và thanh trên, chỉ còn thanh ✕ Đóng + tên file */
+.tx-man{ position: fixed; inset: 0; z-index: 2000; height: 100vh; height: 100dvh; }
+html.tx-mo, html.tx-mo body{ overflow: hidden; }
+/* Nhúng trong trang (Hồ sơ kỹ thuật) */
+.tx-nhung{ position: relative; height: 72vh; min-height: 360px; border: 1px solid #d6d3cc; border-radius: 8px; overflow: hidden; }
+
+.tx-bar{ display: flex; align-items: center; gap: 10px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); background: #1f2937; color: #fff; flex: none; }
+.tx-dong{ flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 8px; background: #fff; color: #1f2937 !important; font-weight: 700; text-decoration: none !important; }
+.tx-ten{ flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tx-tab{ flex: none; display: flex; align-items: stretch; gap: 8px; padding: 0 8px 0 0; background: #e5e7eb; border-top: 1px solid #cbd5e1; }
+.tx-ds{ flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; }
+/* sheet đang xem: gạch trên, tô đậm */
+.tx-tab button{ flex: none; padding: 8px 14px; border: 0; border-top: 3px solid transparent; background: transparent; color: #374151; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.tx-tab button.on{ background: #fff; border-top-color: #0f766e; font-weight: 700; color: #111827; }
+.tx-tab .tx-ghi{ flex: none; align-self: center; font-size: 12px; color: #6b7280; padding: 0 4px; }
+
+.tx-khung{ flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.tx-cuon{ flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; padding: 8px; overscroll-behavior: contain; }
+.tx-noi{ margin: 0 auto; }
+.tx-noi.pdf{ display: flex; flex-direction: column; gap: 8px; }
+.tx-trang{ width: 100%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.tx-trang canvas{ display: block; width: 100%; height: 100%; }
+.tx-anh{ display: block; margin: 0 auto; max-width: none; background: #fff; }
+.tx-noi.word{ width: max-content; }
+.tx-noi.word .docx-wrapper{ background: transparent; padding: 0; }
+.tx-noi.word .docx-wrapper > section.docx{ margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.tx-noi.bang{ width: max-content; background: #fff; }
+.tx-bang{ border-collapse: collapse; font-size: 13px; background: #fff; }
+.tx-bang th, .tx-bang td{ border: 1px solid #d1d5db; padding: 3px 6px; white-space: pre-wrap; vertical-align: top; max-width: 360px; }
+.tx-bang thead th{ position: sticky; top: 0; background: #f3f4f6; font-weight: 600; text-align: center; z-index: 1; }
+.tx-bang tbody th{ background: #f3f4f6; color: #6b7280; font-weight: 500; text-align: right; }
+.tx-bang td.so{ text-align: right; }
+.tx-tb{ flex: none; margin: 16px auto; max-width: 520px; padding: 12px 14px; border-radius: 8px; background: #fff; text-align: center; font-weight: 600; }
+/* dải báo lỗi ở đầu khung xem, khung xem để trống */
+.tx-tb.loi{ max-width: none; width: 100%; margin: 0; border-radius: 0; display: flex; flex-direction: column; gap: 4px; text-align: left; background: #fef2f2; color: #991b1b; border-bottom: 1px solid #fecaca; font-weight: 500; }
+.tx-tb.loi b{ font-weight: 700; }
+.tx-nut{ display: flex; gap: 8px; margin-top: 4px; }
+.tx-nut button, .tx-nut a{ padding: 6px 14px; border-radius: 6px; border: 1px solid #991b1b; background: #fff; color: #991b1b !important; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none !important; }
+.tx-vo:has(.tx-tb.loi) .tx-zoom{ display: none; }
+.tx-ghi{ font-size: 12px; color: #6b7280; padding: 6px; }
+
+/* Nút phóng: góc dưới bên phải, luôn nằm trên nội dung */
+.tx-zoom{ position: absolute; right: 12px; bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 6px; z-index: 3; }
+.tx-zoom button{ min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: rgba(31,41,55,.88); color: #fff; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.tx-zoom button.vua{ font-size: 13px; }
+.tx-pt{ align-self: center; min-width: 56px; padding: 6px 8px; border-radius: 16px; background: rgba(31,41,55,.88); color: #fff; font-size: 13px; font-weight: 700; text-align: center; }
+/* bảng tính: nút phóng nằm trên dãy sheet */
+.tx-vo:has(.tx-tab) .tx-zoom{ bottom: 52px; }
+.tx-man .tx-zoom{ position: fixed; }

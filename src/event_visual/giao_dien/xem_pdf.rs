@@ -6,6 +6,7 @@ use leptos_router::components::A;
 use leptos_router::hooks::{use_params_map, use_query_map};
 use super::khung::{Protected, err_text};
 use super::chung::carry_query;
+use crate::components::trinh_xem::TrinhXem;
 
 // ---------------------------------------------------------------- Xem file BEO / layout trong app
 
@@ -25,8 +26,8 @@ pub fn LayoutViewerPage() -> impl IntoView {
     view! { <PdfViewer kind=PdfKindView::Layout/> }
 }
 
-/// Trang xem PDF NGAY TRONG app (có menu và thanh quay lại luôn hiện), thay cho việc mở PDF trần không có nút thoát.
-/// Đường dẫn PDF cũ `/events/{id}/pdf` vẫn dùng được (nút MỞ TOÀN MÀN HÌNH).
+/// Trang xem PDF bằng trình xem riêng của app (pdf.js), TOÀN MÀN HÌNH: thanh trên chỉ có "✕ Đóng" (về chi tiết tiệc)
+/// và tên file; phóng to/thu nhỏ bằng chụm 2 ngón hoặc nút − / Vừa khung / +. Nút quay lại của điện thoại cũng về chi tiết tiệc.
 #[component]
 fn PdfViewer(kind: PdfKindView) -> impl IntoView {
     let params = use_params_map();
@@ -57,37 +58,15 @@ fn PdfViewer(kind: PdfKindView) -> impl IntoView {
                                 format!("{} · {}", e.event_type, e.event_name)
                             };
                             let back = format!("/events/{}{}", e.id, carry);
-                            view! {
-                                <div class="pdf-bar">
-                                    <A href=back.clone() attr:class="btn sim">"« QUAY LẠI CHI TIẾT TIỆC"</A>
-                                    {available
-                                        .then(|| {
-                                            view! {
-                                                // Điện thoại: tạm ẩn (L005, một số máy mở PDF toàn màn hình không có nút thoát)
-                                                <a class="btn max-md:hidden!" href=src.clone() target="_blank" rel="noopener">
-                                                    "MỞ TOÀN MÀN HÌNH ↗"
-                                                </a>
-                                                <a class="btn" href=src.clone() download="">
-                                                    "TẢI PDF ⬇"
-                                                </a>
-                                            }
-                                        })}
-                                    <span class="pdf-title">{format!("{label} · {title} · {}", e.date)}</span>
-                                </div>
-                                {if available {
-                                    view! {
-                                        <iframe class="pdf-frame" src=src title=label></iframe>
-                                        <p class="meta">
-                                            "Nếu khung trên trống (một số điện thoại không hiện PDF trong trang), bấm MỞ TOÀN MÀN HÌNH hoặc TẢI PDF. "
-                                            "Thanh phía trên luôn có nút quay lại."
-                                        </p>
-                                    }
-                                        .into_any()
-                                } else {
-                                    view! { <p class="error">"Chưa có file này cho tiệc này."</p> }.into_any()
-                                }}
+                            if available {
+                                view! { <TrinhXem loai="pdf" url=src.clone() ten=format!("{label} · {title} · {}", e.date) dong=back tai=src/> }.into_any()
+                            } else {
+                                view! {
+                                    <p class="error">"Chưa có file này cho tiệc này."</p>
+                                    <A href=back>"« QUAY LẠI CHI TIẾT TIỆC"</A>
+                                }
+                                    .into_any()
                             }
-                                .into_any()
                         }
                         Err(e) => {
                             view! {

@@ -101,6 +101,9 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - khung PDF.
 - **Khung PDF có thanh thu phóng:** − · mức % · + · Vừa khung. Người dùng phóng to, thu nhỏ tùy ý.
 - **Tạm giữ** nút "Toàn màn hình ⤢" và "Tải PDF ⬇" ở cuối thanh thu phóng (điện thoại: chỉ biểu tượng ⤢ ⬇). Chỉ bỏ 2 nút này **sau khi** có trình xem PDF riêng, thu phóng chạy được trên Android và iPhone (L3 trong bản đánh giá).
+- **Trình xem riêng của app (người dùng chọn 21/12/2026, L005; nhánh `trinh-xem-file`):** trang mở TOÀN MÀN HÌNH, phủ cả menu. Thanh trên chỉ có "✕ Đóng" (về chi tiết tiệc) và tên file; nút quay lại của điện thoại cũng về chi tiết tiệc. Thu phóng: chụm 2 ngón, hoặc thanh góc dưới phải − · mức % · + · Vừa khung. Đã bỏ nút "MỞ TOÀN MÀN HÌNH ↗" và "TẢI PDF ⬇" trên thanh; file không mở được thì dải đỏ "Không mở được file …" có nút Thử lại · Tải file ⬇. Code: `src/components/trinh_xem.rs`, `public/xem/` (xem `read.md` mục 9m).
+
+> 🔒 **CHỐT trình xem file (21/12/2026):** 1a, 2 (PDF, Word, Excel: 2.1a 2.2a 2.3a), 3a, 4b, 5a, 6b, 7a · `docs/giao-dien/lich-tiec.md`, `docs/giao-dien/ho-so.md`, nhánh `trinh-xem-file`
 - **Đã bỏ:** câu giải thích dưới khung.
 
 ### Mô phỏng sân khấu (`/events/:id/stage`)

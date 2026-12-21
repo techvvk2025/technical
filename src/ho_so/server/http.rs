@@ -13,7 +13,7 @@ use super::google::Google;
 use super::service::{self, AddRequest};
 use super::store;
 use crate::ho_so::api::AddOutcome;
-use crate::ho_so::logic::{inline_viewable, MAX_UPLOAD_BYTES};
+use crate::ho_so::logic::{inline_viewable, view_kind, MAX_UPLOAD_BYTES};
 
 fn text(status: StatusCode, msg: &str) -> Response {
     (status, msg.to_string()).into_response()
@@ -45,6 +45,9 @@ pub fn disposition(inline: bool, name: &str) -> String {
 pub struct FileQuery {
     #[serde(default)]
     dl: Option<String>,
+    /// `?bang=1`: trả nội dung bảng tính (xlsx/xls/ods) dạng JSON cho trình xem trong app.
+    #[serde(default)]
+    bang: Option<String>,
 }
 
 pub async fn file_handler(Path(id): Path<String>, Query(q): Query<FileQuery>, headers: HeaderMap) -> Response {
@@ -66,6 +69,20 @@ pub async fn file_handler(Path(id): Path<String>, Query(q): Query<FileQuery>, he
         Err(e) => return text(StatusCode::BAD_GATEWAY, &e.message(crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::HoSo).as_deref())),
     };
     match service::fetch_file(&g, &s, &id).await {
+        Ok(f) if q.bang.is_some() => {
+            if view_kind(&f.name, &f.mime) != "bang" {
+                return text(StatusCode::UNSUPPORTED_MEDIA_TYPE, "File này không phải bảng tính.");
+            }
+            match tokio::task::spawn_blocking(move || crate::server::doc_bang::doc(f.bytes)).await {
+                Ok(Ok(b)) => {
+                    let mut resp = Json(b).into_response();
+                    resp.headers_mut().insert("x-content-type-options", HeaderValue::from_static("nosniff"));
+                    resp
+                }
+                Ok(Err(m)) => text(StatusCode::UNPROCESSABLE_ENTITY, &m),
+                Err(_) => text(StatusCode::INTERNAL_SERVER_ERROR, "Lỗi hệ thống."),
+            }
+        }
         Ok(f) => {
             let inline = q.dl.is_none() && inline_viewable(&f.mime);
             let mut resp = f.bytes.into_response();

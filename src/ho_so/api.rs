@@ -60,8 +60,10 @@ pub struct FileEntry {
     /// dd/mm/yyyy
     pub modified: String,
     pub size: String,
-    /// Xem được trong khung (PDF, ảnh) không.
+    /// Xem được trong app không (PDF, ảnh, Word .docx, bảng tính).
     pub viewable: bool,
+    /// Trình xem dùng cho file: "pdf", "anh", "word", "bang" hoặc "" (xem `logic::view_kind`).
+    pub xem: String,
     /// File đang ghi ở cột File của Sheet ("HIỆN HÀNH").
     pub current: bool,
 }

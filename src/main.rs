@@ -133,6 +133,8 @@ async fn main() {
     let app = Router::new()
         // File tĩnh được phục vụ trực tiếp, ưu tiên hơn mọi route của ứng dụng
         .nest_service("/pkg", ServeDir::new(format!("{site_root}/pkg")))
+        // Trình xem file: xem.js/xem.css và thư viện pdf.js, docx-preview, jszip (không dùng CDN)
+        .nest_service("/xem", ServeDir::new(format!("{site_root}/xem")))
         .route_service(
             "/favicon.ico",
             ServeFile::new(format!("{site_root}/favicon.ico")),
