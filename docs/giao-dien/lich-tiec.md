@@ -156,6 +156,7 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
 - **Thông số tiêu chuẩn theo loại sự kiện** (chuyển từ thẻ 1 sang): ô lọc Bộ phận · + Thêm loại sự kiện · Lưu.
   - Cột đầu: **Loại sự kiện · Bộ phận · Số line sảnh** (chọn số 1/2/3) **· Số khách** (từ – đến) **· Dự phòng** (ô số, ký hiệu % in sẵn, để trống = 0).
   - Các cột sau là thiết bị của bộ phận đang lọc (theo Danh mục thiết bị); bảng cuộn ngang.
+- **Nút thu gọn (task `task-ccdc-cai-dat.md`, chọn 2c, 21/12/2026; đã có code):** mọi khung dạng bảng của thẻ Cài đặt có nút **Ẩn ▴ / Hiện ▾** ở dòng tiêu đề khung; mở trang thì thu gọn hết. Bấm "+ Thêm …" thì khung tự mở. Bấm Lưu không làm khung đang mở bị thu lại.
 - **Sào đèn (C6, J11, đã chốt trước):** Sào đèn mặt = 6 đèn moving; Sào đèn Top = 5 đèn moving + 6 đèn beam 380W; đếm theo sào, không trừ vào số đèn trong kho.
 - **Số trên bản vẽ là mẫu:** 44 thiết bị, 8 dòng thông số, tên bộ phận F&B và Kit đều là mẫu để hình dung.
 

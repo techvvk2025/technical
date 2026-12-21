@@ -20,6 +20,21 @@ pub fn TheCaiDat(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
     }
 }
 
+/// Khung dạng bảng đang mở (`true`) hay thu gọn (người dùng chọn 2c, 21/12/2026: mở trang thì thu gọn hết). Tạo ở trang
+/// (`ChecksCcdcPage`) để bấm Lưu (tải lại thẻ Cài đặt) không làm khung đang mở bị thu lại.
+#[derive(Clone, Copy)]
+pub struct MoKhung {
+    pub danh_muc: RwSignal<bool>,
+    pub sanh: RwSignal<bool>,
+    pub tieu_chuan: RwSignal<bool>,
+}
+
+impl MoKhung {
+    pub fn moi() -> Self {
+        MoKhung { danh_muc: RwSignal::new(false), sanh: RwSignal::new(false), tieu_chuan: RwSignal::new(false) }
+    }
+}
+
 /// Câu lỗi của hàm server.
 pub(super) fn loi(e: &leptos::prelude::ServerFnError) -> String {
     super::super::khung::err_text(e)

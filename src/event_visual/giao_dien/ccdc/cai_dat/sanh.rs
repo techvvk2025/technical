@@ -11,8 +11,9 @@ pub fn Sanh(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
     let dong = RwSignal::new(s.sanh.clone());
     let msg = RwSignal::new(None::<Result<String, String>>);
     let dang = RwSignal::new(false);
+    let mo = expect_context::<super::MoKhung>().sanh;
     let sua = s.sua_sanh;
-    let them = move |_| dong.update(|d| d.push(SanhCcdc { id: String::new(), ten: String::new(), so_line: None }));
+    let them = move |_| { mo.set(true); dong.update(|d| d.push(SanhCcdc { id: String::new(), ten: String::new(), so_line: None })) };
     let luu = move |_| {
         dang.set(true);
         msg.set(None);
@@ -28,8 +29,8 @@ pub fn Sanh(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
             dang.set(false);
         });
     };
-    let co_dinh = s
-        .sanh_co_dinh
+    let sanh_co_dinh = s.sanh_co_dinh.clone();
+    let co_dinh = move || sanh_co_dinh
         .iter()
         .map(|(t, n)| {
             view! {
@@ -80,12 +81,14 @@ pub fn Sanh(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
         <section class=format!("{KHUNG} max-w-[640px]")>
             <div class="flex flex-wrap items-center gap-2 border-b border-ui-line px-4 py-2.5">
                 <h2 class="m-0 text-base font-bold">"Sảnh – số line"</h2>
+                <NutAnHien mo/>
                 <span class="ml-auto"><LoiNhan msg/></span>
                 {sua.then(|| view! {
                     <button type="button" class=NUT on:click=them>"+ Thêm sảnh"</button>
                     <button type="button" class=NUT_CHINH on:click=luu disabled=move || dang.get()>"Lưu"</button>
                 })}
             </div>
+            <Show when=move || mo.get()>
             <table class="w-full border-collapse text-sm">
                 <thead>
                     <tr>
@@ -95,8 +98,9 @@ pub fn Sanh(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                         <th class=format!("{TH} w-16 text-center!")>"Xóa"</th>
                     </tr>
                 </thead>
-                <tbody>{co_dinh}{hang}</tbody>
+                <tbody>{co_dinh.clone()}{hang}</tbody>
             </table>
+            </Show>
         </section>
     }
 }

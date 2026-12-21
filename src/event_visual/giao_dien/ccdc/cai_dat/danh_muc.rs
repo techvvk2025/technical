@@ -11,12 +11,14 @@ pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
     let dong = RwSignal::new(s.thiet_bi.clone());
     let msg = RwSignal::new(None::<Result<String, String>>);
     let dang = RwSignal::new(false);
+    let mo = expect_context::<super::MoKhung>().danh_muc;
     let ds_bp = s.bo_phan_chon.clone();
     // bộ phận được thêm thiết bị: các bộ phận người này sửa được
     let them_bp: Vec<BoPhanCcdc> = s.bo_phan_chon.iter().filter(|b| s.sua_bo_phan.contains(&b.ma)).cloned().collect();
     let them_duoc = !them_bp.is_empty();
     let mac_dinh = them_bp.first().map(|b| b.ma.clone()).unwrap_or_default();
     let them = move |_| {
+        mo.set(true);
         dong.update(|d| {
             d.push(ThietBiCcdc { id: String::new(), ten: String::new(), bo_phan: mac_dinh.clone(), co_trong_kho: 0, cong_du_phong: false, hien: true, tu_tinh: false, sua_duoc: true })
         })
@@ -127,10 +129,12 @@ pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
         <section class=KHUNG>
             <div class="flex flex-wrap items-center gap-2 border-b border-ui-line px-4 py-2.5">
                 <h2 class="m-0 text-base font-bold">"Danh mục thiết bị"</h2>
+                <NutAnHien mo/>
                 <span class="ml-auto"><LoiNhan msg/></span>
                 {them_duoc.then(|| view! { <button type="button" class=NUT on:click=them>"+ Thêm thiết bị"</button> })}
                 {co_sua.then(|| view! { <button type="button" class=NUT_CHINH on:click=luu disabled=move || dang.get()>"Lưu"</button> })}
             </div>
+            <Show when=move || mo.get()>
             <div class="bang-cuon">
                 <table class="w-full border-collapse text-sm">
                     <thead>
@@ -144,9 +148,10 @@ pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                             <th class=format!("{TH} text-center!")>"Xóa"</th>
                         </tr>
                     </thead>
-                    <tbody>{hang}</tbody>
+                    <tbody>{hang.clone()}</tbody>
                 </table>
             </div>
+            </Show>
         </section>
     }
 }

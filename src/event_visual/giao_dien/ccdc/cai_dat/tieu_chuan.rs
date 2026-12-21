@@ -18,6 +18,7 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
     let dong = RwSignal::new(s.tieu_chuan.clone());
     let msg = RwSignal::new(None::<Result<String, String>>);
     let dang = RwSignal::new(false);
+    let mo = expect_context::<super::MoKhung>().tieu_chuan;
     let sua = s.sua_tc;
     let bp = s.bo_phan_tc.clone();
     let cot = s.thiet_bi_cot.clone();
@@ -25,6 +26,7 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
     let them = {
         let (bp, cot) = (bp.clone(), cot.clone());
         move |_| {
+            mo.set(true);
             dong.update(|d| {
                 d.push(TieuChuanCcdc {
                     id: String::new(),
@@ -59,7 +61,8 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
     };
     let on_bp = move |ev: leptos::ev::Event| navigate(&format!("{}?tab=cai-dat&bptc={}", super::super::DUONG_DAN, event_target_value(&ev)), Default::default());
     let bp_opts = s.bo_phan_chon.iter().map(|b| view! { <option value=b.ma.clone() selected=b.ma == bp>{b.ten.clone()}</option> }).collect_view();
-    let dau_cot = cot.iter().map(|(_, t)| view! { <th class=format!("{TH} min-w-20 text-center! align-bottom")>{t.clone()}</th> }).collect_view();
+    let cot_dau = cot.clone();
+    let dau_cot = move || cot_dau.iter().map(|(_, t)| view! { <th class=format!("{TH} min-w-20 text-center! align-bottom")>{t.clone()}</th> }).collect_view();
     let hang = move || {
         let ds_bp = ds_bp.clone();
         dong.get()
@@ -149,6 +152,7 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
         <section class=KHUNG>
             <div class="flex flex-wrap items-center gap-2 border-b border-ui-line px-4 py-2.5">
                 <h2 class="m-0 text-base font-bold">"Thông số tiêu chuẩn theo loại sự kiện"</h2>
+                <NutAnHien mo/>
                 <label class="flex min-h-9 items-center gap-2 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm">
                     <span class="text-ui-muted">"Bộ phận"</span>
                     <select class="cursor-pointer border-0 bg-transparent font-semibold" on:change=on_bp>{bp_opts}</select>
@@ -159,6 +163,7 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                     <button type="button" class=NUT_CHINH on:click=luu.clone() disabled=move || dang.get()>"Lưu"</button>
                 })}
             </div>
+            <Show when=move || mo.get()>
             <div class="bang-cuon">
                 <table class="border-collapse text-sm">
                     <thead>
@@ -168,12 +173,13 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                             <th class=format!("{TH} align-bottom text-center!")>"Số line sảnh"</th>
                             <th class=format!("{TH} align-bottom text-center!")>"Số khách"</th>
                             <th class=format!("{TH} align-bottom text-center!")>"Dự phòng"</th>
-                            {dau_cot}
+                            {dau_cot.clone()}
                         </tr>
                     </thead>
-                    <tbody>{hang}</tbody>
+                    <tbody>{hang.clone()}</tbody>
                 </table>
             </div>
+            </Show>
         </section>
     }
 }
