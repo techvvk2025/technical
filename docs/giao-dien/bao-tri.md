@@ -87,6 +87,12 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 - Cột: Ngày ghi nhận · ID · Thiết bị / sự cố (+ vị trí) · Loại · Nhóm · Tình trạng / mã lỗi · Xử lý (Nguyên nhân / Phương án) · Sau sửa chữa (Bắt đầu / Xong) · Người nhập.
 - Form "Sửa chữa thiết bị" (mới, code hiện chỉ xem): Thiết bị (ID) · Tên thiết bị · Vị trí · Ngày ghi nhận · Tình trạng / mã lỗi · Nguyên nhân · Phương án · Tình trạng sau sửa chữa · Ngày bắt đầu · Ngày xong · Người nhập · Hủy / Thêm. Tên ô đã đối chiếu với cột Sheet (xem B8 bên dưới).
 
+> 🔒 **CHỐT "Thêm lần sửa chữa" (người dùng chọn 1b 2a 3a 4a):**
+> - **1b:** dòng mới "Sửa chữa thiết bị" (`maintenance.repair_add`) dưới Lịch sử sửa chữa ở Cài đặt ứng dụng, vai trò thấp nhất Người xem; ai được bật ở Cài đặt ứng dụng thì dùng được, không cần ngoại lệ trên vai trò. Hàm máy chủ kiểm quyền theo dòng này.
+> - **2a:** dòng thêm tay chỉ lưu trong app (bảng `repair_log_entries`, nhóm `lich_su_sua_chua`), không ghi lên Google Sheet. Ghi nhật ký thao tác ở DB chính ngay sau khi lưu. Đồng bộ Sheet không xóa, không ghi đè dòng thêm tay.
+> - **3a:** dòng mới "Xóa lần sửa chữa" (`maintenance.repair_delete`), vai trò thấp nhất Người sửa, ngoại lệ không mở được. Chỉ xóa dòng thêm tay; dòng từ Sheet và dòng phiếu MAINTENANCE REQUIRED không xóa được.
+> - **4a:** chọn thiết bị theo ID trong danh sách thiết bị (bảng tra `equipment_lookup`); Tên thiết bị và Vị trí tự điền, chỉ xem.
+
 ## 4. Điện thoại
 
 Đã chốt 6 màn hình: Danh sách thiết bị, Kế hoạch năm (mỗi thiết bị có lưới T1–T12 6×2), Lịch bảo trì tháng (5 ô tuần), Lịch sử bảo trì, Lịch sử sửa chữa, Chi tiết thiết bị.
