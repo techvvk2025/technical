@@ -1,15 +1,17 @@
 //! Lịch sử sửa chữa: gộp `repair_log_entries` (sheet + nhập tay) với phiếu MAINTENANCE REQUIRED đã Hoàn thành có gắn thiết bị
-//! (`facility_repairs.status = 'DONE' AND equipment_id IS NOT NULL`, quyết định B9). Chỉ đọc.
+//! (`facility_repairs.status = 'DONE' AND equipment_id IS NOT NULL`, quyết định B9). Thêm tay / xóa dòng thêm tay
+//! ("Thêm lần sửa chữa", 1b 2a 3a 4a): chỉ lưu trong app (`origin = 'manual'`), không ghi lên Google Sheet.
 
 use chrono::NaiveDate;
 use sqlx::types::Uuid;
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
-use crate::api::repair_history::{RepairFilter, RepairHistoryItem, RepairRows, ID_LOG};
+use crate::api::repair_history::{RepairDeviceChoice, RepairFilter, RepairHistoryItem, RepairRows, ID_LOG, ORIGIN_MANUAL};
 use crate::server::databases::lookup::{self, PHIEU, SUA_CHUA};
 use crate::server::databases::routing;
 use crate::server::history::period;
-use crate::server::import::text::clean;
+use crate::server::import::text::{clean, clean_opt};
+use crate::server::sheet_sync::parse::parse_date;
 
 /// "After repair" text of a finished ticket. Same wording as `sua_chua::logic::result_label("DONE")`; that package is
 /// closed and its `logic` module is private, so the text is copied (keep the two in step). The same text is written inside `MR_ROWS` (checked by a test).
@@ -25,7 +27,8 @@ const LOG_ROWS: &str = "SELECT * FROM ( \
            COALESCE(e.type_label, '') AS type_label, COALESCE(e.group_name, '') AS group_name, \
            r.status AS status, COALESCE(r.cause, '') AS cause, COALESCE(r.solution, '') AS solution, \
            COALESCE(r.status_after, '') AS status_after, COALESCE(r.entered_by, '') AS entered_by, \
-           (e.id IS NOT NULL) AS known, ''::text AS ticket, r.created_at AS ts, NULL::uuid AS done_by \
+           (e.id IS NOT NULL) AS known, ''::text AS ticket, r.created_at AS ts, NULL::uuid AS done_by, \
+           (r.origin = 'manual') AS manual \
     FROM repair_log_entries r \
     LEFT JOIN equipment_lookup e ON e.deleted_at IS NULL AND upper(e.code) = upper(r.equipment_code) \
 ) rows ";
@@ -38,7 +41,8 @@ const MR_ROWS: &str = "SELECT * FROM ( \
            e.code AS code, e.name AS name, COALESCE(NULLIF(f.location_detail, ''), e.location, '') AS location, \
            COALESCE(e.type_label, '') AS type_label, COALESCE(e.group_name, '') AS group_name, \
            f.description AS status, ''::text AS cause, COALESCE(f.resolution, '') AS solution, 'Hoạt động bình thường'::text AS status_after, \
-           ''::text AS entered_by, (e.deleted_at IS NULL) AS known, COALESCE(f.code, '') AS ticket, f.done_at AS ts, f.done_by AS done_by \
+           ''::text AS entered_by, (e.deleted_at IS NULL) AS known, COALESCE(f.code, '') AS ticket, f.done_at AS ts, f.done_by AS done_by, \
+           false AS manual \
     FROM facility_repairs f \
     JOIN equipment_lookup e ON e.id = f.equipment_id \
     WHERE f.status = 'DONE' \
@@ -80,6 +84,7 @@ struct Row {
     ticket: String,
     ts: Option<chrono::DateTime<chrono::Utc>>,
     done_by: Option<Uuid>,
+    manual: bool,
 }
 
 /// Dòng của một nhóm theo bộ lọc (cả kỳ, chưa chia trang): hai nhóm có thể ở hai database, ghép trong app (D1 a).
@@ -154,6 +159,7 @@ pub async fn list(pool: &PgPool, year: i32, f: &RepairFilter) -> Result<RepairRo
                 entered_by,
                 known: r.known,
                 ticket: r.ticket,
+                deletable: r.manual,
             }
         })
         .collect();
@@ -169,6 +175,218 @@ pub async fn group_names(main: &PgPool, codes: &[&str]) -> Vec<String> {
     codes.iter().map(|c| crate::server::databases::groups::shown_name(c, &names)).collect()
 }
 
+// ---------------------------------------------------------------------------
+// Thêm tay / xóa ("Thêm lần sửa chữa", 1b 2a 3a 4a)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug)]
+pub enum RepairError {
+    /// Lý do người dùng cần biết (tiếng Việt).
+    Invalid(String),
+    Db(sqlx::Error),
+}
+
+impl From<sqlx::Error> for RepairError {
+    fn from(e: sqlx::Error) -> Self {
+        RepairError::Db(e)
+    }
+}
+
+fn invalid<T>(message: impl Into<String>) -> Result<T, RepairError> {
+    Err(RepairError::Invalid(message.into()))
+}
+
+/// Database của nhóm Lịch sử sửa chữa (chính hoặc phụ).
+fn data(main: &PgPool) -> PgPool {
+    routing::pool_or(SUA_CHUA, main)
+}
+
+/// Quyền ghi của nhóm (đang chuyển thì từ chối, chỉ xem).
+fn writer(main: &PgPool) -> Result<routing::Writer, RepairError> {
+    routing::writer_with(SUA_CHUA, main).map_err(RepairError::Invalid)
+}
+
+/// E2 (a): nhật ký thay đổi ở database chính, ghi ngay sau khi lưu.
+async fn audit(main: &PgPool, actor: Uuid, entity: Uuid, action: &str, summary: &str) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO maintenance_history (user_id, entity_type, entity_id, action, summary) \
+         VALUES ($1, 'repair_log', $2, $3, $4)",
+    )
+    .bind(actor)
+    .bind(entity)
+    .bind(action)
+    .bind(summary)
+    .execute(main)
+    .await?;
+    Ok(())
+}
+
+/// 4a: thiết bị chọn được (ID, tên, vị trí) từ bản sao tra cứu ở database đang giữ nhóm (cùng nguồn với bước kiểm khi lưu).
+pub async fn device_options(main: &PgPool) -> Result<Vec<RepairDeviceChoice>, sqlx::Error> {
+    let rows: Vec<(String, String, Option<String>)> =
+        sqlx::query_as("SELECT code, name, location FROM equipment_lookup WHERE deleted_at IS NULL ORDER BY code")
+            .fetch_all(&data(main))
+            .await?;
+    Ok(rows.into_iter().map(|(code, name, location)| RepairDeviceChoice { code, name, location: location.unwrap_or_default() }).collect())
+}
+
+/// Ô của form "Sửa chữa thiết bị" (B8). Chuỗi rỗng = không có; ngày dạng dd/mm/yyyy hoặc yyyy-mm-dd.
+pub struct NewRepair {
+    pub code: String,
+    pub recorded_on: String,
+    pub status: String,
+    pub cause: String,
+    pub solution: String,
+    pub status_after: String,
+    pub started_on: String,
+    pub completed_on: String,
+}
+
+fn limited(label: &str, value: &str, max: usize) -> Result<Option<String>, RepairError> {
+    let v = clean(value);
+    if v.chars().count() > max {
+        return invalid(format!("{label} quá dài (tối đa {max} ký tự)."));
+    }
+    Ok(clean_opt(&v))
+}
+
+fn dmy1(d: NaiveDate) -> String {
+    d.format("%d/%m/%Y").to_string()
+}
+
+/// Ngày không bắt buộc: rỗng = None; có chữ mà không đọc được, hoặc sau hôm nay = lỗi.
+fn optional_date(label: &str, value: &str, today: NaiveDate) -> Result<Option<NaiveDate>, RepairError> {
+    if value.trim().is_empty() {
+        return Ok(None);
+    }
+    let Some(d) = parse_date(value) else {
+        return invalid(format!("{label} không đọc được. Nhập dạng dd/mm/yyyy."));
+    };
+    if d > today {
+        return invalid(format!("{label} ({}) không được sau hôm nay ({}).", dmy1(d), dmy1(today)));
+    }
+    Ok(Some(d))
+}
+
+/// Kiểm ngày của form (điểm tự chọn, theo cách Thêm lần bảo trì): Ngày ghi nhận bắt buộc, không sau hôm nay; Ngày bắt
+/// đầu không trước Ngày ghi nhận; Ngày xong không trước Ngày bắt đầu (hoặc Ngày ghi nhận khi chưa có ngày bắt đầu).
+pub fn check_dates(
+    recorded_on: &str,
+    started_on: &str,
+    completed_on: &str,
+    today: NaiveDate,
+) -> Result<(NaiveDate, Option<NaiveDate>, Option<NaiveDate>), RepairError> {
+    let Some(recorded) = parse_date(recorded_on) else {
+        return invalid("Ngày ghi nhận không đọc được. Nhập dạng dd/mm/yyyy.");
+    };
+    if recorded > today {
+        return invalid(format!("Ngày ghi nhận ({}) không được sau hôm nay ({}).", dmy1(recorded), dmy1(today)));
+    }
+    let started = optional_date("Ngày bắt đầu", started_on, today)?;
+    let completed = optional_date("Ngày xong", completed_on, today)?;
+    if let Some(s) = started {
+        if s < recorded {
+            return invalid(format!("Ngày bắt đầu ({}) không được trước Ngày ghi nhận ({}).", dmy1(s), dmy1(recorded)));
+        }
+    }
+    if let Some(c) = completed {
+        let (floor, label) = match started {
+            Some(s) => (s, "Ngày bắt đầu"),
+            None => (recorded, "Ngày ghi nhận"),
+        };
+        if c < floor {
+            return invalid(format!("Ngày xong ({}) không được trước {label} ({}).", dmy1(c), dmy1(floor)));
+        }
+    }
+    Ok((recorded, started, completed))
+}
+
+/// Thêm một lần sửa chữa (2a: chỉ trong app). `entered_by` = tên người đang đăng nhập (B8), do máy chủ điền.
+pub async fn add_entry(main: &PgPool, actor: Uuid, entered_by: &str, e: NewRepair, today: NaiveDate) -> Result<String, RepairError> {
+    let w = writer(main)?;
+    let pool = &w.pool;
+    let code = clean(&e.code);
+    if code.is_empty() {
+        return invalid("Hãy chọn thiết bị (ID).");
+    }
+    let (recorded, started, completed) = check_dates(&e.recorded_on, &e.started_on, &e.completed_on, today)?;
+    let Some(status) = limited("Tình trạng / mã lỗi", &e.status, 500)? else {
+        return invalid("Hãy nhập Tình trạng / mã lỗi.");
+    };
+    let cause = limited("Nguyên nhân", &e.cause, 1000)?;
+    let solution = limited("Phương án", &e.solution, 1000)?;
+    let status_after = limited("Tình trạng sau sửa chữa", &e.status_after, 500)?;
+    let entered_by = limited("Người nhập", entered_by, 100)?;
+
+    let device: Option<(String, String, Option<String>)> = sqlx::query_as(
+        "SELECT code, name, location FROM equipment_lookup WHERE deleted_at IS NULL AND upper(code) = upper($1)",
+    )
+    .bind(&code)
+    .fetch_optional(pool)
+    .await?;
+    let Some((device_code, device_name, location)) = device else {
+        return invalid(format!("Không tìm thấy thiết bị có ID \"{code}\" trong danh sách thiết bị."));
+    };
+
+    // Dấu vân tay riêng 'manual:<id>': đồng bộ Sheet (thêm / sửa theo dấu vân tay, không xóa) không bao giờ trùng.
+    let mut tx = pool.begin().await?;
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO repair_log_entries \
+         (id, equipment_code, recorded_on, started_on, completed_on, title, location, status, cause, solution, \
+          status_after, entered_by, fingerprint, origin, created_by) \
+         SELECT g.id, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'manual:' || g.id::text, 'manual', $12 \
+         FROM (SELECT gen_random_uuid() AS id) g RETURNING id",
+    )
+    .bind(&device_code)
+    .bind(recorded)
+    .bind(started)
+    .bind(completed)
+    .bind(&device_name)
+    .bind(location.filter(|l| !l.trim().is_empty()))
+    .bind(&status)
+    .bind(&cause)
+    .bind(&solution)
+    .bind(&status_after)
+    .bind(&entered_by)
+    .bind(actor)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    let summary = format!("Thêm lịch sử sửa chữa {device_code} ({device_name}) ngày {}", dmy1(recorded));
+    audit(main, actor, id, "CREATE", &summary).await?;
+    Ok(format!("Đã thêm lần sửa chữa {device_code} ngày {}.", dmy1(recorded)))
+}
+
+/// Xóa một dòng thêm tay (3a). `id` là id của trang (`log:<uuid>`) hoặc uuid trần; phiếu (`mr:`) và dòng Sheet bị từ chối.
+pub async fn delete_entry(main: &PgPool, actor: Uuid, id: &str) -> Result<String, RepairError> {
+    let id = id.trim();
+    if id.starts_with(crate::api::repair_history::ID_TICKET) {
+        return invalid("Dòng từ phiếu MAINTENANCE REQUIRED không xóa ở đây.");
+    }
+    let Ok(uuid) = Uuid::parse_str(id.strip_prefix(ID_LOG).unwrap_or(id)) else {
+        return invalid("Mã dòng không hợp lệ.");
+    };
+    let w = writer(main)?;
+    let pool = &w.pool;
+    let mut tx = pool.begin().await?;
+    let row: Option<(Option<String>, NaiveDate, String)> =
+        sqlx::query_as("SELECT equipment_code, recorded_on, origin FROM repair_log_entries WHERE id = $1 FOR UPDATE")
+            .bind(uuid)
+            .fetch_optional(&mut *tx)
+            .await?;
+    let Some((code, date, origin)) = row else {
+        return invalid("Không tìm thấy dòng này (có thể đã bị xóa).");
+    };
+    if origin != ORIGIN_MANUAL {
+        return invalid("Dòng đồng bộ từ Google Sheet không xóa ở đây, vì lần đồng bộ sau sẽ thêm lại. Hãy sửa trong Google Sheet.");
+    }
+    sqlx::query("DELETE FROM repair_log_entries WHERE id = $1").bind(uuid).execute(&mut *tx).await?;
+    tx.commit().await?;
+    let code = code.unwrap_or_default();
+    audit(main, actor, uuid, "DELETE", &format!("Xóa lịch sử sửa chữa {code} ngày {}", dmy1(date))).await?;
+    Ok(format!("Đã xóa lần sửa chữa {code} ngày {}.", dmy1(date)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,6 +394,34 @@ mod tests {
     #[test]
     fn done_text_is_the_one_written_in_the_sql() {
         assert!(MR_ROWS.contains(&format!("'{MR_DONE_TEXT}'::text")));
+    }
+
+    fn day(s: &str) -> NaiveDate {
+        NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+    }
+
+    fn msg(r: Result<(NaiveDate, Option<NaiveDate>, Option<NaiveDate>), RepairError>) -> String {
+        match r {
+            Err(RepairError::Invalid(m)) => m,
+            other => panic!("phải báo lỗi: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn date_checks() {
+        let today = day("2026-12-21");
+        assert_eq!(check_dates("2026-12-01", "", "", today).unwrap(), (day("2026-12-01"), None, None));
+        assert_eq!(
+            check_dates("01/12/2026", "02/12/2026", "05/12/2026", today).unwrap(),
+            (day("2026-12-01"), Some(day("2026-12-02")), Some(day("2026-12-05")))
+        );
+        assert_eq!(msg(check_dates("", "", "", today)), "Ngày ghi nhận không đọc được. Nhập dạng dd/mm/yyyy.");
+        assert_eq!(msg(check_dates("2026-12-22", "", "", today)), "Ngày ghi nhận (22/12/2026) không được sau hôm nay (21/12/2026).");
+        assert_eq!(msg(check_dates("2026-12-05", "2026-12-04", "", today)), "Ngày bắt đầu (04/12/2026) không được trước Ngày ghi nhận (05/12/2026).");
+        assert_eq!(msg(check_dates("2026-12-01", "2026-12-05", "2026-12-04", today)), "Ngày xong (04/12/2026) không được trước Ngày bắt đầu (05/12/2026).");
+        assert_eq!(msg(check_dates("2026-12-05", "", "2026-12-04", today)), "Ngày xong (04/12/2026) không được trước Ngày ghi nhận (05/12/2026).");
+        assert_eq!(msg(check_dates("2026-12-01", "abc", "", today)), "Ngày bắt đầu không đọc được. Nhập dạng dd/mm/yyyy.");
+        assert_eq!(msg(check_dates("2026-12-01", "", "2026-12-30", today)), "Ngày xong (30/12/2026) không được sau hôm nay (21/12/2026).");
     }
 
     #[test]

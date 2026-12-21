@@ -1,9 +1,11 @@
 //! Lịch sử sửa chữa (Bảo trì): dòng từ Google Sheet, dòng nhập tay và phiếu MAINTENANCE REQUIRED đã hoàn thành có gắn
-//! thiết bị (B9). Trang chỉ xem; lọc và trang nằm trên URL (cùng `PlanQuery` với Lịch sử bảo trì).
+//! thiết bị (B9). Lọc và trang nằm trên URL (cùng `PlanQuery` với Lịch sử bảo trì). Thêm tay / xóa dòng thêm tay theo
+//! "Sửa chữa thiết bị" (`maintenance.repair_add`) và "Xóa lần sửa chữa" (`maintenance.repair_delete`), người dùng chọn 1b 2a 3a 4a.
 
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::api::equipment::MutationResult;
 use crate::api::plan::{PlanOptions, PlanQuery};
 
 /// Rows per page of the repair history page.
@@ -13,6 +15,16 @@ pub const REPAIR_PAGE_SIZE: i64 = 30;
 pub const ID_LOG: &str = "log:";
 /// Prefix of `RepairHistoryItem::id` for finished MAINTENANCE REQUIRED tickets.
 pub const ID_TICKET: &str = "mr:";
+/// `repair_log_entries.origin` of a row added by hand in the app (2a; Sheet rows are `'sheet'`).
+pub const ORIGIN_MANUAL: &str = "manual";
+
+/// One device of the "Sửa chữa thiết bị" form (4a): the name and the location are filled in read-only.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RepairDeviceChoice {
+    pub code: String,
+    pub name: String,
+    pub location: String,
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RepairFilter {
@@ -50,6 +62,9 @@ pub struct RepairHistoryItem {
     pub known: bool,
     /// Ticket code (`SC-…`) of a finished ticket; empty for sheet / manual rows.
     pub ticket: String,
+    /// Added by hand in the app (3a): only these rows can be deleted.
+    #[serde(default)]
+    pub deletable: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -84,6 +99,15 @@ pub struct RepairPageData {
     /// Phần 2 (D3 a): nhóm chưa tải được.
     #[serde(default)]
     pub missing: Vec<String>,
+    /// Today (Vietnam, server clock), ISO yyyy-mm-dd: default date of the add form.
+    #[serde(default)]
+    pub today: String,
+    /// "Sửa chữa thiết bị" is on for this user (shows the Add button; the server checks again on save).
+    #[serde(default)]
+    pub can_add: bool,
+    /// "Xóa lần sửa chữa" is on for this user (Người quản trị trở lên): shows the Delete column.
+    #[serde(default)]
+    pub can_delete: bool,
 }
 
 impl RepairPageData {
@@ -113,7 +137,8 @@ pub async fn repair_page(q: PlanQuery) -> Result<Option<RepairPageData>, ServerF
         return Ok(None);
     }
     let q = PlanQuery { status: PlanStatus::All, calendar: false, ..q.normalized() };
-    let year = q.nam.unwrap_or(auto_plan::today_vn().year());
+    let today = auto_plan::today_vn();
+    let year = q.nam.unwrap_or(today.year());
     let month = q.thang.unwrap_or(0);
     let filter = RepairFilter {
         month: month as i32,
@@ -123,6 +148,9 @@ pub async fn repair_page(q: PlanQuery) -> Result<Option<RepairPageData>, ServerF
         page_size: REPAIR_PAGE_SIZE,
     };
     let rows = repair_history::list(db::pool(), year, &filter).await.map_err(db_error)?;
+    // 1b: Thêm theo đúng dòng "Sửa chữa thiết bị" (không cần ngoại lệ trên vai trò); 3a: Xóa từ Người quản trị trở lên.
+    let can_add = feature_allowed(&user, "maintenance.repair_add").await?;
+    let can_delete = user.role.can_edit() && feature_allowed(&user, "maintenance.repair_delete").await?;
     Ok(Some(RepairPageData {
         year,
         month,
@@ -132,6 +160,9 @@ pub async fn repair_page(q: PlanQuery) -> Result<Option<RepairPageData>, ServerF
         page: rows.page,
         page_size: rows.page_size,
         missing: rows.missing,
+        today: today.to_string(),
+        can_add,
+        can_delete,
     }))
 }
 
@@ -146,6 +177,70 @@ pub async fn repair_filter_options() -> Result<PlanOptions, ServerFnError> {
         return Err(ServerFnError::new("Bạn không có quyền xem Lịch sử sửa chữa."));
     }
     plan_page::options(db::pool(), auto_plan::today_vn()).await.map_err(db_error)
+}
+
+/// Thiết bị chọn được ở form "Sửa chữa thiết bị" (ID, tên, vị trí). Ai được bật "Sửa chữa thiết bị" (1b, 4a).
+#[server(prefix = "/api/maintenance")]
+pub async fn repair_device_options() -> Result<Vec<RepairDeviceChoice>, ServerFnError> {
+    use crate::api::auth::{feature_allowed, require_user};
+    use crate::server::{db, repair_history};
+
+    let user = require_user().await?;
+    if !feature_allowed(&user, "maintenance.repair_add").await? {
+        return Err(ServerFnError::new("Bạn không có quyền thêm lần sửa chữa."));
+    }
+    repair_history::device_options(db::pool()).await.map_err(db_error)
+}
+
+/// Thêm một lần sửa chữa (2a: chỉ lưu trong app, không ghi lên Google Sheet). Người nhập = người đang đăng nhập (B8).
+/// Chuỗi rỗng = không có; ngày dạng dd/mm/yyyy hoặc yyyy-mm-dd.
+#[server(prefix = "/api/maintenance")]
+pub async fn add_repair_entry(
+    code: String,
+    recorded_on: String,
+    status: String,
+    cause: String,
+    solution: String,
+    status_after: String,
+    started_on: String,
+    completed_on: String,
+) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::{feature_allowed, require_user};
+    use crate::server::repair_history::{self, NewRepair, RepairError};
+    use crate::server::{auto_plan, db};
+
+    let Ok(user) = require_user().await else {
+        return Ok(MutationResult::failure("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại."));
+    };
+    if !feature_allowed(&user, "maintenance.repair_add").await? {
+        return Ok(MutationResult::failure("Bạn không có quyền thêm lần sửa chữa."));
+    }
+    let entry = NewRepair { code, recorded_on, status, cause, solution, status_after, started_on, completed_on };
+    match repair_history::add_entry(db::pool(), user.id, &user.full_name, entry, auto_plan::today_vn()).await {
+        Ok(message) => Ok(MutationResult { ok: true, message, code: String::new() }),
+        Err(RepairError::Invalid(m)) => Ok(MutationResult::failure(m)),
+        Err(RepairError::Db(e)) => Err(db_error(e)),
+    }
+}
+
+/// Xóa một dòng sửa chữa thêm tay (3a). Dòng từ Google Sheet và phiếu MAINTENANCE REQUIRED không xóa được.
+#[server(prefix = "/api/maintenance")]
+pub async fn delete_repair_entry(id: String) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::{feature_allowed, require_editor};
+    use crate::server::db;
+    use crate::server::repair_history::{self, RepairError};
+
+    let Ok(user) = require_editor().await else {
+        return Ok(MutationResult::failure("Bạn không có quyền xóa lịch sử sửa chữa, hoặc phiên đăng nhập đã hết hạn."));
+    };
+    if !feature_allowed(&user, "maintenance.repair_delete").await? {
+        return Ok(MutationResult::failure("Bạn không có quyền xóa lịch sử sửa chữa."));
+    }
+    match repair_history::delete_entry(db::pool(), user.id, &id).await {
+        Ok(message) => Ok(MutationResult { ok: true, message, code: String::new() }),
+        Err(RepairError::Invalid(m)) => Ok(MutationResult::failure(m)),
+        Err(RepairError::Db(e)) => Err(db_error(e)),
+    }
 }
 
 #[cfg(test)]

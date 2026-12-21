@@ -372,6 +372,29 @@ async fn sync_repair_progress_batch() {
     assert_eq!(completed, chrono::NaiveDate::from_ymd_opt(2025, 1, 15));
 }
 
+/// "Thêm lần sửa chữa" (2a): a row added by hand (origin 'manual', fingerprint 'manual:<id>') is never deleted or
+/// overwritten by a sync, even when the sheet has a row with the same date, device and condition.
+#[tokio::test]
+async fn sync_leaves_manual_repairs_alone() {
+    let Some((pool, actor)) = fresh_pool().await else { return };
+    maintenance_dashboard::server::databases::group_migrations::run_bundled_on(&pool, "lich_su_sua_chua").await.expect("cập nhật nhóm");
+    sqlx::query(
+        "INSERT INTO repair_log_entries (equipment_code, recorded_on, title, location, status, cause, entered_by, fingerprint, origin) \
+         VALUES ('A0001', '2025-01-10', 'Tủ điện tầng 1', 'Tầng 1', 'Nhảy aptomat', 'Ghi tay', 'Người thử', 'manual:thu-1', 'manual')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let rp = insert_source(&pool, "repair_log", "Sửa chữa", &"c".repeat(30)).await;
+    run_rows(&pool, actor, &rp, &repair_sheet(""), true).await.expect("commit rp");
+    run_rows(&pool, actor, &rp, &repair_sheet("Quá tải"), true).await.expect("progress");
+    assert_eq!(count(&pool, "SELECT count(*) FROM repair_log_entries").await, 3, "2 dòng Sheet + 1 dòng tay");
+    let (cause, origin): (Option<String>, String) =
+        sqlx::query_as("SELECT cause, origin FROM repair_log_entries WHERE fingerprint = 'manual:thu-1'").fetch_one(&pool).await.unwrap();
+    assert_eq!((cause.as_deref(), origin.as_str()), (Some("Ghi tay"), "manual"), "dòng tay giữ nguyên");
+    assert_eq!(count(&pool, "SELECT count(*) FROM repair_log_entries WHERE origin = 'sheet'").await, 2);
+}
+
 fn big_equipment_sheet(n: usize, name_suffix: &str) -> Vec<Vec<String>> {
     let mut v = vec![row(&[
         "ID THIẾT BỊ", "NHÓM THIẾT BỊ", "LOẠI", "MÃ THIẾT BỊ", "TÊN THIẾT BỊ", "VỊ TRÍ", "MODEL",
