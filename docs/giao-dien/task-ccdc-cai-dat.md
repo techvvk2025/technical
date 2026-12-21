@@ -42,4 +42,4 @@ Không lưu file BEO vào repo (có tên khách thật). Chỉ ghi cách trình 
 
 ## Còn mở từ trước
 
-- Nút thu gọn cho bảng Sảnh / các khung thẻ Cài đặt (2a / 2b / 2c): người dùng chưa trả lời.
+- **Nút thu gọn (người dùng chọn 21/12/2026: "có. dạng bảng đều thu gọn hết", tức 2c):** mọi khung dạng bảng trong thẻ Cài đặt CHECKS-CC-DC (Danh mục thiết bị, Thông số tiêu chuẩn, Sảnh – số line, và các bảng mới của task này) có nút **Ẩn ▴ / Hiện ▾**; mở trang thì **thu gọn hết**.
