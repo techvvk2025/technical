@@ -3,7 +3,7 @@
 > Mục đích: người mới (hoặc AI mới) đọc trong vài phút là biết **đã làm gì, đang làm gì, làm gì tiếp**, không làm trùng.
 > **Quy tắc:** xong mỗi phần (merge vào `main`) hoặc người dùng trả lời một câu hỏi → **cập nhật file này ngay** (mục 1–4), ghi ngày và commit. Không xóa dòng cũ ở mục 5; chỉ chuyển việc từ mục 2/3 xuống mục 5.
 
-**Cập nhật lần cuối:** 22/12/2026 · dev `main` = `0bc1a41` (sau đó có thêm commit của file này).
+**Cập nhật lần cuối:** 22/12/2026 · dev `main` = `516daad` (sau đó có thêm commit của file này).
 
 > **Chế độ tự làm (anh yêu cầu 22/12/2026):** "Task có sẵn, em tự lên lịch làm. Xong phần nào tự làm tiếp cho đến khi hoàn thành; hết token thì khi có lại tự chạy. Chỉ hỏi anh khi cần anh chốt." → Làm lần lượt mục 3 (nhóm D trước); việc cần chốt thì ghi câu hỏi (có đề xuất) vào mục 4 rồi chuyển việc khác. Có lịch kiểm tra tự động 2 giờ/lần trong phiên Claude Code đang làm.
 
@@ -37,7 +37,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
 1. **Lịch tiệc + CHECKS-CC-DC** — giao diện sáng + Lịch tuần 1 cột xong; ô 13 + Có trong kho xong (mục 5). CHECKS-CC-DC còn: bản điện thoại; từ khóa BEO, ô BEO của nhóm (2b, để sau). Còn lại của Lịch tiệc (làm sau các nhóm dưới):
    - Chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›", "◀ TUẦN TRƯỚC", "CHI TIẾT ›", "NGÀY ĐÃ QUA… BẤM ĐỂ XEM") — theo mục "Chữ" ở `lich-tiec.md` mục 1.
    - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
-2. **Hồ sơ** — nhóm D (STT, tên nút, chữ giải thích, ô chọn thư mục điện thoại) xong (mục 5). Còn: trang **Hướng dẫn vận hành** (đã chốt nguồn 22/12/2026, `ho-so.md` mục "Hướng dẫn vận hành") và các việc "Chưa làm" ở cuối `ho-so.md` mục 4.
+2. **Hồ sơ** — nhóm D và trang Hướng dẫn vận hành xong (mục 5). Còn: các việc "Chưa làm" ở cuối `ho-so.md` mục 4.
 3. **Khung ảnh dùng chung (người dùng yêu cầu 22/12/2026: "Danh sách thiết bị và vật tư sau này cũng sẽ có hình ảnh. Nên làm trước để sau này dùng luôn")** — làm ngay sau Hướng dẫn vận hành, trước Sửa chữa:
    - Khối giao diện chung trong `src/components/` (không nằm trong Sửa chữa): chọn ảnh + nén trên trình duyệt (tách từ `src/sua_chua/photo.rs`), dải ảnh nhỏ, xem phóng to.
    - Phóng to theo đề xuất (anh chưa trả lời riêng, làm theo đề xuất, đổi được): máy tính rê chuột vào ảnh nhỏ → ảnh lớn vừa màn hình; rời ảnh lớn / ✕ / Esc → ẩn; bấm ảnh nhỏ → giữ tới khi bấm ✕. Điện thoại: chạm → phóng to; ✕ hoặc chạm ngoài → ẩn.
@@ -55,6 +55,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
 
 - Duyệt 6 điểm tự chọn Hồ sơ nhóm D (`ho-so.md` mục 4).
+- Duyệt điểm tự chọn Hướng dẫn vận hành (15 điểm, `ho-so.md` mục 2 "Hướng dẫn vận hành").
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
@@ -72,6 +73,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Chi tiết tiệc (máy tính): nút Mô phỏng lên hàng nút đầu trang; tên tiệc trên, hàng dưới quay lại · thứ ngày buổi; 6 ô 3 cột (điện thoại 2 cột). 655 test qua, ảnh máy tính + iPhone, người dùng duyệt | nhánh `lich-tiec-nut-mo-phong` (merge commit này) |
 | 22/12 | CHECKS-CC-DC ô 13 Nhóm thiết bị (1a 2b 3a 4a): nhóm dùng chung Danh sách thiết bị, kiểu đếm A/B theo nhóm, Có trong kho kiểu B tự đếm, đổi phần nhóm trong ID chờ admin xác nhận; migration `kho_cc_dc/0003` | `8375dfc`, `a322816`, merge `9d2d652` (655 test qua) |
 | 22/12 | Hồ sơ nhóm D: STT tự đánh, đổi tên nút "+ Thêm file / hồ sơ", bỏ chữ giải thích và dòng "tối đa … MB" (lỗi khi Lưu ghi rõ giới hạn), điện thoại ô chọn Thư mục hồ sơ; 6 điểm tự chọn ở `ho-so.md` mục 4 | `83f5eab`, merge `0bc1a41` (655 test qua) |
+| 22/12 | Hồ sơ › Hướng dẫn vận hành: trang `/ho-so/huong-dan` (tab "HUONG DAN VAN HANH", thư mục Drive "Huong dan van hanh", nhóm lọc theo Nhóm thiết bị), cửa sổ Thêm hướng dẫn / + File, xem file bằng trình xem chung, menu Hồ sơ 2 mục; build release đo RAM đỉnh cả máy 5.129 MB (nền ~775 MB, còn dư ~2,9 GB so với 8 GB); 15 điểm tự chọn ở `ho-so.md` | `5af7b97`, merge `516daad` (668 test qua) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 
