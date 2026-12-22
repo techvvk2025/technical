@@ -38,8 +38,12 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
    - Chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›", "◀ TUẦN TRƯỚC", "CHI TIẾT ›", "NGÀY ĐÃ QUA… BẤM ĐỂ XEM") — theo mục "Chữ" ở `lich-tiec.md` mục 1.
    - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
 2. **Hồ sơ** — nhóm D (STT, tên nút, chữ giải thích, ô chọn thư mục điện thoại) xong (mục 5). Còn: trang **Hướng dẫn vận hành** (đã chốt nguồn 22/12/2026, `ho-so.md` mục "Hướng dẫn vận hành") và các việc "Chưa làm" ở cuối `ho-so.md` mục 4.
-3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
-4. **Bảo trì** (`bao-tri.md` mục 5): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô), `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
+3. **Khung ảnh dùng chung (người dùng yêu cầu 22/12/2026: "Danh sách thiết bị và vật tư sau này cũng sẽ có hình ảnh. Nên làm trước để sau này dùng luôn")** — làm ngay sau Hướng dẫn vận hành, trước Sửa chữa:
+   - Khối giao diện chung trong `src/components/` (không nằm trong Sửa chữa): chọn ảnh + nén trên trình duyệt (tách từ `src/sua_chua/photo.rs`), dải ảnh nhỏ, xem phóng to.
+   - Phóng to theo đề xuất (anh chưa trả lời riêng, làm theo đề xuất, đổi được): máy tính rê chuột vào ảnh nhỏ → ảnh lớn vừa màn hình; rời ảnh lớn / ✕ / Esc → ẩn; bấm ảnh nhỏ → giữ tới khi bấm ✕. Điện thoại: chạm → phóng to; ✕ hoặc chạm ngoài → ẩn.
+   - Sửa chữa chuyển sang dùng khối chung (ảnh Báo sửa, Kết quả). Danh sách thiết bị, vật tư dùng sau khi có cột ảnh.
+4. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
+5. **Bảo trì** (`bao-tri.md` mục 5) + **biểu đồ Tổng quan Bảo trì** cột chồng màu (chốt 22/12/2026, `tong-quan.md` mục 4 Bảo trì): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô), `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
 
 Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
 
@@ -50,7 +54,6 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Năng Lượng G5: cách tính "Điều kiện kiểm tra", tên cột "Chỉ số điện tòa nhà".
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
 
-- **Ảnh phóng to (hỏi 22/12/2026, chờ anh chốt):** hiện ảnh Sửa chữa bấm là mở tab mới. Đề xuất: máy tính rê chuột vào ảnh nhỏ → ảnh lớn vừa màn hình, rời ảnh lớn / ✕ / Esc → ẩn, bấm ảnh nhỏ → giữ ảnh lớn tới khi bấm ✕; điện thoại chạm → phóng to, ✕ hoặc chạm ngoài → ẩn. Gộp vào phần Sửa chữa. Phương án khác: chỉ bấm/chạm mới phóng to.
 - Duyệt 6 điểm tự chọn Hồ sơ nhóm D (`ho-so.md` mục 4).
 
 ## 5. Đã xong gần đây (để không làm trùng)
@@ -66,6 +69,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Quy tắc: tối ưu ngay khi viết code (`quy-trinh-repo.md` đầu file + mục 5.1); mục 7 cách làm việc | `0c2b0ad`, `274cac5`, `cf87079` |
 | 22/12 | `docs/tien-do.md` (tiến độ, bàn giao) + `CLAUDE.md` (file đầu vào cho AI) | `3d2d5ad`, commit này |
 | 22/12 | Lịch tiệc: bỏ glitch, bỏ chữ in hoa bằng CSS (font Be Vietnam Pro đã có từ TASK-132), Lịch tuần 1 cột | merge `b98db22` (650 test qua) |
+| 22/12 | Chi tiết tiệc (máy tính): nút Mô phỏng lên hàng nút đầu trang; tên tiệc trên, hàng dưới quay lại · thứ ngày buổi; 6 ô 3 cột (điện thoại 2 cột). 655 test qua, ảnh máy tính + iPhone, người dùng duyệt | nhánh `lich-tiec-nut-mo-phong` (merge commit này) |
 | 22/12 | CHECKS-CC-DC ô 13 Nhóm thiết bị (1a 2b 3a 4a): nhóm dùng chung Danh sách thiết bị, kiểu đếm A/B theo nhóm, Có trong kho kiểu B tự đếm, đổi phần nhóm trong ID chờ admin xác nhận; migration `kho_cc_dc/0003` | `8375dfc`, `a322816`, merge `9d2d652` (655 test qua) |
 | 22/12 | Hồ sơ nhóm D: STT tự đánh, đổi tên nút "+ Thêm file / hồ sơ", bỏ chữ giải thích và dòng "tối đa … MB" (lỗi khi Lưu ghi rõ giới hạn), điện thoại ô chọn Thư mục hồ sơ; 6 điểm tự chọn ở `ho-so.md` mục 4 | `83f5eab`, merge `0bc1a41` (655 test qua) |
 

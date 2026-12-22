@@ -90,7 +90,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Cuối trang:** Hợp đồng · Phiếu đặt tiệc lần N · Cập nhật.
 - **Điện thoại – đầu trang giữ cố định (người dùng chọn 20/12/2026: 1a 2a 3a 4a 5a):** chỉ đổi chỗ hiển thị, không đổi logic. Khi cuộn, cả 3 hàng luôn ở đầu màn hình: tên tiệc; hàng dưới bên trái nút quay lại, bên phải thứ · ngày · buổi; hàng nút CHI TIẾT BEO ▸ · MÔ PHỎNG SÂN KHẤU ▸ · XEM LAYOUT ▸ (điều kiện hiện nút giữ như cũ: BEO khi có PDF, layout khi có file layout). Nút Mô phỏng sân khấu bỏ khỏi mục Kỹ thuật trên điện thoại. Máy tính giữ như cũ. Code: `src/event_visual/giao_dien/chi_tiet_tiec.rs` (khối `ev-phone-head`), `ky_thuat.rs`, `public/event-visual.css` (cuối file, dưới 768px).
 - **Đã bỏ:**
-  - dòng "Thứ · ngày · buổi" trên tiêu đề;
+  - dòng "Thứ · ngày · buổi" trên tiêu đề → **người dùng làm rõ 22/12/2026: không bỏ, dời xuống dưới tên tiệc** (máy tính giống điện thoại: tên tiệc; hàng dưới nút quay lại bên trái, thứ · ngày · buổi bên phải);
   - ~~câu giải thích khi chưa có PDF ("Admin quét lại từ ngày cần xem…")~~ → người dùng chốt 20/12/2026: **giữ câu báo** này (tiệc chưa lưu file PDF BEO thì ẩn nút Chi tiết BEO và hiện câu báo).
 
 ### Xem phiếu BEO / layout (`/events/:id/xem-beo`, `/xem-layout`)
@@ -291,6 +291,9 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
 > 🔒 **CHỐT giao diện sáng Lịch tiệc + Lịch tuần 1 cột (22/12/2026):** bỏ glitch, bỏ chữ in hoa bằng CSS, font Be Vietnam Pro; `.lt-days` 1 cột trên máy tính và điện thoại · `public/event-visual.css`, `src/event_visual/giao_dien/chi_tiet_tiec.rs`, `src/event_visual/giao_dien/mo_phong/mod.rs`, commit `e8a998b`
 - **Lịch tháng chọn sai ngày khi mở:** xem mục "Ngày được chọn khi mở trang".
 - **Dời nút:** "Mô phỏng sân khấu" lên hàng nút đầu trang Chi tiết tiệc.
+  - ✅ Đã làm (22/12/2026, nhánh `lich-tiec-nut-mo-phong`): máy tính — nút Mô phỏng sân khấu lên hàng nút đầu trang, bỏ khỏi mục Kỹ thuật (`b865110`); tên tiệc ở trên, hàng dưới "‹ Lịch tiệc tuần" (đi từ Lịch tháng: "‹ Lịch tiệc tháng", điểm tự chọn) bên trái · thứ · ngày · buổi bên phải, giống điện thoại (`67b4cd4`); 6 ô thông tin 3 cột máy tính, 2 cột điện thoại (`8a01c88`). Kiểm bằng ảnh máy tính 1366×860 và iPhone 13 (database thử); người dùng xem ảnh: đúng.
+
+> 🔒 **CHỐT Chi tiết tiệc đầu trang + nút Mô phỏng (22/12/2026):** người dùng xem ảnh "đúng", cho merge · `src/event_visual/giao_dien/chi_tiet_tiec.rs`, `ky_thuat.rs`, `public/event-visual.css`, commit 67b4cd4
 - **Xem PDF:**
   - thêm thanh thu phóng;
   - giữ nút mở toàn màn hình và tải PDF cho tới khi trình xem PDF riêng chạy được trên Android và iPhone.
