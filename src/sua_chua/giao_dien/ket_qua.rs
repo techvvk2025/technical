@@ -11,6 +11,7 @@ use crate::components::toast::Toasts;
 use crate::components::ui::date_input::DateInput;
 use super::chung::{ERROR_CLASS, FIELD, FOOTER_WIDE, GHOST_BTN, LABEL, PRIMARY_BTN, fail_text};
 use super::anh::gui_anh;
+use super::vat_tu::{tu_phieu, PartsRows};
 
 #[component]
 pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done: Callback<()>) -> impl IntoView {
@@ -19,14 +20,11 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
     let reason = RwSignal::new(String::new());
     let eta = RwSignal::new(String::new());
     let eta_bad = RwSignal::new(false);
-    let follow = RwSignal::new(String::new());
-    let follow_bad = RwSignal::new(false);
     let today = crate::components::ui::day::parse_iso(&detail.today);
-    let parts = RwSignal::new(if detail.parts.is_empty() {
-        vec![PartInput { kind: "VAT_TU".into(), name: String::new(), quantity: 1 }]
-    } else {
-        detail.parts.iter().map(|p| PartInput { kind: p.kind.clone(), name: p.name.clone(), quantity: p.quantity as i64 }).collect()
-    });
+    // Điền sẵn 7 ngày (người dùng chốt 22/12/2026), đổi được bằng nút gợi ý hoặc ô ngày
+    let follow = RwSignal::new(today.map(|t| logic::add_days(t, logic::FOLLOW_DEFAULT).iso()).unwrap_or_default());
+    let follow_bad = RwSignal::new(false);
+    let parts = RwSignal::new(tu_phieu(&detail.parts));
     let picks: RwSignal<Vec<Picked>, LocalStorage> = RwSignal::new_local(Vec::new());
     let error = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
@@ -126,26 +124,7 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
                     </div>
                 })}
 
-                {move || (outcome.get() == "WAITING_PARTS").then(|| view! {
-                    <div class="space-y-2 rounded-xl border border-white/10 bg-slate-950/40 p-3">
-                        <p class="text-xs font-medium text-slate-400">"Vật tư / thiết bị cần mua *"</p>
-                        {move || parts.get().into_iter().enumerate().map(|(i, p)| view! {
-                            // Điện thoại: Loại 88px · Tên co giãn · Số lượng 52px · ×
-                            <div class="grid grid-cols-[88px_minmax(0,1fr)_52px_2rem] items-center gap-1.5 sm:grid-cols-[110px_minmax(0,1fr)_80px_2rem] sm:gap-2">
-                                <select class="h-10 w-full rounded-xl border border-white/10 bg-slate-900/70 px-2 text-sm text-white" on:change=move |ev| parts.update(|v| { if let Some(x) = v.get_mut(i) { x.kind = event_target_value(&ev); } })>
-                                    <option class="bg-slate-900" value="VAT_TU" selected=p.kind == "VAT_TU">"Vật tư"</option>
-                                    <option class="bg-slate-900" value="THIET_BI" selected=p.kind == "THIET_BI">"Thiết bị"</option>
-                                </select>
-                                <input class="h-10 w-full min-w-0 rounded-xl border border-white/10 bg-slate-900/70 px-3 text-sm text-white" placeholder="Tên vật tư / thiết bị" maxlength="120" value=p.name.clone()
-                                    on:input=move |ev| parts.update(|v| { if let Some(x) = v.get_mut(i) { x.name = event_target_value(&ev); } }) />
-                                <input class="h-10 w-full rounded-xl border border-white/10 bg-slate-900/70 px-2 text-sm text-white" type="number" min="1" value=p.quantity.to_string()
-                                    on:input=move |ev| parts.update(|v| { if let Some(x) = v.get_mut(i) { x.quantity = event_target_value(&ev).trim().parse().unwrap_or(1); } }) />
-                                <button type="button" aria-label="Xóa dòng" class="size-8 rounded-full text-slate-400 hover:bg-white/10 hover:text-white" on:click=move |_| parts.update(|v| { if v.len() > 1 { v.remove(i); } })>"×"</button>
-                            </div>
-                        }).collect_view()}
-                        <button type="button" class="text-xs text-cyan-300 underline" on:click=move |_| parts.update(|v| if v.len() < 30 { v.push(PartInput { kind: "VAT_TU".into(), name: String::new(), quantity: 1 }) })>"+ Thêm dòng"</button>
-                    </div>
-                })}
+                {move || (outcome.get() == "WAITING_PARTS").then(|| view! { <PartsRows parts=parts title="Vật tư / thiết bị cần mua *" /> })}
                 // S9: "Dự kiến có vật tư" là ô riêng, ngoài khung vật tư, không bắt buộc
                 {move || (outcome.get() == "WAITING_PARTS").then(|| view! {
                     <label class="block">
@@ -168,7 +147,7 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
                 {move || { let e = error.get(); (!e.is_empty()).then(|| view! { <p class=ERROR_CLASS role="alert">{e}</p> }) }}
                 <div class=FOOTER_WIDE>
                     <button type="button" class=GHOST_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="button" class=format!("{PRIMARY_BTN} col-span-2") disabled=move || busy.get() || outcome.get().is_empty() on:click=submit>{move || if busy.get() { "Đang lưu…" } else { "Lưu kết quả" }}</button>
+                    <button type="button" class=format!("{PRIMARY_BTN} col-span-2") disabled=move || busy.try_get().unwrap_or(true) || outcome.get().is_empty() on:click=submit>{move || if busy.try_get().unwrap_or(false) { "Đang lưu…" } else { "Lưu kết quả" }}</button>
                 </div>
             </div>
         </Modal>

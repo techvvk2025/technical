@@ -4,11 +4,12 @@ use leptos::prelude::*;
 use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
 use crate::components::toast::Toasts;
-use super::chung::{GHOST_BTN, PRIMARY_BTN, age_border, dash, priority_pill, run_action, status_pill};
+use super::chung::{GHOST_BTN, PRIMARY_BTN, PhanHoi, age_border, age_label, dash, priority_pill, run_action, status_pill};
 use super::thao_tac::CardAction;
 
 /// Nút chính theo trạng thái (sua-chua.md mục 2), máy chủ quyết ai thấy (`item.allowed`):
 /// Mới → Nhận sửa · Cần bổ sung → Bổ sung thông tin (người báo) · Đang sửa → Ghi kết quả + ⋯ Trả lại hàng đợi ·
+/// Thiếu vật tư → Thêm vật tư · Chờ nhà thầu → Cập nhật nhà thầu · Chờ duyệt → Duyệt, Trả lại ·
 /// Đang theo dõi → Ghi kết quả · Đề xuất hủy → Duyệt hủy (Admin).
 #[component]
 pub(super) fn RepairRow(
@@ -31,8 +32,17 @@ pub(super) fn RepairRow(
             view! { <button type="button" class=format!("{PRIMARY_BTN} flex-[2] sm:flex-none") on:click=move |_| action.set(Some((act, id.clone())))>{label}</button> }.into_any()
         };
         if a.claim {
-            let id = id.clone();
-            Some(view! { <button type="button" class=format!("{PRIMARY_BTN} flex-[2] sm:flex-none") disabled=move || busy.get() on:click=move |_| run_action(toasts, busy, suachua_claim(id.clone()), changed)>"Nhận sửa"</button> }.into_any())
+            Some(btn("Nhận sửa", CardAction::Claim))
+        } else if a.approve {
+            let (id, back) = (id.clone(), id.clone());
+            Some(view! {
+                <button type="button" class=format!("{PRIMARY_BTN} flex-[2] sm:flex-none") disabled=move || busy.try_get().unwrap_or(true) on:click=move |_| run_action(toasts, busy, suachua_result_decide(id.clone(), true, String::new()), changed)>"Duyệt"</button>
+                <button type="button" class=format!("{GHOST_BTN} flex-1 whitespace-nowrap !px-2 sm:flex-none sm:!px-4") on:click=move |_| action.set(Some((CardAction::Return, back.clone())))>"Trả lại"</button>
+            }.into_any())
+        } else if a.parts {
+            Some(btn("Thêm vật tư", CardAction::Parts))
+        } else if a.vendor {
+            Some(btn("Cập nhật nhà thầu", CardAction::Vendor))
         } else if a.supplement {
             Some(btn("Bổ sung thông tin", CardAction::Supplement))
         } else if a.result {
@@ -53,7 +63,7 @@ pub(super) fn RepairRow(
                     let id = id.clone();
                     view! {
                         <div class="absolute right-0 top-10 z-20 min-w-44 rounded-xl border border-white/10 bg-slate-900 p-1 shadow-xl">
-                            <button type="button" class="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-white/10" disabled=move || busy.get()
+                            <button type="button" class="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-white/10" disabled=move || busy.try_get().unwrap_or(true)
                                 on:click=move |_| { menu_open.set(false); run_action(toasts, busy, suachua_release(id.clone(), String::new()), changed); }>"Trả lại hàng đợi"</button>
                         </div>
                     }
@@ -61,9 +71,12 @@ pub(super) fn RepairRow(
             </div>
         }
     });
-    let status_text = logic::status_label(&item.status, item.confirm_status.as_deref());
-    let by = match (&item.claimer, item.status.as_str()) {
-        (Some(c), "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR" | "PROPOSE_SCRAP" | "MONITORING") => Some(format!("Nhận sửa: {c}{}", item.claimed_at.as_ref().map(|t| format!(" · {t}")).unwrap_or_default())),
+    let status_text = logic::status_text(&item.status, item.confirm_status.as_deref(), item.pending.as_deref());
+    let at = item.claimed_at.as_ref().map(|t| format!(" · {t}")).unwrap_or_default();
+    let by = match (&item.claimer, &item.assigner) {
+        (Some(c), _) if !logic::is_active(&item.status) => { let _ = c; None }
+        (Some(c), Some(g)) => Some(format!("Giao: {c} (bởi {g}){at}")),
+        (Some(c), None) => Some(format!("Nhận sửa: {c}{at}")),
         _ => None,
     };
     let when = match &item.closed_at {
@@ -79,6 +92,7 @@ pub(super) fn RepairRow(
                         <span class="font-mono text-xs text-slate-400">{item.code.clone()}</span>
                         <span class=status_pill(&item.status, item.confirm_status.as_deref())>{status_text}</span>
                         {(!item.category.is_empty()).then(|| view! { <span class="text-xs text-slate-500">{item.category.clone()}</span> })}
+                        {age_label(item.age_level).map(|(text, class)| view! { <span class=class>{text}</span> })}
                     </div>
                     <button type="button" class="mt-1.5 block max-w-full truncate text-left text-base font-medium text-white hover:text-cyan-300" on:click=move |_| open_detail()>
                         {item.target.clone()}
@@ -86,6 +100,7 @@ pub(super) fn RepairRow(
                     </button>
                     {(!item.location.is_empty()).then(|| view! { <p class="text-sm text-slate-300">"📍 " {item.location.clone()}</p> })}
                     <p class="mt-1 line-clamp-2 text-sm text-slate-400">{item.description.clone()}</p>
+                    {item.reply.clone().map(|r| view! { <PhanHoi reply=r /> })}
                     <p class="mt-1.5 text-xs text-slate-500">
                         {dash(&item.department)} " · " {dash(&item.requester)} " · " {when} " · " {format!("{} {}", item.quantity, item.unit)}
                         {(item.photos > 0).then(|| format!(" · 📷 {}", item.photos))}

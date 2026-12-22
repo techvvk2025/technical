@@ -50,8 +50,9 @@ pub fn DataSourcesPanel() -> impl IntoView {
     provide_context(OpenGuides(RwSignal::new(Vec::new())));
     provide_context(CheckResults(RwSignal::new(Default::default())));
     let list = Resource::new(move || refresh.get(), |_| list_sheet_sources());
-    // Hai Resource dưới chỉ để tính chấm màu của nút MR / Hồ sơ
-    let mr = Resource::new(|| (), |_| suachua_settings_get());
+    // Hai Resource dưới tính chấm màu của nút MR / Hồ sơ và là số liệu của hai panel đó (`mr_rev` += 1 để nạp lại)
+    let mr_rev = RwSignal::new(0u32);
+    let mr = Resource::new(move || mr_rev.get(), |_| suachua_settings_get());
     let hoso = Resource::new(|| (), |_| hoso_settings_get());
     // Khóa Google: đọc một lần cho cả chấm nút, mục A, mục B (và TASK-217); `keys_rev` += 1 để nạp lại
     let keys_rev = RwSignal::new(0u32);
@@ -96,9 +97,9 @@ pub fn DataSourcesPanel() -> impl IntoView {
         <HangNutApp current=current list=list mr=mr hoso=hoso keys=keys root=root />
 
         {reactive_view(move || match current.get() {
-            // Panel của gói đóng kín có Resource + Transition riêng: dựng thẳng, không bọc trong Transition của trang này
-            AppTab::Mr => view! { <SuaChuaSourcePanel /> }.into_any(),
-            AppTab::HoSo => view! { <HoSoSourcePanel /> }.into_any(),
+            // Panel của gói đóng kín có Transition riêng (Resource tạo ở trên): dựng thẳng, không bọc trong Transition của trang này
+            AppTab::Mr => view! { <SuaChuaSourcePanel loaded=mr reload=mr_rev /> }.into_any(),
+            AppTab::HoSo => view! { <HoSoSourcePanel loaded=hoso /> }.into_any(),
             AppTab::CaiDat => view! { <ChanAdminGoc><CaiDatPanel /></ChanAdminGoc> }.into_any(),
             tab => view! {
                 <Transition fallback=|| view! { <TableSkeleton /> }>

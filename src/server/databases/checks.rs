@@ -30,6 +30,8 @@ const LINKS: &[(&str, &str, &str, Target)] = &[
     (PHIEU, "facility_repairs", "done_by", Target::User),
     (PHIEU, "facility_repairs", "confirmed_by", Target::User),
     (PHIEU, "facility_repairs", "scrap_decided_by", Target::User),
+    (PHIEU, "facility_repairs", "assigned_by", Target::User),
+    (PHIEU, "facility_repairs", "pending_by", Target::User),
     (PHIEU, "facility_repairs", "department_id", Target::Department),
     (PHIEU, "facility_repair_events", "user_id", Target::User),
     (PHIEU, "facility_repair_photos", "uploaded_by", Target::User),

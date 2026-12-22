@@ -17,9 +17,9 @@ fn err_text(e: &ServerFnError) -> String {
     }
 }
 
+/// `loaded` do trang Nguồn dữ liệu tạo (cùng lý do với `SuaChuaSourcePanel`, L032).
 #[component]
-pub fn HoSoSourcePanel() -> impl IntoView {
-    let loaded = Resource::new(|| (), |_| hoso_settings_get());
+pub fn HoSoSourcePanel(loaded: Resource<Result<SettingsView, ServerFnError>>) -> impl IntoView {
     view! {
         <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-5">
             <Transition fallback=|| view! { <p class="text-sm text-slate-400">"Đang tải…"</p> }>

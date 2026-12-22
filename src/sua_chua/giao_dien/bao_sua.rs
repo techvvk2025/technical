@@ -7,7 +7,7 @@ use crate::sua_chua::logic;
 use crate::components::anh::{AnhChon, Picked};
 use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
-use super::chung::{ERROR_CLASS, FIELD, FOOTER, GHOST_BTN, LABEL, PRIMARY_BTN, READONLY, fail_text};
+use super::chung::{ERROR_CLASS, FIELD, FOOTER_WIDE, GHOST_BTN, LABEL, PRIMARY_BTN, READONLY, PhanHoi, fail_text};
 use super::anh::gui_anh;
 
 /// `supplement` = phiếu đang "Cần bổ sung thông tin": form điền sẵn nội dung cũ, gửi bằng `suachua_supplement`.
@@ -31,9 +31,13 @@ pub(super) fn ReportModal(
         out_of_service: v.out_of_service,
         active_code: None,
         active_label: None,
+        blocked: None,
     }));
-    let dev_query = RwSignal::new(String::new());
-    let target = RwSignal::new(old.as_ref().map(|d| d.item.target.clone()).unwrap_or_default());
+    // Ô "Tên hạng mục / Thiết bị": chữ đang gõ (tên tự do); chọn từ gợi ý thì gắn thiết bị (`device`)
+    let name = RwSignal::new(old.as_ref().filter(|d| d.device.is_none()).map(|d| d.item.target.clone()).unwrap_or_default());
+    // Phiếu cũ có gắn thiết bị và ghi đối tượng riêng: giữ tên đó nếu không đổi thiết bị
+    let old_target = StoredValue::new(old.as_ref().and_then(|d| d.device.as_ref().map(|v| (v.id.clone(), d.item.target.clone()))));
+    let hits_open = RwSignal::new(false);
     let detail = RwSignal::new(old.as_ref().map(|d| d.location_detail.clone()).unwrap_or_default());
     let description = RwSignal::new(old.as_ref().map(|d| d.item.description.clone()).unwrap_or_default());
     let quantity = RwSignal::new(old.as_ref().map(|d| d.item.quantity.to_string()).unwrap_or_else(|| "1".to_string()));
@@ -49,7 +53,9 @@ pub(super) fn ReportModal(
     let is_supplement = supplement_id.is_some();
     // Bổ sung: chỉ thêm ảnh mới, tổng không quá giới hạn
     let photo_room = logic::MAX_PHOTOS_PER_STAGE.saturating_sub(old.as_ref().map(|d| d.photos.iter().filter(|p| p.stage == "REQUEST").count()).unwrap_or(0));
-    let need_text = old.as_ref().and_then(|d| d.confirm_note.clone());
+    // Đầu form Bổ sung: "Kỹ thuật · tên · giờ" + "Cần bổ sung: …" (khung `BaoSua_BoSung`)
+    let need = old.as_ref().and_then(|d| d.item.reply.clone());
+    let title = old.as_ref().map(|d| format!("Bổ sung thông tin {}", d.item.code)).unwrap_or_else(|| "Báo sửa chữa".to_string());
     let picks: RwSignal<Vec<Picked>, LocalStorage> = RwSignal::new_local(Vec::new());
     let error = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
@@ -65,10 +71,16 @@ pub(super) fn ReportModal(
             }
         });
     }
-    let hits = Resource::new(move || dev_query.get(), |q| async move { if q.trim().chars().count() < 2 { Ok(Vec::new()) } else { suachua_search_devices(q).await } });
-
     let cats = StoredValue::new(options.categories.clone());
-    let requires = move || cats.with_value(|c| c.iter().find(|x| x.id == category.get()).map(|x| x.requires_location).unwrap_or(false));
+    let cat_is = move |f: fn(&Category) -> bool| cats.with_value(|c| c.iter().find(|x| x.id == category.get()).is_some_and(f));
+    let requires = move || cat_is(|c| c.requires_location);
+    let exact = move || cat_is(|c| c.exact_name);
+    // Gợi ý theo "Nguồn dữ liệu" của hạng mục; nguồn để trống (hoặc chưa chọn hạng mục) thì không gợi ý
+    let suggests = move || cat_is(|c| c.source == SOURCE_EQUIPMENT);
+    let hits = Resource::new(
+        move || if suggests() { name.get() } else { String::new() },
+        |q| async move { if q.trim().chars().count() < 2 { Ok(Vec::new()) } else { suachua_search_devices(q).await } },
+    );
     // Dấu * của ô Vị trí chỉ hiện khi bắt buộc (S4)
     let location_required = move || logic::location_required(requires(), device.with(Option::is_some));
     let my_dept = if options.my_department.is_empty() { "(chưa phân bộ phận)".to_string() } else { options.my_department.clone() };
@@ -81,11 +93,16 @@ pub(super) fn ReportModal(
             return;
         }
         let dev = device.get_untracked();
+        let target = match &dev {
+            Some(d) => old_target.get_value().filter(|(id, _)| *id == d.id).map(|(_, t)| t).unwrap_or_default(),
+            None => name.get_untracked(),
+        };
         let qty: i64 = quantity.get_untracked().trim().parse().unwrap_or(0);
         let check = logic::ReportInput {
             category_requires_location: requires(),
+            category_exact_name: exact(),
             has_equipment: dev.is_some(),
-            target: &target.get_untracked(),
+            target: &target,
             detail: &detail.get_untracked(),
             description: &description.get_untracked(),
             quantity: qty,
@@ -98,7 +115,7 @@ pub(super) fn ReportModal(
         let input = ReportInput {
             category_id: category.get_untracked(),
             equipment_id: dev.map(|d| d.id).unwrap_or_default(),
-            target: target.get_untracked(),
+            target,
             detail: detail.get_untracked(),
             description: description.get_untracked(),
             quantity: qty,
@@ -116,9 +133,18 @@ pub(super) fn ReportModal(
                 Ok(o) if o.ok => {
                     let list = picks.get_untracked();
                     let mut failed = 0;
+                    if o.code.is_empty() {
+                        // Lỗi mới của thiết bị đang có phiếu thuộc bộ phận khác: đã ghi nội dung, không gửi ảnh vào phiếu đó được
+                        let photos = if list.is_empty() { "" } else { ". Ảnh không gửi được vì yêu cầu cũ thuộc bộ phận khác" };
+                        toasts.push(list.is_empty(), format!("{}{photos}.", o.message));
+                        on_done.run(());
+                        return;
+                    }
+                    // Lỗi mới khi đang theo dõi: ảnh kèm dòng thời gian đó; còn lại là ảnh tình trạng
+                    let stage = if o.reopened { "UPDATE" } else { "REQUEST" };
                     if !list.is_empty() {
                         let _ = progress.try_set(format!("Đang gửi {} ảnh…", list.len()));
-                        failed = gui_anh(&o.code, "REQUEST", &list).await.0;
+                        failed = gui_anh(&o.code, stage, &list).await.0;
                     }
                     if failed == 0 {
                         toasts.push(true, o.message);
@@ -138,14 +164,9 @@ pub(super) fn ReportModal(
     };
 
     view! {
-        <Modal title=if is_supplement { "Bổ sung thông tin" } else { "Báo sửa chữa" } on_close=on_close wide=true>
+        <Modal title=title on_close=on_close wide=true>
             <div class="space-y-4">
-                {need_text.map(|n| view! {
-                    <div class="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-sm text-amber-100">
-                        <p class="text-xs text-amber-300">"Cần bổ sung"</p>
-                        <p class="whitespace-pre-wrap">{n}</p>
-                    </div>
-                })}
+                {need.map(|r| view! { <PhanHoi reply=r /> })}
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div>
                         <span class=LABEL>"Bộ phận yêu cầu"</span>
@@ -166,7 +187,7 @@ pub(super) fn ReportModal(
                 </div>
 
                 <div>
-                    <label class=LABEL>"Thiết bị trong danh sách (không bắt buộc; bàn, cửa... thì bỏ qua)"</label>
+                    <label class=LABEL for="sc-ten">"Tên hạng mục / Thiết bị"</label>
                     {move || match device.get() {
                         Some(d) => view! {
                             <div class="flex items-center justify-between gap-3 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-2.5 text-sm text-cyan-100">
@@ -176,25 +197,37 @@ pub(super) fn ReportModal(
                         }.into_any(),
                         None => view! {
                             <div class="relative">
-                                <input class=FIELD placeholder="Gõ tên hoặc mã thiết bị…" prop:value=move || dev_query.get() on:input=move |ev| dev_query.set(event_target_value(&ev)) />
+                                <input id="sc-ten" class=FIELD maxlength="120" autocomplete="off" placeholder=move || if suggests() { "Gõ tên hoặc mã thiết bị…" } else { "" }
+                                    prop:value=move || name.get()
+                                    on:input=move |ev| { name.set(event_target_value(&ev)); hits_open.set(true) }
+                                    on:focus=move |_| hits_open.set(true)
+                                    on:blur=move |_| hits_open.set(false) />
                                 <Suspense fallback=|| ()>
-                                    {move || hits.get().and_then(|r| r.ok()).filter(|h| !h.is_empty()).map(|list| view! {
-                                        <ul class="mt-1 max-h-52 overflow-y-auto rounded-xl border border-white/10 bg-slate-950/90">
-                                            {list.into_iter().map(|h| {
-                                                let blocked = h.active_code.clone().map(|c| format!("Đang có yêu cầu {c}")).or(h.out_of_service.then(|| "Ngưng sử dụng".to_string()));
-                                                let hh = h.clone();
-                                                let is_blocked = blocked.is_some();
-                                                view! {
-                                                    <li>
-                                                        <button type="button" disabled=is_blocked class="flex w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-left text-sm text-slate-200 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
-                                                            on:click=move |_| { device.set(Some(hh.clone())); dev_query.set(String::new()); }>
-                                                            <span><b>{h.code.clone()}</b>" · "{h.name.clone()}{h.location.clone().map(|l| format!(" · {l}"))}</span>
-                                                            {blocked.map(|b| view! { <span class="text-xs text-amber-300">{b}</span> })}
-                                                        </button>
-                                                    </li>
-                                                }
-                                            }).collect_view()}
-                                        </ul>
+                                    {move || hits.get().and_then(|r| r.ok()).filter(|_| hits_open.get() && suggests() && name.with(|n| n.trim().chars().count() >= 2)).map(|list| {
+                                        if list.is_empty() {
+                                            // Hạng mục "Đúng tên": gõ tên không có trong danh sách thì nói ngay
+                                            return exact().then(|| view! { <p class="mt-1 text-xs text-amber-300">"Không có trong danh sách thiết bị."</p> }).into_any();
+                                        }
+                                        view! {
+                                            // `mousedown` không lấy mất con trỏ khỏi ô gõ, để danh sách còn mở lúc bấm chọn
+                                            <ul class="mt-1 max-h-52 overflow-y-auto rounded-xl border border-white/10 bg-slate-950/90" on:mousedown=|ev| ev.prevent_default()>
+                                                {list.into_iter().map(|h| {
+                                                    // Đang theo dõi: chọn được (lỗi mới), chỉ ghi tình trạng bên cạnh
+                                                    let side = h.blocked.clone().or_else(|| h.active_label.clone());
+                                                    let hh = h.clone();
+                                                    let is_blocked = h.blocked.is_some();
+                                                    view! {
+                                                        <li>
+                                                            <button type="button" disabled=is_blocked class="flex w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-left text-sm text-slate-200 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                                                                on:click=move |_| { device.set(Some(hh.clone())); name.set(String::new()); hits_open.set(false); }>
+                                                                <span><b>{h.code.clone()}</b>" · "{h.name.clone()}{h.location.clone().map(|l| format!(" · {l}"))}</span>
+                                                                {side.map(|b| view! { <span class="text-xs text-amber-300">{b}</span> })}
+                                                            </button>
+                                                        </li>
+                                                    }
+                                                }).collect_view()}
+                                            </ul>
+                                        }.into_any()
                                     })}
                                 </Suspense>
                             </div>
@@ -202,15 +235,9 @@ pub(super) fn ReportModal(
                     }}
                 </div>
 
-                <div class="grid gap-3 sm:grid-cols-2">
-                    <div class="sm:col-span-2">
-                        <label class=LABEL>{move || if device.get().is_some() { "Đối tượng cần sửa (bỏ trống = lấy tên thiết bị)" } else { "Đối tượng cần sửa * (ví dụ: Cửa, Bàn, Đèn)" }}</label>
-                        <input class=FIELD maxlength="120" prop:value=move || target.get() on:input=move |ev| target.set(event_target_value(&ev)) />
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class=LABEL>{move || if location_required() { "Vị trí *" } else { "Vị trí" }}</label>
-                        <input class=FIELD maxlength="200" prop:value=move || detail.get() on:input=move |ev| detail.set(event_target_value(&ev)) />
-                    </div>
+                <div>
+                    <label class=LABEL for="sc-vi-tri">{move || if location_required() { "Vị trí *" } else { "Vị trí" }}</label>
+                    <input id="sc-vi-tri" class=FIELD maxlength="200" prop:value=move || detail.get() on:input=move |ev| detail.set(event_target_value(&ev)) />
                 </div>
 
                 <div>
@@ -244,13 +271,13 @@ pub(super) fn ReportModal(
                     </div>
                 </div>
 
-                <AnhChon lop_nhan=LABEL picks=picks max=photo_room label=if is_supplement { "Thêm hình ảnh tình trạng" } else { "Hình ảnh tình trạng (chụp hoặc chọn ảnh)" } />
+                <AnhChon lop_nhan=LABEL picks=picks max=photo_room label="Hình ảnh tình trạng" />
 
                 {move || { let e = error.get(); (!e.is_empty()).then(|| view! { <p class=ERROR_CLASS role="alert">{e}</p> }) }}
-                <div class=FOOTER>
-                    <span class="mr-auto text-xs text-slate-400">{move || progress.get()}</span>
+                <div class=FOOTER_WIDE>
+                    <span class="col-span-3 text-xs text-slate-400 empty:hidden sm:mr-auto">{move || progress.get()}</span>
                     <button type="button" class=GHOST_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="button" class=PRIMARY_BTN disabled=move || busy.get() || (category.with(String::is_empty) && description.with(|d| d.trim().is_empty())) on:click=submit>{move || match (busy.get(), is_supplement) { (true, _) => "Đang gửi…", (false, true) => "Gửi bổ sung", (false, false) => "Gửi yêu cầu" }}</button>
+                    <button type="button" class=format!("{PRIMARY_BTN} col-span-2") disabled=move || busy.try_get().unwrap_or(true) || (category.with(String::is_empty) && description.with(|d| d.trim().is_empty())) on:click=submit>{move || match (busy.try_get().unwrap_or(false), is_supplement) { (true, _) => "Đang gửi…", (false, true) => "Gửi bổ sung", (false, false) => "Gửi yêu cầu" }}</button>
                 </div>
             </div>
         </Modal>

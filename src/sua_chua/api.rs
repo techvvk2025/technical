@@ -19,11 +19,14 @@ pub struct Outcome {
     pub message: String,
     /// id yêu cầu (khi tạo mới) để gửi ảnh kèm theo
     pub code: String,
+    /// Báo sửa: true = lỗi mới ghi vào phiếu Đang theo dõi (ảnh gửi kèm loại UPDATE)
+    #[serde(default)]
+    pub reopened: bool,
 }
 
 impl Outcome {
     pub fn failure(message: impl Into<String>) -> Self {
-        Self { ok: false, message: message.into(), code: String::new() }
+        Self { ok: false, message: message.into(), code: String::new(), reopened: false }
     }
 }
 
@@ -39,7 +42,7 @@ pub struct RepairFilter {
     pub page: i64,
     pub page_size: i64,
     /// Kỳ lọc theo ngày báo sửa, lấy nguyên từ địa chỉ trang (`?ky=t12&nam=2026`); thiếu/sai = tháng/năm hiện tại.
-    /// Không áp dụng khi xem lịch sử một thiết bị (`equipment_id`).
+    /// Chỉ áp cho phiếu Đã đóng (danh sách và số trên tab); không áp dụng khi xem lịch sử một thiết bị (`equipment_id`).
     #[serde(default)]
     pub ky: Option<String>,
     #[serde(default)]
@@ -77,9 +80,25 @@ pub struct RepairItem {
     /// 0 bình thường · 1 sắp quá hạn · 2 quá hạn
     pub age_level: u8,
     pub photos: i64,
+    /// "Chờ duyệt · <kết quả>": kết quả đang chờ duyệt (`logic::OUTCOMES`). Trống với người ngoài kỹ thuật khi kết quả là Đang theo dõi
+    #[serde(default)]
+    pub pending: Option<String>,
+    /// Người giao phiếu (`claimer` = người được giao); trống = tự nhận sửa
+    #[serde(default)]
+    pub assigner: Option<String>,
+    /// Dòng phản hồi trên thẻ (bảng nút chính, sua-chua.md mục 2)
+    #[serde(default)]
+    pub reply: Option<Reply>,
     /// Thao tác người xem được làm (nút chính trên thẻ phiếu), máy chủ tính
     #[serde(default)]
     pub allowed: Allowed,
+}
+
+/// Dòng phản hồi trên thẻ phiếu: `head` = "Kỹ thuật · tên · giờ", `text` = nội dung (có thể nhiều dòng).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Reply {
+    pub head: String,
+    pub text: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -97,7 +116,7 @@ pub struct RepairSummary {
     pub waiting: i64,
     /// status IN_PROGRESS
     pub in_progress: i64,
-    /// the current tab "Đang chờ" group (WAITING_PARTS, WAITING_VENDOR, PROPOSE_SCRAP, MONITORING; C4); shown as "Đang chờ duyệt"
+    /// the current tab "Đang chờ" group (WAITING_PARTS, WAITING_VENDOR, PROPOSE_SCRAP, MONITORING, PENDING_APPROVAL; C4); shown as "Đang chờ duyệt"
     pub pending_approval: i64,
     /// closed (any status of the tab "Đã đóng") since the 1st of this month, Vietnam time
     pub closed_this_month: i64,
@@ -109,7 +128,7 @@ pub struct RepairSummary {
 pub struct Me {
     pub id: String,
     pub is_admin: bool,
-    /// EDITOR trở lên: xác nhận, nhận sửa, ghi kết quả
+    /// Nhận sửa, duyệt kết quả: Admin, Người quản trị thuộc bộ phận kỹ thuật
     pub can_handle: bool,
 }
 
@@ -136,6 +155,9 @@ pub struct EventItem {
     pub note: Option<String>,
     /// dd/mm/yyyy HH:MM
     pub at: String,
+    /// Ảnh kèm lần cập nhật này (vật tư, nhà thầu, lỗi mới)
+    #[serde(default)]
+    pub photos: Vec<PhotoItem>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -144,12 +166,15 @@ pub struct PartItem {
     pub kind: String,
     pub name: String,
     pub quantity: i32,
+    /// Ô "Đã có" (cửa sổ Thêm vật tư)
+    #[serde(default)]
+    pub have: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PhotoItem {
     pub id: String,
-    /// "REQUEST" hoặc "RESULT"
+    /// "REQUEST", "RESULT" hoặc "UPDATE"
     pub stage: String,
     pub name: String,
     /// true = chưa tải lên Google Drive (đang chờ)
@@ -179,6 +204,11 @@ pub struct RepairDetail {
     pub reason: Option<String>,
     /// dd/mm/yyyy
     pub parts_eta: Option<String>,
+    /// Cập nhật nhà thầu: phản hồi và ngày hẹn (dd/mm/yyyy)
+    #[serde(default)]
+    pub vendor_reply: Option<String>,
+    #[serde(default)]
+    pub vendor_date: Option<String>,
     /// Theo dõi đến (dd/mm/yyyy), khi phiếu Đang theo dõi
     pub follow_until: Option<String>,
     /// Hôm nay theo giờ Việt Nam (yyyy-mm-dd), để form tính nút thời hạn 3/7/14/30 ngày
@@ -197,7 +227,13 @@ pub struct Category {
     pub name: String,
     pub requires_location: bool,
     pub is_active: bool,
+    /// Nguồn gợi ý của ô "Tên hạng mục / Thiết bị": "" = không gợi ý, `SOURCE_EQUIPMENT` = Danh sách thiết bị
+    pub source: String,
+    /// "Đúng tên": phải chọn một mục trong nguồn (chỉ có khi có nguồn)
+    pub exact_name: bool,
 }
+
+pub const SOURCE_EQUIPMENT: &str = "EQUIPMENT";
 
 /// Dữ liệu cho form báo sửa.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -206,6 +242,9 @@ pub struct Options {
     pub units: Vec<String>,
     pub my_department: String,
     pub my_name: String,
+    /// false = Người theo dõi thuộc bộ phận kỹ thuật: không tạo yêu cầu (sua-chua.md mục 2, Phân quyền)
+    #[serde(default)]
+    pub no_report: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -227,6 +266,44 @@ pub struct PartInput {
     pub kind: String,
     pub name: String,
     pub quantity: i64,
+    #[serde(default)]
+    pub have: bool,
+}
+
+/// Cửa sổ Thêm vật tư ("Đủ vật tư, chuyển sửa").
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PartsInput {
+    /// Danh sách rỗng không được gửi đi khi mã hóa dạng form, nên phải có mặc định
+    #[serde(default)]
+    pub parts: Vec<PartInput>,
+    /// yyyy-mm-dd hoặc rỗng
+    pub eta: String,
+    pub note: String,
+}
+
+/// Người theo dõi thuộc bộ phận kỹ thuật (ô chọn ở cửa sổ Nhận sửa).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Assignee {
+    pub id: String,
+    pub name: String,
+}
+
+/// Danh sách giao việc; `configured` = false khi chưa chọn bộ phận kỹ thuật ở Cài đặt ứng dụng.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Assignees {
+    pub configured: bool,
+    #[serde(default)]
+    pub people: Vec<Assignee>,
+}
+
+/// Ô "Bộ phận kỹ thuật" ở Cài đặt ứng dụng › MAINTENANCE REQUIRED.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TechDepartment {
+    /// "" = chưa chọn
+    pub id: String,
+    /// (mã, tên) các bộ phận đang dùng (và bộ phận đang chọn nếu đã ngừng)
+    #[serde(default)]
+    pub departments: Vec<(String, String)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -251,16 +328,19 @@ pub struct DeviceHit {
     pub group_name: String,
     pub location: Option<String>,
     pub out_of_service: bool,
-    /// Mã và trạng thái của yêu cầu đang xử lý (nếu có)
+    /// Mã yêu cầu đang xử lý (chỉ khi người xem được phép xem yêu cầu đó) và trạng thái
     pub active_code: Option<String>,
     pub active_label: Option<String>,
+    /// Lý do không báo sửa được cho thiết bị này. Trống khi báo được, kể cả khi đang theo dõi (báo = lỗi mới, phiếu cũ quay về Đang sửa)
+    #[serde(default)]
+    pub blocked: Option<String>,
 }
 
 /// Tình trạng sửa chữa của một thiết bị để hiện trong danh sách thiết bị.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Badge {
     pub equipment_id: String,
-    /// Yêu cầu đang xử lý ("" nếu chỉ là ngưng sử dụng)
+    /// Yêu cầu đang xử lý ("" nếu chỉ là ngưng sử dụng, hoặc người xem không được xem yêu cầu đó)
     pub repair_id: String,
     pub label: String,
     /// true = Ngưng sử dụng (đã duyệt hủy)
@@ -328,15 +408,15 @@ pub async fn suachua_options() -> Result<Options, ServerFnError> {
 /// Tìm thiết bị theo mã/tên khi báo sửa (tối đa 15 kết quả).
 #[server(prefix = "/api/suachua")]
 pub async fn suachua_search_devices(query: String) -> Result<Vec<DeviceHit>, ServerFnError> {
-    crate::sua_chua::server::auth::viewer().await?;
-    crate::sua_chua::server::service::search_devices(&query).await
+    let user = crate::sua_chua::server::auth::viewer().await?;
+    crate::sua_chua::server::service::search_devices(&user, &query).await
 }
 
 /// Tình trạng sửa chữa của các thiết bị đang hiện trong danh sách thiết bị.
 #[server(prefix = "/api/suachua")]
 pub async fn suachua_badges(equipment_ids: Vec<String>) -> Result<Vec<Badge>, ServerFnError> {
-    crate::sua_chua::server::auth::viewer().await?;
-    crate::sua_chua::server::service::badges(&equipment_ids).await
+    let user = crate::sua_chua::server::auth::viewer().await?;
+    crate::sua_chua::server::service::badges(&user, &equipment_ids).await
 }
 
 #[server(prefix = "/api/suachua")]
@@ -358,16 +438,51 @@ pub async fn suachua_claim(id: String) -> Result<Outcome, ServerFnError> {
     crate::sua_chua::server::service::claim(&user, &id).await
 }
 
+/// Người theo dõi thuộc bộ phận kỹ thuật (cửa sổ Nhận sửa, "Giao cho người theo dõi").
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_assignees() -> Result<Assignees, ServerFnError> {
+    let user = crate::sua_chua::server::auth::editor().await?;
+    crate::sua_chua::server::service::assignees(&user).await
+}
+
+/// Nhận sửa và giao cho một Người theo dõi thuộc bộ phận kỹ thuật (kết quả người đó ghi phải được duyệt).
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_assign(id: String, user_id: String) -> Result<Outcome, ServerFnError> {
+    let user = crate::sua_chua::server::auth::editor().await?;
+    crate::sua_chua::server::service::assign(&user, &id, &user_id).await
+}
+
+/// Duyệt (`approve`) hoặc trả lại (bắt buộc lý do) kết quả của người được giao.
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_result_decide(id: String, approve: bool, note: String) -> Result<Outcome, ServerFnError> {
+    let user = crate::sua_chua::server::auth::editor().await?;
+    crate::sua_chua::server::service::decide_result(&user, &id, approve, &note).await
+}
+
+/// Cửa sổ Thêm vật tư: "Đủ vật tư, chuyển sửa" (người tạo phiếu, trưởng bộ phận của phiếu, người nhận sửa, Admin).
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_parts_ready(id: String, input: PartsInput) -> Result<Outcome, ServerFnError> {
+    let user = crate::sua_chua::server::auth::viewer().await?;
+    crate::sua_chua::server::service::parts_ready(&user, &id, &input).await
+}
+
+/// Cửa sổ Cập nhật nhà thầu: "Nhà thầu đã phản hồi, chuyển sửa" (cùng quyền với Thêm vật tư). `date` = yyyy-mm-dd hoặc rỗng.
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_vendor_ready(id: String, reply: String, date: String) -> Result<Outcome, ServerFnError> {
+    let user = crate::sua_chua::server::auth::viewer().await?;
+    crate::sua_chua::server::service::vendor_ready(&user, &id, &reply, &date).await
+}
+
 #[server(prefix = "/api/suachua")]
 pub async fn suachua_release(id: String, note: String) -> Result<Outcome, ServerFnError> {
-    let user = crate::sua_chua::server::auth::editor().await?;
+    let user = crate::sua_chua::server::auth::worker().await?;
     crate::sua_chua::server::service::release(&user, &id, &note).await
 }
 
 /// Ghi kết quả sửa chữa (các lựa chọn ở `logic::OUTCOMES`).
 #[server(prefix = "/api/suachua")]
 pub async fn suachua_result(id: String, input: ResultInput) -> Result<Outcome, ServerFnError> {
-    let user = crate::sua_chua::server::auth::editor().await?;
+    let user = crate::sua_chua::server::auth::worker().await?;
     crate::sua_chua::server::service::record_result(&user, &id, &input).await
 }
 
@@ -391,11 +506,25 @@ pub async fn suachua_settings_save(sheet: String, tab: String, folder: String, i
     crate::sua_chua::server::service::save_settings(&user, &sheet, &tab, &folder, interval_minutes).await
 }
 
-/// Kiểm tra kết nối Sheet và Drive.
+/// Bộ phận kỹ thuật đang chọn (Cài đặt ứng dụng › MAINTENANCE REQUIRED).
 #[server(prefix = "/api/suachua")]
-pub async fn suachua_settings_check() -> Result<Vec<CheckLine>, ServerFnError> {
+pub async fn suachua_tech_department_get() -> Result<TechDepartment, ServerFnError> {
     crate::sua_chua::server::auth::admin().await?;
-    crate::sua_chua::server::service::check_connection().await
+    crate::sua_chua::server::service::tech_department().await
+}
+
+/// Chọn bộ phận kỹ thuật (`id` rỗng = bỏ chọn).
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_tech_department_save(id: String) -> Result<Outcome, ServerFnError> {
+    let user = crate::sua_chua::server::auth::admin().await?;
+    crate::sua_chua::server::service::save_tech_department(&user, &id).await
+}
+
+/// Kiểm tra kết nối Sheet và Drive bằng đúng giá trị đang có trong ô (chưa cần Lưu, không tự lưu).
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_settings_check(sheet: String, tab: String, folder: String) -> Result<Vec<CheckLine>, ServerFnError> {
+    crate::sua_chua::server::auth::admin().await?;
+    crate::sua_chua::server::service::check_connection(&sheet, &tab, &folder).await
 }
 
 /// Kết quả "Kiểm tra dữ liệu" (người dùng chọn 2c, 21/12/2026): `sheet_new` > 0 thì "Đồng bộ app" sáng; `app_pending` > 0
@@ -444,9 +573,9 @@ pub async fn suachua_sync_sheet() -> Result<Outcome, ServerFnError> {
 
 /// Thêm/sửa/ẩn một hạng mục (`id` rỗng = thêm mới).
 #[server(prefix = "/api/suachua")]
-pub async fn suachua_category_save(id: String, name: String, requires_location: bool, is_active: bool) -> Result<Outcome, ServerFnError> {
+pub async fn suachua_category_save(id: String, name: String, source: String, exact_name: bool, requires_location: bool, is_active: bool) -> Result<Outcome, ServerFnError> {
     let user = crate::sua_chua::server::auth::admin().await?;
-    crate::sua_chua::server::service::save_category(&user, &id, &name, requires_location, is_active).await
+    crate::sua_chua::server::service::save_category(&user, &Category { id, name, requires_location, is_active, source, exact_name }).await
 }
 
 pub fn event_label(kind: &str) -> &'static str {
@@ -468,6 +597,13 @@ pub fn event_label(kind: &str) -> &'static str {
         "SCRAP_DENY" => "Admin từ chối hủy",
         "MONITOR" => "Đang theo dõi",
         "AUTO_DONE" => "Hết thời hạn theo dõi, tự chuyển Hoàn thành",
+        "ASSIGN" => "Giao sửa",
+        "PENDING" => "Ghi kết quả, chờ duyệt",
+        "APPROVE" => "Duyệt kết quả",
+        "RETURN" => "Trả lại kết quả",
+        "PARTS_OK" => "Đủ vật tư, chuyển sửa",
+        "VENDOR_OK" => "Nhà thầu đã phản hồi, chuyển sửa",
+        "REOPEN" => "Phát sinh lỗi mới, quay về Đang sửa",
         "PHOTO" => "Thêm ảnh",
         "IMPORT" => "Nhập từ Google Sheet",
         _ => "Không rõ",
@@ -480,7 +616,7 @@ mod tests {
 
     #[test]
     fn every_event_kind_has_a_label() {
-        for k in ["REPORT", "SUPPLEMENT", "CONFIRM", "NEED_INFO", "REJECT", "CLAIM", "RELEASE", "NOTE", "DONE", "PARTS", "VENDOR", "NOT_DONE", "SCRAP_PROPOSE", "SCRAP_APPROVE", "SCRAP_DENY", "PHOTO", "IMPORT", "MONITOR", "AUTO_DONE"] {
+        for k in ["REPORT", "SUPPLEMENT", "CONFIRM", "NEED_INFO", "REJECT", "CLAIM", "RELEASE", "NOTE", "DONE", "PARTS", "VENDOR", "NOT_DONE", "SCRAP_PROPOSE", "SCRAP_APPROVE", "SCRAP_DENY", "PHOTO", "IMPORT", "MONITOR", "AUTO_DONE", "ASSIGN", "PENDING", "APPROVE", "RETURN", "PARTS_OK", "VENDOR_OK", "REOPEN"] {
             assert_ne!(event_label(k), "Không rõ", "{k}");
         }
     }
@@ -505,8 +641,10 @@ mod wire_tests {
         let wire = serde_qs::to_string(&input).unwrap();
         let back: ResultInput = serde_qs::from_str(&wire).unwrap_or_else(|e| panic!("{wire:?}: {e}"));
         assert_eq!(back, input);
-        let with = ResultInput { outcome: "WAITING_PARTS".into(), reason: "x".into(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2 }], eta: "2026-12-20".into(), follow_until: String::new() };
+        let with = ResultInput { outcome: "WAITING_PARTS".into(), reason: "x".into(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2, have: true }], eta: "2026-12-20".into(), follow_until: String::new() };
         let back: ResultInput = serde_qs::from_str(&serde_qs::to_string(&with).unwrap()).unwrap();
         assert_eq!(back, with);
+        let empty = PartsInput::default();
+        assert_eq!(serde_qs::from_str::<PartsInput>(&serde_qs::to_string(&empty).unwrap()).unwrap(), empty);
     }
 }
