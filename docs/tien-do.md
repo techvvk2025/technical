@@ -3,7 +3,7 @@
 > Mục đích: người mới (hoặc AI mới) đọc trong vài phút là biết **đã làm gì, đang làm gì, làm gì tiếp**, không làm trùng.
 > **Quy tắc:** xong mỗi phần (merge vào `main`) hoặc người dùng trả lời một câu hỏi → **cập nhật file này ngay** (mục 1–4), ghi ngày và commit. Không xóa dòng cũ ở mục 5; chỉ chuyển việc từ mục 2/3 xuống mục 5.
 
-**Cập nhật lần cuối:** 22/12/2026 · dev `main` = `516daad` (sau đó có thêm commit của file này).
+**Cập nhật lần cuối:** 22/12/2026 · dev `main` = `5b042ab` (sau đó có thêm commit của file này).
 
 > **Chế độ tự làm (anh yêu cầu 22/12/2026):** "Task có sẵn, em tự lên lịch làm. Xong phần nào tự làm tiếp cho đến khi hoàn thành; hết token thì khi có lại tự chạy. Chỉ hỏi anh khi cần anh chốt." → Làm lần lượt mục 3 (nhóm D trước); việc cần chốt thì ghi câu hỏi (có đề xuất) vào mục 4 rồi chuyển việc khác. Có lịch kiểm tra tự động 2 giờ/lần trong phiên Claude Code đang làm.
 
@@ -71,7 +71,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | CHECKS-CC-DC ô 13 Nhóm thiết bị (1a 2b 3a 4a): nhóm dùng chung Danh sách thiết bị, kiểu đếm A/B theo nhóm, Có trong kho kiểu B tự đếm, đổi phần nhóm trong ID chờ admin xác nhận; migration `kho_cc_dc/0003` | `8375dfc`, `a322816`, merge `9d2d652` (655 test qua) |
 | 22/12 | Hồ sơ nhóm D: STT tự đánh, đổi tên nút "+ Thêm file / hồ sơ", bỏ chữ giải thích và dòng "tối đa … MB" (lỗi khi Lưu ghi rõ giới hạn), điện thoại ô chọn Thư mục hồ sơ; 6 điểm tự chọn ở `ho-so.md` mục 4 | `83f5eab`, merge `0bc1a41` (655 test qua) |
 | 22/12 | Hồ sơ › Hướng dẫn vận hành: trang `/ho-so/huong-dan` (tab "HUONG DAN VAN HANH", thư mục Drive "Huong dan van hanh", nhóm lọc theo Nhóm thiết bị), cửa sổ Thêm hướng dẫn / + File, xem file bằng trình xem chung, menu Hồ sơ 2 mục; build release đo RAM đỉnh cả máy 5.129 MB (nền ~775 MB, còn dư ~2,9 GB so với 8 GB); 15 điểm tự chọn ở `ho-so.md` | `5af7b97`, merge `516daad` (668 test qua) |
-| 22/12 | Khung ảnh dùng chung `src/components/anh/` (chọn + nén 1600 px, dải ảnh, phóng to: máy tính rê chuột / bấm giữ / ✕ / Esc, điện thoại chạm / chạm ngoài / ✕); Sửa chữa (Báo sửa, Kết quả, Chi tiết, Thêm ảnh) chuyển sang dùng, ảnh không còn mở tab mới; Danh sách thiết bị, vật tư gắn sau khi có cột ảnh (cách gắn: `read.md` 9n). 669 test qua; kiểm hành vi bằng Playwright máy tính 1366px + iPhone 13 | `fe9f5d2`, merge MERGE_HASH |
+| 22/12 | Khung ảnh dùng chung `src/components/anh/` (chọn + nén 1600 px, dải ảnh, phóng to: máy tính rê chuột / bấm giữ / ✕ / Esc, điện thoại chạm / chạm ngoài / ✕); Sửa chữa (Báo sửa, Kết quả, Chi tiết, Thêm ảnh) chuyển sang dùng, ảnh không còn mở tab mới; Danh sách thiết bị, vật tư gắn sau khi có cột ảnh (cách gắn: `read.md` 9n). 669 test qua; kiểm hành vi bằng Playwright máy tính 1366px + iPhone 13 | `fe9f5d2`, merge `5b042ab` |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 
