@@ -104,3 +104,11 @@ Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi vi�
 > 🔒 **CHỐT Nút đồng bộ (5b, Kiểm tra dữ liệu):** · `src/components/settings/nguon_du_lieu/hang_nguon.rs`, `src/sua_chua/settings.rs`, commit 6aff5c3
 > 🔒 **CHỐT Nút sáng khi có thay đổi (5a):** · các form Lưu/Thêm, commit b8ce292
 > 🔒 **CHỐT 18 điểm tự chọn task CHECKS-CC-DC Cài đặt (21/12/2026):** người dùng đồng ý · `docs/giao-dien/task-ccdc-cai-dat.md`, merge bc76473
+
+## Ô 13 Nhóm thiết bị và nối "Có trong kho" (người dùng chọn 22/12/2026: "Đồng ý đề xuất" = 1a 2b 3a 4a)
+
+- **1a:** Nhóm thiết bị dùng chung Nhóm thiết bị của Danh sách thiết bị (ÂM THANH, ÁNH SÁNG…), không có danh sách nhóm riêng.
+- **2b:** "Từ khóa BEO, ô BEO" của nhóm để sau. Lần này: tên nhóm, đổi phần `CH` trong mã thiết bị theo nhóm (theo quy tắc đổi mã, admin xác nhận), kiểu đếm A/B.
+- **3a:** Kiểu đếm A/B đặt theo nhóm (mỗi nhóm một kiểu).
+- **4a:** "Có trong kho" của thiết bị kiểu B tự đếm số thiết bị trong Danh sách thiết bị cùng nhóm và cùng tên, không tính cái đã ngưng sử dụng hoặc đã xóa. Kiểu A vẫn nhập tay.
+

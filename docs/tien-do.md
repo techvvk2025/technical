@@ -25,7 +25,7 @@
 | Việc | Ở đâu | Trạng thái |
 |---|---|---|
 | Lịch tiệc: giao diện sáng chung (bỏ glitch, bỏ chữ in hoa, font Be Vietnam Pro) + Lịch tuần 1 cột | nhánh `lich-tiec-giao-dien-sang` | Đang viết code (22/12/2026). Xong: merge, cập nhật `lich-tiec.md` mục 4. File `public/event-visual.css` chưa xóa hẳn (làm sau) |
-| CHECKS-CC-DC: ô 13 Nhóm thiết bị + nối "Có trong kho" với Danh sách thiết bị | chưa có nhánh | **Chờ người dùng trả lời 4 câu** (22/12/2026): (1) nhóm lấy từ Danh sách thiết bị (a) hay nhóm riêng (b); (2) "từ khóa BEO, ô BEO" của nhóm: dùng để lọc (a) / để sau (b) / khác (c); (3) kiểu đếm A/B theo nhóm (a) hay theo thiết bị (b); (4) Có trong kho = tự đếm thiết bị cùng nhóm + tên, bỏ cái ngưng/xóa (a) hay chọn tay (b) |
+| CHECKS-CC-DC: ô 13 Nhóm thiết bị + nối "Có trong kho" với Danh sách thiết bị | nhánh `ccdc-o13-nhom` | Người dùng chọn 1a 2b 3a 4a (22/12/2026, ghi ở `task-ccdc-cai-dat.md` cuối file). Đang viết code |
 
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
 
@@ -44,7 +44,6 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L029. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
 - Năng Lượng G5: cách tính "Điều kiện kiểm tra", tên cột "Chỉ số điện tòa nhà".
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
-- 4 câu CHECKS-CC-DC (mục 2).
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
