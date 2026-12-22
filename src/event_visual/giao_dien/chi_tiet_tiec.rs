@@ -106,6 +106,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
         format!("{} · {}", e.event_type, e.event_name)
     };
     let when = format!("{} · {} · {}", e.weekday, e.date, slot_label(e.slot));
+    let when_desk = when.clone();
     let beo_href = format!("/events/{}/xem-beo{}", e.id, carry);
     let layout_href = format!("/events/{}/xem-layout{}", e.id, carry);
     let stage_href = format!("/events/{}/stage", e.id);
@@ -148,11 +149,13 @@ fn EventView(e: EventDetail) -> impl IntoView {
                     }
                 })}
         </div>
-        // Máy tính (bản vẽ): đầu trang một hàng "‹ Lịch tiệc tuần/tháng" · tên tiệc; đã bỏ dòng "Thứ · ngày · buổi".
+        // Máy tính: tên tiệc ở trên; nút quay lại và "thứ · ngày · buổi" dời xuống hàng dưới tên (người dùng 22/12/2026),
+        // giống bản điện thoại.
         <div class="detail-head ev-desk">
-            <div class="detail-title-row">
+            <h1>{title.clone()}</h1>
+            <div class="detail-sub-row">
                 <A href=move || back().0 attr:class="back">{move || back().1}</A>
-                <h1>{title.clone()}</h1>
+                <span class="eyebrow">{when_desk}</span>
             </div>
             <div class="head-actions">
                 {if e.has_pdf {

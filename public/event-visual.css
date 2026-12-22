@@ -524,9 +524,8 @@
 .event-visual .back{ display: inline-block; }
 .event-visual .detail-head{ margin: 6px 0 8px; }
 .event-visual .detail-head h1{ font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 700; margin: 0 0 4px; }
-/* Máy tính: nút quay lại và tên tiệc cùng một hàng (bản vẽ Chi tiết tiệc). */
-.event-visual .detail-title-row{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; }
-.event-visual .detail-title-row h1{ margin: 0; }
+/* Máy tính: dưới tên tiệc là hàng nút quay lại (trái) · thứ · ngày · buổi (phải), giống điện thoại. */
+.event-visual .detail-sub-row{ display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 10px; }
 .event-visual .eyebrow{ margin: 4px 0 2px; font-size: 0.78rem; }
 .event-visual .grid{ gap: 6px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 /* Bản vẽ Chi tiết tiệc: 6 ô thông tin 3 cột ở máy tính, 2 cột ở điện thoại (ô "block" vẫn rộng cả hàng). */
