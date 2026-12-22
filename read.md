@@ -392,7 +392,7 @@ Quy tắc đã chốt với người dùng (không tự đổi):
 
 App `suachua`: yêu cầu sửa thiết bị và cơ sở vật chất (cửa, bàn…), từ lúc báo đến lúc có kết quả. Mã nằm hết trong `src/sua_chua/`, lộ ra qua 5 cửa ở `src/sua_chua/mod.rs`: `api` (hàm server `/api/suachua/...`), `pages` (`/sua-chua`), `ui` (panel Cài đặt → Nguồn dữ liệu → Sửa chữa), `http` (`POST /sua-chua/anh` gửi ảnh, tối đa 10 MB; `GET /sua-chua/anh/{id}` xem ảnh), `sync` (việc nền do `scheduler.rs` gọi). `tests/sua_chua_isolation.rs` canh ranh giới như các gói khác.
 - Tính năng: `suachua.view` và `suachua.report` (VIEWER), `suachua.handle` (EDITOR), `suachua.approve` và `suachua.settings` (ADMIN). Người theo dõi chỉ thấy yêu cầu của mình và của bộ phận mình; kỹ thuật thấy tất cả (`src/sua_chua/server/auth.rs`).
-- Luồng: báo → kỹ thuật xác nhận/cần bổ sung/từ chối → nhận sửa (một người) → kết quả (hoạt động bình thường, thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy, tiếp tục sửa); đề xuất hủy do ADMIN duyệt, duyệt thì thiết bị chuyển sang Ngưng sử dụng. Mỗi thiết bị chỉ có một yêu cầu đang xử lý.
+- Luồng (22/12/2026, `sua-chua.md` mục 4): báo (không còn ô Khu vực) → nhận sửa (một người, không còn bước xác nhận) → kết quả: hoạt động bình thường (Cách xử lý \*), đang theo dõi (thời hạn; chỉ kỹ thuật thấy; hết hạn việc nền tự chuyển Hoàn thành), thiếu vật tư, chờ nhà thầu phản hồi, cần bổ sung thông tin (phiếu về Chờ xử lý, người báo gửi "Bổ sung thông tin"), không nhận phiếu này (về Chờ xử lý), đề xuất hủy (ADMIN duyệt, thiết bị chuyển Ngưng sử dụng). Thao tác nằm ở nút chính trên thẻ phiếu; Chi tiết chỉ có nút Đóng. Mỗi thiết bị chỉ có một yêu cầu đang xử lý. Cột KẾT QUẢ của Sheet giữ chữ cũ (`result_label`). Cập nhật cấu trúc: `migrations_nhom/phieu_yeu_cau/0003`, `0004`.
 - Dữ liệu: bảng `facility_repairs`, `facility_repair_events/parts/photos/settings`, `repair_categories`, `repair_areas`. Mỗi yêu cầu luôn lưu trong database và được ghi ra Google Sheet riêng theo mẫu tiêu đề (cột nhận theo tên, thiếu thì thêm ở cuối; `sheet_map.rs`); ảnh lưu ở thư mục Drive riêng. Cần quyền Người chỉnh sửa cho cả Sheet và thư mục.
 - Khác với `maintenance.repairs` (trang `/maintenance/repairs`, chỉ xem lịch sử đồng bộ từ nguồn "Sửa chữa" của `sheet_sources`).
 
@@ -590,7 +590,7 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
   10. Cỡ ảnh lớn: cao tối đa = cao màn hình − 5,5rem (điện thoại) / − 7,5rem (máy tính) để chừa chú thích; lề ngang 1rem (điện thoại) / 4rem (máy tính).
   11. Esc chỉ đóng ảnh, hộp thoại bên dưới (Chi tiết, Kết quả, Báo sửa) giữ nguyên.
   12. `nen::gui` chỉ đọc `ok`, `message` của server; bỏ `on_drive` (giao diện Sửa chữa không dùng).
-- **Giữ nguyên như code cũ:** `AnhChon` vẫn có dòng "Tối đa N ảnh. Ảnh được thu nhỏ trước khi gửi." (`sua-chua.md` mục 2 đã chốt bỏ dòng này; thuộc việc Sửa chữa, `tien-do.md` mục 3).
+- **Đã bỏ (22/12/2026, `f7d488d`):** dòng "Tối đa N ảnh. Ảnh được thu nhỏ trước khi gửi." của `AnhChon` (D6); chỉ báo khi chọn quá số ảnh.
 - **Chưa kiểm thật:** điểm 4 (ở cỡ 1366×860 ảnh lớn luôn phủ chỗ ảnh nhỏ nên không dựng được trường hợp này); máy thật (iPhone/Android, chuột thật) [Chưa xác minh].
 
 ## 10. Chạy test

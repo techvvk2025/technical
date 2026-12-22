@@ -61,8 +61,8 @@ pub async fn report(u: &AuthUser, i: &ReportInput) -> Result<Outcome, ServerFnEr
     outcome(repo::report(pool(), &actor(u), i).await)
 }
 
-pub async fn confirm(u: &AuthUser, id: &str, decision: &str, note: &str) -> Result<Outcome, ServerFnError> {
-    outcome(repo::confirm(pool(), &actor(u), id, decision, note).await)
+pub async fn supplement(u: &AuthUser, id: &str, i: &ReportInput) -> Result<Outcome, ServerFnError> {
+    outcome(repo::supplement(pool(), &actor(u), id, i).await)
 }
 
 pub async fn claim(u: &AuthUser, id: &str) -> Result<Outcome, ServerFnError> {
@@ -77,10 +77,6 @@ pub async fn record_result(u: &AuthUser, id: &str, i: &ResultInput) -> Result<Ou
     outcome(repo::record_result(pool(), &actor(u), id, i).await)
 }
 
-pub async fn add_note(u: &AuthUser, id: &str, note: &str) -> Result<Outcome, ServerFnError> {
-    outcome(repo::add_note(pool(), &actor(u), id, note).await)
-}
-
 pub async fn decide_scrap(u: &AuthUser, id: &str, approve: bool, note: &str) -> Result<Outcome, ServerFnError> {
     outcome(repo::decide_scrap(pool(), &actor(u), id, approve, note).await)
 }
@@ -89,9 +85,6 @@ pub async fn save_category(u: &AuthUser, id: &str, name: &str, requires_location
     outcome_msg(repo::save_category(pool(), &actor(u), id, name, requires_location, is_active).await)
 }
 
-pub async fn save_area(u: &AuthUser, id: &str, name: &str, is_active: bool) -> Result<Outcome, ServerFnError> {
-    outcome_msg(repo::save_area(pool(), &actor(u), id, name, is_active).await)
-}
 
 fn vn(t: Option<chrono::DateTime<chrono::Utc>>) -> Option<String> {
     t.map(|t| t.with_timezone(&chrono::FixedOffset::east_opt(7 * 3600).unwrap()).format("%d/%m/%Y %H:%M").to_string())
@@ -118,7 +111,6 @@ pub async fn settings_view() -> Result<SettingsView, ServerFnError> {
         pending_photos,
         sa_email: crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua),
         categories: repo::categories(p, true).await.map_err(db_error)?,
-        areas: repo::areas(p).await.map_err(db_error)?,
     })
 }
 

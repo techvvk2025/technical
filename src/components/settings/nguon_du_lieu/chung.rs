@@ -342,7 +342,6 @@ mod tests {
             pending_photos: 0,
             sa_email: None,
             categories: vec![],
-            areas: vec![],
         }
     }
 

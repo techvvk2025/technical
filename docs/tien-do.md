@@ -38,8 +38,8 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
    - Chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›", "◀ TUẦN TRƯỚC", "CHI TIẾT ›", "NGÀY ĐÃ QUA… BẤM ĐỂ XEM") — theo mục "Chữ" ở `lich-tiec.md` mục 1.
    - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
 2. **Hồ sơ** — nhóm D và trang Hướng dẫn vận hành xong (mục 5). Còn: các việc "Chưa làm" ở cuối `ho-so.md` mục 4.
-3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
-4. **Bảo trì** (`bao-tri.md` mục 5) + **biểu đồ Tổng quan Bảo trì** cột chồng màu (chốt 22/12/2026, `tong-quan.md` mục 4 Bảo trì): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô), `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
+3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): phần đủ thông tin xong 22/12/2026 (mục 5). Còn lại chờ người dùng trả lời (mục 4): cửa sổ Nhận sửa + Chờ duyệt, Thêm vật tư, Cập nhật nhà thầu, quyền E5 / theo bộ phận, mục con menu. Khác bản vẽ nhưng không nằm trong mục 4 của `sua-chua.md` (chưa làm): tab "Đang chờ duyệt", nút "+ Tạo yêu cầu sửa chữa" ở dòng tab, ô "Tên hạng mục / Thiết bị" (D5) thay ô "Đối tượng cần sửa", dòng phản hồi trên thẻ, bỏ "Liên kết ảnh trong Sheet cũ", Chi tiết trên điện thoại chia 2 cột.
+4. **Bảo trì** (`bao-tri.md` mục 5) + **biểu đồ Tổng quan Bảo trì** cột chồng màu (chốt 22/12/2026, `tong-quan.md` mục 4 Bảo trì): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 3 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô); ô của `sua_chua/giao_dien/ket_qua.rs` đã đổi 22/12/2026) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
 
 Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
 
@@ -53,6 +53,17 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Duyệt 6 điểm tự chọn Hồ sơ nhóm D (`ho-so.md` mục 4).
 - Duyệt điểm tự chọn Hướng dẫn vận hành (15 điểm, `ho-so.md` mục 2 "Hướng dẫn vận hành").
 - Duyệt điểm tự chọn khung ảnh dùng chung (12 điểm, `read.md` mục 9n "Điểm tự chọn").
+- **Sửa chữa — câu hỏi (22/12/2026, kèm đề xuất):**
+  1. Thiếu vật tư / Chờ nhà thầu: người báo được cập nhật bằng quyền nào (hiện chỉ người nhận sửa + Admin)? Đề xuất: người tạo phiếu và người nhận sửa, không cần quyền mới.
+  2. Cửa sổ Thêm vật tư: cột "Đã có" lưu theo từng dòng vật tư (có / chưa) và "Đủ vật tư, chuyển sửa" chỉ bấm được khi mọi dòng "Đã có"? Đề xuất: ô tick mỗi dòng, nút luôn bấm được.
+  3. Cửa sổ Cập nhật nhà thầu: phản hồi và ngày hẹn ghi vào cột Sheet nào? Đề xuất: ghép vào cột phản hồi kỹ thuật ("Nhà thầu: … · hẹn dd/mm/yyyy"), không thêm cột.
+  4. Cửa sổ Nhận sửa (giao người theo dõi, Chờ duyệt · <kết quả>, Duyệt / Trả lại) và quyền theo bộ phận kỹ thuật: cần chốt "bộ phận kỹ thuật" là bộ phận nào (chọn ở Cài đặt?). Đề xuất: ô chọn bộ phận kỹ thuật ở Cài đặt ứng dụng › MAINTENANCE REQUIRED.
+  5. Quyền E5 "Kết quả: Đang theo dõi": hiện tạm cho người nhận sửa + Admin. Đề xuất giữ tới khi làm Cài đặt ứng dụng (nhóm C).
+  6. Nhãn trạng thái WAITING_VENDOR trên thẻ: giữ "Chờ nhà thầu" (bảng nút chính) hay đổi "Chờ nhà thầu phản hồi" (dòng "Nhãn trạng thái … cũng phải đổi theo")? Hiện giữ "Chờ nhà thầu". Đề xuất: giữ.
+  7. Bộ lọc kỳ mặc định tháng này nên phiếu còn mở của tháng trước bị ẩn. Đề xuất: tab Chờ xử lý / Đang sửa / Đang chờ bỏ qua kỳ, chỉ tab Đã đóng lọc kỳ.
+  8. Nhãn trên trang Danh sách thiết bị hiện "Đang theo dõi" cho mọi người (phiếu chỉ kỹ thuật thấy). Đề xuất: người ngoài kỹ thuật thấy "Đang sửa".
+  9. Mục con menu Sửa chữa: chờ trang Tổng quan (nhóm C).
+  10. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026).
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
@@ -72,6 +83,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Hồ sơ nhóm D: STT tự đánh, đổi tên nút "+ Thêm file / hồ sơ", bỏ chữ giải thích và dòng "tối đa … MB" (lỗi khi Lưu ghi rõ giới hạn), điện thoại ô chọn Thư mục hồ sơ; 6 điểm tự chọn ở `ho-so.md` mục 4 | `83f5eab`, merge `0bc1a41` (655 test qua) |
 | 22/12 | Hồ sơ › Hướng dẫn vận hành: trang `/ho-so/huong-dan` (tab "HUONG DAN VAN HANH", thư mục Drive "Huong dan van hanh", nhóm lọc theo Nhóm thiết bị), cửa sổ Thêm hướng dẫn / + File, xem file bằng trình xem chung, menu Hồ sơ 2 mục; build release đo RAM đỉnh cả máy 5.129 MB (nền ~775 MB, còn dư ~2,9 GB so với 8 GB); 15 điểm tự chọn ở `ho-so.md` | `5af7b97`, merge `516daad` (668 test qua) |
 | 22/12 | Khung ảnh dùng chung `src/components/anh/` (chọn + nén 1600 px, dải ảnh, phóng to: máy tính rê chuột / bấm giữ / ✕ / Esc, điện thoại chạm / chạm ngoài / ✕); Sửa chữa (Báo sửa, Kết quả, Chi tiết, Thêm ảnh) chuyển sang dùng, ảnh không còn mở tab mới; Danh sách thiết bị, vật tư gắn sau khi có cột ảnh (cách gắn: `read.md` 9n). 669 test qua; kiểm hành vi bằng Playwright máy tính 1366px + iPhone 13 | `fe9f5d2`, merge `5b042ab` |
+| 22/12 | Sửa chữa (`sua-chua.md` mục 4, phần đủ thông tin): bộ lọc Tháng/Quý + Năm; Báo sửa bỏ Khu vực, ô "Vị trí"; bỏ dòng "Tối đa N ảnh"; Kết quả 7 lựa chọn (đổi tên, bỏ Tiếp tục sửa, Không nhận phiếu này về Chờ xử lý, Cần bổ sung thông tin + Bổ sung thông tin, Đang theo dõi có thời hạn, hết hạn tự Hoàn thành); bỏ bước Xác nhận; nút chính trên thẻ + Duyệt hủy; Chi tiết tên hạng mục, chỉ nút Đóng. 669 test qua; ảnh Playwright máy tính 1366px + iPhone 13 | `b425f01`…`bde7b9d`, merge commit này |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

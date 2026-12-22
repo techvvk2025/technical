@@ -1,5 +1,5 @@
 //! Cài đặt → Nguồn dữ liệu → Sửa chữa (ADMIN): link Sheet, tên tab, thư mục Drive chứa ảnh, chu kỳ tự đồng bộ, kiểm tra kết nối,
-//! kiểm tra dữ liệu + "Đồng bộ app" (Sheet → app) / "Đồng bộ sheet" (app → Sheet), và danh sách hạng mục / khu vực dùng trong form báo sửa.
+//! kiểm tra dữ liệu + "Đồng bộ app" (Sheet → app) / "Đồng bộ sheet" (app → Sheet), và danh sách hạng mục dùng trong form báo sửa (S3: đã bỏ danh mục Khu vực; bảng `repair_areas` giữ nguyên dữ liệu cũ).
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -219,7 +219,6 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
 
         <div class="mt-6 grid gap-6 lg:grid-cols-2">
             <Categories items=v.categories.clone() reload=reload />
-            <Areas items=v.areas.clone() reload=reload />
         </div>
     }
 }
@@ -266,49 +265,6 @@ fn Categories(items: Vec<Category>, reload: RwSignal<u32>) -> impl IntoView {
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <input class=format!("{INPUT_CLASS} !h-10 min-w-0 flex-1") placeholder="Tên hạng mục mới" maxlength="60" prop:value=move || name.get() on:input=move |ev| name.set(event_target_value(&ev)) />
                 <label class="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" prop:checked=move || requires.get() on:change=move |ev| requires.set(event_target_checked(&ev)) />"Bắt buộc vị trí"</label>
-                <button type="button" class=SMALL_BTN disabled=move || busy.get() || name.with(|n| n.trim().is_empty()) on:click=add>"Thêm"</button>
-            </div>
-            {move || { let n = note.get(); (!n.is_empty()).then(|| view! { <p class="mt-1 text-xs text-rose-300">{n}</p> }) }}
-        </div>
-    }
-}
-
-#[component]
-fn Areas(items: Vec<AreaItem>, reload: RwSignal<u32>) -> impl IntoView {
-    let name = RwSignal::new(String::new());
-    let note = RwSignal::new(String::new());
-    let busy = RwSignal::new(false);
-    let add = move |_| {
-        busy.set(true);
-        spawn_local(async move {
-            match suachua_area_save(String::new(), name.get_untracked(), true).await {
-                Ok(o) if o.ok => {
-                    name.set(String::new());
-                    note.set(String::new());
-                    reload.update(|n| *n += 1);
-                }
-                Ok(o) => note.set(o.message),
-                Err(e) => note.set(err_text(&e)),
-            }
-            busy.set(false);
-        });
-    };
-    view! {
-        <div>
-            <h4 class="mb-2 text-sm font-semibold text-white">"Khu vực"</h4>
-            <ul class="max-h-64 space-y-1.5 overflow-y-auto">
-                {items.into_iter().map(|a| {
-                    let (id, nm, act) = (a.id.clone(), a.name.clone(), a.is_active);
-                    view! {
-                        <li class="flex items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm">
-                            <span class=if act { "text-slate-200" } else { "text-slate-500 line-through" }>{a.name.clone()}</span>
-                            <button type="button" class=SMALL_BTN on:click=move |_| { let (id, nm) = (id.clone(), nm.clone()); spawn_local(async move { let _ = suachua_area_save(id, nm, !act).await; reload.update(|n| *n += 1); }); }>{if act { "Ẩn" } else { "Hiện" }}</button>
-                        </li>
-                    }
-                }).collect_view()}
-            </ul>
-            <div class="mt-2 flex items-center gap-2">
-                <input class=format!("{INPUT_CLASS} !h-10 min-w-0 flex-1") placeholder="Tên khu vực mới" maxlength="80" prop:value=move || name.get() on:input=move |ev| name.set(event_target_value(&ev)) />
                 <button type="button" class=SMALL_BTN disabled=move || busy.get() || name.with(|n| n.trim().is_empty()) on:click=add>"Thêm"</button>
             </div>
             {move || { let n = note.get(); (!n.is_empty()).then(|| view! { <p class="mt-1 text-xs text-rose-300">{n}</p> }) }}

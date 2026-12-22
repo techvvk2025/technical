@@ -281,8 +281,7 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("suachua_options", "suachua.report"),
     ("suachua_search_devices", "suachua.report"),
     ("suachua_report", "suachua.report"),
-    ("suachua_note", "suachua.report"),
-    ("suachua_confirm", "suachua.handle"),
+    ("suachua_supplement", "suachua.report"),
     ("suachua_claim", "suachua.handle"),
     ("suachua_release", "suachua.handle"),
     ("suachua_result", "suachua.handle"),
@@ -294,7 +293,6 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("suachua_sync_app", "suachua.settings"),
     ("suachua_sync_sheet", "suachua.settings"),
     ("suachua_category_save", "suachua.settings"),
-    ("suachua_area_save", "suachua.settings"),
     ("scan_mail", "mail.scan"),
     ("refresh_mail", "mail.refresh"),
 ];

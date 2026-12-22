@@ -12,7 +12,7 @@ const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Sửa chữa được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 20] = [
+const ALLOWED_OUTWARD: [&str; 22] = [
     "api::auth",   // người dùng của yêu cầu hiện tại (hàm server)
     "server::auth", // phiên đăng nhập và vai trò
     "server::db",   // kết nối database
@@ -21,10 +21,12 @@ const ALLOWED_OUTWARD: [&str; 20] = [
     "server::google_keys", // khóa Google của ứng dụng này (đổi khóa thì bỏ token nhớ tạm)
     "server::scheduler", // đánh thức bộ lập lịch khi có việc mới
     "server::sync_schedule", // kiểm tra chu kỳ đồng bộ, người ghi nhật ký tự động
+    "server::auto_plan", // "hôm nay" giờ Việt Nam (`today_vn`): kỳ lọc, thời hạn theo dõi
     "components::anh", // khung ảnh dùng chung: chọn, nén, gửi, dải ảnh, phóng to (read.md 9n)
     "components::equipment_table", // khung chờ và khung báo lỗi dùng chung
     "components::modal",
     "components::page",
+    "components::ui", // ô kỳ Tháng/Quý + Năm, ô ngày dd/mm/yyyy, ngày `Day` dùng chung
     "components::toast",
     "state::feature_visible",
     "state::FeaturesContext",
@@ -172,10 +174,10 @@ fn the_package_only_depends_on_allowed_modules() {
 /// (Viewer: ai đăng nhập cũng gọi được, người xem thường bị giới hạn ở tầng dữ liệu; Editor: kỹ thuật; Admin: quản trị).
 #[test]
 fn every_server_function_checks_its_role() {
-    const VIEWER: &[&str] = &["suachua_list", "suachua_summary", "suachua_detail", "suachua_options", "suachua_search_devices", "suachua_badges", "suachua_report", "suachua_note"];
-    const EDITOR: &[&str] = &["suachua_confirm", "suachua_claim", "suachua_release", "suachua_result"];
+    const VIEWER: &[&str] = &["suachua_list", "suachua_summary", "suachua_detail", "suachua_options", "suachua_search_devices", "suachua_badges", "suachua_report", "suachua_supplement"];
+    const EDITOR: &[&str] = &["suachua_claim", "suachua_release", "suachua_result"];
     const ADMIN: &[&str] = &[
-        "suachua_scrap_decide", "suachua_settings_get", "suachua_settings_save", "suachua_settings_check", "suachua_check_data", "suachua_sync_app", "suachua_sync_sheet", "suachua_category_save", "suachua_area_save",
+        "suachua_scrap_decide", "suachua_settings_get", "suachua_settings_save", "suachua_settings_check", "suachua_check_data", "suachua_sync_app", "suachua_sync_sheet", "suachua_category_save",
     ];
     let text = fs::read_to_string(root().join("src/sua_chua/api.rs")).unwrap();
     let lines: Vec<&str> = text.lines().collect();

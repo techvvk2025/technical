@@ -149,22 +149,36 @@ Cách trình bày:
 ## 4. Khác biệt với code hiện tại (cần hỏi kỹ trước khi viết code)
 
 - **Tên ứng dụng tạm "MAINTENANCE REQUIRED"**, menu bỏ "Tạo phiếu". Tên trên menu đã có (TASK-117); `src/components/nav.rs` vẫn chưa có mục con cho Sửa chữa (kiểm lại 16/12/2026).
-- **Bộ lọc mới:** Tháng/Quý và Năm cho danh sách.
+- ✅ **Bộ lọc mới:** Tháng/Quý và Năm cho danh sách. Xong 22/12/2026 (`b425f01`): ô kỳ dùng chung `PeriodSelect`, lọc theo ngày báo sửa, số trên tab theo kỳ. Điểm tự chọn: mặc định tháng hiện tại (như các trang khác) nên phiếu còn mở của tháng trước không hiện ở tháng này; xem lịch sử một thiết bị thì bỏ kỳ và ẩn ô kỳ.
+
+> 🔒 **CHỐT bộ lọc kỳ (22/12/2026):** Tháng/Quý + Năm theo ngày báo sửa, kỳ giữ trên địa chỉ trang `?ky=&nam=` · `src/sua_chua/giao_dien/danh_sach.rs`, `src/sua_chua/server/repo.rs` (`period_bounds`), commit b425f01
 - **Tab "Chờ xử lý":** code đã dùng tên "Chờ xử lý" (`src/sua_chua/giao_dien/danh_sach.rs`), khớp bản vẽ (F7).
-- **Form Báo sửa chữa:**
+- ✅ **Form Báo sửa chữa:** xong 22/12/2026 (`b34b2cb`). Điểm tự chọn: không nhập Vị trí mà đã chọn thiết bị (hạng mục không bắt buộc vị trí) thì lấy vị trí của thiết bị ghi vào VỊ TRÍ CHI TIẾT; phiếu cũ có Khu vực vẫn hiện "Khu vực · chi tiết"; bảng `repair_areas` giữ lại (không xóa dữ liệu).
   - bỏ ô Khu vực;
   - ô "Vị trí cụ thể" đổi tên thành "Vị trí";
   - code hiện có ô Khu vực bắt buộc theo điều kiện; bỏ ô này, cờ "Bắt buộc vị trí" áp cho ô Vị trí.
-- **Chữ ghi lên cột KẾT QUẢ của Sheet giữ chữ cũ** (S8): "Chờ nhà thầu ngoài", "Không thực hiện"… (`result_label` ở `src/sua_chua/logic.rs`); app hiện tên mới. Hai kết quả mới ghi đúng tên mới: "Đang theo dõi", "Cần bổ sung thông tin".
-- **Chi tiết:**
+
+> 🔒 **CHỐT form Báo sửa (22/12/2026):** bỏ ô Khu vực và thẻ Khu vực ở Nguồn dữ liệu, ô "Vị trí" (\* khi hạng mục bắt buộc vị trí hoặc không chọn thiết bị), cột KHU VỰC để trống · `src/sua_chua/giao_dien/bao_sua.rs`, `src/sua_chua/logic.rs` (`location_required`), commit b34b2cb
+- ✅ **Chữ ghi lên cột KẾT QUẢ của Sheet giữ chữ cũ** (S8): "Chờ nhà thầu ngoài", "Không thực hiện"… (`result_label` ở `src/sua_chua/logic.rs`); app hiện tên mới. Hai kết quả mới ghi đúng tên mới: "Đang theo dõi", "Cần bổ sung thông tin". Xong 22/12/2026 (`276ef5c`, `d7d6b62`, `1ad828a`). Điểm tự chọn: "Không nhận phiếu này" đưa phiếu về Chờ xử lý nên cột KẾT QUẢ trống (dòng cũ vẫn "Không thực hiện"); phiếu Đang theo dõi ghi thêm "Theo dõi đến: dd/mm/yyyy" vào phản hồi kỹ thuật.
+- ✅ **Chi tiết:** xong 22/12/2026 (`4e87ddd`). Điểm tự chọn: giữ 2 nút thêm ảnh (mục 2 có "Thêm ảnh tình trạng / kết quả"); phiếu không có hạng mục thì tên cửa sổ "Chi tiết yêu cầu sửa chữa"; khung kết quả thêm dòng "Đang theo dõi đến dd/mm/yyyy (hết hạn tự chuyển Hoàn thành)" và hiện "Cần bổ sung thông tin: …".
   - tên cửa sổ lấy theo hạng mục;
   - chỉ còn nút Đóng; code đang có các nút theo quyền và ô Ghi chú / lý do (`src/sua_chua/page.rs`).
-- **Thẻ phiếu:** nút chính đổi theo trạng thái; code hiện chỉ có "Nhận sửa" (`src/sua_chua/page.rs:280`).
+
+> 🔒 **CHỐT Chi tiết (22/12/2026):** tên cửa sổ = tên hạng mục, cuối cửa sổ chỉ nút Đóng, bỏ ô Ghi chú / lý do và các nút thao tác · `src/sua_chua/giao_dien/chi_tiet.rs`, commit 4e87ddd
+- ✅ (một phần) **Thẻ phiếu:** nút chính đổi theo trạng thái; code hiện chỉ có "Nhận sửa" (`src/sua_chua/page.rs:280`). Xong 22/12/2026 (`4e87ddd`, `bde7b9d`): Mới → Nhận sửa · Cần bổ sung → Bổ sung thông tin (người báo, form điền sẵn) · Đang sửa → Ghi kết quả + ⋯ Trả lại hàng đợi · Đang theo dõi → Ghi kết quả · Đề xuất hủy → Duyệt hủy (cửa sổ `DuyetHuy`). **Chưa làm** (thiếu thông tin, `docs/tien-do.md` mục 4): cửa sổ Nhận sửa (giao người theo dõi, Chờ duyệt), Thêm vật tư, Cập nhật nhà thầu, quyền E5, quyền theo bộ phận, dòng phản hồi trên thẻ. Điểm tự chọn: Nhận sửa nhận thẳng (chưa có cửa sổ); Thiếu vật tư / Chờ nhà thầu tạm hiện "Ghi kết quả" cho người nhận sửa và Admin như code cũ; Đang theo dõi tạm cho người nhận sửa và Admin (chưa có quyền E5); ⋯ Trả lại hàng đợi hiện cả ở Thiếu vật tư / Chờ nhà thầu (như code cũ), bấm là trả ngay, không hỏi lại; điện thoại: hàng nút dưới nội dung, nút chính rộng gấp đôi; Duyệt hủy trên điện thoại: Hủy · Từ chối hủy một hàng, Duyệt hủy thiết bị hàng dưới.
+
+> 🔒 **CHỐT nút chính trên thẻ (22/12/2026, phần đủ thông tin):** máy chủ tính quyền cho từng thẻ (`RepairItem.allowed`) · `src/sua_chua/giao_dien/the_phieu.rs`, `src/sua_chua/giao_dien/thao_tac.rs`, commit 4e87ddd, bde7b9d
 - **Thiếu vật tư / Chờ nhà thầu:** code chỉ cho người nhận sửa hoặc Admin ghi tiếp (`allowed()` ở `src/sua_chua/logic.rs`); bản vẽ cho cả người báo cập nhật, cần quyền mới. Code chưa có cột "Đã có" cho từng vật tư, chưa có ô phản hồi / ngày hẹn của nhà thầu.
-- **Bỏ bước "Xác nhận thông tin"** (code có `confirm`). "Cần bổ sung" và "Từ chối" chuyển thành lựa chọn trong Kết quả sửa chữa.
-- **"Không nhận phiếu này"** và **"Trả lại hàng đợi"** đều đưa phiếu về tab Chờ xử lý; code đang cho "Không thực hiện" đóng phiếu.
-- **Kết quả sửa chữa:**
+- ✅ **Bỏ bước "Xác nhận thông tin"** (code có `confirm`). "Cần bổ sung" và "Từ chối" chuyển thành lựa chọn trong Kết quả sửa chữa. Xong 22/12/2026 (`d7d6b62`; "Từ chối" = "Không nhận phiếu này", `276ef5c`). Điểm tự chọn: "Cần bổ sung thông tin" đưa phiếu về tab Chờ xử lý (nhãn "Cần bổ sung", bỏ người nhận, chưa ai nhận được) tới khi người báo gửi "Bổ sung thông tin" thì thành Mới; migration `migrations_nhom/phieu_yeu_cau/0003_bo_sung_thong_tin.sql`. Dữ liệu cũ không mất: phiếu "Đã xác nhận" hiện như Mới, phiếu "Cần bổ sung" cũ dùng luôn trạng thái mới, sự kiện Xác nhận / Từ chối cũ vẫn hiện ở dòng thời gian.
+
+> 🔒 **CHỐT bỏ bước Xác nhận (22/12/2026):** bỏ `suachua_confirm`, `suachua_note`; thêm `suachua_supplement` (người báo) · `src/sua_chua/server/repo.rs` (`supplement`, `record_result`), `src/sua_chua/giao_dien/bao_sua.rs`, commit d7d6b62
+- ✅ **"Không nhận phiếu này"** và **"Trả lại hàng đợi"** đều đưa phiếu về tab Chờ xử lý; code đang cho "Không thực hiện" đóng phiếu. Xong 22/12/2026 (`276ef5c`). Điểm tự chọn: lý do chỉ lưu ở dòng thời gian; ảnh gửi trước khi lưu kết quả (sau khi trả phiếu, người ghi không còn quyền thêm ảnh).
+
+> 🔒 **CHỐT Không nhận phiếu này (22/12/2026):** phiếu về Chờ xử lý, bỏ người nhận, Lý do \* · `src/sua_chua/server/repo.rs` (`record_result`), commit 276ef5c
+- ✅ **Kết quả sửa chữa:** xong 22/12/2026 (`276ef5c`, `1ad828a`). Điểm tự chọn: không có thời hạn theo dõi mặc định (phải bấm nút gợi ý hoặc gõ ngày, không trước hôm nay); việc nền chuyển phiếu hết hạn chạy tối đa 1 lần/giờ cùng việc nền Sheet, người hoàn thành = người theo dõi, ghi chú lúc đặt theo dõi giữ làm cách xử lý; phiếu Đang theo dõi nằm ở tab "Đang chờ" và tính vào số "Đang chờ duyệt", vẫn là phiếu đang xử lý của thiết bị (không báo sửa trùng); nhãn trạng thái WAITING_VENDOR trên thẻ vẫn "Chờ nhà thầu" (bảng nút chính mục 2 dùng tên này; chờ người dùng chốt, `docs/tien-do.md` mục 4); "Dự kiến có vật tư" dùng ô ngày dd/mm/yyyy chung.
   - Thêm trạng thái **"Đang theo dõi"** và **thời hạn theo dõi**. Đã chốt: phiếu Đang theo dõi chỉ bộ phận kỹ thuật thấy, nên hết thời hạn thì **tự chuyển "Hoàn thành"** (như "Hoạt động bình thường"), không báo lại.
   - "Hoạt động bình thường": ảnh kết quả **không bắt buộc** (S7, A4); cách xử lý bắt buộc.
   - Đổi tên "Chờ nhà thầu ngoài" thành "Chờ nhà thầu phản hồi", "Không thực hiện" thành "Không nhận phiếu này". Nhãn trạng thái ở `src/sua_chua/logic.rs` cũng phải đổi theo.
   - **Bỏ lựa chọn "Tiếp tục sửa"** (F9, người dùng chốt). Code đang có (`src/sua_chua/logic.rs`), phải bỏ khi viết code.
+
+> 🔒 **CHỐT Kết quả sửa chữa (22/12/2026):** 7 lựa chọn theo bảng mục 2, Đang theo dõi (MONITORING, `follow_until`, chỉ kỹ thuật thấy, hết hạn tự Hoàn thành), Hoạt động bình thường cần Cách xử lý \*, bỏ Tiếp tục sửa · `src/sua_chua/logic.rs` (`OUTCOMES`), `src/sua_chua/giao_dien/ket_qua.rs`, `migrations_nhom/phieu_yeu_cau/0004_dang_theo_doi.sql`, commit 276ef5c, 1ad828a

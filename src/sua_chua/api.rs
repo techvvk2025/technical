@@ -38,11 +38,17 @@ pub struct RepairFilter {
     pub search: String,
     pub page: i64,
     pub page_size: i64,
+    /// Kỳ lọc theo ngày báo sửa, lấy nguyên từ địa chỉ trang (`?ky=t12&nam=2026`); thiếu/sai = tháng/năm hiện tại.
+    /// Không áp dụng khi xem lịch sử một thiết bị (`equipment_id`).
+    #[serde(default)]
+    pub ky: Option<String>,
+    #[serde(default)]
+    pub nam: Option<i32>,
 }
 
 impl Default for RepairFilter {
     fn default() -> Self {
-        Self { tab: TAB_OPEN.to_string(), category_id: String::new(), equipment_id: String::new(), search: String::new(), page: 1, page_size: super::logic::DEFAULT_PAGE_SIZE }
+        Self { tab: TAB_OPEN.to_string(), category_id: String::new(), equipment_id: String::new(), search: String::new(), page: 1, page_size: super::logic::DEFAULT_PAGE_SIZE, ky: None, nam: None }
     }
 }
 
@@ -71,6 +77,9 @@ pub struct RepairItem {
     /// 0 bình thường · 1 sắp quá hạn · 2 quá hạn
     pub age_level: u8,
     pub photos: i64,
+    /// Thao tác người xem được làm (nút chính trên thẻ phiếu), máy chủ tính
+    #[serde(default)]
+    pub allowed: Allowed,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -88,7 +97,7 @@ pub struct RepairSummary {
     pub waiting: i64,
     /// status IN_PROGRESS
     pub in_progress: i64,
-    /// the current tab "Đang chờ" group (WAITING_PARTS, WAITING_VENDOR, PROPOSE_SCRAP); shown as "Đang chờ duyệt"
+    /// the current tab "Đang chờ" group (WAITING_PARTS, WAITING_VENDOR, PROPOSE_SCRAP, MONITORING; C4); shown as "Đang chờ duyệt"
     pub pending_approval: i64,
     /// closed (any status of the tab "Đã đóng") since the 1st of this month, Vietnam time
     pub closed_this_month: i64,
@@ -162,12 +171,18 @@ pub struct DeviceInfo {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RepairDetail {
     pub item: RepairItem,
+    /// Hạng mục (để điền sẵn form "Bổ sung thông tin")
+    pub category_id: String,
     pub area: String,
     pub location_detail: String,
     pub confirm_note: Option<String>,
     pub reason: Option<String>,
     /// dd/mm/yyyy
     pub parts_eta: Option<String>,
+    /// Theo dõi đến (dd/mm/yyyy), khi phiếu Đang theo dõi
+    pub follow_until: Option<String>,
+    /// Hôm nay theo giờ Việt Nam (yyyy-mm-dd), để form tính nút thời hạn 3/7/14/30 ngày
+    pub today: String,
     pub legacy_links: Option<String>,
     pub events: Vec<EventItem>,
     pub parts: Vec<PartItem>,
@@ -184,18 +199,10 @@ pub struct Category {
     pub is_active: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct AreaItem {
-    pub id: String,
-    pub name: String,
-    pub is_active: bool,
-}
-
 /// Dữ liệu cho form báo sửa.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Options {
     pub categories: Vec<Category>,
-    pub areas: Vec<String>,
     pub units: Vec<String>,
     pub my_department: String,
     pub my_name: String,
@@ -207,7 +214,7 @@ pub struct ReportInput {
     /// "" = không gắn thiết bị
     pub equipment_id: String,
     pub target: String,
-    pub area: String,
+    /// Ô "Vị trí" (ghi vào cột VỊ TRÍ CHI TIẾT; form đã bỏ ô Khu vực, S3)
     pub detail: String,
     pub description: String,
     pub quantity: i64,
@@ -222,7 +229,7 @@ pub struct PartInput {
     pub quantity: i64,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ResultInput {
     pub outcome: String,
     pub reason: String,
@@ -231,6 +238,9 @@ pub struct ResultInput {
     pub parts: Vec<PartInput>,
     /// yyyy-mm-dd hoặc rỗng
     pub eta: String,
+    /// Thời hạn theo dõi (kết quả "Đang theo dõi"), yyyy-mm-dd
+    #[serde(default)]
+    pub follow_until: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -274,7 +284,6 @@ pub struct SettingsView {
     pub pending_photos: i64,
     pub sa_email: Option<String>,
     pub categories: Vec<Category>,
-    pub areas: Vec<AreaItem>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -336,11 +345,11 @@ pub async fn suachua_report(input: ReportInput) -> Result<Outcome, ServerFnError
     crate::sua_chua::server::service::report(&user, &input).await
 }
 
-/// Kỹ thuật xác nhận thông tin: `decision` = "ACCEPTED" | "NEED_INFO" | "REJECTED".
+/// Người báo gửi "Bổ sung thông tin" (form Báo sửa chữa điền sẵn nội dung cũ) khi kỹ thuật ghi "Cần bổ sung thông tin".
 #[server(prefix = "/api/suachua")]
-pub async fn suachua_confirm(id: String, decision: String, note: String) -> Result<Outcome, ServerFnError> {
-    let user = crate::sua_chua::server::auth::editor().await?;
-    crate::sua_chua::server::service::confirm(&user, &id, &decision, &note).await
+pub async fn suachua_supplement(id: String, input: ReportInput) -> Result<Outcome, ServerFnError> {
+    let user = crate::sua_chua::server::auth::viewer().await?;
+    crate::sua_chua::server::service::supplement(&user, &id, &input).await
 }
 
 #[server(prefix = "/api/suachua")]
@@ -355,18 +364,11 @@ pub async fn suachua_release(id: String, note: String) -> Result<Outcome, Server
     crate::sua_chua::server::service::release(&user, &id, &note).await
 }
 
-/// Ghi kết quả sửa chữa (hoạt động bình thường, thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy, tiếp tục sửa).
+/// Ghi kết quả sửa chữa (các lựa chọn ở `logic::OUTCOMES`).
 #[server(prefix = "/api/suachua")]
 pub async fn suachua_result(id: String, input: ResultInput) -> Result<Outcome, ServerFnError> {
     let user = crate::sua_chua::server::auth::editor().await?;
     crate::sua_chua::server::service::record_result(&user, &id, &input).await
-}
-
-/// Ghi chú: người báo (khi yêu cầu còn mới) hoặc người xử lý.
-#[server(prefix = "/api/suachua")]
-pub async fn suachua_note(id: String, note: String) -> Result<Outcome, ServerFnError> {
-    let user = crate::sua_chua::server::auth::viewer().await?;
-    crate::sua_chua::server::service::add_note(&user, &id, &note).await
 }
 
 /// Admin duyệt hoặc từ chối đề xuất hủy thiết bị.
@@ -447,29 +449,25 @@ pub async fn suachua_category_save(id: String, name: String, requires_location: 
     crate::sua_chua::server::service::save_category(&user, &id, &name, requires_location, is_active).await
 }
 
-/// Thêm/đổi tên/ẩn một khu vực (`id` rỗng = thêm mới).
-#[server(prefix = "/api/suachua")]
-pub async fn suachua_area_save(id: String, name: String, is_active: bool) -> Result<Outcome, ServerFnError> {
-    let user = crate::sua_chua::server::auth::admin().await?;
-    crate::sua_chua::server::service::save_area(&user, &id, &name, is_active).await
-}
-
 pub fn event_label(kind: &str) -> &'static str {
     match kind {
         "REPORT" => "Báo sửa",
         "CONFIRM" => "Kỹ thuật xác nhận",
-        "NEED_INFO" => "Yêu cầu bổ sung thông tin",
+        "NEED_INFO" => "Cần bổ sung thông tin",
+        "SUPPLEMENT" => "Bổ sung thông tin",
         "REJECT" => "Từ chối",
         "CLAIM" => "Nhận sửa",
         "RELEASE" => "Trả lại hàng đợi",
         "NOTE" => "Ghi chú",
         "DONE" => "Hoạt động bình thường",
         "PARTS" => "Thiếu vật tư",
-        "VENDOR" => "Chờ nhà thầu ngoài",
-        "NOT_DONE" => "Không thực hiện",
+        "VENDOR" => "Chờ nhà thầu phản hồi",
+        "NOT_DONE" => "Không nhận phiếu này",
         "SCRAP_PROPOSE" => "Đề xuất hủy",
         "SCRAP_APPROVE" => "Admin duyệt hủy",
         "SCRAP_DENY" => "Admin từ chối hủy",
+        "MONITOR" => "Đang theo dõi",
+        "AUTO_DONE" => "Hết thời hạn theo dõi, tự chuyển Hoàn thành",
         "PHOTO" => "Thêm ảnh",
         "IMPORT" => "Nhập từ Google Sheet",
         _ => "Không rõ",
@@ -482,7 +480,7 @@ mod tests {
 
     #[test]
     fn every_event_kind_has_a_label() {
-        for k in ["REPORT", "CONFIRM", "NEED_INFO", "REJECT", "CLAIM", "RELEASE", "NOTE", "DONE", "PARTS", "VENDOR", "NOT_DONE", "SCRAP_PROPOSE", "SCRAP_APPROVE", "SCRAP_DENY", "PHOTO", "IMPORT"] {
+        for k in ["REPORT", "SUPPLEMENT", "CONFIRM", "NEED_INFO", "REJECT", "CLAIM", "RELEASE", "NOTE", "DONE", "PARTS", "VENDOR", "NOT_DONE", "SCRAP_PROPOSE", "SCRAP_APPROVE", "SCRAP_DENY", "PHOTO", "IMPORT", "MONITOR", "AUTO_DONE"] {
             assert_ne!(event_label(k), "Không rõ", "{k}");
         }
     }
@@ -503,11 +501,11 @@ mod wire_tests {
     /// nên mọi danh sách trong dữ liệu vào phải có `#[serde(default)]` (lỗi thật: ghi "Hoạt động bình thường" báo không kết nối được máy chủ).
     #[test]
     fn inputs_survive_the_form_encoding_with_empty_lists() {
-        let input = ResultInput { outcome: "DONE".into(), reason: String::new(), parts: Vec::new(), eta: String::new() };
+        let input = ResultInput { outcome: "DONE".into(), reason: String::new(), parts: Vec::new(), eta: String::new(), follow_until: String::new() };
         let wire = serde_qs::to_string(&input).unwrap();
         let back: ResultInput = serde_qs::from_str(&wire).unwrap_or_else(|e| panic!("{wire:?}: {e}"));
         assert_eq!(back, input);
-        let with = ResultInput { outcome: "WAITING_PARTS".into(), reason: "x".into(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2 }], eta: "2026-12-20".into() };
+        let with = ResultInput { outcome: "WAITING_PARTS".into(), reason: "x".into(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2 }], eta: "2026-12-20".into(), follow_until: String::new() };
         let back: ResultInput = serde_qs::from_str(&serde_qs::to_string(&with).unwrap()).unwrap();
         assert_eq!(back, with);
     }
