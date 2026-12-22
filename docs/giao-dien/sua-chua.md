@@ -182,3 +182,12 @@ Cách trình bày:
   - **Bỏ lựa chọn "Tiếp tục sửa"** (F9, người dùng chốt). Code đang có (`src/sua_chua/logic.rs`), phải bỏ khi viết code.
 
 > 🔒 **CHỐT Kết quả sửa chữa (22/12/2026):** 7 lựa chọn theo bảng mục 2, Đang theo dõi (MONITORING, `follow_until`, chỉ kỹ thuật thấy, hết hạn tự Hoàn thành), Hoạt động bình thường cần Cách xử lý \*, bỏ Tiếp tục sửa · `src/sua_chua/logic.rs` (`OUTCOMES`), `src/sua_chua/giao_dien/ket_qua.rs`, `migrations_nhom/phieu_yeu_cau/0004_dang_theo_doi.sql`, commit 276ef5c, 1ad828a
+
+### Người dùng chốt 22/12/2026 (trả lời 6 câu hỏi, chưa làm)
+
+1. Bộ lọc Tháng/Quý + Năm chỉ áp cho tab Đã đóng; các tab khác luôn hiện mọi phiếu đang mở ("đồng ý").
+2. Thiếu vật tư / Chờ nhà thầu, nguyên văn: "phải cho người tạo phiếu và cả trưởng bộ phận, bộ phận đó xem được. bộ phận khác thì không xem được trừ bộ phận kỹ thuật". Cách hiểu đã báo lại người dùng: người tạo phiếu, trưởng bộ phận của phiếu (thêm vào người nhận sửa và Admin) được cập nhật; cả bộ phận của phiếu xem được; bộ phận khác không xem được, trừ bộ phận kỹ thuật (và Admin, theo S1).
+3. Cửa sổ Thêm vật tư: ô tick "Đã có" từng dòng; nút "Đủ vật tư, chuyển sửa" luôn bấm được ("ok").
+4. Phản hồi và ngày hẹn nhà thầu ghi chung vào cột phản hồi kỹ thuật trên Sheet. **Không được thêm cột ở Sheet** ("không được thêm cột ở sheet").
+5. Ô chọn bộ phận kỹ thuật ở Cài đặt ứng dụng › MAINTENANCE REQUIRED ("ok").
+6. Trang Danh sách thiết bị: người ngoài kỹ thuật thấy "Đang sửa" thay cho "Đang theo dõi"; "tự hiện hoàn thành nếu quá 7 ngày không phát sinh lỗi mới". Cách hiểu đã báo lại: thời hạn theo dõi điền sẵn 7 ngày (vẫn đổi được bằng nút gợi ý / ô ngày đã chốt ở mục 2), hết hạn tự Hoàn thành.
