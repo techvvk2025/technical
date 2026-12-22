@@ -992,4 +992,5 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Ngày ghi:** 22/12/2026, thấy khi soát lại bản merge.
 - **Nguyên nhân (đọc code):** `sheet_stage` ghi thêm tiêu đề còn thiếu vào cuối hàng tiêu đề; mẫu 15 cột của bộ phận sẽ bị thêm 7 cột (MÃ YÊU CẦU, PHÂN LOẠI HẠNG MỤC, ĐỐI TƯỢNG, MÃ THIẾT BỊ, KHU VỰC, VỊ TRÍ CHI TIẾT, TRẠNG THÁI). Người dùng: "không được thêm cột ở sheet".
 - **Cách sửa:** thiếu cột thì dừng, báo tên cột (`sheet_map::missing_message`), không đọc nhập, không ghi gì; yêu cầu vẫn trong app, chờ ghi. Kiểm tra kết nối / Kiểm tra dữ liệu báo cùng câu. Test: `thieu_cot_thi_khong_dung_vao_sheet`.
-- **Chờ người dùng chọn:** 7 cột này xử lý thế nào (`docs/tien-do.md` mục 4).
+- **Người dùng chọn 1c (22/12/2026):** không thêm cột nào. 15 cột mẫu là đủ; không có MÃ YÊU CẦU thì app nhận dòng theo nội dung (`sheet_map::match_rows`, `docs/giao-dien/sua-chua.md` mục 4). Test: `sheet_khong_co_cot_ma_nhan_dong_theo_noi_dung`, `rows_are_matched_by_content`.
+- **Bài học khi viết:** thêm bảng mới vào một nhóm dữ liệu làm `group_migrations` báo "thiếu bảng" và app không khởi động trên database đang chạy. Cần lưu thêm thì thêm **cột** trong `migrations_nhom/<nhóm>/`.
