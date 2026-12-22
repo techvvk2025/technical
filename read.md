@@ -893,3 +893,13 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Hiện tượng:** báo "Chức năng này trong code chỉ dành cho vai trò từ Người quản trị trở lên; ngoại lệ không mở rộng hơn mức đó. Hãy nâng vai trò của … trước."
 - **Nguyên nhân:** khi sửa L019 (20/12/2026) đã cho Người theo dõi có ngoại lệ dùng được Thêm lần bảo trì (`server/apps.rs` `EXCEPTION_ABOVE_ROLE`, `api/auth.rs` `require_editor_or_exception`), nhưng **bỏ sót chỗ lưu ngoại lệ**: `src/server/feature_scope.rs` `set_override` vẫn chặn "Luôn hiện" khi vai trò dưới `min_role`. Vì vậy ngoại lệ không lưu được; L019 chưa dùng được thật. Test L019 chỉ kiểm phần xét quyền, không kiểm phần lưu.
 - **Cách sửa:** hàm `show_allowed` trong `feature_scope.rs`: cho lưu "Luôn hiện" dưới mức trong code chỉ với tính năng nằm trong `EXCEPTION_ABOVE_ROLE` có `min_role = EDITOR`; tính năng khác (kể cả Xóa lần bảo trì, tính năng chỉ Admin) vẫn chặn. Test `feature_scope::tests::show_above_role_only_for_listed_features`.
+
+### L028. Render: log "Yêu cầu chậm", "time to acquire exceeded slow threshold", "ping on idle connection returned error … EOF" — Không phải lỗi (cảnh báo), chờ người dùng xác nhận
+
+- **Ngày ghi:** 22/12/2026, log Render người dùng gửi (00:57–01:49 UTC).
+- **Hiện tượng:** chỉ có dòng `WARN`/`INFO`, không có dòng `ERROR`; các yêu cầu đều trả kết quả (đồng bộ "lịch tiệc của sale": ok; `commit_sheet_sync` chạy xong).
+  1. `ping on idle connection returned error … expected to read 5 bytes, got 0 bytes at EOF` (INFO): kết nối rỗi đã bị Neon cắt; `src/server/db.rs` ping kết nối rỗi ≥ 15 giây (`PING_IF_IDLE_SECS`), thấy hỏng thì bỏ và mở kết nối mới — đúng thiết kế.
+  2. `acquired connection, but time to acquire exceeded slow threshold` 2,0–3,6 giây (WARN): mở kết nối mới tới Neon. [Suy luận] Neon gói miễn phí tắt compute sau ~5 phút rỗi (ghi chú trong `db.rs`); lần đầu sau khi rỗi phải chờ đánh thức. Các yêu cầu chậm 1–7 giây ngay sau đó cùng nguyên nhân.
+  3. `commit_sheet_sync` 17 giây lần đầu: chép 1023 thiết bị (`INSERT INTO equipment … UNNEST` 1,08 giây; đọc lại 1,92 giây) rồi cập nhật bản sao `equipment_lookup`; các lần sau 3,9 rồi 1,5 giây.
+  4. `relation "equipment_lookup…" already exists, skipping` (INFO): `src/server/databases/lookup.rs` chạy `CREATE TABLE/INDEX IF NOT EXISTS` mỗi lần cập nhật bản sao; Postgres chỉ báo đã có, không đổi gì.
+- **Cách sửa:** không cần sửa code. Nếu muốn bớt chờ đánh thức thì phải đổi gói Neon (tắt tự nghỉ) — người dùng quyết.
