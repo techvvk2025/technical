@@ -75,8 +75,8 @@ fn ScrapDecideModal(detail: RepairDetail, on_close: Callback<()>, on_done: Callb
                     <textarea id="sc-duyet-huy" class=format!("{FIELD} min-h-20") maxlength="1000" prop:value=move || note.get() on:input=move |ev| note.set(event_target_value(&ev))></textarea>
                 </div>
                 {move || { let e = error.get(); (!e.is_empty()).then(|| view! { <p class=ERROR_CLASS role="alert">{e}</p> }) }}
-                // Điện thoại: 3 nút rộng hết chiều ngang, nút chính rộng gấp đôi
-                <div class=FOOTER_WIDE.replace("grid-cols-3", "grid-cols-4")>
+                // Điện thoại: nút rộng hết chiều ngang; Hủy · Từ chối hủy một hàng, nút chính "Duyệt hủy thiết bị" hàng dưới rộng gấp đôi
+                <div class=FOOTER_WIDE.replace("grid-cols-3", "grid-cols-2")>
                     <button type="button" class=GHOST_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
                     <button type="button" class=DANGER_BTN disabled=move || busy.get() on:click=move |_| decide(false)>"Từ chối hủy"</button>
                     <button type="button" class=format!("{PRIMARY_BTN} col-span-2") disabled=move || busy.get() on:click=move |_| decide(true)>"Duyệt hủy thiết bị"</button>

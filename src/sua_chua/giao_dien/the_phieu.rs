@@ -28,11 +28,11 @@ pub(super) fn RepairRow(
         let id_btn = id.clone();
         let btn = move |label: &'static str, act: CardAction| {
             let id = id_btn.clone();
-            view! { <button type="button" class=PRIMARY_BTN on:click=move |_| action.set(Some((act, id.clone())))>{label}</button> }.into_any()
+            view! { <button type="button" class=format!("{PRIMARY_BTN} flex-[2] sm:flex-none") on:click=move |_| action.set(Some((act, id.clone())))>{label}</button> }.into_any()
         };
         if a.claim {
             let id = id.clone();
-            Some(view! { <button type="button" class=PRIMARY_BTN disabled=move || busy.get() on:click=move |_| run_action(toasts, busy, suachua_claim(id.clone()), changed)>"Nhận sửa"</button> }.into_any())
+            Some(view! { <button type="button" class=format!("{PRIMARY_BTN} flex-[2] sm:flex-none") disabled=move || busy.get() on:click=move |_| run_action(toasts, busy, suachua_claim(id.clone()), changed)>"Nhận sửa"</button> }.into_any())
         } else if a.supplement {
             Some(btn("Bổ sung thông tin", CardAction::Supplement))
         } else if a.result {
@@ -92,10 +92,11 @@ pub(super) fn RepairRow(
                     </p>
                     {by.map(|b| view! { <p class="text-xs text-emerald-300/80">{b}</p> })}
                 </div>
-                <div class="flex shrink-0 flex-wrap gap-2">
+                // Điện thoại: hàng nút rộng hết chiều ngang dưới nội dung, nút chính rộng gấp đôi
+                <div class="flex w-full gap-2 sm:w-auto sm:shrink-0">
                     {main_btn}
                     {release}
-                    <button type="button" class=GHOST_BTN on:click=move |_| open_detail2()>"Chi tiết"</button>
+                    <button type="button" class=format!("{GHOST_BTN} flex-1 sm:flex-none") on:click=move |_| open_detail2()>"Chi tiết"</button>
                 </div>
             </div>
         </div>
