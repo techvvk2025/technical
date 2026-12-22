@@ -318,7 +318,7 @@ pub async fn delete(pool: &PgPool, actor: Uuid, target_id: Uuid, confirm_usernam
     // Phần 2: phiếu ở database của nhóm Phiếu yêu cầu (có thể là database phụ)
     let open_repairs: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM facility_repairs WHERE claimed_by = $1 \
-         AND status IN ('IN_PROGRESS','WAITING_PARTS','WAITING_VENDOR','PROPOSE_SCRAP')",
+         AND status IN ('IN_PROGRESS','WAITING_PARTS','WAITING_VENDOR','PROPOSE_SCRAP','MONITORING')",
     )
     .bind(target_id)
     .fetch_one(&crate::server::databases::routing::pool_or("phieu_yeu_cau", pool))

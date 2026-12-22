@@ -7,10 +7,12 @@ use crate::sua_chua::logic;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::page::PageHeader;
 use crate::components::toast::Toasts;
+use crate::components::ui::{use_period_query, PeriodSelect};
 use super::chung::{GHOST_BTN, PRIMARY_BTN};
 use super::the_phieu::RepairRow;
 use super::bao_sua::ReportModal;
 use super::chi_tiet::DetailModal;
+use super::thao_tac::{CardAction, CardActionHost};
 
 #[component]
 pub fn SuaChuaPage() -> impl IntoView {
@@ -21,7 +23,10 @@ pub fn SuaChuaPage() -> impl IntoView {
     let applied = RwSignal::new(String::new());
     let page = RwSignal::new(1i64);
     let refresh = RwSignal::new(0u32);
-    let detail = RwSignal::new(None::<String>);
+    // (id phiếu, tên hạng mục = tên cửa sổ Chi tiết)
+    let detail = RwSignal::new(None::<(String, String)>);
+    // Cửa sổ mở từ nút chính trên thẻ phiếu
+    let action = RwSignal::new(None::<(CardAction, String)>);
     // Some(None) = form trống; Some(Some(id)) = form có sẵn thiết bị (từ danh sách thiết bị)
     let report = RwSignal::new(None::<Option<String>>);
     // Lịch sử sửa chữa của một thiết bị (từ danh sách thiết bị): mọi trạng thái
@@ -37,10 +42,22 @@ pub fn SuaChuaPage() -> impl IntoView {
         report.set(Some(Some(pre)));
     }
 
+    // Kỳ lọc Tháng/Quý + Năm theo ngày báo sửa (S2), giữ trên địa chỉ trang như các trang khác
+    let period = use_period_query();
+    // Đổi kỳ thì về trang 1
+    Effect::new(move |prev: Option<crate::components::ui::PeriodQuery>| {
+        let q = period.get();
+        if prev.is_some_and(|p| p != q) {
+            page.set(1);
+        }
+        q
+    });
     let options = Resource::new(|| (), |_| suachua_options());
     let rows = Resource::new(
-        move || (tab.get(), category.get(), history_of.get(), applied.get(), page.get(), refresh.get()),
-        |(tab, category_id, equipment_id, search, page, _)| suachua_list(RepairFilter { tab, category_id, equipment_id, search, page, page_size: logic::DEFAULT_PAGE_SIZE }),
+        move || (tab.get(), category.get(), history_of.get(), applied.get(), page.get(), refresh.get(), period.get()),
+        |(tab, category_id, equipment_id, search, page, _, q)| {
+            suachua_list(RepairFilter { tab, category_id, equipment_id, search, page, page_size: logic::DEFAULT_PAGE_SIZE, ky: q.ky.map(|k| k.param()), nam: q.nam })
+        },
     );
     let toasts = expect_context::<Toasts>();
     let busy = RwSignal::new(false);
@@ -113,6 +130,8 @@ pub fn SuaChuaPage() -> impl IntoView {
                     </select>
                 })}
             </Transition>
+            // Lịch sử một thiết bị: xem mọi kỳ nên không hiện ô kỳ
+            {move || history_of.get().is_empty().then(|| view! { <PeriodSelect app="suachua" compact=true /> })}
         </form>
         </div>
 
@@ -133,13 +152,12 @@ pub fn SuaChuaPage() -> impl IntoView {
                     let pages = data.total_pages();
                     let current = data.page;
                     let total = data.total;
-                    let me = data.me.clone();
                     let list = if data.items.is_empty() {
                         view! { <p class="rounded-2xl border border-white/10 bg-slate-900/60 p-8 text-center text-sm text-slate-400">"Không có yêu cầu nào ở mục này."</p> }.into_any()
                     } else {
                         view! {
                             <div class="space-y-2.5">
-                                {data.items.into_iter().map(|it| view! { <RepairRow item=it me=me.clone() detail=detail busy=busy changed=changed toasts=toasts /> }).collect_view()}
+                                {data.items.into_iter().map(|it| view! { <RepairRow item=it detail=detail action=action busy=busy changed=changed toasts=toasts /> }).collect_view()}
                             </div>
                         }.into_any()
                     };
@@ -158,8 +176,12 @@ pub fn SuaChuaPage() -> impl IntoView {
             })}
         </Transition>
 
-        {move || detail.get().map(|id| view! {
-            <DetailModal id=id on_close=Callback::new(move |_| detail.set(None)) on_changed=changed />
+        {move || detail.get().map(|(id, title)| view! {
+            <DetailModal id=id title=title on_close=Callback::new(move |_| detail.set(None)) on_changed=changed />
+        })}
+        {move || action.get().map(|(act, id)| view! {
+            <CardActionHost id=id action=act options=options.get_untracked().and_then(|r| r.ok())
+                on_close=Callback::new(move |_| action.set(None)) on_done=Callback::new(move |_| { action.set(None); refresh.update(|n| *n += 1); }) />
         })}
         {move || report.get().map(|pre| view! {
             <Suspense fallback=|| ()>

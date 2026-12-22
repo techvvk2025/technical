@@ -8,6 +8,7 @@ mod chi_tiet;
 mod chung;
 mod danh_sach;
 mod ket_qua;
+mod thao_tac;
 mod the_phieu;
 mod thiet_bi_links;
 
