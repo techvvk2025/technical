@@ -1,6 +1,6 @@
 //! GIAO DIỆN dùng chung của CHECKS-CC-DC: lớp Tailwind, nhãn bộ phận, tải file Excel và in PDF trên trình duyệt.
 
-use crate::event_visual::api::ccdc::{BoPhanCcdc, CcdcView, CotCcdc};
+use crate::event_visual::api::ccdc::{BoPhanCcdc, CcdcView, CotCcdc, KetQua, CHUA_DU_LIEU};
 use leptos::prelude::*;
 
 pub const KHUNG: &str = "rounded-xl border border-ui-line bg-ui-surface";
@@ -95,13 +95,13 @@ pub fn html_in(v: &CcdcView, bo_phan: &str) -> String {
         h.push_str("</tr>");
         for r in &v.hang {
             h.push_str(&format!("<tr><td>{}</td><td>{}</td>", thoat(&r.ten), r.kho));
-            for (s, k) in r.so.iter().zip(r.ket_qua.iter()) {
+            for (s, k) in r.so.iter().zip(r.o_ket_qua()) {
                 h.push_str(&format!("<td>{}</td>", so_hien(*s)));
-                if *k > 0 {
-                    h.push_str(&format!("<td class=\"thieu\">-{k}</td>"));
-                } else {
-                    h.push_str("<td>Đủ</td>");
-                }
+                h.push_str(&match k {
+                    KetQua::Thieu(n) => format!("<td class=\"thieu\">-{n}</td>"),
+                    KetQua::ChuaDuLieu => format!("<td>{CHUA_DU_LIEU}</td>"),
+                    KetQua::Du => "<td>Đủ</td>".to_string(),
+                });
             }
             h.push_str("</tr>");
         }
@@ -121,12 +121,12 @@ pub fn html_in(v: &CcdcView, bo_phan: &str) -> String {
             h.push_str(&format!("<td>{}</td>", so_hien(*s)));
         }
         h.push_str(&format!("<td>{}</td>", r.kho));
-        for k in &r.ket_qua {
-            if *k > 0 {
-                h.push_str(&format!("<td class=\"thieu\">Thiếu {k}</td>"));
-            } else {
-                h.push_str("<td>Đủ</td>");
-            }
+        for k in r.o_ket_qua() {
+            h.push_str(&match k {
+                KetQua::Thieu(n) => format!("<td class=\"thieu\">Thiếu {n}</td>"),
+                KetQua::ChuaDuLieu => format!("<td>{CHUA_DU_LIEU}</td>"),
+                KetQua::Du => "<td>Đủ</td>".to_string(),
+            });
         }
         h.push_str("</tr>");
     }

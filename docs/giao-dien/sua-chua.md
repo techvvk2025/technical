@@ -191,3 +191,4 @@ Cách trình bày:
 4. Phản hồi và ngày hẹn nhà thầu ghi chung vào cột phản hồi kỹ thuật trên Sheet. **Không được thêm cột ở Sheet** ("không được thêm cột ở sheet").
 5. Ô chọn bộ phận kỹ thuật ở Cài đặt ứng dụng › MAINTENANCE REQUIRED ("ok").
 6. Trang Danh sách thiết bị: người ngoài kỹ thuật thấy "Đang sửa" thay cho "Đang theo dõi"; "tự hiện hoàn thành nếu quá 7 ngày không phát sinh lỗi mới". Cách hiểu đã báo lại: thời hạn theo dõi điền sẵn 7 ngày (vẫn đổi được bằng nút gợi ý / ô ngày đã chốt ở mục 2), hết hạn tự Hoàn thành.
+7. Lỗi mới phát sinh trong lúc đang theo dõi, nguyên văn: "thì vẫn tính là lỗi". Cách hiểu đã báo lại: phiếu không được tự Hoàn thành mà quay về "Đang sửa", ghi thêm nội dung lỗi mới, không tạo phiếu thứ hai (một thiết bị chỉ có một phiếu đang mở).

@@ -53,6 +53,31 @@ pub struct HangCcdc {
     pub so: Vec<Option<i32>>,
     pub kho: i32,
     pub ket_qua: Vec<i32>,
+    /// Từng cột Kết quả: true = còn tiệc chưa tính được cho thiết bị này, nên chưa kết luận "Đủ" được.
+    pub chua_du: Vec<bool>,
+}
+
+/// Chữ của ô kết quả khi còn tiệc chưa tính được (người dùng đồng ý 22/12/2026).
+pub const CHUA_DU_LIEU: &str = "Chưa đủ dữ liệu";
+
+/// Một ô Kết quả.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum KetQua {
+    /// Thiếu ít nhất ngần này (đã thiếu với các tiệc tính được thì báo thiếu, dù còn tiệc chưa tính được).
+    Thieu(i32),
+    ChuaDuLieu,
+    Du,
+}
+
+impl HangCcdc {
+    /// Các ô Kết quả theo thứ tự cột (dùng chung cho màn hình, trang in, Excel).
+    pub fn o_ket_qua(&self) -> impl Iterator<Item = KetQua> + '_ {
+        self.ket_qua.iter().enumerate().map(|(i, k)| match (*k, self.chua_du.get(i)) {
+            (k, _) if k > 0 => KetQua::Thieu(k),
+            (_, Some(true)) => KetQua::ChuaDuLieu,
+            _ => KetQua::Du,
+        })
+    }
 }
 
 /// Một tiệc chưa có trong tiêu chuẩn (10c-a).

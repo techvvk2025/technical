@@ -266,15 +266,16 @@ fn Bang(v: CcdcView) -> impl IntoView {
                 })
                 .collect_view();
             let kq = h
-                .ket_qua
-                .iter()
+                .o_ket_qua()
                 .map(|k| {
-                    let (lop, chu) = if *k > 0 {
-                        ("whitespace-nowrap rounded-md bg-ui-late-bg px-2 py-0.5 text-xs font-semibold text-ui-late-ink", format!("Thiếu {k}"))
-                    } else {
-                        ("rounded-md bg-ui-beo-bg px-2 py-0.5 text-xs font-semibold text-ui-beo-ink", "Đủ".to_string())
+                    let o = match k {
+                        KetQua::Thieu(n) => {
+                            let lop = "whitespace-nowrap rounded-md bg-ui-late-bg px-2 py-0.5 text-xs font-semibold text-ui-late-ink";
+                            view! { <span class=lop>{format!("Thiếu {n}")}</span> }.into_any()
+                        }
+                        k => o_du_hoac_chua(k),
                     };
-                    view! { <td class="px-3 py-2 text-center"><span class=lop>{chu}</span></td> }
+                    view! { <td class="px-3 py-2 text-center">{o}</td> }
                 })
                 .collect_view();
             view! {
@@ -306,12 +307,20 @@ fn Bang(v: CcdcView) -> impl IntoView {
     }
 }
 
-/// Ô kết quả của bảng thu gọn: "Đủ" hoặc "-N" chữ đỏ in đậm (người dùng chọn 20/12/2026).
-fn o_ket_qua_gon(thieu: i32) -> AnyView {
-    if thieu > 0 {
-        view! { <span class="whitespace-nowrap font-bold text-ui-danger">{format!("-{thieu}")}</span> }.into_any()
+/// Ô "Đủ" hoặc "Chưa đủ dữ liệu" (còn tiệc chưa tính được, xem khung thông báo trên bảng).
+fn o_du_hoac_chua(k: KetQua) -> AnyView {
+    if k == KetQua::ChuaDuLieu {
+        view! { <span class="whitespace-nowrap text-xs font-semibold text-ui-muted">{CHUA_DU_LIEU}</span> }.into_any()
     } else {
         view! { <span class="rounded-md bg-ui-beo-bg px-2 py-0.5 text-xs font-semibold text-ui-beo-ink">"Đủ"</span> }.into_any()
+    }
+}
+
+/// Ô kết quả của bảng thu gọn: "Đủ", "-N" chữ đỏ in đậm (người dùng chọn 20/12/2026) hoặc "Chưa đủ dữ liệu".
+fn o_ket_qua_gon(k: KetQua) -> AnyView {
+    match k {
+        KetQua::Thieu(n) => view! { <span class="whitespace-nowrap font-bold text-ui-danger">{format!("-{n}")}</span> }.into_any(),
+        k => o_du_hoac_chua(k),
     }
 }
 
@@ -344,12 +353,12 @@ fn BangGon(v: CcdcView) -> impl IntoView {
             let o = h
                 .so
                 .iter()
-                .zip(h.ket_qua.iter())
+                .zip(h.o_ket_qua())
                 .enumerate()
                 .map(|(i, (s, k))| {
                     view! {
                         <td class=format!("{} px-3 py-2 text-right font-semibold", nen(i))>{so_hien(*s)}</td>
-                        <td class=format!("{} px-3 py-2 text-left", nen(i))>{o_ket_qua_gon(*k)}</td>
+                        <td class=format!("{} px-3 py-2 text-left", nen(i))>{o_ket_qua_gon(k)}</td>
                     }
                 })
                 .collect_view();
