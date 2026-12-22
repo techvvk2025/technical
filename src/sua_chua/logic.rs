@@ -83,19 +83,15 @@ pub fn age_level(priority: &str, status: &str, age_hours: f64) -> u8 {
     }
 }
 
-/// Vị trí bắt buộc khi: hạng mục yêu cầu, hoặc yêu cầu không gắn thiết bị (không có chỗ nào khác để biết ở đâu).
-/// Hạng mục yêu cầu thì cần đủ cả khu vực lẫn chi tiết; không gắn thiết bị mà hạng mục không yêu cầu thì cần ít nhất một trong hai.
-pub fn validate_location(category_requires: bool, has_equipment: bool, target: &str, area: &str, detail: &str) -> Result<(), String> {
-    let (area, detail) = (area.trim(), detail.trim());
-    let what = if target.trim().is_empty() { "hạng mục này".to_string() } else { target.trim().to_lowercase() };
-    if category_requires {
-        if area.is_empty() {
-            return Err(format!("Chọn khu vực của {what}."));
-        }
-        if detail.is_empty() {
-            return Err(format!("Nhập vị trí cụ thể của {what}."));
-        }
-    } else if !has_equipment && area.is_empty() && detail.is_empty() {
+/// Vị trí bắt buộc khi hạng mục có cờ "Bắt buộc vị trí" hoặc yêu cầu không gắn thiết bị trong danh sách (S4).
+/// Form chỉ còn một ô "Vị trí" (S3: đã bỏ ô Khu vực).
+pub fn location_required(category_requires: bool, has_equipment: bool) -> bool {
+    category_requires || !has_equipment
+}
+
+pub fn validate_location(category_requires: bool, has_equipment: bool, target: &str, detail: &str) -> Result<(), String> {
+    if location_required(category_requires, has_equipment) && detail.trim().is_empty() {
+        let what = if target.trim().is_empty() { "hạng mục này".to_string() } else { target.trim().to_lowercase() };
         return Err(format!("Nhập vị trí của {what}."));
     }
     Ok(())
@@ -106,7 +102,6 @@ pub struct ReportInput<'a> {
     pub category_requires_location: bool,
     pub has_equipment: bool,
     pub target: &'a str,
-    pub area: &'a str,
     pub detail: &'a str,
     pub description: &'a str,
     pub quantity: i64,
@@ -120,9 +115,9 @@ pub fn validate_report(i: &ReportInput) -> Result<(), String> {
     if i.target.trim().chars().count() > 120 {
         return Err("Đối tượng dài quá 120 ký tự.".to_string());
     }
-    validate_location(i.category_requires_location, i.has_equipment, i.target, i.area, i.detail)?;
-    if i.area.trim().chars().count() > 80 || i.detail.trim().chars().count() > 200 {
-        return Err("Vị trí dài quá (khu vực tối đa 80, chi tiết tối đa 200 ký tự).".to_string());
+    validate_location(i.category_requires_location, i.has_equipment, i.target, i.detail)?;
+    if i.detail.trim().chars().count() > 200 {
+        return Err("Vị trí dài quá 200 ký tự.".to_string());
     }
     if i.description.trim().is_empty() {
         return Err("Nhập mô tả tình trạng.".to_string());
@@ -283,34 +278,37 @@ mod tests {
     use super::*;
 
     fn input<'a>() -> ReportInput<'a> {
-        ReportInput { category_requires_location: true, has_equipment: false, target: "Cửa", area: "Sảnh Diamond", detail: "cửa thoát hiểm trái", description: "Kẹt", quantity: 1, priority: "URGENT" }
+        ReportInput { category_requires_location: true, has_equipment: false, target: "Cửa", detail: "cửa thoát hiểm trái", description: "Kẹt", quantity: 1, priority: "URGENT" }
     }
 
     #[test]
-    fn door_needs_exact_location() {
+    fn door_needs_location() {
         assert!(validate_report(&input()).is_ok());
         let mut i = input();
         i.detail = "  ";
-        assert_eq!(validate_report(&i).unwrap_err(), "Nhập vị trí cụ thể của cửa.");
-        i.detail = "x";
-        i.area = "";
-        assert_eq!(validate_report(&i).unwrap_err(), "Chọn khu vực của cửa.");
+        assert_eq!(validate_report(&i).unwrap_err(), "Nhập vị trí của cửa.");
+        // cờ "Bắt buộc vị trí" vẫn bắt nhập khi đã chọn thiết bị
+        i.has_equipment = true;
+        assert_eq!(validate_report(&i).unwrap_err(), "Nhập vị trí của cửa.");
+        let long = "a".repeat(201);
+        i.detail = &long;
+        assert!(validate_report(&i).unwrap_err().contains("200"));
     }
 
     #[test]
-    fn no_equipment_needs_some_location_even_if_category_does_not() {
+    fn no_equipment_needs_location_even_if_category_does_not() {
         let mut i = input();
         i.category_requires_location = false;
-        i.area = "";
         i.detail = "";
         assert!(validate_report(&i).unwrap_err().starts_with("Nhập vị trí"));
         i.detail = "Tầng 2";
         assert!(validate_report(&i).is_ok());
-        // có thiết bị thì vị trí lấy từ thiết bị, không bắt nhập
+        // có thiết bị và hạng mục không bắt buộc thì không bắt nhập
         i.has_equipment = true;
         i.target = "";
         i.detail = "";
         assert!(validate_report(&i).is_ok());
+        assert!(location_required(true, true) && location_required(false, false) && !location_required(false, true));
     }
 
     #[test]

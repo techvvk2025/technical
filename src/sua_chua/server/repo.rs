@@ -442,14 +442,12 @@ async fn device_info(main: &PgPool, eid: Uuid) -> Result<Option<DeviceInfo>, sql
 
 pub async fn options(main: &PgPool, a: &Actor) -> Result<Options, sqlx::Error> {
     let categories = categories(main, false).await?;
-    let areas: Vec<String> = sqlx::query_scalar("SELECT name FROM repair_areas WHERE is_active ORDER BY sort_order, lower(name)").fetch_all(&data(main)).await?;
     let my_department: String = match a.department_id {
         Some(d) => sqlx::query_scalar("SELECT name FROM departments WHERE id = $1").bind(d).fetch_optional(main).await?.unwrap_or_default(),
         None => String::new(),
     };
     Ok(Options {
         categories,
-        areas,
         units: ["cái", "chiếc", "bộ", "m", "m²", "cuộn", "lần"].iter().map(|s| s.to_string()).collect(),
         my_department,
         my_name: a.full_name.clone(),
@@ -465,12 +463,6 @@ pub async fn categories(main: &PgPool, include_inactive: bool) -> Result<Vec<Cat
     .fetch_all(pool)
     .await?;
     Ok(rows.into_iter().map(|(id, name, requires_location, is_active)| Category { id: id.to_string(), name, requires_location, is_active }).collect())
-}
-
-pub async fn areas(main: &PgPool) -> Result<Vec<AreaItem>, sqlx::Error> {
-    let pool = &data(main);
-    let rows: Vec<(Uuid, String, bool)> = sqlx::query_as("SELECT id, name, is_active FROM repair_areas ORDER BY sort_order, lower(name)").fetch_all(pool).await?;
-    Ok(rows.into_iter().map(|(id, name, is_active)| AreaItem { id: id.to_string(), name, is_active }).collect())
 }
 
 pub async fn search_devices(main: &PgPool, query: &str) -> Result<Vec<DeviceHit>, sqlx::Error> {
@@ -573,8 +565,9 @@ pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String
 
     let equipment_id = if i.equipment_id.trim().is_empty() { None } else { Some(parse_id(&i.equipment_id)?) };
     let mut target = i.target.trim().to_string();
-    let mut area = i.area.trim().to_string();
-    let detail = i.detail.trim().to_string();
+    // S3: form đã bỏ ô Khu vực; phiếu mới để trống cột KHU VỰC, vị trí ghi vào VỊ TRÍ CHI TIẾT
+    let area = String::new();
+    let mut detail = i.detail.trim().to_string();
     let mut eq_code: Option<String> = None;
     if let Some(eid) = equipment_id {
         let dev: Option<(String, String, Option<String>, bool)> =
@@ -586,9 +579,9 @@ pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String
         if target.is_empty() {
             target = name;
         }
-        // Thiết bị đã có vị trí trong danh sách thì dùng làm khu vực nếu người báo không nhập
-        if area.is_empty() && detail.is_empty() && !cat_requires {
-            area = location.unwrap_or_default().trim().chars().take(80).collect();
+        // Thiết bị đã có vị trí trong danh sách thì dùng làm vị trí nếu người báo không nhập
+        if detail.is_empty() && !cat_requires {
+            detail = location.unwrap_or_default().trim().chars().take(200).collect();
         }
         eq_code = Some(code);
     }
@@ -600,7 +593,6 @@ pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String
         category_requires_location: cat_requires,
         has_equipment: equipment_id.is_some(),
         target: &target,
-        area: &area,
         detail: &detail,
         description: &i.description,
         quantity: i.quantity,
@@ -1021,27 +1013,6 @@ pub async fn save_category(main: &PgPool, a: &Actor, id: &str, name: &str, requi
             Ok(format!("Đã lưu hạng mục “{name}”"))
         }
         Err(sqlx::Error::Database(e)) if e.constraint() == Some("repair_categories_name_uq") => invalid(format!("Đã có hạng mục tên “{name}”.")),
-        Err(e) => Err(e.into()),
-    }
-}
-
-pub async fn save_area(main: &PgPool, a: &Actor, id: &str, name: &str, is_active: bool) -> Result<String, RepairError> {
-    let name = clean_text(name, 80, "Tên khu vực", true)?.unwrap_or_default();
-    let w = writer(main)?;
-    let pool = &w.pool;
-    let res = if id.trim().is_empty() {
-        sqlx::query("INSERT INTO repair_areas (name, is_active, sort_order) VALUES ($1, $2, COALESCE((SELECT max(sort_order) + 10 FROM repair_areas), 10))").bind(&name).bind(is_active).execute(pool).await
-    } else {
-        let aid = parse_id(id)?;
-        sqlx::query("UPDATE repair_areas SET name = $2, is_active = $3 WHERE id = $1").bind(aid).bind(&name).bind(is_active).execute(pool).await
-    };
-    match res {
-        Ok(r) if r.rows_affected() == 0 => invalid("Không tìm thấy khu vực."),
-        Ok(_) => {
-            audit(main, a.id, format!("Khu vực sửa chữa: {name}")).await?;
-            Ok(format!("Đã lưu khu vực “{name}”"))
-        }
-        Err(sqlx::Error::Database(e)) if e.constraint() == Some("repair_areas_name_uq") => invalid(format!("Đã có khu vực tên “{name}”.")),
         Err(e) => Err(e.into()),
     }
 }

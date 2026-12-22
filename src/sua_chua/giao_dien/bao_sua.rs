@@ -17,7 +17,6 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
     let device = RwSignal::new(None::<DeviceHit>);
     let dev_query = RwSignal::new(String::new());
     let target = RwSignal::new(String::new());
-    let area = RwSignal::new(String::new());
     let detail = RwSignal::new(String::new());
     let description = RwSignal::new(String::new());
     let quantity = RwSignal::new("1".to_string());
@@ -42,7 +41,8 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
 
     let cats = StoredValue::new(options.categories.clone());
     let requires = move || cats.with_value(|c| c.iter().find(|x| x.id == category.get()).map(|x| x.requires_location).unwrap_or(false));
-    let areas = options.areas.clone();
+    // Dấu * của ô Vị trí chỉ hiện khi bắt buộc (S4)
+    let location_required = move || logic::location_required(requires(), device.with(Option::is_some));
     let units = options.units.clone();
     let my_dept = if options.my_department.is_empty() { "(chưa phân bộ phận)".to_string() } else { options.my_department.clone() };
     let my_name = options.my_name.clone();
@@ -59,7 +59,6 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
             category_requires_location: requires(),
             has_equipment: dev.is_some(),
             target: &target.get_untracked(),
-            area: &area.get_untracked(),
             detail: &detail.get_untracked(),
             description: &description.get_untracked(),
             quantity: qty,
@@ -73,7 +72,6 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
             category_id: category.get_untracked(),
             equipment_id: dev.map(|d| d.id).unwrap_or_default(),
             target: target.get_untracked(),
-            area: area.get_untracked(),
             detail: detail.get_untracked(),
             description: description.get_untracked(),
             quantity: qty,
@@ -171,17 +169,11 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
                         <label class=LABEL>{move || if device.get().is_some() { "Đối tượng cần sửa (bỏ trống = lấy tên thiết bị)" } else { "Đối tượng cần sửa * (ví dụ: Cửa, Bàn, Đèn)" }}</label>
                         <input class=FIELD maxlength="120" prop:value=move || target.get() on:input=move |ev| target.set(event_target_value(&ev)) />
                     </div>
-                    <div>
-                        <label class=LABEL>{move || if requires() { "Khu vực *" } else { "Khu vực" }}</label>
-                        <input class=FIELD list="sc-areas" maxlength="80" placeholder="Chọn hoặc gõ khu vực" prop:value=move || area.get() on:input=move |ev| area.set(event_target_value(&ev)) />
-                        <datalist id="sc-areas">{areas.into_iter().map(|a| view! { <option value=a></option> }).collect_view()}</datalist>
-                    </div>
-                    <div>
-                        <label class=LABEL>{move || if requires() { "Vị trí cụ thể * (ví dụ: cửa thoát hiểm bên trái)" } else { "Vị trí cụ thể" }}</label>
+                    <div class="sm:col-span-2">
+                        <label class=LABEL>{move || if location_required() { "Vị trí *" } else { "Vị trí" }}</label>
                         <input class=FIELD maxlength="200" prop:value=move || detail.get() on:input=move |ev| detail.set(event_target_value(&ev)) />
                     </div>
                 </div>
-                {move || requires().then(|| view! { <p class="-mt-2 text-xs text-amber-300">"Hạng mục này bắt buộc ghi rõ khu vực và vị trí cụ thể để kỹ thuật tìm đúng chỗ."</p> })}
 
                 <div>
                     <label class=LABEL>"Mô tả chi tiết tình trạng *"</label>

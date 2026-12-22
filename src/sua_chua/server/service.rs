@@ -89,9 +89,6 @@ pub async fn save_category(u: &AuthUser, id: &str, name: &str, requires_location
     outcome_msg(repo::save_category(pool(), &actor(u), id, name, requires_location, is_active).await)
 }
 
-pub async fn save_area(u: &AuthUser, id: &str, name: &str, is_active: bool) -> Result<Outcome, ServerFnError> {
-    outcome_msg(repo::save_area(pool(), &actor(u), id, name, is_active).await)
-}
 
 fn vn(t: Option<chrono::DateTime<chrono::Utc>>) -> Option<String> {
     t.map(|t| t.with_timezone(&chrono::FixedOffset::east_opt(7 * 3600).unwrap()).format("%d/%m/%Y %H:%M").to_string())
@@ -118,7 +115,6 @@ pub async fn settings_view() -> Result<SettingsView, ServerFnError> {
         pending_photos,
         sa_email: crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua),
         categories: repo::categories(p, true).await.map_err(db_error)?,
-        areas: repo::areas(p).await.map_err(db_error)?,
     })
 }
 

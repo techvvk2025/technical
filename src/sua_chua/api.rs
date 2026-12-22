@@ -190,18 +190,10 @@ pub struct Category {
     pub is_active: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct AreaItem {
-    pub id: String,
-    pub name: String,
-    pub is_active: bool,
-}
-
 /// Dữ liệu cho form báo sửa.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Options {
     pub categories: Vec<Category>,
-    pub areas: Vec<String>,
     pub units: Vec<String>,
     pub my_department: String,
     pub my_name: String,
@@ -213,7 +205,7 @@ pub struct ReportInput {
     /// "" = không gắn thiết bị
     pub equipment_id: String,
     pub target: String,
-    pub area: String,
+    /// Ô "Vị trí" (ghi vào cột VỊ TRÍ CHI TIẾT; form đã bỏ ô Khu vực, S3)
     pub detail: String,
     pub description: String,
     pub quantity: i64,
@@ -280,7 +272,6 @@ pub struct SettingsView {
     pub pending_photos: i64,
     pub sa_email: Option<String>,
     pub categories: Vec<Category>,
-    pub areas: Vec<AreaItem>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -451,13 +442,6 @@ pub async fn suachua_sync_sheet() -> Result<Outcome, ServerFnError> {
 pub async fn suachua_category_save(id: String, name: String, requires_location: bool, is_active: bool) -> Result<Outcome, ServerFnError> {
     let user = crate::sua_chua::server::auth::admin().await?;
     crate::sua_chua::server::service::save_category(&user, &id, &name, requires_location, is_active).await
-}
-
-/// Thêm/đổi tên/ẩn một khu vực (`id` rỗng = thêm mới).
-#[server(prefix = "/api/suachua")]
-pub async fn suachua_area_save(id: String, name: String, is_active: bool) -> Result<Outcome, ServerFnError> {
-    let user = crate::sua_chua::server::auth::admin().await?;
-    crate::sua_chua::server::service::save_area(&user, &id, &name, is_active).await
 }
 
 pub fn event_label(kind: &str) -> &'static str {
