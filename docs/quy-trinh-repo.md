@@ -202,6 +202,8 @@ Chia theo 3 dạng, mỗi dạng theo cấp bậc **chung → từng thẻ → t
 - **Thư viện mới:** chỉ thêm khi cần, bật ít tính năng nhất (`features`), chỉ cho phần dùng (`ssr` hoặc `hydrate`), và đo lại bộ nhớ build.
 - **Chạy:** truy vấn database gọn (không đọc cả bảng khi chỉ cần vài dòng, tránh gọi lặp trong vòng lặp), không tải dữ liệu người dùng không cần (cùng ý "chỉ hiện cái người dùng cần").
 
+> 🔒 **CHỐT 5.1 (22/12/2026):** người dùng đồng ý cả mục, gồm 3 điểm Claude tự chọn: "phần code lớn" = thẻ/tính năng mới hoặc thư viện mới; ngưỡng báo trước khi merge = còn dư dưới 2 GB so với 8 GB; ý truy vấn database gọn · `docs/quy-trinh-repo.md`, commit 0c2b0ad
+
 ## 6. Cách viết hướng dẫn trong docs (bắt buộc)
 
 - Mỗi bước ghi rõ **vào từ đâu, bấm vào đâu, chọn gì** (vị trí trên màn hình, tên nút), như mục 2.1.
