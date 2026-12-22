@@ -34,10 +34,8 @@
 
 Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định trong docs → làm luôn, không hỏi lại). Danh sách đã kiểm bằng ảnh chụp app bản `bc76473` (21/12/2026):
 
-1. **Lịch tiệc + CHECKS-CC-DC** — giao diện sáng + Lịch tuần 1 cột xong; ô 13 + Có trong kho xong (mục 5). CHECKS-CC-DC còn: bản điện thoại; từ khóa BEO, ô BEO của nhóm (2b, để sau). Còn lại của Lịch tiệc (làm sau các nhóm dưới):
-   - Chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›", "◀ TUẦN TRƯỚC", "CHI TIẾT ›", "NGÀY ĐÃ QUA… BẤM ĐỂ XEM") — theo mục "Chữ" ở `lich-tiec.md` mục 1.
-   - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
-2. **Hồ sơ** — nhóm D và trang Hướng dẫn vận hành xong (mục 5). Còn: các việc "Chưa làm" ở cuối `ho-so.md` mục 4.
+1. **Lịch tiệc + CHECKS-CC-DC** — giao diện theo bản vẽ xong (mục 5). Còn: CHECKS-CC-DC bản điện thoại; từ khóa BEO, ô BEO của nhóm (2b, để sau); trang Tổng quan (nhóm C).
+2. **Hồ sơ** — nhóm D, trang Hướng dẫn vận hành và phần giao diện còn lại xong (mục 5). Còn: trang Tổng quan (nhóm C).
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Còn: quyền E5, mục con menu, xuất Excel / CSV, các câu hỏi ở cuối `sua-chua.md`.
 4. **Bảo trì** (`bao-tri.md` mục 5): xong bộ lọc có điều kiện, bỏ nhập CSV, ô ngày chung (mục 5). Còn: xóa dòng trên Sheet sau khi Admin duyệt (B6, B7), cần hỏi khóa nhận dòng, làm cùng "ghi ngược lên Sheet" (nhóm C).
 
@@ -50,7 +48,8 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Năng Lượng G5: cách tính "Điều kiện kiểm tra", tên cột "Chỉ số điện tòa nhà".
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
 
-- Duyệt 6 điểm tự chọn Hồ sơ nhóm D (`ho-so.md` mục 4).
+- Duyệt 9 điểm tự chọn Hồ sơ (`ho-so.md` mục 4).
+- Duyệt 3 điểm tự chọn Lịch tuần, Mô phỏng (`lich-tiec.md` mục 4, ngày 22/12/2026).
 - Duyệt điểm tự chọn Hướng dẫn vận hành (15 điểm, `ho-so.md` mục 2 "Hướng dẫn vận hành").
 - Duyệt điểm tự chọn biểu đồ Tổng quan Bảo trì (`tong-quan.md`, dưới "Hoàn thành theo tuần").
 - Duyệt điểm tự chọn khung ảnh dùng chung (12 điểm, `read.md` mục 9n "Điểm tự chọn").
@@ -83,6 +82,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | L034: đồng bộ Sửa chữa không tự thêm cột vào Sheet; thiếu cột thì dừng và báo tên cột. 681 test qua | nhánh `sua-chua-khong-them-cot` (merge commit này) |
 | 22/12 | Sửa chữa: 7 câu chốt (quyền theo bộ phận, Thêm vật tư, Cập nhật nhà thầu, bộ phận kỹ thuật, giao / duyệt / trả lại, lỗi mới), form một ô, Nguồn dữ liệu + Đúng tên, L031–L033. 680 test qua; thử bằng Playwright máy tính 1366px + iPhone 13. Chưa đo RAM build release | `53b4a3b`, nhánh `sua-chua-chot-7` (merge commit này) |
 | 22/12 | Sửa chữa: Sheet 15 cột không cần thêm cột (1c), nhận dòng theo nội dung; người báo và bộ phận họ thấy phiếu Đang theo dõi là "Đang sửa". Bảo trì: lọc có điều kiện ở hai trang Lịch sử, bỏ nhập CSV; ô ngày chung ở Quét mail và Thêm hồ sơ; Hồ sơ kiểm kết nối theo ô đang nhập (L031). Test đầy đủ 680 qua, 1 lỗi ở `security_audit` (danh sách còn tên hàm nhập CSV đã xóa), sửa danh sách và chạy lại file đó: qua. Thử bằng Playwright máy tính + iPhone; chưa thử Google thật | nhánh `bao-tri-loc-dieu-kien` (merge commit này) |
+| 22/12 | Lịch tiệc: Lịch tuần theo bản vẽ (một hàng tiêu đề, xếp theo ngày, chỉ Hôm nay mở sẵn), Mô phỏng 2 cột, Khớp BEO, chữ thường, dọn `event-visual.css`. Hồ sơ: hàng tiêu đề gộp, bỏ chip và dòng đường dẫn, form điện thoại 2 cột, font chung. Thử bằng Playwright máy tính 1366px + iPhone 13 (Hồ sơ dùng dữ liệu giả ở trình duyệt). 681 test qua | nhánh `giao-dien-lt-hoso` (merge commit này) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

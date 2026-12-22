@@ -20,7 +20,7 @@ pub(in crate::ho_so) fn Protected(children: ChildrenFn) -> impl IntoView {
         <AppShell>
             <div class="ho-so">
                 <div class="hs-page">
-                    <Suspense fallback=|| view! { <p class="hs-loading">"ĐANG TẢI…"</p> }>
+                    <Suspense fallback=|| view! { <p class="hs-loading">"Đang tải…"</p> }>
                         {move || match user.0.get() {
                             None => ().into_any(),
                             Some(Ok(Some(_))) => children().into_any(),

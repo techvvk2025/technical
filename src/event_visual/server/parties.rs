@@ -116,7 +116,7 @@ pub fn build_parties(bq: &[BqRow], beos: &[EvRow], links: &HashMap<String, i64>)
     out.into_iter().map(|(_, p)| p).collect()
 }
 
-const WEEKDAY_LABELS: [&str; 7] = ["THỨ 2", "THỨ 3", "THỨ 4", "THỨ 5", "THỨ 6", "THỨ 7", "CN"];
+const WEEKDAY_LABELS: [&str; 7] = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"];
 
 /// Gom phiếu BEO theo ngày. Chỉ giữ ngày có phiếu và ngày hôm nay (nếu nằm trong tuần).
 pub fn build_week_days(
@@ -274,7 +274,7 @@ pub async fn beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWeek, S
         year,
         week,
         from: monday.format("%d/%m").to_string(),
-        to: sunday.format("%d/%m").to_string(),
+        to: sunday.format("%d/%m/%Y").to_string(),
         prev: iso(monday - Duration::days(7)),
         next: iso(monday + Duration::days(7)),
         outside,
@@ -508,7 +508,7 @@ mod tests {
         let (days, total) = build_week_days(today, monday, &rows, &HashMap::new());
         assert_eq!(total, 3);
         let labels: Vec<_> = days.iter().map(|x| (x.label.as_str(), x.display.as_str(), x.is_today)).collect();
-        assert_eq!(labels, [("THỨ 7", "12/12", false), ("CN", "13/12", true)]);
+        assert_eq!(labels, [("Thứ 7", "12/12", false), ("CN", "13/12", true)]);
         let ids: Vec<_> = days[0].cards.iter().map(|c| (c.id, c.morning, c.hall_label.as_str())).collect();
         assert_eq!(ids, [(1, true, "NORA 1,2"), (2, false, "FELIX 3"), (3, false, "NORA 1")]);
         assert!(days[1].cards.is_empty());

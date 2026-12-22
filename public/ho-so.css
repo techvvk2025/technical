@@ -1,13 +1,24 @@
 /* Hồ sơ kỹ thuật. File này nạp cho TOÀN ứng dụng nên MỌI bộ chọn phải bắt đầu bằng .ho-so (có test canh). */
-.ho-so { flex: 1 1 auto; background: #f4f3ef; color: #1c1a2e; font-family: Inter, system-ui, "Segoe UI", Arial, sans-serif; padding-bottom: 96px; }
+.ho-so { flex: 1 1 auto; background: #f4f3ef; color: #1c1a2e; font-family: "Be Vietnam Pro", system-ui, sans-serif; padding-bottom: 96px; }
 .ho-so, .ho-so * { box-sizing: border-box; }
 .ho-so .hs-page { max-width: 1240px; margin: 0 auto; padding: 16px 16px 24px; }
-.ho-so h1 { font-size: 20px; letter-spacing: .1em; margin: 4px 0 12px; }
-.ho-so .hs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.ho-so .hs-loading { padding: 40px 0; text-align: center; color: #6b6558; letter-spacing: .1em; font-size: 13px; }
+.ho-so h1 { font-size: 28px; font-weight: 700; margin: 0; }
+/* hàng tiêu đề Danh sách: tên trang · ô tìm · ô Loại · nút thêm */
+.ho-so .hs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.ho-so .hs-head h1 { margin-right: auto; }
+.ho-so .hs-head .hs-in { flex: 0 1 240px; }
+.ho-so .hs-head .hs-sel { max-width: 220px; }
+/* hàng tiêu đề Chi tiết: tên hạng mục + tình trạng · ‹ Danh sách hồ sơ · Tải file · Thêm */
+.ho-so .hs-ihead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.ho-so .hs-ititle { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin-right: auto; min-width: 0; }
+.ho-so .hs-ititle h1 { overflow-wrap: anywhere; }
+.ho-so .hs-iact { display: flex; gap: 8px; }
+.ho-so .hs-vhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 6px; font-size: 13px; }
+.ho-so .hs-vhead b { min-width: 0; overflow-wrap: anywhere; }
+.ho-so .hs-loading { padding: 40px 0; text-align: center; color: #6b6558; font-size: 13px; }
 
 /* nút */
-.ho-so .hs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #0b6aa2; color: #0b6aa2; background: #fff; border-radius: 8px; padding: 7px 12px; font-weight: 800; font-size: 12px; letter-spacing: .04em; white-space: nowrap; cursor: pointer; text-decoration: none; min-height: 34px; font-family: inherit; }
+.ho-so .hs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #0b6aa2; color: #0b6aa2; background: #fff; border-radius: 8px; padding: 7px 12px; font-weight: 800; font-size: 12px; white-space: nowrap; cursor: pointer; text-decoration: none; min-height: 34px; font-family: inherit; }
 .ho-so .hs-btn:hover { background: #e0f2fe; color: #0b4f7a; }
 .ho-so .hs-btn.fill { background: #0b6aa2; color: #fff; }
 .ho-so .hs-btn.fill:hover { background: #0a5a8a; color: #fff; }
@@ -25,16 +36,13 @@
 .ho-so .hs-sumbtn.t { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
 
 /* thanh lọc */
-.ho-so .hs-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
 .ho-so .hs-in, .ho-so .hs-sel { border: 1px solid #d6cfc2; background: #fff; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #1c1a2e; font-family: inherit; min-height: 36px; }
 .ho-so .hs-in { flex: 1 1 220px; max-width: 360px; }
-.ho-so .hs-chip { border: 1px solid #d6cfc2; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; color: #1c1a2e; }
-.ho-so .hs-chip.on { background: #0b6aa2; color: #fff; border-color: #0b6aa2; }
 
 /* danh sách */
 .ho-so .hs-list { background: #fff; border: 1px solid #e7e0d5; border-radius: 10px; overflow: hidden; font-size: 13px; }
 .ho-so .hs-cols, .ho-so .hs-row { display: grid; grid-template-columns: 52px minmax(170px, 2.2fr) 104px 96px 110px 150px minmax(190px, auto); gap: 10px; align-items: center; padding: 9px 12px; }
-.ho-so .hs-cols { background: #ede7f6; font-size: 11px; letter-spacing: .1em; font-weight: 800; color: #4c3a73; }
+.ho-so .hs-cols { background: #ede7f6; font-size: 11px; font-weight: 800; color: #4c3a73; }
 .ho-so .hs-row { border-top: 1px solid #efe9de; border-left: 5px solid transparent; }
 .ho-so .hs-row.r { border-left-color: #be123c; }
 .ho-so .hs-row.a { border-left-color: #f59e0b; }
@@ -69,12 +77,11 @@
 .ho-so .hs-note.err { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; }
 .ho-so .hs-note.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
 .ho-so .hs-note.info { background: #f1f7fb; border: 1px solid #cfe3ef; color: #0b4f7a; }
-.ho-so .hs-foot { font-size: 12px; color: #57534e; margin-top: 10px; line-height: 1.5; }
 
 /* trang xem một hạng mục */
 .ho-so .hs-two { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
 .ho-so .hs-tree { background: #fff; border: 1px solid #e7e0d5; border-radius: 10px; padding: 10px; font-size: 13px; position: sticky; top: 8px; max-height: calc(100vh - 24px); overflow: auto; }
-.ho-so .hs-tree .hs-tt { font-size: 11px; letter-spacing: .14em; font-weight: 800; color: #6b6558; padding: 2px 8px 6px; }
+.ho-so .hs-tree .hs-tt { font-size: 11px; font-weight: 800; color: #6b6558; padding: 2px 8px 6px; }
 .ho-so .hs-tree .lv1 { font-weight: 800; padding: 7px 8px 3px; display: flex; justify-content: space-between; gap: 8px; }
 .ho-so .hs-tree .lv2 { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 22px; border-radius: 6px; color: #1c1a2e; text-decoration: none; }
 .ho-so .hs-tree .lv2:hover { background: #f1f5f9; }
@@ -87,10 +94,8 @@
 .ho-so .hs-dot.g { background: #10b981; }
 .ho-so .hs-dot.n { background: #94a3b8; }
 .ho-so .hs-cnt { color: #6b6558; font-size: 11px; font-weight: 700; }
-.ho-so .hs-bar2 { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; background: #fffdf8; border: 1px solid #e7e0d5; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
-.ho-so .hs-crumb { font-size: 12px; color: #57534e; margin-bottom: 8px; letter-spacing: .04em; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .ho-so .hs-kv { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 6px 12px; font-size: 13px; background: #fff; border: 1px solid #e7e0d5; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
-.ho-so .hs-kv b { color: #6b6558; font-size: 11px; letter-spacing: .1em; }
+.ho-so .hs-kv b { color: #6b6558; font-size: 11px; }
 .ho-so .hs-flist { background: #fff; border: 1px solid #e7e0d5; border-radius: 10px; margin: 8px 0; font-size: 13px; overflow: hidden; }
 .ho-so .hs-fr { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid #efe9de; cursor: pointer; width: 100%; background: #fff; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; font-family: inherit; color: inherit; font-size: 13px; }
 .ho-so .hs-fr:first-child { border-top: 0; }
@@ -100,32 +105,38 @@
 .ho-so .hs-fr .mt { color: #6b6558; font-size: 11px; white-space: nowrap; }
 .ho-so .hs-bd { border-radius: 999px; font-size: 10.5px; font-weight: 800; padding: 2px 8px; background: #10b981; color: #fff; white-space: nowrap; }
 .ho-so .hs-bd.o { background: #94a3b8; }
-.ho-so .hs-frame { width: 100%; height: 72vh; min-height: 420px; border: 1px solid #e7e0d5; border-radius: 8px; background: #f8fafc; }
 .ho-so .hs-noview { border: 1px dashed #cbd5e1; border-radius: 8px; padding: 28px 16px; text-align: center; color: #475569; background: #f8fafc; }
 
 /* cửa sổ: luôn nằm giữa màn hình */
 .ho-so .hs-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .ho-so .hs-dim { position: absolute; inset: 0; background: rgba(15, 23, 42, .55); }
 .ho-so .hs-dlg { position: relative; width: min(680px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); padding: 18px 20px; font-size: 13px; }
-.ho-so .hs-dlg h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: .06em; }
+.ho-so .hs-dlg h2 { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
 .ho-so .hs-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .ho-so .hs-tab { border: 1px solid #d6cfc2; border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 12px; background: #fff; cursor: pointer; font-family: inherit; color: #1c1a2e; }
 .ho-so .hs-tab.on { background: #0b6aa2; color: #fff; border-color: #0b6aa2; }
 .ho-so .hs-fg { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 12px; align-items: center; }
-.ho-so .hs-fg label { color: #6b6558; font-size: 11px; font-weight: 800; letter-spacing: .1em; }
+.ho-so .hs-fg label { color: #6b6558; font-size: 11px; font-weight: 800; }
 .ho-so .hs-fg .hs-in, .ho-so .hs-fg .hs-sel { width: 100%; max-width: none; flex: none; }
 .ho-so .hs-fg .hs-in.short { max-width: 190px; }
 .ho-so .hs-fg .hs-ngay { width: 100%; max-width: 190px; }
-.ho-so .hs-drop { border: 2px dashed #94a3b8; border-radius: 10px; padding: 12px; text-align: center; color: #475569; background: #f8fafc; }
+.ho-so .hs-doi, .ho-so .hs-o { display: contents; }
+.ho-so .hs-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ho-so .hs-fg .hs-chon { position: relative; overflow: hidden; min-height: 40px; color: #0b6aa2; font-size: 13px; }
+.ho-so .hs-chon input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ho-so .hs-chon:focus-within { outline: 2px solid #0b6aa2; outline-offset: 2px; }
+.ho-so .hs-fname { color: #475569; overflow-wrap: anywhere; }
 .ho-so .hs-act2 { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 
 /* điện thoại: danh sách thành thẻ, form một cột */
 @media (max-width: 859px) {
   .ho-so .hs-page { padding: 12px 10px 24px; }
   .ho-so .hs-cols { display: none; }
-  .ho-so .hs-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "stt name st" "stt kind end" "act act act"; gap: 6px 10px; padding: 10px 12px; }
+  .ho-so .hs-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "stt name st" "stt kind end" "stt freq freq" "act act act"; gap: 6px 10px; padding: 10px 12px; }
   .ho-so .hs-stt { grid-area: stt; align-self: start; font-weight: 800; color: #6b6558; }
-  .ho-so .hs-freq { display: none; }
+  .ho-so .hs-freq { grid-area: freq; color: #57534e; font-size: 12px; }
+  .ho-so .hs-freq::before { content: "Tần suất "; }
+  .ho-so .hs-freq:empty { display: none; }
   .ho-so .hs-name { grid-area: name; }
   .ho-so .hs-st { grid-area: st; justify-self: end; }
   .ho-so .hs-kind { grid-area: kind; }
@@ -141,8 +152,24 @@
   .ho-so .hs-fg { grid-template-columns: 1fr; gap: 4px; }
   .ho-so .hs-fg label { margin-top: 6px; }
   .ho-so .hs-fg .hs-in.short, .ho-so .hs-fg .hs-ngay { max-width: none; }
-  .ho-so .hs-frame { height: 60vh; }
   .ho-so .hs-in { max-width: none; }
+  .ho-so h1 { font-size: 20px; }
+  /* Danh sách: nút thêm cùng hàng tiêu đề; ô tìm, ô Loại 2 cột; nút lọc 2 cột, "Tổng hồ sơ" cả hàng */
+  .ho-so .hs-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ho-so .hs-head h1 { white-space: nowrap; }
+  .ho-so .hs-head .hs-btn { grid-area: 1 / 2; justify-self: end; }
+  .ho-so .hs-head .hs-in, .ho-so .hs-head .hs-sel { grid-row: 2; width: 100%; min-width: 0; max-width: none; }
+  .ho-so .hs-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .ho-so .hs-sum > :last-child { grid-column: 1 / -1; }
+  /* Chi tiết: ‹ Danh sách ở đầu, tên, ô chọn thư mục, hai nút chia một hàng */
+  .ho-so .hs-ihead .hs-iback { order: -1; }
+  .ho-so .hs-ititle, .ho-so .hs-iact { width: 100%; }
+  .ho-so .hs-iact .hs-btn { flex: 1; }
+  .ho-so .hs-ihead .hs-pick { margin-bottom: 0; }
+  /* Thêm file: hai ô ngày (và Tần suất / Đơn giá) 2 cột; Hủy / Lưu chia đôi */
+  .ho-so .hs-doi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+  .ho-so .hs-o { display: grid; gap: 4px; align-content: start; min-width: 0; }
+  .ho-so .hs-act2 .hs-btn { flex: 1; min-height: 40px; }
 }
 
 /* ---------------------------------------------------------------- Hướng dẫn vận hành (bản vẽ HuongDanVanHanh, MHuongDanVanHanh)

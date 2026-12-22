@@ -54,59 +54,45 @@ fn slot_row(label: &'static str, cls: &'static str, cards: Vec<BeoCard>, year: i
     }
 }
 
-/// Một ngày còn hiệu lực (hôm nay hoặc sắp tới): tiêu đề ngày, hàng Sáng và hàng Chiều.
+/// Một ngày: dòng tiêu đề bấm được (▸ ngày · số phiếu · Xem / ▾ … Thu gọn), bên trong là tổng sân khấu, hàng Sáng, hàng Chiều.
+/// Mở trang chỉ khối Hôm nay mở sẵn; ngày đã qua và ngày sắp tới cùng một kiểu dòng thu gọn.
 #[component]
 pub(super) fn DayBlock(d: BeoDay, year: i32, week: u32) -> impl IntoView {
-    let title = if d.is_today {
-        format!("HÔM NAY · {} · {}", d.label, d.display)
+    let today = d.is_today;
+    let open = RwSignal::new(today);
+    let title = if today {
+        format!("Hôm nay · {} · {}", d.label, d.display)
     } else {
         format!("{} · {}", d.label, d.display)
     };
     let n = format!("{} phiếu", d.cards.len());
-    let totals_view = day_totals_view(&d.totals);
-    let (am, pm): (Vec<BeoCard>, Vec<BeoCard>) = d.cards.into_iter().partition(|c| c.morning);
+    let (cards, totals) = (d.cards, d.totals);
     view! {
-        <div class="lt-day">
-            <div class=if d.is_today { "lt-dh today" } else { "lt-dh" }><b>{title}</b><span>{n}</span></div>
-            {totals_view}
-            {slot_row("SÁNG", "a", am, year, week)}
-            {slot_row("CHIỀU", "p", pm, year, week)}
-        </div>
-    }
-}
-
-/// Ngày đã qua: mặc định chỉ một dòng thu gọn (thứ, ngày, số phiếu); bấm mới mở ra để người dùng tập trung vào hôm nay.
-#[component]
-pub(super) fn PastDay(d: BeoDay, year: i32, week: u32) -> impl IntoView {
-    let open = RwSignal::new(false);
-    let title = format!("{} · {}", d.label, d.display);
-    let n = format!("{} phiếu", d.cards.len());
-    let cards = d.cards;
-    let totals = d.totals;
-    view! {
-        <div class="lt-day">
+        <section class=if today { "lt-day today" } else { "lt-day" }>
             <button
                 type="button"
-                class="lt-past"
+                class="lt-dh"
                 aria-expanded=move || if open.get() { "true" } else { "false" }
                 on:click=move |_| open.update(|o| *o = !*o)
             >
                 <span>{move || if open.get() { "▾" } else { "▸" }}</span>
                 <b>{title}</b>
                 <span class="n">{n}</span>
-                <span class="go">{move || if open.get() { "THU GỌN" } else { "XEM" }}</span>
+                <span class="go">{move || if open.get() { "Thu gọn" } else { "Xem" }}</span>
             </button>
             {move || {
                 open.get()
                     .then(|| {
                         let (am, pm): (Vec<BeoCard>, Vec<BeoCard>) = cards.iter().cloned().partition(|c| c.morning);
                         view! {
-                            {day_totals_view(&totals)}
-                            {slot_row("SÁNG", "a", am, year, week)}
-                            {slot_row("CHIỀU", "p", pm, year, week)}
+                            <div class="lt-body">
+                                {day_totals_view(&totals)}
+                                {slot_row("Sáng", "a", am, year, week)}
+                                {slot_row("Chiều", "p", pm, year, week)}
+                            </div>
                         }
                     })
             }}
-        </div>
+        </section>
     }
 }

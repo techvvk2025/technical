@@ -63,7 +63,7 @@ fn Form(v: SettingsView) -> impl IntoView {
                     folder.set(s.folder);
                     soon.set(s.soon_days.to_string());
                     goc.set(untrack(snap));
-                    note.set(Some((true, "Đã lưu. Bấm KIỂM TRA KẾT NỐI để chắc chắn Sheet và thư mục đã chia sẻ đúng.".into())));
+                    note.set(Some((true, "Đã lưu. Bấm Kiểm tra kết nối để chắc chắn Sheet và thư mục đã chia sẻ đúng.".into())));
                 }
                 Err(e) => note.set(Some((false, err_text(&e)))),
             }

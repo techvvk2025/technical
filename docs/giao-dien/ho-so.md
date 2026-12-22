@@ -123,4 +123,11 @@ Thanh dưới có 3 tab: Tổng quan · Danh sách hồ sơ · Hướng dẫn v�
 5. Cửa sổ: nhãn ô bắt buộc có dấu `*` theo docs; bỏ luôn chữ "(đã sửa tay)" cạnh Ngày kết thúc (cùng chỗ với chữ đã bỏ); nút Hủy đổi "Đóng" sau khi lưu xong; lúc đang gửi nút ghi "Đang lưu…".
 6. Bỏ thêm các chữ giải thích có trong mục "Đã bỏ" ở mục 2: dòng "Hôm nay… sắp hết hạn = còn ≤ N ngày", chú thích cuối bảng, chú thích chấm màu.
 
-**Chưa làm (ngoài phạm vi lần này, theo mục 2–3):** các chip TẤT CẢ / HẾT HẠN… (docs đã bỏ) · hàng tiêu đề gộp ô tìm, ô Loại, nút · dòng đường dẫn "HỒ SƠ KỸ THUẬT › …" (docs đã bỏ; đang mang nhãn tình trạng) · các chữ in hoa docs không ghi tên mới ("XEM TOÀN MÀN HÌNH ⤢", "ĐANG TẢI…", "« QUAY LẠI…" ở trang lỗi) · tần suất trên thẻ điện thoại · nút "Chọn file / chụp ảnh" · font Inter → Be Vietnam Pro trong `public/ho-so.css`.
+**Phần còn lại của mục 2–3: ✅ đã làm (22/12/2026, nhánh `giao-dien-lt-hoso`):** bỏ chip TẤT CẢ / HẾT HẠN… (lọc bằng nút tình trạng) · hàng tiêu đề gộp ô tìm, ô Loại, nút thêm · Chi tiết: tên hạng mục + nhãn tình trạng lên hàng tiêu đề, bỏ dòng "HỒ SƠ KỸ THUẬT › …" · chữ in hoa thành chữ thường · tần suất trên thẻ điện thoại · nút "Chọn file / chụp ảnh" · điện thoại: nút lọc 2 cột, hai nút chia một hàng, ô ngày và Tần suất / Đơn giá 2 cột · font Be Vietnam Pro.
+
+**Điểm tự chọn (chờ duyệt, 22/12/2026):**
+7. Nút "Toàn màn hình ⤢" nằm trên khung xem, cùng hàng tên file (trước ở hàng nút đầu trang).
+8. Bỏ dòng "Danh mục" trong bảng thông tin vì tên đã ở tiêu đề.
+9. Máy tính cũng dùng nút "Chọn file / chụp ảnh" (docs chỉ ghi cho điện thoại).
+
+> 🔒 **CHỐT giao diện Hồ sơ phần còn lại (theo bản vẽ đã chốt, code 22/12/2026):** · `src/ho_so/giao_dien/{danh_sach,chi_tiet,them_file}.rs`, `public/ho-so.css`, nhánh `giao-dien-lt-hoso`

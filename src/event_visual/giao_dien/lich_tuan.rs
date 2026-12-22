@@ -2,10 +2,9 @@
 
 use leptos::prelude::*;
 use crate::event_visual::api::*;
-use leptos_router::components::A;
 use leptos_router::hooks::use_query_map;
 use super::khung::{Protected, err_text};
-use super::khoi_ngay::{DayBlock, PastDay};
+use super::khoi_ngay::DayBlock;
 
 // ---------------------------------------------------------------- Lịch Tuần
 
@@ -22,7 +21,7 @@ pub fn LichTuanPage() -> impl IntoView {
     view! {
         <Protected>
             <div class="lt">
-                <Transition fallback=|| view! { <p class="loading">"ĐANG TẢI LỊCH TUẦN…"</p> }>
+                <Transition fallback=|| view! { <p class="loading">"Đang tải lịch tuần…"</p> }>
                     {move || Suspend::new(async move {
                         match data.await {
                             Ok(w) => view! { <WeekBody w/> }.into_any(),
@@ -45,39 +44,27 @@ fn WeekBody(w: BeoWeek) -> impl IntoView {
         let empty = w.days.iter().all(|d| d.cards.is_empty()).then(|| {
             view! { <p class="lt-empty">"Chưa có phiếu trong tuần này."</p> }
         });
-        // Ngày đã qua (nhỏ hơn hôm nay) thu gọn; còn lại: HÔM NAY luôn đứng đầu, rồi các ngày sắp tới theo thứ tự ngày.
-        let (mut live, past): (Vec<BeoDay>, Vec<BeoDay>) = w.days.iter().cloned().partition(|d| d.date >= w.today);
-        live.sort_by_key(|d| (!d.is_today, d.date.clone()));
-        let live_view = (!live.is_empty()).then(|| {
-            view! {
-                <div class="lt-days">
-                    {live.into_iter().map(|d| view! { <DayBlock d year week/> }).collect_view()}
-                </div>
-            }
-        });
-        let past_view = (!past.is_empty()).then(|| {
-            let head = format!("NGÀY ĐÃ QUA ({}) · BẤM ĐỂ XEM", past.len());
-            view! {
-                <div class="lt-pasthead">{head}</div>
-                <div class="lt-days">
-                    {past.into_iter().map(|d| view! { <PastDay d year week/> }).collect_view()}
-                </div>
-            }
-        });
-        view! { {empty}{live_view}{past_view} }.into_any()
+        // Xếp theo ngày, thứ 2 → CN: ngày đã qua nằm trên hôm nay, ngày sắp tới nằm dưới. Chỉ khối Hôm nay mở sẵn.
+        let mut days = w.days.clone();
+        days.sort_by(|a, b| a.date.cmp(&b.date));
+        view! {
+            {empty}
+            <div class="lt-days">{days.into_iter().map(|d| view! { <DayBlock d year week/> }).collect_view()}</div>
+        }
+        .into_any()
     };
+    // `<a>` thường (router vẫn bắt cú bấm): `<A>` tự gắn aria-current="page" vì chỉ so đường dẫn.
     view! {
-        <div class="lt-stk">
-            <div class="lt-btnrow">
-                <A href=link(w.prev) attr:class="lt-btn">"◀ TUẦN TRƯỚC"</A>
-                <A href="/events/week" attr:class="lt-btn">"HÔM NAY"</A>
-                <A href=link(w.next) attr:class="lt-btn">"TUẦN SAU ▶"</A>
+        <header class="lt-stk">
+            <h1>"Lịch tiệc tuần"</h1>
+            <div class="lt-wk" role="group" aria-label="Chọn tuần">
+                <a href=link(w.prev) class="lt-btn" aria-label="Tuần trước">"‹"</a>
+                <b>{format!("Tuần {} · {} – {}", w.week, w.from, w.to)}</b>
+                <a href=link(w.next) class="lt-btn" aria-label="Tuần sau">"›"</a>
             </div>
-            <div class="lt-wk">
-                <span>{format!("TUẦN {} · {} – {}", w.week, w.from, w.to)}</span>
-                <span>{format!("{} PHIẾU", w.total)}</span>
-            </div>
-        </div>
+            <a href="/events/week" class="lt-btn">"Hôm nay"</a>
+            <span class="lt-n">{format!("{} phiếu", w.total)}</span>
+        </header>
         {body}
     }
 }

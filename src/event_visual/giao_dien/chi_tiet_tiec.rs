@@ -13,7 +13,7 @@ use super::ky_thuat::TechnicalField;
 // ---------------------------------------------------------------- Dùng chung
 
 fn slot_label(slot: i32) -> &'static str {
-    if slot <= 11 { "SÁNG" } else { "CHIỀU" }
+    if slot <= 11 { "Sáng" } else { "Chiều" }
 }
 
 // ---------------------------------------------------------------- Chi tiết tiệc
@@ -32,7 +32,7 @@ pub fn EventPage() -> impl IntoView {
     );
     view! {
         <Protected>
-            <Suspense fallback=|| view! { <p class="loading">"ĐANG TẢI…"</p> }>
+            <Suspense fallback=|| view! { <p class="loading">"Đang tải…"</p> }>
                 {move || Suspend::new(async move {
                     match ev.await {
                         Ok(e) => view! { <EventView e/> }.into_any(),
@@ -124,18 +124,18 @@ fn EventView(e: EventDetail) -> impl IntoView {
                     .then(|| {
                         view! {
                             <A href=beo_href.clone() attr:class="btn sim">
-                                "CHI TIẾT BEO ▸"
+                                "Chi tiết BEO ▸"
                             </A>
                         }
                     })}
                 <A href=stage_href attr:class="btn sim">
-                    "MÔ PHỎNG SÂN KHẤU ▸"
+                    "Mô phỏng sân khấu ▸"
                 </A>
                 {e.has_layout
                     .then(|| {
                         view! {
                             <A href=layout_href.clone() attr:class="btn sim">
-                                "XEM LAYOUT ▸"
+                                "Xem layout ▸"
                             </A>
                         }
                     })}
@@ -161,7 +161,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
                 {if e.has_pdf {
                     view! {
                         <A href=beo_href attr:class="btn sim">
-                            "CHI TIẾT BEO ▸"
+                            "Chi tiết BEO ▸"
                         </A>
                     }
                         .into_any()
@@ -177,24 +177,24 @@ fn EventView(e: EventDetail) -> impl IntoView {
                     .then(|| {
                         view! {
                             <A href=layout_href attr:class="btn sim">
-                                "XEM LAYOUT ▸"
+                                "Xem layout ▸"
                             </A>
                         }
                     })}
                 // Bản vẽ: ba nút cùng một hàng (Chi tiết BEO · Xem layout · Mô phỏng sân khấu), không để trong mục Kỹ thuật.
                 <A href=format!("/events/{}/stage", e.id) attr:class="btn sim">
-                    "MÔ PHỎNG SÂN KHẤU ▸"
+                    "Mô phỏng sân khấu ▸"
                 </A>
             </div>
         </div>
         <div class="grid">
-            <Field label="NGÀY" value=format!("{}, {}", e.weekday, e.date)/>
-            <Field label="LOẠI HÌNH SỰ KIỆN" value=e.event_type.clone()/>
-            <Field label="TÊN" value=e.event_name.clone()/>
-            <Field label="VỊ TRÍ" value=e.location.clone()/>
-            <Field label="GIỜ SET UP" value=e.setup_time.clone()/>
-            <Field label="GIỜ SỰ KIỆN" value=e.event_time.clone()/>
-            <Field label="THÔNG TIN HƯỚNG DẪN" value=e.guide_info.clone() block=true/>
+            <Field label="Ngày" value=format!("{}, {}", e.weekday, e.date)/>
+            <Field label="Loại hình sự kiện" value=e.event_type.clone()/>
+            <Field label="Tên" value=e.event_name.clone()/>
+            <Field label="Vị trí" value=e.location.clone()/>
+            <Field label="Giờ set up" value=e.setup_time.clone()/>
+            <Field label="Giờ sự kiện" value=e.event_time.clone()/>
+            <Field label="Thông tin hướng dẫn" value=e.guide_info.clone() block=true/>
             <TechnicalField e=e.clone()/>
         </div>
         <p class="meta">
