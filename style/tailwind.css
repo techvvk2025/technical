@@ -280,6 +280,7 @@ html:not([data-hydrated]) body::before {
   }
   .bang-the td.ca-hang:first-child,
   .bang-the td.an-dt + td.ca-hang {
+    min-height: 2.25rem;
     padding-right: 2.75rem;
   }
   .bang-the td.khoi {
