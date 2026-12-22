@@ -88,8 +88,20 @@ Thanh dưới có 3 tab: Tổng quan · Danh sách hồ sơ · Hướng dẫn v�
 
 ## 4. Khác biệt với code (cần hỏi kỹ trước khi viết code)
 
-- STT tự đánh theo danh sách đang hiển thị, thay cho STT của Sheet.
-- Đổi tên nút và bỏ các dòng chữ giải thích như trên.
-- Bỏ giới hạn dung lượng hiển thị: [Suy luận] người dùng chỉ biết file quá lớn khi bấm Lưu và nhận lỗi.
-- Điện thoại: cây thư mục đổi thành ô chọn, không còn chấm màu tình trạng.
-- Mục menu "Thêm hồ sơ" đổi thành "Hướng dẫn vận hành": trang này code chưa có.
+- ✅ STT tự đánh theo danh sách đang hiển thị, thay cho STT của Sheet (máy tính và thẻ điện thoại; ô tìm không tìm theo STT) · `83f5eab`
+- ✅ Đổi tên nút và bỏ các dòng chữ giải thích như trên · `83f5eab`
+- ✅ Bỏ giới hạn dung lượng hiển thị: [Suy luận] người dùng chỉ biết file quá lớn khi bấm Lưu và nhận lỗi. Giới hạn server giữ 20 MB; câu lỗi: "File quá lớn, giới hạn tối đa 20 MB. Hãy chọn file nhỏ hơn." · `83f5eab`
+- ✅ Điện thoại: cây thư mục đổi thành ô chọn, không còn chấm màu tình trạng · `83f5eab`
+- Mục menu "Thêm hồ sơ" đổi thành "Hướng dẫn vận hành": trang này code chưa có (đã chốt nguồn dữ liệu 22/12/2026, mục "Hướng dẫn vận hành"; việc tiếp theo).
+
+> 🔒 **CHỐT Hồ sơ nhóm D (22/12/2026):** 4 việc trên đã có code, 655 test qua, chụp ảnh máy tính 1366×860 và iPhone 13 với Google giả · `src/ho_so/giao_dien/{danh_sach,hang,chi_tiet,chon_thu_muc,them_file}.rs`, `src/ho_so/{logic,upload}.rs`, `src/ho_so/server/{http,service}.rs`, `public/ho-so.css`, commit `83f5eab`
+
+**Điểm tự chọn (chờ duyệt):**
+1. Ô chọn Thư mục hồ sơ (điện thoại): nhóm `<optgroup>` ghi "Loại (số hạng mục)"; nằm ở đầu cột nội dung, trên các nút; không có dòng "— chọn —" (luôn chọn sẵn hạng mục đang xem). File riêng `giao_dien/chon_thu_muc.rs`; ẩn/hiện bằng CSS `.hs-pick` (máy tính giữ cây).
+2. Thẻ điện thoại: STT đứng cột trái của thẻ (cạnh tên), chữ đậm màu xám.
+3. Câu lỗi file lớn dùng chung một hàm `too_large_text` (`logic.rs`) cho trình duyệt (kiểm trước khi gửi), server và mã 413; thêm câu "Hãy chọn file nhỏ hơn.".
+4. Nút lọc tình trạng: chữ ở trên, số ở dưới (docs ghi "số nằm sau chữ").
+5. Cửa sổ: nhãn ô bắt buộc có dấu `*` theo docs; bỏ luôn chữ "(đã sửa tay)" cạnh Ngày kết thúc (cùng chỗ với chữ đã bỏ); nút Hủy đổi "Đóng" sau khi lưu xong; lúc đang gửi nút ghi "Đang lưu…".
+6. Bỏ thêm các chữ giải thích có trong mục "Đã bỏ" ở mục 2: dòng "Hôm nay… sắp hết hạn = còn ≤ N ngày", chú thích cuối bảng, chú thích chấm màu.
+
+**Chưa làm (ngoài phạm vi lần này, theo mục 2–3):** các chip TẤT CẢ / HẾT HẠN… (docs đã bỏ) · hàng tiêu đề gộp ô tìm, ô Loại, nút · dòng đường dẫn "HỒ SƠ KỸ THUẬT › …" (docs đã bỏ; đang mang nhãn tình trạng) · các chữ in hoa docs không ghi tên mới ("XEM TOÀN MÀN HÌNH ⤢", "ĐANG TẢI…", "« QUAY LẠI…" ở trang lỗi) · tần suất trên thẻ điện thoại · nút "Chọn file / chụp ảnh" · font Inter → Be Vietnam Pro trong `public/ho-so.css`.

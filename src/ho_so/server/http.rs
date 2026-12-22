@@ -13,7 +13,7 @@ use super::google::Google;
 use super::service::{self, AddRequest};
 use super::store;
 use crate::ho_so::api::AddOutcome;
-use crate::ho_so::logic::{inline_viewable, view_kind, MAX_UPLOAD_BYTES};
+use crate::ho_so::logic::{inline_viewable, too_large_text, view_kind, MAX_UPLOAD_BYTES};
 
 fn text(status: StatusCode, msg: &str) -> Response {
     (status, msg.to_string()).into_response()
@@ -121,7 +121,7 @@ pub async fn add_handler(Query(q): Query<AddQuery>, headers: HeaderMap, body: By
         Err(m) => return outcome(StatusCode::CONFLICT, false, m, None),
     };
     if body.len() > MAX_UPLOAD_BYTES {
-        return outcome(StatusCode::PAYLOAD_TOO_LARGE, false, format!("File lớn hơn {} MB.", MAX_UPLOAD_BYTES / 1_048_576), None);
+        return outcome(StatusCode::PAYLOAD_TOO_LARGE, false, too_large_text(MAX_UPLOAD_BYTES / 1_048_576), None);
     }
     let req: AddRequest = match serde_json::from_str(&q.meta) {
         Ok(r) => r,
