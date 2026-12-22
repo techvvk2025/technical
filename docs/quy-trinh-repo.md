@@ -9,6 +9,11 @@ Ghi ngày 19/12/2026 theo yêu cầu của người dùng. Mọi người và m�
 > - Mỗi bước thao tác ghi rõ vào từ đâu, bấm vào đâu, chọn gì (chi tiết ở mục 6).
 > - **Thư mục:** thư mục đã có thì dùng luôn, không tạo thêm thư mục con trùng tên bên trong (ví dụ không có `E:\technical-dev\technical-dev`). Thư mục code chính trên máy là **`E:\technical-dev`**; lệnh `git clone` tải thẳng vào đó.
 
+> **⚠ LƯU Ý ĐẦU TIÊN KHI RENDER BUILD LỖI "Ran out of memory (used over 8GB)"** (người dùng yêu cầu ghi, 22/12/2026; `read.md` L001, L029):
+> 1. **Kiểm tra trước tiên:** `Dockerfile` còn dòng `ENV RUSTFLAGS="--cfg erase_components"` không. Mất dòng này là build vượt 8 GB (đo 22/12/2026: không có ~12,5 GB, có ~4,7 GB). Không xóa dòng này.
+> 2. **Đo trước, sửa sau:** đo bộ nhớ từng bước build (server, giao diện WASM, từng crate) để biết tốn ở đâu rồi mới chọn cách sửa. Không đoán nguyên nhân rồi thử lần lượt.
+> 3. Chỉ khi có cờ mà vẫn vượt mới xét cách lớn hơn: build ở GitHub Actions rồi để Render chạy bản dựng sẵn, hoặc tách code server thành nhiều crate.
+
 ## 1. Hai repo (cùng tài khoản GitHub `techvvk2025`)
 
 | Repo | Vai trò | Quy tắc |
