@@ -160,7 +160,7 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
     view! {
         <h3 class="text-sm font-semibold text-white">"Sửa chữa: Google Sheet và thư mục ảnh"</h3>
         <p class="mb-4 mt-1 text-sm text-slate-400">
-            "Mọi yêu cầu luôn lưu trong app và được ghi ra Google Sheet bên dưới theo mẫu tiêu đề của bộ phận (cột nhận theo tên tiêu đề, cột còn thiếu được tự thêm ở cuối). "
+            "Mọi yêu cầu luôn lưu trong app và được ghi ra Google Sheet bên dưới theo mẫu tiêu đề của bộ phận (cột nhận theo tên tiêu đề, app không tự thêm cột). "
             "Dòng mới do người khác nhập vào Sheet (ví dụ Google Form) được nhập vào app, và ảnh lưu trong thư mục Drive riêng này. "
             "Chia sẻ cả Sheet và thư mục cho tài khoản dịch vụ dưới đây với quyền Người chỉnh sửa."
         </p>

@@ -33,17 +33,15 @@ pub struct Report {
     pub appended: usize,
     /// Còn việc chưa làm hết (quá giới hạn mỗi lần): bộ lập lịch quay lại sớm
     pub more: bool,
-    pub header_added: usize,
 }
 
 impl Report {
     pub fn summary(&self) -> String {
         format!(
-            "{} dòng ghi/cập nhật, {} dòng mới nhập từ Sheet, {} ảnh tải lên Drive{}",
+            "{} dòng ghi/cập nhật, {} dòng mới nhập từ Sheet, {} ảnh tải lên Drive",
             self.updated + self.appended,
             self.imported,
             self.photos,
-            if self.header_added > 0 { format!(", thêm {} cột tiêu đề", self.header_added) } else { String::new() }
         )
     }
 }
@@ -312,18 +310,11 @@ async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Opti
     let rows = g.read(&s.sheet_id, tab).await?;
     let header: Vec<String> = rows.first().cloned().unwrap_or_default();
     let (cols, add) = sheet_map::plan_headers(&header);
-    let mut writes: Vec<(String, Vec<Vec<String>>)> = Vec::new();
-
-    // 1. Tiêu đề còn thiếu
-    if !add.is_empty() {
-        let mut h = header.clone();
-        h.resize(cols.width, String::new());
-        for (i, t) in &add {
-            h[*i] = t.clone();
-        }
-        writes.push((sheet_map::row_range(tab, 1, cols.width.saturating_sub(1)), vec![h]));
-        rep.header_added = add.len();
+    // 1. Thiếu cột: dừng trước khi đọc/ghi dòng nào, không tự thêm cột
+    if let Some(m) = sheet_map::missing_message(&add) {
+        return Err(SyncError::Msg(m));
     }
+    let mut writes: Vec<(String, Vec<Vec<String>>)> = Vec::new();
     let data: &[Vec<String>] = if rows.len() > 1 { &rows[1..] } else { &[] };
     let mut code_rows = sheet_map::code_rows(data, 2, &cols);
 
@@ -369,9 +360,6 @@ async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Opti
         done.push((*id, *updated_at));
     }
 
-    if !add.is_empty() {
-        g.ensure_columns(&s.sheet_id, &tab_info, cols.width).await?;
-    }
     g.write(&s.sheet_id, &writes).await?;
     g.append(&s.sheet_id, tab, &appends).await?;
 
@@ -483,7 +471,10 @@ pub async fn kiem_tra_with(pool: &PgPool, g: &Google) -> Result<KiemTra, SyncErr
         let tab_info = g.resolve_tab(&s.sheet_id, &s.tab_name).await?;
         let rows = g.read(&s.sheet_id, &tab_info.title).await?;
         let header: Vec<String> = rows.first().cloned().unwrap_or_default();
-        let (cols, _) = sheet_map::plan_headers(&header);
+        let (cols, add) = sheet_map::plan_headers(&header);
+        if let Some(m) = sheet_map::missing_message(&add) {
+            return Err(SyncError::Msg(m));
+        }
         let body: &[Vec<String>] = if rows.len() > 1 { &rows[1..] } else { &[] };
         out.sheet_moi = sheet_map::find_imports(body, 2, &cols).len();
         out.app_chua_ghi = sqlx::query_scalar("SELECT count(*) FROM facility_repairs WHERE sheet_dirty").fetch_one(&data).await.map_err(db_err)?;

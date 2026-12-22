@@ -233,10 +233,9 @@ pub async fn check_lines(g: &google::Google, i: &CheckInput, sa: Option<&str>) -
                         out.push(line("warn", format!("Tên tab trong Cài đặt là “{}” nhưng tab thật là “{}”: app dùng tab thật. Nên sửa Cài đặt cho khớp.", tab_name, tab.title)));
                     }
                     out.push(line("ok", format!("Đọc được tab “{}” ({} dòng dữ liệu).", tab.title, rows.len().saturating_sub(1))));
-                    if add.is_empty() {
-                        out.push(line("ok", "Đủ các cột tiêu đề.".to_string()));
-                    } else {
-                        out.push(line("warn", format!("Sẽ tự thêm {} cột còn thiếu ở cuối hàng tiêu đề: {}.", add.len(), add.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join(", "))));
+                    match crate::sua_chua::sheet_map::missing_message(&add) {
+                        None => out.push(line("ok", "Đủ các cột tiêu đề.".to_string())),
+                        Some(m) => out.push(line("err", m)),
                     }
                 }
             },
@@ -271,7 +270,6 @@ pub async fn sync_now(u: &AuthUser, chieu: sync::Chieu) -> Result<Outcome, Serve
                 total.imported += r.imported;
                 total.updated += r.updated;
                 total.appended += r.appended;
-                total.header_added += r.header_added;
                 if !r.more {
                     break;
                 }

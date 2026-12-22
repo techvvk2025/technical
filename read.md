@@ -986,3 +986,10 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Ngày ghi:** 22/12/2026, thấy khi thử tự động; không kiểm bản cũ có bị không.
 - **Nguyên nhân:** máy chủ dựng luôn form báo sửa, form giữ ảnh bằng tín hiệu cục bộ, bị hủy ở luồng khác nên panic (`Dropped SendWrapper`).
 - **Cách sửa:** chỉ mở form trên trình duyệt (`Effect` ở `giao_dien/danh_sach.rs`).
+
+### L034. Đồng bộ Sửa chữa tự thêm cột vào Google Sheet của người dùng — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 22/12/2026, thấy khi soát lại bản merge.
+- **Nguyên nhân (đọc code):** `sheet_stage` ghi thêm tiêu đề còn thiếu vào cuối hàng tiêu đề; mẫu 15 cột của bộ phận sẽ bị thêm 7 cột (MÃ YÊU CẦU, PHÂN LOẠI HẠNG MỤC, ĐỐI TƯỢNG, MÃ THIẾT BỊ, KHU VỰC, VỊ TRÍ CHI TIẾT, TRẠNG THÁI). Người dùng: "không được thêm cột ở sheet".
+- **Cách sửa:** thiếu cột thì dừng, báo tên cột (`sheet_map::missing_message`), không đọc nhập, không ghi gì; yêu cầu vẫn trong app, chờ ghi. Kiểm tra kết nối / Kiểm tra dữ liệu báo cùng câu. Test: `thieu_cot_thi_khong_dung_vao_sheet`.
+- **Chờ người dùng chọn:** 7 cột này xử lý thế nào (`docs/tien-do.md` mục 4).

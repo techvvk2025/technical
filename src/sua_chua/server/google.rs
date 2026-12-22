@@ -204,16 +204,6 @@ impl Google {
         }
     }
 
-    /// Nới lưới của tab cho đủ `need` cột (Sheets không tự nới khi ghi vào ô ngoài lưới).
-    pub async fn ensure_columns(&self, sheet_id: &str, tab: &TabInfo, need: usize) -> Result<(), GErr> {
-        if tab.columns >= need {
-            return Ok(());
-        }
-        let url = format!("{}/v4/spreadsheets/{}:batchUpdate", self.sheets, enc(sheet_id));
-        let body = json!({ "requests": [{ "appendDimension": { "sheetId": tab.id, "dimension": "COLUMNS", "length": need - tab.columns } }] });
-        self.send(Api::Sheets, self.client.post(url).json(&body)).await.map(|_| ())
-    }
-
     /// Toàn bộ chữ hiển thị của tab (hàng đầu là hàng tiêu đề; các dòng có thể ngắn hơn số cột).
     pub async fn read(&self, sheet_id: &str, tab: &str) -> Result<Vec<Vec<String>>, GErr> {
         // Chỉ tên tab: lấy toàn bộ vùng có dữ liệu, không phụ thuộc số cột của lưới
