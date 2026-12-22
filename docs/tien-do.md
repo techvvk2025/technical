@@ -53,11 +53,10 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Duyệt 6 điểm tự chọn Hồ sơ nhóm D (`ho-so.md` mục 4).
 - Duyệt điểm tự chọn Hướng dẫn vận hành (15 điểm, `ho-so.md` mục 2 "Hướng dẫn vận hành").
 - Duyệt điểm tự chọn khung ảnh dùng chung (12 điểm, `read.md` mục 9n "Điểm tự chọn").
-- **Sửa chữa:** 6 câu đã chốt 22/12/2026 (ghi ở `sua-chua.md` mục 4 "Người dùng chốt 22/12/2026"). Còn chờ:
-  1. Lỗi mới phát sinh trong lúc phiếu Đang theo dõi: đề xuất phiếu đó quay về "Đang sửa", ghi thêm nội dung lỗi mới.
-  2. Nhãn "Chờ nhà thầu" trên thẻ: đề xuất giữ.
-  3. Mục con menu Sửa chữa: chờ trang Tổng quan (nhóm C).
-  4. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026).
+- **Sửa chữa:** 7 câu đã chốt 22/12/2026 (ghi ở `sua-chua.md` mục 4 "Người dùng chốt 22/12/2026"). Còn chờ:
+  1. Nhãn "Chờ nhà thầu" trên thẻ: đề xuất giữ.
+  2. Mục con menu Sửa chữa: chờ trang Tổng quan (nhóm C).
+  3. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026).
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
