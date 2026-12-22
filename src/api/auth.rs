@@ -211,6 +211,13 @@ pub async fn feature_allowed(
     let snap = snapshot(crate::server::db::pool()).await.map_err(db_error)?;
     Ok(evaluate(&snap, def.app(), Some(def), Some(&Who::of(user))) == Verdict::Allowed)
 }
+/// Khóa mọi tính năng người này được dùng (đọc cài đặt một lần), cho hàm cần xét nhiều quyền cùng lúc.
+#[cfg(feature = "ssr")]
+pub async fn allowed_features(user: &crate::server::auth::users::AuthUser) -> Result<Vec<String>, sqlx::Error> {
+    use crate::server::apps::{allowed_feature_keys, snapshot, Who};
+    Ok(allowed_feature_keys(&snapshot(crate::server::db::pool()).await?, &Who::of(user)))
+}
+
 // ---------------------------------------------------------------------------
 // Các server function: giao diện gọi như hàm bình thường, thân hàm chỉ chạy trên server
 // ---------------------------------------------------------------------------

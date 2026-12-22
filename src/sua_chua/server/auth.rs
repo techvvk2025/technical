@@ -22,11 +22,11 @@ pub async fn editor() -> Result<AuthUser, ServerFnError> {
     Ok(u)
 }
 
-/// Ghi kết quả / trả lại hàng đợi. Người quản trị trở lên theo công tắc "Nhận sửa và ghi kết quả" (`suachua.handle`);
+/// Trả lại hàng đợi. Người quản trị trở lên theo công tắc "Nhận sửa" (`suachua.claim`);
 /// Người theo dõi qua được vì có thể là người được giao phiếu: `repo.rs` chỉ cho người đang giữ phiếu.
 pub async fn worker() -> Result<AuthUser, ServerFnError> {
     let u = viewer().await?;
-    if u.role.can_edit() && !crate::api::auth::feature_allowed(&u, "suachua.handle").await? {
+    if u.role.can_edit() && !crate::api::auth::feature_allowed(&u, "suachua.claim").await? {
         return Err(denied("Bạn không được dùng tính năng này."));
     }
     Ok(u)

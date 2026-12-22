@@ -14,7 +14,8 @@ fn pool() -> &'static sqlx::PgPool {
 
 /// Người dùng kèm quyền theo bộ phận kỹ thuật đang chọn (đọc database mỗi lần gọi, một câu lệnh).
 pub async fn actor(u: &AuthUser) -> Result<Actor, sqlx::Error> {
-    repo::load_actor(pool(), u.id, &u.full_name, u.department_id, u.role.is_admin(), u.role.can_edit()).await
+    let a = repo::load_actor(pool(), u.id, &u.full_name, u.department_id, u.role.is_admin(), u.role.can_edit()).await?;
+    Ok(a.limit(&crate::api::auth::allowed_features(u).await?))
 }
 
 async fn who(u: &AuthUser) -> Result<Actor, ServerFnError> {
@@ -47,7 +48,13 @@ pub async fn summary(u: &AuthUser) -> Result<RepairSummary, ServerFnError> {
 }
 
 pub async fn detail(u: &AuthUser, id: &str) -> Result<Option<RepairDetail>, ServerFnError> {
-    repo::detail(pool(), &who(u).await?, id).await.map_err(db_error)
+    let a = who(u).await?;
+    let d = repo::detail(pool(), &a, id).await.map_err(db_error)?;
+    // Không có quyền Chi tiết: chỉ mở được khi phiếu có việc phải làm (các cửa sổ của nút chính cần dữ liệu này)
+    match d {
+        Some(d) if !a.can_detail && !d.allowed.any_action() => Err(ServerFnError::new("Bạn không được dùng tính năng này.")),
+        d => Ok(d),
+    }
 }
 
 pub async fn options(u: &AuthUser) -> Result<Options, ServerFnError> {

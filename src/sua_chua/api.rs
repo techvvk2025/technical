@@ -105,6 +105,9 @@ pub struct RepairItem {
     /// Thao tác người xem được làm (nút chính trên thẻ phiếu), máy chủ tính
     #[serde(default)]
     pub allowed: Allowed,
+    /// Có quyền mở cửa sổ Chi tiết
+    #[serde(default)]
+    pub can_detail: bool,
 }
 
 /// Dòng phản hồi trên thẻ phiếu: `head` = "Kỹ thuật · tên · giờ", `text` = nội dung (có thể nhiều dòng).
@@ -232,6 +235,9 @@ pub struct RepairDetail {
     pub photos: Vec<PhotoItem>,
     pub device: Option<DeviceInfo>,
     pub allowed: Allowed,
+    /// Các kết quả người xem được ghi (cửa sổ Kết quả sửa chữa chỉ hiện những lựa chọn này)
+    #[serde(default)]
+    pub outcomes: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -495,7 +501,7 @@ pub async fn suachua_release(id: String, note: String) -> Result<Outcome, Server
 /// Ghi kết quả sửa chữa (các lựa chọn ở `logic::OUTCOMES`).
 #[server(prefix = "/api/suachua")]
 pub async fn suachua_result(id: String, input: ResultInput) -> Result<Outcome, ServerFnError> {
-    let user = crate::sua_chua::server::auth::worker().await?;
+    let user = crate::sua_chua::server::auth::viewer().await?;
     crate::sua_chua::server::service::record_result(&user, &id, &input).await
 }
 

@@ -166,7 +166,16 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "maintenance.repair_delete", name: "Xóa lần sửa chữa", description: "Xóa dòng sửa chữa thêm tay (dòng từ Google Sheet và phiếu MAINTENANCE REQUIRED không xóa được).", min_role: "EDITOR" },
     FeatureDef { key: "suachua.view", name: "Xem yêu cầu sửa chữa", description: "Danh sách và chi tiết yêu cầu sửa chữa, ảnh đính kèm (người xem thường chỉ thấy yêu cầu của mình và của bộ phận mình; bộ phận kỹ thuật và Admin thấy tất cả). Tắt là chặn cả trang.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.report", name: "Báo sửa chữa", description: "Gửi yêu cầu sửa kèm ảnh, tìm thiết bị, ghi chú và thêm ảnh cho yêu cầu của mình.", min_role: "VIEWER" },
-    FeatureDef { key: "suachua.handle", name: "Xử lý yêu cầu sửa chữa", description: "Nhận sửa, giao người theo dõi, duyệt kết quả, ghi kết quả (thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy), trả lại hàng đợi.", min_role: "EDITOR" },
+    FeatureDef { key: "suachua.detail", name: "Chi tiết yêu cầu sửa chữa", description: "Cửa sổ Chi tiết: ảnh, dòng thời gian, vật tư. Tắt thì vẫn xử lý được phiếu bằng nút chính trên thẻ.", min_role: "VIEWER" },
+    FeatureDef { key: "suachua.claim", name: "Nhận sửa", description: "Nhận sửa, giao cho người theo dõi, duyệt hoặc trả lại kết quả, trả lại hàng đợi (Người quản trị thuộc bộ phận kỹ thuật).", min_role: "EDITOR" },
+    FeatureDef { key: "suachua.result_done", name: "Kết quả: Hoạt động bình thường", description: "Ghi kết quả \"Hoạt động bình thường\". Người theo dõi chỉ ghi được cho phiếu được giao và phải chờ duyệt.", min_role: "VIEWER" },
+    FeatureDef { key: "suachua.result_monitoring", name: "Kết quả: Đang theo dõi", description: "Ghi kết quả \"Đang theo dõi\". Người theo dõi chỉ ghi được cho phiếu được giao và phải chờ duyệt.", min_role: "VIEWER" },
+    FeatureDef { key: "suachua.result_vendor", name: "Kết quả: Chờ nhà thầu phản hồi", description: "Ghi kết quả \"Chờ nhà thầu phản hồi\". Người theo dõi chỉ ghi được cho phiếu được giao và phải chờ duyệt.", min_role: "VIEWER" },
+    FeatureDef { key: "suachua.result_parts", name: "Kết quả: Thiếu vật tư", description: "Ghi kết quả \"Thiếu vật tư\". Người theo dõi chỉ ghi được cho phiếu được giao và phải chờ duyệt.", min_role: "VIEWER" },
+    FeatureDef { key: "suachua.result_need_info", name: "Kết quả: Cần bổ sung thông tin", description: "Ghi kết quả \"Cần bổ sung thông tin\". Người theo dõi chỉ ghi được cho phiếu được giao và phải chờ duyệt.", min_role: "VIEWER" },
+    FeatureDef { key: "suachua.result_not_done", name: "Kết quả: Không nhận phiếu này", description: "Ghi kết quả \"Không nhận phiếu này\". Người theo dõi chỉ ghi được cho phiếu được giao và phải chờ duyệt.", min_role: "VIEWER" },
+    FeatureDef { key: "suachua.result_scrap", name: "Kết quả: Đề xuất hủy", description: "Ghi kết quả \"Đề xuất hủy\". Người theo dõi chỉ ghi được cho phiếu được giao và phải chờ duyệt.", min_role: "VIEWER" },
+    FeatureDef { key: "suachua.handle", name: "Xử lý yêu cầu sửa chữa", description: "Đã tách thành Nhận sửa và 7 dòng Kết quả, không còn hàm nào dùng (giữ lại để không mất dữ liệu cũ).", min_role: "EDITOR" },
     FeatureDef { key: "suachua.approve", name: "Duyệt hủy thiết bị", description: "Duyệt hoặc từ chối đề xuất hủy; duyệt thì thiết bị chuyển sang Ngưng sử dụng.", min_role: "ADMIN" },
     FeatureDef { key: "suachua.export", name: "Xuất file (CSV/Excel)", description: "Tải danh sách yêu cầu sửa chữa đang xem (chỉ những phiếu người tải được xem).", min_role: "VIEWER" },
     FeatureDef { key: "suachua.settings", name: "Cài đặt Sửa chữa", description: "Google Sheet, thư mục Drive, chu kỳ đồng bộ, danh sách hạng mục và khu vực.", min_role: "ADMIN" },
@@ -279,13 +288,13 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("suachua_search_devices", "suachua.report"),
     ("suachua_report", "suachua.report"),
     ("suachua_supplement", "suachua.report"),
-    ("suachua_claim", "suachua.handle"),
-    ("suachua_assign", "suachua.handle"),
-    ("suachua_assignees", "suachua.handle"),
-    ("suachua_result_decide", "suachua.handle"),
+    ("suachua_claim", "suachua.claim"),
+    ("suachua_assign", "suachua.claim"),
+    ("suachua_assignees", "suachua.claim"),
+    ("suachua_result_decide", "suachua.claim"),
     ("suachua_parts_ready", "suachua.report"),
     ("suachua_vendor_ready", "suachua.report"),
-    // Người theo dõi được giao phiếu cũng ghi kết quả: hàm tự kiểm `suachua.handle` với Người quản trị trở lên
+    // Người theo dõi được giao phiếu cũng ghi kết quả: hàm tự kiểm từng quyền Kết quả (`suachua.result_…`), `suachua_detail` tự kiểm `suachua.detail`
     // (`sua_chua/server/auth.rs::worker`)
     ("suachua_release", "suachua.view"),
     ("suachua_result", "suachua.view"),
@@ -426,11 +435,11 @@ mod tests {
         assert_eq!(feature_for_path("/sua-chua/anh/6b1f3a2e"), Some("suachua.view"), "xem ảnh");
         assert_eq!(app_for_path("/sua-chua/xuat"), Some("suachua"));
         assert_eq!(feature_for_path("/sua-chua/xuat"), Some("suachua.export"), "xuất file");
-        assert_eq!(feature_for_path("/api/suachua/suachua_claim5"), Some("suachua.handle"));
+        assert_eq!(feature_for_path("/api/suachua/suachua_claim5"), Some("suachua.claim"));
         assert_eq!(feature_for_path("/api/suachua/suachua_scrap_decide5"), Some("suachua.approve"));
         assert_eq!(feature_for_path("/api/suachua/suachua_settings_save5"), Some("suachua.settings"));
         assert_eq!(find_feature("suachua.report").unwrap().min_role, "VIEWER", "ai cũng báo được");
-        assert_eq!(find_feature("suachua.handle").unwrap().min_role, "EDITOR");
+        assert_eq!(find_feature("suachua.claim").unwrap().min_role, "EDITOR");
         assert_eq!(find_feature("suachua.approve").unwrap().min_role, "ADMIN");
         // trang cũ chuyển hướng sang /sua-chua và không còn tính năng riêng
         assert_eq!(feature_for_path("/maintenance/facility-repairs"), None);
@@ -540,7 +549,7 @@ mod tests {
     #[test]
     fn split_keys_replace_the_merged_ones_in_every_function() {
         // The merged keys are kept in FEATURES (insert-only data rule) but no function or route may use them any more.
-        for old in ["maintenance.equipment_edit", "maintenance.history_edit"] {
+        for old in ["maintenance.equipment_edit", "maintenance.history_edit", "suachua.handle"] {
             assert!(find_feature(old).is_some());
             assert!(!FEATURE_FNS.iter().any(|(_, k)| *k == old), "{old} still gates a function");
             assert!(!FEATURE_ROUTES.iter().any(|(_, _, k)| *k == Some(old)), "{old} still gates a page");
