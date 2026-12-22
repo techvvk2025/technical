@@ -680,6 +680,13 @@ fn user_header() -> Vec<String> {
         .collect()
 }
 
+/// 15 cột mẫu của bộ phận + cột riêng + 7 cột app cần (người dùng tự thêm, app không tự thêm).
+fn full_header() -> Vec<String> {
+    let mut h = user_header();
+    h.extend(["MÃ YÊU CẦU", "PHÂN LOẠI HẠNG MỤC", "ĐỐI TƯỢNG", "MÃ THIẾT BỊ", "KHU VỰC", "VỊ TRÍ CHI TIẾT", "TRẠNG THÁI"].map(String::from));
+    h
+}
+
 fn col_of(f: &fake::Fake, title: &str) -> usize {
     f.rows[0].iter().position(|h| h == title).unwrap_or_else(|| panic!("không có cột {title}: {:?}", f.rows[0]))
 }
@@ -693,7 +700,7 @@ async fn sheet_sync_end_to_end() {
     let sheet_id = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
     {
         let mut f = fk.lock().unwrap();
-        f.rows.push(user_header());
+        f.rows.push(full_header());
         // một dòng do Google Form nhập (chưa có mã), đã có kết quả
         let mut form = vec![String::new(); 16];
         form[0] = "10/12/2026 09:00:00".into();
@@ -718,9 +725,8 @@ async fn sheet_sync_end_to_end() {
     let t = repo::photo_target(p, &w.bep, &a, "REQUEST").await.unwrap();
     repo::photo_insert(p, &w.bep, &t, "REQUEST", "SC-x_bao_1.jpg", "image/jpeg", &[0xFF, 0xD8, 0xFF, 9, 9]).await.unwrap();
 
-    // Lượt 1: thêm 7 cột, nhập dòng Form, tải ảnh, ghi 2 yêu cầu mới
+    // Lượt 1: nhập dòng Form, tải ảnh, ghi 2 yêu cầu mới
     let rep = sync::run_with(p, &g).await.unwrap_or_else(|e| panic!("{}", e.message()));
-    assert_eq!(rep.header_added, 7, "{rep:?}");
     assert_eq!(rep.imported, 1);
     assert_eq!(rep.appended, 2);
     assert_eq!(rep.photos, 1);
@@ -818,9 +824,43 @@ async fn sheet_sync_end_to_end() {
     }
 }
 
-/// Tab thật "MAINTENANCE REQUIRED - VVK" nhưng Cài đặt gõ khác hoa/thường; lưới chỉ có 16 cột nên phải nới ra mới ghi được 7 cột thêm.
+/// Người dùng 22/12/2026: "không được thêm cột ở sheet". Sheet thiếu cột: không ghi gì, báo tên cột, yêu cầu còn chờ ghi; đủ cột thì chạy.
 #[tokio::test]
-async fn tab_name_is_resolved_and_grid_is_widened() {
+async fn thieu_cot_thi_khong_dung_vao_sheet() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let (base, fk) = fake::start("Phiếu SC").await;
+    let g = Google::with_bases(&base, &base);
+    let mut form = vec![String::new(); 16];
+    form[3] = "Bàn inox - Bếp nóng".into();
+    form[4] = "Gãy chân bàn".into();
+    {
+        let mut f = fk.lock().unwrap();
+        f.rows.push(user_header());
+        f.rows.push(form.clone());
+    }
+    store::save(p, w.boss.id, "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789", "Phiếu SC", "", Some(15)).await.unwrap();
+    repo::report(p, &w.bar, &input(w.cat_building, None, "Cửa", "cửa thoát hiểm trái", "WEEKLY")).await.unwrap();
+    for chieu in [sync::Chieu::CA_HAI, sync::Chieu::APP, sync::Chieu::SHEET] {
+        let m = sync::run_with_dir(p, &g, chieu).await.err().expect("phải dừng").message();
+        assert!(m.contains("Sheet thiếu 7 cột: MÃ YÊU CẦU, PHÂN LOẠI HẠNG MỤC") && m.contains("không tự thêm cột"), "{m}");
+    }
+    assert!(sync::kiem_tra_with(p, &g).await.err().expect("kiểm tra dữ liệu cũng báo").message().contains("Sheet thiếu 7 cột"));
+    {
+        let f = fk.lock().unwrap();
+        assert_eq!((f.writes, f.grid_expansions), (0, 0));
+        assert_eq!(f.rows, vec![user_header(), form], "Sheet giữ nguyên");
+    }
+    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT count(*) FROM facility_repairs").fetch_one(p).await.unwrap(), 1, "chưa nhập dòng nào từ Sheet");
+    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT count(*) FROM facility_repairs WHERE sheet_dirty").fetch_one(p).await.unwrap(), 1, "còn chờ ghi");
+    fk.lock().unwrap().rows[0] = full_header();
+    let rep = sync::run_with(p, &g).await.unwrap_or_else(|e| panic!("{}", e.message()));
+    assert_eq!((rep.imported, rep.appended), (1, 1), "{rep:?}");
+}
+
+/// Tab thật "MAINTENANCE REQUIRED - VVK" nhưng Cài đặt gõ khác hoa/thường.
+#[tokio::test]
+async fn tab_name_is_resolved() {
     let Some(w) = world().await else { return };
     let p = &w.pool;
     let (base, fk) = fake::start("MAINTENANCE REQUIRED - VVK").await;
@@ -828,8 +868,8 @@ async fn tab_name_is_resolved_and_grid_is_widened() {
     let sheet_id = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
     {
         let mut f = fk.lock().unwrap();
-        f.rows.push(user_header());
-        f.cols = 16;
+        f.rows.push(full_header());
+        f.cols = 23;
     }
     repo::report(p, &w.bar, &input(w.cat_building, None, "Cửa", "cửa thoát hiểm trái", "WEEKLY")).await.unwrap();
 
@@ -842,10 +882,9 @@ async fn tab_name_is_resolved_and_grid_is_widened() {
     // Chỉ khác hoa/thường + dấu cách thừa: vẫn chạy, dùng tên thật
     store::save(p, w.boss.id, sheet_id, "  maintenance  required - vvk ", "", Some(15)).await.unwrap();
     let rep = sync::run_with(p, &g).await.unwrap_or_else(|e| panic!("{}", e.message()));
-    assert_eq!((rep.header_added, rep.appended), (7, 1), "{rep:?}");
+    assert_eq!(rep.appended, 1, "{rep:?}");
     let f = fk.lock().unwrap();
-    assert_eq!(f.grid_expansions, 1);
-    assert_eq!(f.cols, 23, "16 cột + 7 cột thêm");
+    assert_eq!((f.grid_expansions, f.cols), (0, 23), "không nới lưới Sheet");
     assert_eq!(f.rows.len(), 2);
     assert!(f.cell(2, col_of(&f, "MÃ YÊU CẦU")).starts_with("SC-"));
 }
@@ -903,7 +942,7 @@ async fn schedule_and_settings() {
 async fn kiem_tra_ket_noi_theo_o_dang_nhap() {
     use super::service::{check_lines, CheckInput};
     let (base, fk) = fake::start("Phiếu SC").await;
-    fk.lock().unwrap().rows.push(user_header());
+    fk.lock().unwrap().rows.push(full_header());
     fk.lock().unwrap().add_folder("ROOTFOLDER01", "Ảnh sửa chữa", None);
     let g = Google::with_bases(&base, &base);
     let texts = |l: Vec<CheckLine>| l.into_iter().map(|c| format!("{}:{}", c.level, c.text)).collect::<Vec<_>>().join("\n");
@@ -934,7 +973,7 @@ async fn serve_fake_google() {
     let (base, fk) = fake::start_on(port, "Phiếu SC").await;
     {
         let mut f = fk.lock().unwrap();
-        f.rows.push(user_header());
+        f.rows.push(full_header());
         let mut form = vec![String::new(); 16];
         form[0] = "10/12/2026 09:00:00".into();
         form[1] = "Bếp".into();
@@ -1048,7 +1087,7 @@ async fn kiem_tra_du_lieu_va_dong_bo_hai_chieu_rieng() {
     let g = Google::with_bases(&base, &base);
     {
         let mut f = fk.lock().unwrap();
-        f.rows.push(user_header());
+        f.rows.push(full_header());
         let mut form = vec![String::new(); 16];
         form[0] = "10/12/2026 09:00:00".into();
         form[1] = "Bếp".into();

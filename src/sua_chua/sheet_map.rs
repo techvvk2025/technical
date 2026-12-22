@@ -1,7 +1,7 @@
 //! Ánh xạ giữa yêu cầu sửa chữa và dòng Google Sheet (hàm thuần, có test; không gọi mạng, không đụng database).
 //!
 //! Cột được nhận theo TÊN tiêu đề (không theo vị trí), nên người dùng đổi thứ tự cột hay thêm cột riêng đều không sao.
-//! Tiêu đề còn thiếu được thêm vào cuối hàng tiêu đề. Ghi bằng `RAW` nên chữ bắt đầu bằng `=` không bị Sheet hiểu thành công thức.
+//! Sheet thiếu tiêu đề thì app dừng đồng bộ và báo tên cột (`missing_message`), KHÔNG tự thêm cột (người dùng: "không được thêm cột ở sheet", 22/12/2026). Ghi bằng `RAW` nên chữ bắt đầu bằng `=` không bị Sheet hiểu thành công thức.
 
 use std::collections::HashMap;
 
@@ -126,6 +126,14 @@ pub fn plan_headers(header: &[String]) -> (Columns, Vec<(usize, String)>) {
         }
     }
     (Columns { index, width: width.max(header.len()) }, add)
+}
+
+/// Câu báo khi Sheet thiếu cột (None = đủ cột). App không tự thêm cột vào Sheet của người dùng.
+pub fn missing_message(add: &[(usize, String)]) -> Option<String> {
+    (!add.is_empty()).then(|| {
+        let names = add.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join(", ");
+        format!("Sheet thiếu {} cột: {names}. App không tự thêm cột nên chưa đồng bộ; yêu cầu vẫn lưu trong app.", add.len())
+    })
 }
 
 /// Ký hiệu cột kiểu A, B, ..., Z, AA (chỉ số từ 0).
