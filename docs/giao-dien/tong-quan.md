@@ -129,6 +129,7 @@ Quy tắc:
   - Trễ hạn: chưa làm, ngày kế hoạch là hôm nay hoặc trước hôm nay.
   - Code hiện tại khác: "Chưa làm" gồm cả việc quá hạn (`src/api/dashboard.rs`).
 - Biểu đồ "Hoàn thành theo tuần" (chọn quý: "Hoàn thành theo tháng").
+  - **Người dùng chốt 22/12/2026 (B có sửa):** mỗi tuần (quý: mỗi tháng) **1 cột**, chia màu chồng lên nhau: **xanh lá = Đã hoàn thành**, **vàng = Sắp đến hạn**, **đỏ = Trễ hạn** (cách đếm T6). Có phần nào thì hiện phần đó. **Số liệu ghi bên trong cột** (từng phần). **Bên dưới cột là tổng.** Kỳ lọc là kỳ sau hôm nay (tương lai, kế hoạch dự kiến) thì cột đổi thành **màu xanh da trời**. Thay cho 2 cột Kế hoạch / Đã hoàn thành.
 - Theo nhóm thiết bị (đã hoàn thành / kế hoạch).
 - Trễ hạn (5 dòng + "Xem cả N việc trễ hạn ›"). Cột: Mã · Thiết bị · Trễ. Đã bỏ cột "Việc" (Claude tự thêm, không có trong code hay Sheet, chưa được duyệt).
 - Sắp đến hạn, 7 ngày tới (T18: code đang 30 ngày, đổi thành 7) (5 dòng + "Xem lịch tháng ›"). Cột: Mã · Thiết bị · Hạn.

@@ -43,7 +43,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
    - Phóng to theo đề xuất (anh chưa trả lời riêng, làm theo đề xuất, đổi được): máy tính rê chuột vào ảnh nhỏ → ảnh lớn vừa màn hình; rời ảnh lớn / ✕ / Esc → ẩn; bấm ảnh nhỏ → giữ tới khi bấm ✕. Điện thoại: chạm → phóng to; ✕ hoặc chạm ngoài → ẩn.
    - Sửa chữa chuyển sang dùng khối chung (ảnh Báo sửa, Kết quả). Danh sách thiết bị, vật tư dùng sau khi có cột ảnh.
 4. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
-5. **Bảo trì** (`bao-tri.md` mục 5): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô), `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
+5. **Bảo trì** (`bao-tri.md` mục 5) + **biểu đồ Tổng quan Bảo trì** cột chồng màu (chốt 22/12/2026, `tong-quan.md` mục 4 Bảo trì): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô), `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
 
 Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
 
