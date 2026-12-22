@@ -278,7 +278,10 @@ fn BottomNav() -> impl IntoView {
     // Chuyển trang xong thì đóng danh sách
     Effect::new(move |_| {
         path.track();
+        search.track();
         open.set(false);
+        // Tab đang mở không bị cắt ở mép phải thanh dưới (chờ thanh vẽ xong)
+        set_timeout(|| crate::browser::cuon_ngang_toi(".bottom-nav .tab-dang-mo"), std::time::Duration::from_millis(150));
     });
 
     view! {
@@ -307,7 +310,7 @@ fn BottomNav() -> impl IntoView {
                             .filter(|it| nav_item_visible(apps, features, it.href))
                             .map(|it| {
                                 let cls = if sub_item_active(&p, tab.as_deref(), it) {
-                                    "bg-ui-accent-bg font-semibold text-ui-accent"
+                                    "tab-dang-mo bg-ui-accent-bg font-semibold text-ui-accent"
                                 } else {
                                     "text-ui-ink-3"
                                 };

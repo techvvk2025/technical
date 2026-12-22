@@ -236,6 +236,67 @@ html:not([data-hydrated]) body::before {
   }
 }
 
+/* `.bang-the`: bảng nhập liệu trên điện thoại thành thẻ, mỗi dòng một thẻ 2 cột (không kéo ngang). Tên cột ghi trong ô bằng
+   `data-nhan`. `.ca-hang` ô chiếm cả hàng · `.khoi` ô nhiều dòng · `.o-xoa` nút xóa góc phải · `.an-dt` ẩn trên điện thoại. */
+@media (max-width: 767.98px) {
+  .bang-cuon:has(.bang-the) {
+    max-height: none;
+    overflow: visible;
+  }
+  .bang-the,
+  .bang-the tbody {
+    display: block;
+  }
+  .bang-the thead,
+  .bang-the td.an-dt {
+    display: none;
+  }
+  .bang-the tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 1rem;
+    padding: 0.625rem 0.75rem;
+  }
+  .bang-the td {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.125rem 0;
+    text-align: left;
+  }
+  .bang-the td[data-nhan]::before {
+    content: attr(data-nhan);
+    margin-right: auto;
+    min-width: 0;
+    white-space: normal;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-ui-muted);
+  }
+  .bang-the td.ca-hang {
+    grid-column: 1 / -1;
+  }
+  .bang-the td.ca-hang:first-child,
+  .bang-the td.an-dt + td.ca-hang {
+    min-height: 2.25rem;
+    padding-right: 2.75rem;
+  }
+  .bang-the td.khoi {
+    display: block;
+  }
+  .bang-the td.ca-hang > select {
+    flex: 1;
+    min-width: 0;
+  }
+  .bang-the td.o-xoa {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+  }
+}
+
 /* Cố định dòng tiêu đề của bảng nhiều dòng (máy tính): bảng nằm trong khung cuộn có chiều cao tối đa theo màn hình,
    nên dòng tiêu đề (và cột ID nếu có) đứng yên khi cuộn. Viết ngoài @layer để thắng các lớp tiện ích. */
 .sticky-head thead th {

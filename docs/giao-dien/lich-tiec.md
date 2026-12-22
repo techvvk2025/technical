@@ -229,7 +229,13 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
 - Số line: chữ "N LINE(S)" trong ô Vị trí; không có thì tra bảng sảnh theo tên sảnh dài nhất khớp (bỏ dấu, không phân biệt hoa thường).
 - Quyền (9a): admin xem/sửa mọi bộ phận; người không thuộc bộ phận nào không mở được; người trong bộ phận chỉ xem bộ phận mình; trưởng bộ phận và người được chọn sửa được bộ phận mình; trưởng bộ phận chọn người trong bộ phận mình. Mọi thay đổi ghi lịch sử (Lịch tiệc, CREATE/UPDATE/DELETE).
 - Xuất: Excel (tải file), PDF (mở bản in của trình duyệt). Không có cột ID.
-- Chưa làm: ô 13 Nhóm thiết bị, bản điện thoại, nối Có trong kho với Danh sách thiết bị.
+- ~~Chưa làm: ô 13 Nhóm thiết bị, bản điện thoại, nối Có trong kho với Danh sách thiết bị.~~ Ô 13 và nối kho: xem `task-ccdc-cai-dat.md`. Bản điện thoại: ✅ xong 23/12/2026 (nhánh `ccdc-dien-thoai`), theo chuẩn điện thoại chung (G3):
+  - Thẻ Số lượng: mỗi thiết bị một thẻ (tên · Trong kho; 3 ô Tổng SL Sáng / Chiều / Ngày kèm kết quả; chọn một tiệc thì "Cần dùng" và kết quả). Cách tính, chữ kết quả như bảng máy tính.
+  - Thẻ Cài đặt: các bảng Danh mục thiết bị, Cách tính, Hệ số, Thông số tiêu chuẩn, Từ khóa thành thẻ, tên cột ghi trong ô, không kéo ngang.
+  - **Điểm tự chọn (chờ duyệt):** (a) thứ tự dòng lọc: phạm vi + Hôm nay · ‹ ngày › · Sự kiện · Bộ phận + Excel, PDF (ẩn chữ "Xuất"); (b) khung "Tiệc chưa có trong tiêu chuẩn" cao tối đa khoảng 1/3 màn hình, dài hơn thì cuộn trong khung; (c) thanh dưới tự cuộn tới tab đang mở (mọi ứng dụng), vì tab CHECKS-CC-DC bị cắt chữ.
+
+> 🔒 **CHỐT bản điện thoại CHECKS-CC-DC (23/12/2026, G3):** `src/event_visual/giao_dien/ccdc/so_luong.rs` (`TheDienThoai`), `style/tailwind.css` (`.bang-the`), nhánh `ccdc-dien-thoai`
+
 - **Điểm code tự chọn khi viết CHECKS-CC-DC (19/12/2026) — người dùng chưa trả lời riêng từng điểm; người dùng trả lời "Merge" (19/12/2026) nên code đang chạy theo các điểm này, chờ duyệt:**
   1. Bảng phạm vi Ngày có cột Tổng sáng, Tổng chiều, Cả ngày; phạm vi Tháng có một cột mỗi ngày và cột Cả tháng.
   2. PDF làm bằng bản in của trình duyệt; Excel tải về trực tiếp (data URL base64).

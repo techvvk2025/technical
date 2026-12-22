@@ -84,7 +84,7 @@ pub fn TuKhoa(s: CcdcSettings, thuc_uong: bool, tai_lai: Callback<()>) -> impl I
                 let dau = dau.clone();
                 view! {
                     <tr class="border-t border-ui-line-soft align-top">
-                        <td class="px-2 py-1.5">
+                        <td class="ca-hang px-2 py-1.5">
                             <input
                                 class=format!("{O_CHU} font-semibold")
                                 placeholder=if thuc_uong { "Ví dụ: Bia" } else { "Ví dụ: Súp" }
@@ -93,14 +93,14 @@ pub fn TuKhoa(s: CcdcSettings, thuc_uong: bool, tai_lai: Callback<()>) -> impl I
                                 on:input=move |ev| { let v = event_target_value(&ev); upd(Box::new(move |r| r.tu_khoa = v.clone())) }
                             />
                         </td>
-                        <td class="px-2 py-1.5">
+                        <td class="ca-hang khoi px-2 py-1.5">
                             {dc}
                             {sua.then(|| view! {
                                 <button type="button" class="mt-0.5 cursor-pointer text-xs text-ui-accent hover:underline"
                                     on:click=move |_| { let d0 = dung_cu_moi(dau.clone()); upd(Box::new(move |r| r.dung_cu.push(d0.clone()))) }>"+ Thêm dụng cụ"</button>
                             })}
                         </td>
-                        <td class="px-2 py-1.5 text-center">
+                        <td class="o-xoa px-2 py-1.5 text-center">
                             <button type="button" class=NUT_XOA aria-label="Xóa" disabled=!sua on:click=move |_| dong.update(|d| { if i < d.len() { d.remove(i); } })>"🗑"</button>
                         </td>
                     </tr>
@@ -127,7 +127,7 @@ pub fn TuKhoa(s: CcdcSettings, thuc_uong: bool, tai_lai: Callback<()>) -> impl I
             </div>
             <Show when=move || mo.get()>
                 <p class="m-0 px-4 pt-2 text-xs text-ui-muted">{goi_y}</p>
-                <table class="w-full border-collapse text-sm">
+                <table class="bang-the w-full border-collapse text-sm">
                     <thead>
                         <tr>
                             <th class=format!("{TH} w-56")>"Từ khóa"</th>

@@ -148,6 +148,24 @@ pub fn watch_sticky_heads() {
     }
 }
 
+/// Cuộn NGANG khung cha để phần tử khớp `selector` nằm giữa (thanh tab dưới trên điện thoại); không cuộn trang.
+pub fn cuon_ngang_toi(selector: &str) {
+    #[cfg(feature = "hydrate")]
+    {
+        if let Ok(Some(el)) = leptos::prelude::document().query_selector(selector) {
+            if let Some(cha) = el.parent_element() {
+                let (e, c) = (el.get_bounding_client_rect(), cha.get_bounding_client_rect());
+                let lech = (e.left() + e.width() / 2.0) - (c.left() + c.width() / 2.0);
+                cha.set_scroll_left(cha.scroll_left() + lech as i32);
+            }
+        }
+    }
+    #[cfg(not(feature = "hydrate"))]
+    {
+        let _ = selector;
+    }
+}
+
 /// Cuộn phần tử đầu tiên khớp `selector` vào khung nhìn (dùng cho thông báo lỗi trong hộp thoại dài).
 pub fn scroll_into_view(selector: &str) {
     #[cfg(feature = "hydrate")]
