@@ -39,7 +39,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
    - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
 2. **Hồ sơ** — nhóm D (STT, tên nút, chữ giải thích, ô chọn thư mục điện thoại) xong (mục 5). Còn: trang **Hướng dẫn vận hành** (đã chốt nguồn 22/12/2026, `ho-so.md` mục "Hướng dẫn vận hành") và các việc "Chưa làm" ở cuối `ho-so.md` mục 4.
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
-4. **Bảo trì** (`bao-tri.md` mục 5): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs:198,203`, `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
+4. **Bảo trì** (`bao-tri.md` mục 5): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô), `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
 
 Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
 
@@ -49,6 +49,9 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L029. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
 - Năng Lượng G5: cách tính "Điều kiện kiểm tra", tên cột "Chỉ số điện tòa nhà".
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
+
+- **Ảnh phóng to (hỏi 22/12/2026, chờ anh chốt):** hiện ảnh Sửa chữa bấm là mở tab mới. Đề xuất: máy tính rê chuột vào ảnh nhỏ → ảnh lớn vừa màn hình, rời ảnh lớn / ✕ / Esc → ẩn, bấm ảnh nhỏ → giữ ảnh lớn tới khi bấm ✕; điện thoại chạm → phóng to, ✕ hoặc chạm ngoài → ẩn. Gộp vào phần Sửa chữa. Phương án khác: chỉ bấm/chạm mới phóng to.
+- Duyệt 6 điểm tự chọn Hồ sơ nhóm D (`ho-so.md` mục 4).
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
