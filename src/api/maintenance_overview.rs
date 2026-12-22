@@ -9,8 +9,16 @@ pub struct Bar {
     pub label: String,
     /// "07/12 – 13/12" for a week (clipped to the month), empty for a month column.
     pub range: String,
-    pub plan: i64,
     pub done: i64,
+    pub upcoming: i64,
+    pub late: i64,
+}
+
+impl Bar {
+    /// Planned jobs of the column.
+    pub fn plan(&self) -> i64 {
+        self.done + self.upcoming + self.late
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -41,6 +49,8 @@ pub struct MaintenanceOverview {
     /// "Tháng 12/2026" | "Quý 4/2026"
     pub label: String,
     pub quarter: bool,
+    /// The whole period is after today: the chart shows the plan in sky blue instead of "Sắp đến hạn".
+    pub future: bool,
     /// Same numbers as the home card for the same period.
     pub done: i64,
     pub upcoming: i64,

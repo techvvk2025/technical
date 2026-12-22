@@ -57,7 +57,7 @@ fn OverviewBody(d: MaintenanceOverview) -> impl IntoView {
     view! {
         <StatRow plan=plan done=d.done upcoming=d.upcoming late=d.late devices=d.devices />
         <div class="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] md:items-start md:gap-4">
-            <CompletionChart label=d.label.clone() quarter=d.quarter bars=d.bars />
+            <CompletionChart label=d.label.clone() quarter=d.quarter future=d.future bars=d.bars />
             <GroupProgressCard groups=d.groups />
             <LateList late=d.late rows=d.late_rows />
             <UpcomingList total=d.upcoming_total rows=d.upcoming_rows />
