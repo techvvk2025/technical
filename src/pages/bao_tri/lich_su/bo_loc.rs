@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
 
 use super::{page_query, PATH};
-use crate::api::plan::PlanQuery;
+use crate::api::plan::{HistoryFacets, PlanQuery};
 use crate::components::ui::filter_box::{LABEL_CLASS, SELECT_CLASS};
 use crate::components::ui::{FilterBox, FilterBoxPlaceholder};
 use crate::pages::bao_tri::ke_hoach_chung::chon_nam::{ChonNam, ChonNamPlaceholder};
@@ -56,8 +56,8 @@ pub fn BoLocLichSuPlaceholder() -> impl IntoView {
 
 #[component]
 pub fn BoLocLichSu(
-    types: Vec<String>,
-    groups: Vec<String>,
+    /// Values that still have rows given the other boxes (the page's `facets`).
+    facets: HistoryFacets,
     years: Vec<i32>,
     today_year: i32,
     q: PlanQueryHandle,
@@ -77,8 +77,14 @@ pub fn BoLocLichSu(
         let navigate = navigate.clone();
         move |_| go_to(&navigate, PATH, &cleared(&q.get_untracked()))
     };
+    let HistoryFacets { groups, types, mut months } = facets;
+    // The chosen month stays in the list even when a shared link leaves it without rows (same as `FilterBox`)
+    if let Some(m) = q.get_untracked().thang.filter(|m| !months.contains(m)) {
+        months.push(m);
+        months.sort_unstable();
+    }
     let month_options = std::iter::once(("".to_string(), "Cả năm".to_string()))
-        .chain((1..=12).map(|m| (format!("t{m}"), format!("Tháng {m}"))))
+        .chain(months.into_iter().map(|m| (format!("t{m}"), format!("Tháng {m}"))))
         .map(|(value, label)| {
             let selected_value = value.clone();
             view! { <option value=value selected=move || month_value(&q.get()) == selected_value>{label}</option> }

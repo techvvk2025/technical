@@ -51,7 +51,7 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
     let q = use_plan_query();
     let user = expect_context::<UserContext>();
     let features = expect_context::<FeaturesContext>();
-    // Constant source: groups, types, year list, today.
+    // Constant source: year list, today.
     let options = Resource::new(|| (), |_| history_filter_options());
     // Source = URL: refetch (HTTP) when any filter, the year or the page changes.
     let data = Resource::new(move || page_query(q.get()), history_page);
@@ -114,17 +114,18 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                         })}
                     </Suspense>
                 </div>
-                <Suspense fallback=|| view! { <BoLocLichSuPlaceholder /> }>
-                    {Suspend::new(async move {
-                        match options.await {
-                            Ok(o) => view! {
-                                <BoLocLichSu types=o.types groups=o.groups years=o.years today_year=o.today_year q=q />
+                // The box values follow the URL filter (conditional filters): they ride in `data`, like the plan pages.
+                <Transition fallback=|| view! { <BoLocLichSuPlaceholder /> }>
+                    {move || Suspend::new(async move {
+                        match (data.await, options.await) {
+                            (Ok(Some(d)), Ok(o)) => view! {
+                                <BoLocLichSu facets=d.facets years=o.years today_year=o.today_year q=q />
                             }
                             .into_any(),
-                            Err(_) => view! { <BoLocLichSuPlaceholder /> }.into_any(),
+                            _ => view! { <BoLocLichSuPlaceholder /> }.into_any(),
                         }
                     })}
-                </Suspense>
+                </Transition>
                 <div class="col-span-2 flex items-center justify-between gap-2 md:hidden">
                     <button
                         type="button"

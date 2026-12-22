@@ -201,8 +201,6 @@ async fn plan_filters_by_type_against_postgres() {
 
     let today = d(2026, 12, 15);
     let o = maintenance_dashboard::server::plan_page::options(&pool, today).await.unwrap();
-    assert!(o.groups.contains(&"ÂM THANH".to_string()) && o.groups.contains(&"Nước".to_string()));
-    assert_eq!(o.types, vec!["BƠM".to_string(), "LOA FULL".to_string()]);
     assert_eq!((o.today_year, o.today_month), (2026, 12));
     // Earliest year with data = 2025 (the log of L0001) .. next year
     assert_eq!(o.years, vec![2025, 2026, 2027]);

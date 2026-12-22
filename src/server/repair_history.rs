@@ -6,6 +6,7 @@ use chrono::NaiveDate;
 use sqlx::types::Uuid;
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
+use crate::api::plan::HistoryFacets;
 use crate::api::repair_history::{RepairDeviceChoice, RepairFilter, RepairHistoryItem, RepairRows, ID_LOG, ORIGIN_MANUAL};
 use crate::server::databases::lookup::{self, PHIEU, SUA_CHUA};
 use crate::server::databases::routing;
@@ -164,6 +165,27 @@ pub async fn list(pool: &PgPool, year: i32, f: &RepairFilter) -> Result<RepairRo
         })
         .collect();
     Ok(RepairRows { items, total, page, page_size, missing })
+}
+
+/// Giá trị còn có dữ liệu của ô Loại, Nhóm, Tháng trong năm đang xem (mỗi ô theo hai ô kia). Nhóm dữ liệu không trả lời
+/// thì bỏ qua: bảng đã báo "Chưa tải được" (D3 a).
+pub async fn facets(pool: &PgPool, year: i32, f: &RepairFilter) -> HistoryFacets {
+    let Some((from, to)) = period(year, 0) else { return HistoryFacets::default() };
+    let (log_pool, mr_pool) = (routing::pool_or(SUA_CHUA, pool), routing::pool_or(PHIEU, pool));
+    let values = |pool: PgPool, sql: &'static str| async move {
+        let mut qb = QueryBuilder::<Postgres>::new("SELECT DISTINCT extract(month FROM recorded_on)::int, group_name, type_label FROM (");
+        qb.push(sql).push(") v WHERE recorded_on BETWEEN ").push_bind(from).push(" AND ").push_bind(to);
+        timed(qb.build_query_as::<(i32, String, String)>().fetch_all(&pool)).await
+    };
+    let (logs, tickets) = tokio::join!(values(log_pool, LOG_ROWS), values(mr_pool, MR_ROWS));
+    let mut rows = Vec::new();
+    for res in [logs, tickets] {
+        match res {
+            Ok(r) => rows.extend(r),
+            Err(e) => tracing::warn!("lịch sử sửa chữa: chưa lấy được giá trị ô lọc: {e}"),
+        }
+    }
+    HistoryFacets::from_rows(&rows, f.month as u32, &clean(&f.group), &clean(&f.type_label))
 }
 
 /// Tên nhóm đang hiện (đã đổi tên ở mục D thì theo tên mới) cho dòng "Chưa tải được: …" (D3 a).

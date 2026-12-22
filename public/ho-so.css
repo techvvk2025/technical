@@ -115,6 +115,7 @@
 .ho-so .hs-fg label { color: #6b6558; font-size: 11px; font-weight: 800; letter-spacing: .1em; }
 .ho-so .hs-fg .hs-in, .ho-so .hs-fg .hs-sel { width: 100%; max-width: none; flex: none; }
 .ho-so .hs-fg .hs-in.short { max-width: 190px; }
+.ho-so .hs-fg .hs-ngay { width: 100%; max-width: 190px; }
 .ho-so .hs-drop { border: 2px dashed #94a3b8; border-radius: 10px; padding: 12px; text-align: center; color: #475569; background: #f8fafc; }
 .ho-so .hs-act2 { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 
@@ -139,7 +140,7 @@
   .ho-so .hs-kv b { margin-top: 6px; }
   .ho-so .hs-fg { grid-template-columns: 1fr; gap: 4px; }
   .ho-so .hs-fg label { margin-top: 6px; }
-  .ho-so .hs-fg .hs-in.short { max-width: none; }
+  .ho-so .hs-fg .hs-in.short, .ho-so .hs-fg .hs-ngay { max-width: none; }
   .ho-so .hs-frame { height: 60vh; }
   .ho-so .hs-in { max-width: none; }
 }

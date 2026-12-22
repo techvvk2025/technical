@@ -111,13 +111,13 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 
 ## 5. Khác biệt với code hiện tại (cần làm khi viết code)
 
-- **Bộ lọc có điều kiện (xem `tong-quan.md`):** code hiện lấy danh sách lựa chọn của từng ô lọc độc lập, luôn đủ mọi giá trị (`src/server/equipment.rs` hàm `filter_options`, `src/server/plan_page.rs` hàm `options`). Cần đổi để mỗi ô chỉ còn giá trị có dữ liệu theo các ô đang chọn: Danh sách thiết bị (Nhóm, Loại, Vị trí, Tần suất), Kế hoạch năm, Lịch tháng, Lịch sử bảo trì, Lịch sử sửa chữa (Loại, Nhóm, Tháng).
+- ~~**Bộ lọc có điều kiện** (xem `tong-quan.md`)~~: đã làm ở cả 5 trang. Danh sách thiết bị, Kế hoạch năm, Lịch tháng có từ trước (TASK-211, `plan_page::facets`); Lịch sử bảo trì, Lịch sử sửa chữa xong 22/12/2026: Loại, Nhóm, Tháng chỉ còn giá trị có dữ liệu trong năm đang xem (`HistoryFacets`).
 
 - ~~Thêm trường **Loại** cho thiết bị (cột, ô lọc, form)~~: đã làm (TASK-123).
-- Bỏ trang Nhập / Xuất khỏi menu và **bỏ chức năng nhập CSV**; nút Xuất ở từng trang giữ nguyên. Dòng đã nhập từ CSV trước đây vẫn giữ.
-- Ô chọn thiết bị chỉ chọn trong danh sách (code hiện cho gõ tự do kèm gợi ý); thêm ô Tên thiết bị tự điền.
-- Ô ngày hiển thị dd/mm/yyyy: đã có ô ngày dùng chung (TASK-121). Còn 7 ô ngày dùng ô chọn ngày của trình duyệt (`type="date"`), phải thay bằng ô chung (I2).
-- Lịch sử sửa chữa: thêm bộ lọc, nút Xuất, form thêm mới (code hiện chỉ xem dữ liệu đồng bộ từ Google Sheet).
+- ~~Bỏ trang Nhập / Xuất khỏi menu và **bỏ chức năng nhập CSV**~~: xong 22/12/2026. Dòng đã nhập trước đây và bảng nhật ký nhập (`import_logs`) giữ nguyên. Trang `/import-export` còn khung Xuất dữ liệu (`quan-tri.md`), không có trong menu.
+- ~~Ô chọn thiết bị chỉ chọn trong danh sách; ô Tên thiết bị tự điền~~: đã làm (`src/components/ui/device_picker.rs`).
+- ~~Ô ngày hiển thị dd/mm/yyyy bằng ô dùng chung~~ (I2): xong 22/12/2026, không còn ô ngày riêng của trình duyệt (3 ô cuối: Quét mail lịch tiệc, Thêm file / hồ sơ ×2).
+- ~~Lịch sử sửa chữa: thêm bộ lọc, nút Xuất, form thêm mới~~: đã làm (mục 3).
 - ~~Đổi tên menu và tiêu đề như mục 2~~: đã làm (TASK-117).
 
 ## Chốt thêm từ bản đánh giá (nhóm 3)
@@ -125,4 +125,4 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 - **B3:** Danh sách thiết bị giữ quyết định **không có ô tìm kiếm**; tìm bằng bộ lọc.
 - **B6 (đã chốt):** mọi dòng ở Lịch sử bảo trì đều có nút Xóa, kể cả dòng đọc từ Sheet; xóa trong app thì xóa luôn dòng trên Sheet (cùng luật B7).
 - **B7:** Xóa một lần bảo trì tạo trong app thì **xóa luôn dòng đã ghi lên Google Sheet** — **sau khi Admin duyệt** (J7, quy tắc ghi ngược ở `quan-tri.md` mục 1). Code hiện chỉ đọc Sheet (F4); xóa dòng Sheet theo khóa nào: hỏi khi viết code.
-- **B8:** Form "Sửa chữa thiết bị" **bỏ ô Sự cố** (Sheet không có cột này; nội dung ghi vào "Tình trạng / mã lỗi"). Ô "Người nhập" tự điền tên người đang đăng nhập, chỉ xem. Các ô khớp cột Sheet: NGÀY GHI NHẬN, NGÀY BẮT ĐẦU SỬA CHỮA, NGÀY HOÀN THÀNH SỬA CHỮA, ID THIẾT BỊ, TÊN THIẾT BỊ, VỊ TRÍ, TÌNH TRẠNG/ MÃ LỖI, NGUYÊN NHÂN, PHƯƠNG ÁN SỬA CHỮA, TÌNH TRẠNG SAU SỬA CHỮA, NGƯỜI NHẬP (`src/server/sheet_sync/parse.rs`).
+- **B8:** Form "Sửa chữa thiết bị" **bỏ ô Sự cố** (Sheet không có cột này; nội dung ghi vào "Tình trạng / mã lỗi"). Ô "Người nhập" tự điền tên người đang đăng nhập, chỉ xem. Các ô khớp cột Sheet: NGÀY GHI NHẬN, NGÀY BẮT ĐẦU SỬA CHỮA, NGÀY HOÀN THÀNH SỬA CHỮA, ID THIẾT BỊ, TÊN THIẾT BỊ, VỊ TRÍ, TÌNH TRẠNG/ MÃ LỖI, NGUYÊN NHÂN, PHƯƠNG ÁN SỬA CHỮA, TÌNH TRẠNG SAU SỬA CHỮA, NGƯỜI NHẬP (`src/server/sheet_sync/parse.rs`). **Đã làm.**

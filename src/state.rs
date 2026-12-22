@@ -109,14 +109,10 @@ pub fn app_has_feature(features: FeaturesContext, app: &str) -> bool {
 }
 
 /// Mục menu (theo đường dẫn) có hiện không: app của nó dùng được VÀ tính năng của nó dùng được.
-/// Trang Nhập / Xuất chứa hai tính năng nên hiện khi có ít nhất một trong hai.
 pub fn nav_item_visible(apps: AppsContext, features: FeaturesContext, href: &str) -> bool {
     let path = href.split('?').next().unwrap_or(href);
     if !app_visible(apps, crate::apps::app_for_path(path)) {
         return false;
-    }
-    if path == "/import-export" {
-        return feature_visible(features, Some("maintenance.export")) || feature_visible(features, Some("maintenance.import"));
     }
     feature_visible(features, crate::apps::feature_for_path(path))
 }

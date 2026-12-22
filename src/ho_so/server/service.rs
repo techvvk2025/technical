@@ -851,16 +851,28 @@ pub async fn save_settings(user: &AuthUser, sheet: String, tab: String, folder: 
     Ok(view_of(&s))
 }
 
-pub async fn check_connection() -> Result<Vec<CheckLine>, ServerFnError> {
-    let s = settings().await?;
-    if !s.has_sheet() {
-        return Ok(vec![line("err", "Chưa khai báo Google Sheet. Nhập link Sheet rồi bấm LƯU trước khi kiểm tra.")]);
-    }
+/// Cấu hình để kiểm: đúng cái đang ghi trong ô, không cần Lưu trước (L031). `Err` = câu báo cho người dùng.
+fn check_input(sheet: &str, tab: &str, folder: &str, saved: &Settings) -> Result<Settings, String> {
+    let s = store::validate(sheet, tab, folder, saved.soon_days)?;
+    if s.has_sheet() { Ok(s) } else { Err("Ô Google Sheet đang trống.".into()) }
+}
+
+pub async fn check_connection(sheet: &str, tab: &str, folder: &str) -> Result<Vec<CheckLine>, ServerFnError> {
+    let saved = settings().await?;
+    let s = match check_input(sheet, tab, folder, &saved) {
+        Ok(s) => s,
+        Err(m) => return Ok(vec![line("err", m)]),
+    };
+    let unsaved = (&s.sheet_id, &s.tab_name, &s.folder_id) != (&saved.sheet_id, &saved.tab_name, &saved.folder_id);
     let g = match Google::connect().await {
         Ok(g) => g,
         Err(e) => return Ok(vec![line("err", e.message(sa_email().as_deref()))]),
     };
-    Ok(check(&g, &s).await)
+    let mut out = check(&g, &s).await;
+    if unsaved {
+        out.push(line("warn", "Đây là thông tin đang nhập, chưa lưu. Bấm Lưu để app dùng."));
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -1095,6 +1107,16 @@ mod tests {
         let before = TABLES.generation();
         clear_cache(); // what add_file / save_settings / ensure_folder call
         assert!(TABLES.generation() > before);
+    }
+
+    #[test]
+    fn check_uses_what_is_typed_not_what_is_saved() {
+        let saved = Settings { sheet_id: String::new(), tab_name: "T".into(), folder_id: String::new(), soon_days: 60 };
+        let id = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
+        let s = check_input(&format!("https://docs.google.com/spreadsheets/d/{id}/edit#gid=0"), " Hồ sơ ", "", &saved).unwrap();
+        assert_eq!((s.sheet_id.as_str(), s.tab_name.as_str(), s.soon_days), (id, "Hồ sơ", 60));
+        assert!(check_input("", "Hồ sơ", "", &saved).unwrap_err().contains("đang trống"));
+        assert!(check_input(id, " ", "", &saved).unwrap_err().contains("Tên tab"));
     }
 
     /// RV-1-01: a read that was already running when `clear()` happened must not store its (old) table.

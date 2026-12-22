@@ -4,9 +4,10 @@
 use leptos::form::ActionForm;
 use leptos::prelude::*;
 
+use crate::components::ui::DateInput;
+
 use super::api::{match_overview, RefreshMail, ScanMail, ScanReport};
 
-const INPUT_CLASS: &str = "h-11 w-full rounded-xl border border-white/10 bg-slate-900/70 px-3.5 text-sm text-white focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 disabled:opacity-60 sm:w-56";
 const LABEL_CLASS: &str = "mb-1.5 block text-xs font-medium text-slate-300";
 const SUBMIT_CLASS: &str = "h-11 rounded-xl bg-cyan-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60";
 const SECONDARY_CLASS: &str = "h-11 rounded-xl border border-white/10 px-5 text-sm text-slate-200 transition hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-60";
@@ -45,6 +46,9 @@ pub fn MailScanPanel() -> impl IntoView {
     let scan = ServerAction::<ScanMail>::new();
     let refresh = ServerAction::<RefreshMail>::new();
     let busy = Signal::derive(move || scan.pending().get() || refresh.pending().get());
+    let since = RwSignal::new(String::new());
+    // Ngày gõ sai thì khóa nút: để trống nghĩa là "quét mail mới", không được hiểu nhầm
+    let since_bad = RwSignal::new(false);
     view! {
         <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-5">
             <h3 class="text-sm font-semibold text-white">"Mail lịch tiệc (WP.VVK)"</h3>
@@ -56,9 +60,9 @@ pub fn MailScanPanel() -> impl IntoView {
                 <ActionForm action=scan attr:class="flex flex-wrap items-end gap-3">
                     <div>
                         <label class=LABEL_CLASS for="mail-since">"Quét lại từ ngày (tùy chọn)"</label>
-                        <input id="mail-since" type="date" name="since" class=INPUT_CLASS />
+                        <DateInput value=since invalid=since_bad id="mail-since" name="since" />
                     </div>
-                    <button type="submit" class=SUBMIT_CLASS disabled=move || busy.get()>
+                    <button type="submit" class=SUBMIT_CLASS disabled=move || busy.get() || since_bad.get()>
                         {move || if scan.pending().get() { "Đang quét…" } else { "Quét ngay" }}
                     </button>
                 </ActionForm>

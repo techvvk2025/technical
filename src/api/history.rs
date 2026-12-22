@@ -5,7 +5,7 @@ use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::api::equipment::MutationResult;
-use crate::api::plan::{PlanOptions, PlanQuery};
+use crate::api::plan::{HistoryFacets, PlanOptions, PlanQuery};
 use crate::components::ui::DeviceChoice;
 
 /// Rows per page of the history page (D6).
@@ -129,6 +129,8 @@ pub struct HistoryPageData {
     pub can_add: bool,
     /// The user may delete (role EDITOR+ and feature `maintenance.history_delete`). Display only; writes check again.
     pub can_delete: bool,
+    /// Values of the Loại, Nhóm, Tháng boxes that still have rows.
+    pub facets: HistoryFacets,
 }
 
 #[cfg(feature = "ssr")]
@@ -164,7 +166,7 @@ pub async fn history_page(q: PlanQuery) -> Result<Option<HistoryPageData>, Serve
         page: q.page,
         page_size: HISTORY_PAGE_SIZE,
     };
-    let rows = history::list(db::pool(), year, &filter, today).await.map_err(db_error)?;
+    let (rows, facets) = tokio::try_join!(history::list(db::pool(), year, &filter, today), history::facets(db::pool(), year, &filter)).map_err(db_error)?;
     let can_add = user.role.can_edit() && feature_allowed(&user, "maintenance.history_add").await?;
     let can_delete = user.role.can_edit() && feature_allowed(&user, "maintenance.history_delete").await?;
     Ok(Some(HistoryPageData {
@@ -178,6 +180,7 @@ pub async fn history_page(q: PlanQuery) -> Result<Option<HistoryPageData>, Serve
         page_size: rows.page_size,
         can_add,
         can_delete,
+        facets,
     }))
 }
 
