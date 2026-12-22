@@ -56,8 +56,47 @@ pub struct Actor {
     pub full_name: String,
     pub department_id: Option<Uuid>,
     pub is_admin: bool,
-    /// EDITOR trở lên (bộ phận kỹ thuật)
+    /// Trưởng bộ phận của `department_id`
+    pub is_head: bool,
+    /// Thấy mọi phiếu: Admin và người thuộc bộ phận kỹ thuật (mọi vai trò)
+    pub is_tech: bool,
+    /// Nhận sửa, giao, duyệt kết quả: Admin và Người quản trị thuộc bộ phận kỹ thuật
     pub can_handle: bool,
+    /// Người theo dõi thuộc bộ phận kỹ thuật không tạo yêu cầu sửa chữa
+    pub can_report: bool,
+}
+
+/// Quyền của một người theo bộ phận kỹ thuật đang chọn ở Cài đặt ứng dụng › MAINTENANCE REQUIRED. Chưa chọn thì giữ cách
+/// cũ (Người quản trị trở lên là kỹ thuật) để không khóa ai.
+pub async fn load_actor(main: &PgPool, id: Uuid, full_name: &str, department_id: Option<Uuid>, is_admin: bool, can_edit: bool) -> Result<Actor, sqlx::Error> {
+    let row: Option<(Option<Uuid>, bool)> =
+        sqlx::query_as("SELECT s.technical_department_id, u.is_department_head FROM users u CROSS JOIN facility_repair_settings s WHERE u.id = $1 AND s.id").bind(id).fetch_optional(main).await?;
+    let (tech, is_head) = row.unwrap_or((None, false));
+    let in_tech = tech.is_some() && tech == department_id;
+    let is_tech = is_admin || if tech.is_some() { in_tech } else { can_edit };
+    Ok(Actor {
+        id,
+        full_name: full_name.to_string(),
+        department_id,
+        is_admin,
+        is_head: is_head && department_id.is_some(),
+        is_tech,
+        can_handle: is_admin || (is_tech && can_edit),
+        can_report: can_edit || !in_tech,
+    })
+}
+
+impl Actor {
+    /// Được xem phiếu (cùng luật với `visibility`).
+    fn sees(&self, reported_by: Option<Uuid>, claimed_by: Option<Uuid>, dept: Option<Uuid>, status: &str) -> bool {
+        self.is_tech
+            || claimed_by == Some(self.id)
+            || ((reported_by == Some(self.id) || (self.department_id.is_some() && dept == self.department_id)) && status != "MONITORING")
+    }
+
+    fn heads(&self, dept: Option<Uuid>) -> bool {
+        self.is_head && self.department_id.is_some() && dept == self.department_id
+    }
 }
 
 pub fn parse_id(raw: &str) -> Result<Uuid, RepairError> {
@@ -112,7 +151,11 @@ async fn flush(main: &PgPool, buf: Vec<Audit>) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
+/// Ghi chú dài nhất của một dòng thời gian (ràng buộc `facility_repair_events_note_check`).
+const MAX_NOTE: usize = 2000;
+
 pub async fn event(conn: &mut PgConnection, repair: Uuid, user: Uuid, kind: &str, note: Option<&str>) -> Result<(), sqlx::Error> {
+    let note: Option<String> = note.map(|n| n.chars().take(MAX_NOTE).collect());
     sqlx::query("INSERT INTO facility_repair_events (repair_id, user_id, kind, note) VALUES ($1, $2, $3, $4)")
         .bind(repair)
         .bind(user)
@@ -148,7 +191,6 @@ struct ItemRow {
     department_name: String,
     requester_name: String,
     reported_at: String,
-    claimer: Option<String>,
     claimed_by: Option<Uuid>,
     claimed_at: Option<String>,
     closed_at: Option<String>,
@@ -156,11 +198,134 @@ struct ItemRow {
     photos: i64,
     reported_by: Option<Uuid>,
     done_by: Option<Uuid>,
+    department_id: Option<Uuid>,
+    assigned_by: Option<Uuid>,
+    pending_result: Option<Value>,
+    pending_by: Option<Uuid>,
+    reason: Option<String>,
+    confirm_note: Option<String>,
+    eta: Option<String>,
+    follow: Option<String>,
+}
+
+/// Dữ liệu đọc thêm cho một trang phiếu (một lần cho cả trang): tên người, vật tư, dòng thời gian mới nhất.
+#[derive(Default)]
+struct Extras {
+    names: std::collections::HashMap<Uuid, String>,
+    parts: Vec<(Uuid, String, i32)>,
+    /// (phiếu, loại, người, ghi chú, giờ) của dòng thời gian mới nhất (không tính thêm ảnh, ghi chú)
+    last: Vec<(Uuid, String, Option<Uuid>, Option<String>, String)>,
+}
+
+async fn extras(main: &PgPool, rows: &[ItemRow]) -> Result<Extras, sqlx::Error> {
+    let pool = &data(main);
+    // Phiếu có dòng phản hồi trên thẻ: đang xử lý, hoặc Cần bổ sung
+    let ids: Vec<Uuid> = rows.iter().filter(|r| logic::is_active(&r.status) && (r.status != "OPEN" || r.confirm_status.as_deref() == Some("NEED_INFO"))).map(|r| r.id).collect();
+    let mut x = Extras::default();
+    if !ids.is_empty() {
+        x.parts = sqlx::query_as("SELECT repair_id, name, quantity FROM facility_repair_parts WHERE repair_id = ANY($1) ORDER BY created_at, id").bind(&ids).fetch_all(pool).await?;
+        x.last = sqlx::query_as(&format!(
+            "SELECT DISTINCT ON (repair_id) repair_id, kind, user_id, note, to_char(created_at AT TIME ZONE {TZ}, {SHORT}) \
+             FROM facility_repair_events WHERE repair_id = ANY($1) AND kind NOT IN ('PHOTO', 'NOTE') ORDER BY repair_id, created_at DESC, id"
+        ))
+        .bind(&ids)
+        .fetch_all(pool)
+        .await?;
+    }
+    // Phần 2 (C6 a, B6 b): tên người đọc ở database chính
+    let who: Vec<Uuid> = rows.iter().flat_map(|r| [r.claimed_by, r.assigned_by, r.pending_by]).flatten().chain(x.last.iter().filter_map(|l| l.2)).collect();
+    let names = lookup::user_names(main, &who).await?;
+    x.names = who.iter().filter_map(|id| lookup::user_label(&names, Some(*id)).map(|n| (*id, n))).collect();
+    Ok(x)
+}
+
+fn parts_line(parts: &[String], eta: Option<&str>) -> Option<String> {
+    let mut v = Vec::new();
+    if !parts.is_empty() {
+        v.push(format!("Cần: {}", parts.join("; ")));
+    }
+    if let Some(e) = eta.filter(|e| !e.is_empty()) {
+        v.push(format!("Dự kiến có: {e}"));
+    }
+    (!v.is_empty()).then(|| v.join(" · "))
+}
+
+/// Bản kết quả đang chờ duyệt (lưu ở `pending_result`, đã kiểm lúc ghi).
+fn pending_input(v: Option<&Value>) -> Option<ResultInput> {
+    v.and_then(|v| serde_json::from_value(v.clone()).ok())
+}
+
+fn dmy(iso: &str) -> String {
+    NaiveDate::parse_from_str(iso.trim(), "%Y-%m-%d").map(|d| d.format("%d/%m/%Y").to_string()).unwrap_or_default()
+}
+
+/// Nội dung một kết quả thành chữ (dòng thời gian, dòng phản hồi khi chờ duyệt).
+fn result_text(i: &ResultInput) -> String {
+    let mut lines = vec![match i.reason.trim() {
+        "" => logic::outcome_label(&i.outcome).to_string(),
+        r => format!("{}: {r}", logic::outcome_label(&i.outcome)),
+    }];
+    if i.outcome == "WAITING_PARTS" {
+        let parts: Vec<String> = i.parts.iter().map(|p| format!("{} × {}", p.name, p.quantity)).collect();
+        lines.extend(parts_line(&parts, Some(&dmy(&i.eta))));
+    }
+    if i.outcome == "MONITORING" {
+        lines.push(format!("Theo dõi đến {}", dmy(&i.follow_until)));
+    }
+    lines.join("\n")
 }
 
 impl ItemRow {
+    /// Dòng phản hồi trên thẻ (bảng nút chính ở sua-chua.md mục 2).
+    fn reply(&self, x: &Extras, pending: Option<&ResultInput>) -> Option<Reply> {
+        let last = x.last.iter().find(|l| l.0 == self.id)?;
+        let who = last.2.and_then(|u| x.names.get(&u).cloned()).unwrap_or_else(|| "Hệ thống".to_string());
+        let at = &last.4;
+        let tech = format!("Kỹ thuật · {who} · {at}");
+        let reason = self.reason.as_deref().map(str::trim).filter(|r| !r.is_empty());
+        let with_reason = |head: &str| match reason {
+            Some(r) => format!("{head}\n{r}"),
+            None => head.to_string(),
+        };
+        let (head, text) = match self.status.as_str() {
+            "OPEN" => (tech, format!("Cần bổ sung: {}", self.confirm_note.as_deref().unwrap_or(""))),
+            "WAITING_PARTS" => {
+                let mut t = with_reason("Thiếu vật tư, đề nghị bổ sung vật tư. Sau khi bổ sung vật tư đầy đủ, bộ phận sẽ tiến hành sửa chữa.");
+                let parts: Vec<String> = x.parts.iter().filter(|p| p.0 == self.id).map(|p| format!("{} × {}", p.1, p.2)).collect();
+                if let Some(l) = parts_line(&parts, self.eta.as_deref()) {
+                    t = format!("{t}\n{l}");
+                }
+                (tech, t)
+            }
+            "WAITING_VENDOR" => (tech, with_reason("Chờ nhà thầu phản hồi. Sau khi nhà thầu phản hồi, bộ phận sẽ tiến hành sửa chữa.")),
+            "MONITORING" => {
+                let until = format!("Theo dõi đến {}, hết hạn tự chuyển Hoàn thành.", self.follow.as_deref().unwrap_or(""));
+                (tech, match reason { Some(r) => format!("{r}\n{until}"), None => until })
+            }
+            "PROPOSE_SCRAP" => (tech, with_reason("Hư hỏng, không sửa được, đề xuất hủy. Chờ Admin duyệt.")),
+            "PENDING_APPROVAL" => (format!("{who} (người theo dõi) ghi kết quả · {at}"), result_text(pending?)),
+            // Đang sửa: chỉ khi việc mới nhất là cập nhật từ vật tư, nhà thầu, lỗi mới hoặc kết quả bị trả lại
+            "IN_PROGRESS" => {
+                let label = match last.1.as_str() {
+                    "PARTS_OK" | "VENDOR_OK" => "",
+                    "REOPEN" => "Phát sinh lỗi mới: ",
+                    "RETURN" => "Trả lại kết quả: ",
+                    _ => return None,
+                };
+                (format!("{who} · {at}"), format!("{label}{}", last.3.as_deref().unwrap_or("")))
+            }
+            _ => return None,
+        };
+        Some(Reply { head, text })
+    }
+
     /// `a` = người đang xem: tính các nút được bấm (nút chính trên thẻ phiếu).
-    fn into_item(self, a: &Actor) -> RepairItem {
+    fn into_item(self, a: &Actor, x: &Extras) -> RepairItem {
+        let pending = pending_input(self.pending_result.as_ref())
+            // "Đang theo dõi" chỉ kỹ thuật thấy, kể cả khi còn chờ duyệt
+            .filter(|p| p.outcome != "MONITORING" || a.is_tech || self.claimed_by == Some(a.id));
+        let reply = self.reply(x, pending.as_ref());
+        let name = |id: Option<Uuid>| id.and_then(|u| x.names.get(&u).cloned());
         let allowed = logic::allowed(&Ctx {
             status: &self.status,
             confirm: self.confirm_status.as_deref(),
@@ -168,9 +333,14 @@ impl ItemRow {
             is_claimer: self.claimed_by == Some(a.id),
             is_done_by: self.done_by == Some(a.id),
             is_admin: a.is_admin,
+            is_head: a.heads(self.department_id),
             can_handle: a.can_handle,
         });
         RepairItem {
+            pending: pending.map(|p| p.outcome),
+            assigner: name(self.assigned_by),
+            reply,
+            claimer: name(self.claimed_by),
             allowed,
             age_level: logic::age_level(&self.priority, &self.status, self.age_hours),
             id: self.id.to_string(),
@@ -188,7 +358,6 @@ impl ItemRow {
             department: self.department_name,
             requester: self.requester_name,
             reported_at: self.reported_at,
-            claimer: self.claimer,
             claimed_at: self.claimed_at,
             closed_at: self.closed_at,
             photos: self.photos,
@@ -200,40 +369,32 @@ fn select_item() -> String {
     format!(
         "SELECT r.id, r.code, r.target_name, e.code AS equipment_code, COALESCE(c.name, '') AS category, r.area, r.location_detail, \
                 r.description, r.quantity, r.unit, r.priority, r.status, r.confirm_status, r.department_name, r.requester_name, \
-                to_char(r.reported_at AT TIME ZONE {TZ}, {SHORT}) AS reported_at, NULL::text AS claimer, r.claimed_by, \
+                to_char(r.reported_at AT TIME ZONE {TZ}, {SHORT}) AS reported_at, r.claimed_by, \
                 to_char(r.claimed_at AT TIME ZONE {TZ}, {SHORT}) AS claimed_at, to_char(r.done_at AT TIME ZONE {TZ}, {SHORT}) AS closed_at, \
                 (extract(epoch FROM (now() - r.reported_at)) / 3600.0)::float8 AS age_hours, \
-                (SELECT count(*) FROM facility_repair_photos p WHERE p.repair_id = r.id) AS photos, r.reported_by, r.done_by \
+                (SELECT count(*) FROM facility_repair_photos p WHERE p.repair_id = r.id) AS photos, r.reported_by, r.done_by, \
+                r.department_id, r.assigned_by, r.pending_result, r.pending_by, r.reason, r.confirm_note, to_char(r.parts_eta, 'DD/MM/YYYY') AS eta, \
+                to_char(r.follow_until, 'DD/MM/YYYY') AS follow \
          FROM facility_repairs r LEFT JOIN equipment_lookup e ON e.id = r.equipment_id LEFT JOIN repair_categories c ON c.id = r.category_id"
     )
 }
 
-/// Phần 2 (C6 a, B6 b): tên người nhận đọc ở database chính.
-async fn fill_claimers(main: &PgPool, rows: &mut [ItemRow]) -> Result<(), sqlx::Error> {
-    let ids: Vec<Uuid> = rows.iter().filter_map(|r| r.claimed_by).collect();
-    let names = lookup::user_names(main, &ids).await?;
-    for r in rows.iter_mut() {
-        r.claimer = lookup::user_label(&names, r.claimed_by);
-    }
-    Ok(())
-}
-
 /// Status groups shared by the list tabs, the tab counts and the home card: one place to change when the flow changes (154-156).
-/// Tab "Đang chờ" = cách đếm "Đang chờ duyệt" (C4): Thiếu vật tư, Chờ nhà thầu, Đang theo dõi, Đề xuất hủy.
-const WAITING_SQL: &str = "r.status IN ('WAITING_PARTS', 'WAITING_VENDOR', 'PROPOSE_SCRAP', 'MONITORING')";
+/// Tab "Đang chờ" = cách đếm "Đang chờ duyệt" (C4): Thiếu vật tư, Chờ nhà thầu, Đang theo dõi, Đề xuất hủy, Chờ duyệt.
+const WAITING_SQL: &str = "r.status IN ('WAITING_PARTS', 'WAITING_VENDOR', 'PROPOSE_SCRAP', 'MONITORING', 'PENDING_APPROVAL')";
 /// Phiếu đang xử lý của một thiết bị (cùng danh sách với chỉ mục `facility_repairs_one_active_key`).
-const ACTIVE_SQL: &str = "status IN ('OPEN', 'IN_PROGRESS', 'WAITING_PARTS', 'WAITING_VENDOR', 'PROPOSE_SCRAP', 'MONITORING')";
+const ACTIVE_SQL: &str = "status IN ('OPEN', 'IN_PROGRESS', 'WAITING_PARTS', 'WAITING_VENDOR', 'PROPOSE_SCRAP', 'MONITORING', 'PENDING_APPROVAL')";
 const CLOSED_SQL: &str = "r.status IN ('DONE', 'NOT_DONE', 'REJECTED', 'SCRAPPED')";
 
-/// Người thuộc kỹ thuật thấy mọi yêu cầu; người khác chỉ thấy yêu cầu do mình báo hoặc của bộ phận mình,
-/// trừ phiếu Đang theo dõi (chỉ bộ phận kỹ thuật thấy, sua-chua.md mục 4).
+/// Admin và bộ phận kỹ thuật thấy mọi yêu cầu; người khác chỉ thấy yêu cầu do mình báo hoặc của bộ phận mình,
+/// trừ phiếu Đang theo dõi (chỉ bộ phận kỹ thuật thấy, sua-chua.md mục 4). Người đang giữ phiếu luôn thấy phiếu đó.
 fn visibility(qb: &mut QueryBuilder<Postgres>, a: &Actor) {
-    if !a.can_handle {
-        qb.push(" AND (r.reported_by = ").push_bind(a.id).push(" OR r.department_id = ").push_bind(a.department_id).push(") AND r.status <> 'MONITORING'");
+    if !a.is_tech {
+        qb.push(" AND (r.claimed_by = ").push_bind(a.id).push(" OR ((r.reported_by = ").push_bind(a.id).push(" OR r.department_id = ").push_bind(a.department_id).push(") AND r.status <> 'MONITORING'))");
     }
 }
 
-/// Kỳ lọc (tháng/quý + năm) của danh sách: ngày đầu và ngày sau ngày cuối (giờ Việt Nam). `None` khi xem lịch sử một thiết bị.
+/// Kỳ lọc (tháng/quý + năm) của phiếu Đã đóng (tab khác luôn hiện mọi phiếu đang mở, người dùng chốt 22/12/2026): ngày đầu và ngày sau ngày cuối (giờ Việt Nam). `None` khi xem lịch sử một thiết bị.
 fn period_bounds(f: &RepairFilter) -> Option<(NaiveDate, NaiveDate)> {
     use crate::components::ui::day::Day;
     use crate::components::ui::period::{Ky, PeriodQuery, YEAR_MAX, YEAR_MIN};
@@ -260,7 +421,6 @@ pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
     let where_sql = |qb: &mut QueryBuilder<Postgres>| {
         qb.push(" WHERE true");
         visibility(qb, a);
-        period_where(qb, bounds);
         match tab {
             "ALL" => {}
             TAB_IN_PROGRESS => {
@@ -271,6 +431,7 @@ pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
             }
             TAB_CLOSED => {
                 qb.push(format!(" AND {CLOSED_SQL}"));
+                period_where(qb, bounds);
             }
             _ => {
                 qb.push(" AND r.status = 'OPEN'");
@@ -312,20 +473,20 @@ pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
         qb.push(" ORDER BY CASE r.priority WHEN 'URGENT' THEN 0 WHEN 'WEEKLY' THEN 1 ELSE 2 END, r.reported_at ASC, r.id");
     }
     qb.push(" LIMIT ").push_bind(page_size).push(" OFFSET ").push_bind((page - 1) * page_size);
-    let mut rows: Vec<ItemRow> = qb.build_query_as().fetch_all(pool).await?;
-    fill_claimers(main, &mut rows).await?;
+    let rows: Vec<ItemRow> = qb.build_query_as().fetch_all(pool).await?;
+    let extra = extras(main, &rows).await?;
 
     let mut cq = QueryBuilder::<Postgres>::new(format!(
         "SELECT count(*) FILTER (WHERE r.status = 'OPEN'), count(*) FILTER (WHERE r.status = 'IN_PROGRESS'), \
-                count(*) FILTER (WHERE {WAITING_SQL}), count(*) FILTER (WHERE {CLOSED_SQL}) \
-         FROM facility_repairs r WHERE true"
+                count(*) FILTER (WHERE {WAITING_SQL}), count(*) FILTER (WHERE {CLOSED_SQL}"
     ));
-    visibility(&mut cq, a);
     period_where(&mut cq, bounds);
+    cq.push(") FROM facility_repairs r WHERE true");
+    visibility(&mut cq, a);
     let c: (i64, i64, i64, i64) = cq.build_query_as().fetch_one(pool).await?;
 
     Ok(RepairRows {
-        items: rows.into_iter().map(|r| r.into_item(a)).collect(),
+        items: rows.into_iter().map(|r| r.into_item(a, &extra)).collect(),
         total,
         page,
         page_size,
@@ -357,38 +518,59 @@ pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairD
     qb.push(" WHERE r.id = ").push_bind(rid);
     visibility(&mut qb, a);
     let Some(row): Option<ItemRow> = qb.build_query_as().fetch_optional(pool).await? else { return Ok(None) };
-    let mut one = [row];
-    fill_claimers(main, &mut one).await?;
+    let one = [row];
+    let extra = extras(main, &one).await?;
     let [row] = one;
-    let item = row.into_item(a);
+    let item = row.into_item(a, &extra);
 
-    type Extra = (Option<Uuid>, Option<String>, Option<String>, Option<String>, Option<String>, String, String, Option<Uuid>, Option<String>);
+    type Extra = (Option<Uuid>, Option<String>, Option<String>, Option<String>, Option<String>, String, String, Option<Uuid>, Option<String>, Option<String>, Option<String>);
     let x: Extra = sqlx::query_as(
         "SELECT r.equipment_id, r.confirm_note, r.reason, to_char(r.parts_eta, 'DD/MM/YYYY'), r.legacy_links, r.area, r.location_detail, \
-                r.category_id, CASE WHEN r.status = 'MONITORING' THEN to_char(r.follow_until, 'DD/MM/YYYY') END \
+                r.category_id, CASE WHEN r.status = 'MONITORING' THEN to_char(r.follow_until, 'DD/MM/YYYY') END, \
+                r.vendor_reply, to_char(r.vendor_date, 'DD/MM/YYYY') \
          FROM facility_repairs r WHERE r.id = $1",
     )
     .bind(rid)
     .fetch_one(pool)
     .await?;
-    let (equipment_id, confirm_note, reason, parts_eta, legacy_links, area, location_detail, category_id, follow_until) = x;
+    let (equipment_id, confirm_note, reason, parts_eta, legacy_links, area, location_detail, category_id, follow_until, vendor_reply, vendor_date) = x;
 
-    let raw_events: Vec<(String, Option<Uuid>, Option<String>, String)> = sqlx::query_as(&format!(
-        "SELECT ev.kind, ev.user_id, ev.note, to_char(ev.created_at AT TIME ZONE {TZ}, {LONG}) \
+    let raw_events: Vec<(Uuid, String, Option<Uuid>, Option<String>, String)> = sqlx::query_as(&format!(
+        "SELECT ev.id, ev.kind, ev.user_id, ev.note, to_char(ev.created_at AT TIME ZONE {TZ}, {LONG}) \
          FROM facility_repair_events ev WHERE ev.repair_id = $1 ORDER BY ev.created_at, ev.id"
     ))
     .bind(rid)
     .fetch_all(pool)
     .await?;
-    let ids: Vec<Uuid> = raw_events.iter().filter_map(|e| e.1).collect();
+    let ids: Vec<Uuid> = raw_events.iter().filter_map(|e| e.2).collect();
     let names = lookup::user_names(main, &ids).await?;
-    let events: Vec<(String, String, Option<String>, String)> = raw_events
+    let parts: Vec<(String, String, i32, bool)> =
+        sqlx::query_as("SELECT kind, name, quantity, have FROM facility_repair_parts WHERE repair_id = $1 ORDER BY created_at, id").bind(rid).fetch_all(pool).await?;
+    let all_photos: Vec<(Uuid, String, String, bool, Option<Uuid>)> =
+        sqlx::query_as("SELECT id, stage, file_name, drive_file_id IS NULL, event_id FROM facility_repair_photos WHERE repair_id = $1 ORDER BY created_at, id").bind(rid).fetch_all(pool).await?;
+    let (mut photos, mut with_event) = (Vec::new(), Vec::new());
+    for (id, stage, name, pending, event) in all_photos {
+        let item = PhotoItem { id: id.to_string(), stage, name, pending };
+        match event {
+            Some(e) => with_event.push((e, item)),
+            None => photos.push(item),
+        }
+    }
+    let follow_label = logic::outcome_label("MONITORING");
+    let events: Vec<EventItem> = raw_events
         .into_iter()
-        .map(|(kind, user, note, at)| (kind, lookup::user_label(&names, user).unwrap_or_else(|| "Hệ thống".to_string()), note, at))
+        .map(|(eid, kind, user, note, at)| {
+            // Người ngoài kỹ thuật không thấy kết quả "Đang theo dõi" còn chờ duyệt
+            let hidden = kind == "PENDING" && !a.is_tech && user != Some(a.id) && note.as_deref().is_some_and(|n| n.starts_with(follow_label));
+            EventItem {
+                kind,
+                user: lookup::user_label(&names, user).unwrap_or_else(|| "Hệ thống".to_string()),
+                note: note.filter(|_| !hidden),
+                at,
+                photos: with_event.iter().filter(|(e, _)| *e == eid).map(|(_, p)| p.clone()).collect(),
+            }
+        })
         .collect();
-    let parts: Vec<(String, String, i32)> = sqlx::query_as("SELECT kind, name, quantity FROM facility_repair_parts WHERE repair_id = $1 ORDER BY created_at, id").bind(rid).fetch_all(pool).await?;
-    let photos: Vec<(Uuid, String, String, bool)> =
-        sqlx::query_as("SELECT id, stage, file_name, drive_file_id IS NULL FROM facility_repair_photos WHERE repair_id = $1 ORDER BY created_at, id").bind(rid).fetch_all(pool).await?;
 
     let device = match equipment_id {
         Some(eid) => device_info(main, eid).await?,
@@ -405,12 +587,14 @@ pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairD
         confirm_note,
         reason,
         parts_eta,
+        vendor_reply,
+        vendor_date,
         follow_until,
         today: crate::server::auto_plan::today_vn().format("%Y-%m-%d").to_string(),
         legacy_links,
-        events: events.into_iter().map(|(kind, user, note, at)| EventItem { kind, user, note, at }).collect(),
-        parts: parts.into_iter().map(|(kind, name, quantity)| PartItem { kind, name, quantity }).collect(),
-        photos: photos.into_iter().map(|(id, stage, name, pending)| PhotoItem { id: id.to_string(), stage, name, pending }).collect(),
+        events,
+        parts: parts.into_iter().map(|(kind, name, quantity, have)| PartItem { kind, name, quantity, have }).collect(),
+        photos,
         device,
         allowed,
     }))
@@ -464,27 +648,28 @@ pub async fn options(main: &PgPool, a: &Actor) -> Result<Options, sqlx::Error> {
         units: ["cái", "chiếc", "bộ", "m", "m²", "cuộn", "lần"].iter().map(|s| s.to_string()).collect(),
         my_department,
         my_name: a.full_name.clone(),
+        no_report: !a.can_report,
     })
 }
 
 pub async fn categories(main: &PgPool, include_inactive: bool) -> Result<Vec<Category>, sqlx::Error> {
     let pool = &data(main);
-    let rows: Vec<(Uuid, String, bool, bool)> = sqlx::query_as(&format!(
-        "SELECT id, name, requires_location, is_active FROM repair_categories {} ORDER BY sort_order, lower(name)",
+    let rows: Vec<(Uuid, String, bool, bool, String, bool)> = sqlx::query_as(&format!(
+        "SELECT id, name, requires_location, is_active, source, exact_name FROM repair_categories {} ORDER BY sort_order, lower(name)",
         if include_inactive { "" } else { "WHERE is_active" }
     ))
     .fetch_all(pool)
     .await?;
-    Ok(rows.into_iter().map(|(id, name, requires_location, is_active)| Category { id: id.to_string(), name, requires_location, is_active }).collect())
+    Ok(rows.into_iter().map(|(id, name, requires_location, is_active, source, exact_name)| Category { id: id.to_string(), name, requires_location, is_active, source, exact_name }).collect())
 }
 
-pub async fn search_devices(main: &PgPool, query: &str) -> Result<Vec<DeviceHit>, sqlx::Error> {
+pub async fn search_devices(main: &PgPool, a: &Actor, query: &str) -> Result<Vec<DeviceHit>, sqlx::Error> {
     // Phần 2 (B3 b): tìm thiết bị trong bản sao tra cứu ở database của Phiếu yêu cầu
     let pool = &data(main);
     let q = query.trim();
     // Mở từ danh sách thiết bị: truyền thẳng ID thiết bị
     if let Ok(id) = Uuid::parse_str(q) {
-        return by_ids(pool, &[id]).await;
+        return by_ids(pool, a, &[id]).await;
     }
     if q.chars().count() < 2 {
         return Ok(Vec::new());
@@ -502,10 +687,10 @@ pub async fn search_devices(main: &PgPool, query: &str) -> Result<Vec<DeviceHit>
     .bind(q)
     .fetch_all(pool)
     .await?;
-    attach_active(pool, rows).await
+    attach_active(pool, a, rows).await
 }
 
-async fn by_ids(pool: &PgPool, ids: &[Uuid]) -> Result<Vec<DeviceHit>, sqlx::Error> {
+async fn by_ids(pool: &PgPool, a: &Actor, ids: &[Uuid]) -> Result<Vec<DeviceHit>, sqlx::Error> {
     let rows: Vec<(Uuid, String, String, String, Option<String>, bool)> = sqlx::query_as(
         "SELECT e.id, e.code, e.name, COALESCE(e.group_name, ''), e.location, e.out_of_service_at IS NOT NULL FROM equipment_lookup e \
          WHERE e.deleted_at IS NULL AND e.id = ANY($1)",
@@ -513,20 +698,58 @@ async fn by_ids(pool: &PgPool, ids: &[Uuid]) -> Result<Vec<DeviceHit>, sqlx::Err
     .bind(ids)
     .fetch_all(pool)
     .await?;
-    attach_active(pool, rows).await
+    attach_active(pool, a, rows).await
 }
 
-async fn attach_active(pool: &PgPool, rows: Vec<(Uuid, String, String, String, Option<String>, bool)>) -> Result<Vec<DeviceHit>, sqlx::Error> {
+/// Yêu cầu đang xử lý của các thiết bị, kèm người xem có được xem yêu cầu đó không.
+struct ActiveRepair {
+    equipment_id: Uuid,
+    id: Uuid,
+    code: String,
+    status: String,
+    label: &'static str,
+    visible: bool,
+}
+
+async fn active_repairs(pool: &PgPool, a: &Actor, ids: &[Uuid]) -> Result<Vec<ActiveRepair>, sqlx::Error> {
+    type Row = (Uuid, Uuid, String, String, Option<String>, Option<Uuid>, Option<Uuid>, Option<Uuid>);
+    let rows: Vec<Row> = sqlx::query_as(&format!(
+        "SELECT equipment_id, id, code, status, confirm_status, reported_by, claimed_by, department_id FROM facility_repairs WHERE equipment_id = ANY($1) AND {ACTIVE_SQL}"
+    ))
+    .bind(ids)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(equipment_id, id, code, status, confirm, reported_by, claimed_by, dept)| ActiveRepair {
+            equipment_id,
+            id,
+            code,
+            // Người ngoài kỹ thuật thấy "Đang sửa" thay cho "Đang theo dõi" (người dùng chốt 22/12/2026)
+            label: if a.is_tech { logic::status_label(&status, confirm.as_deref()) } else { logic::outsider_label(&status, confirm.as_deref()) },
+            visible: a.sees(reported_by, claimed_by, dept, &status),
+            status,
+        })
+        .collect())
+}
+
+async fn attach_active(pool: &PgPool, a: &Actor, rows: Vec<(Uuid, String, String, String, Option<String>, bool)>) -> Result<Vec<DeviceHit>, sqlx::Error> {
     let ids: Vec<Uuid> = rows.iter().map(|r| r.0).collect();
-    let active: Vec<(Uuid, String, String)> =
-        sqlx::query_as(&format!("SELECT equipment_id, code, status FROM facility_repairs WHERE equipment_id = ANY($1) AND {ACTIVE_SQL}"))
-            .bind(&ids)
-            .fetch_all(pool)
-            .await?;
+    let active = active_repairs(pool, a, &ids).await?;
     Ok(rows
         .into_iter()
         .map(|(id, code, name, group_name, location, out_of_service)| {
-            let act = active.iter().find(|(e, _, _)| *e == id);
+            let act = active.iter().find(|r| r.equipment_id == id);
+            let active_code = act.filter(|r| r.visible).map(|r| r.code.clone());
+            let blocked = if out_of_service {
+                Some("Ngưng sử dụng".to_string())
+            } else {
+                // Đang theo dõi: vẫn báo được (lỗi mới, phiếu cũ quay về Đang sửa)
+                act.filter(|r| r.status != "MONITORING").map(|_| match &active_code {
+                    Some(c) => format!("Đang có yêu cầu {c}"),
+                    None => "Đang có yêu cầu đang xử lý".to_string(),
+                })
+            };
             DeviceHit {
                 id: id.to_string(),
                 code,
@@ -534,29 +757,30 @@ async fn attach_active(pool: &PgPool, rows: Vec<(Uuid, String, String, String, O
                 group_name,
                 location,
                 out_of_service,
-                active_code: act.map(|(_, c, _)| c.clone()),
-                active_label: act.map(|(_, _, s)| logic::status_label(s, None).to_string()),
+                active_code,
+                active_label: act.map(|r| r.label.to_string()),
+                blocked,
             }
         })
         .collect())
 }
 
-pub async fn badges(main: &PgPool, ids: &[String]) -> Result<Vec<Badge>, sqlx::Error> {
+pub async fn badges(main: &PgPool, a: &Actor, ids: &[String]) -> Result<Vec<Badge>, sqlx::Error> {
     let pool = &data(main);
     let ids: Vec<Uuid> = ids.iter().take(500).filter_map(|s| Uuid::parse_str(s.trim()).ok()).collect();
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let active: Vec<(Uuid, Uuid, String, Option<String>)> = sqlx::query_as(&format!(
-        "SELECT equipment_id, id, status, confirm_status FROM facility_repairs WHERE equipment_id = ANY($1) AND {ACTIVE_SQL}"
-    ))
-    .bind(&ids)
-    .fetch_all(pool)
-    .await?;
+    let active = active_repairs(pool, a, &ids).await?;
     let off: Vec<Uuid> = sqlx::query_scalar("SELECT id FROM equipment_lookup WHERE id = ANY($1) AND out_of_service_at IS NOT NULL").bind(&ids).fetch_all(pool).await?;
     let mut out: Vec<Badge> = active
         .into_iter()
-        .map(|(e, r, s, c)| Badge { equipment_id: e.to_string(), repair_id: r.to_string(), label: logic::status_label(&s, c.as_deref()).to_string(), out_of_service: false })
+        .map(|r| Badge {
+            equipment_id: r.equipment_id.to_string(),
+            repair_id: if r.visible { r.id.to_string() } else { String::new() },
+            label: r.label.to_string(),
+            out_of_service: false,
+        })
         .collect();
     for e in off {
         out.push(Badge { equipment_id: e.to_string(), repair_id: String::new(), label: "Ngưng sử dụng".to_string(), out_of_service: true });
@@ -580,8 +804,8 @@ struct Prepared {
 
 async fn prepare(pool: &PgPool, i: &ReportInput) -> Result<Prepared, RepairError> {
     let cat_id = parse_id(&i.category_id).or_else(|_| invalid("Chọn hạng mục sửa chữa."))?;
-    let cat: Option<(String, bool)> = sqlx::query_as("SELECT name, requires_location FROM repair_categories WHERE id = $1 AND is_active").bind(cat_id).fetch_optional(pool).await?;
-    let Some((cat_name, cat_requires)) = cat else { return invalid("Hạng mục không còn dùng. Chọn hạng mục khác.") };
+    let cat: Option<(String, bool, bool)> = sqlx::query_as("SELECT name, requires_location, exact_name FROM repair_categories WHERE id = $1 AND is_active").bind(cat_id).fetch_optional(pool).await?;
+    let Some((cat_name, cat_requires, cat_exact)) = cat else { return invalid("Hạng mục không còn dùng. Chọn hạng mục khác.") };
 
     let equipment_id = if i.equipment_id.trim().is_empty() { None } else { Some(parse_id(&i.equipment_id)?) };
     let mut target = i.target.trim().to_string();
@@ -609,6 +833,7 @@ async fn prepare(pool: &PgPool, i: &ReportInput) -> Result<Prepared, RepairError
     }
     logic::validate_report(&logic::ReportInput {
         category_requires_location: cat_requires,
+        category_exact_name: cat_exact,
         has_equipment: equipment_id.is_some(),
         target: &target,
         detail: &detail,
@@ -624,8 +849,47 @@ fn duplicate_active(eq_code: Option<String>) -> RepairError {
     RepairError::Invalid(format!("{} đã có yêu cầu sửa đang xử lý. Mở yêu cầu đó để ghi chú thêm.", eq_code.unwrap_or_else(|| "Thiết bị này".to_string())))
 }
 
+/// Lỗi mới trong lúc phiếu của thiết bị Đang theo dõi (người dùng chốt 22/12/2026, câu 7): phiếu cũ quay về Đang sửa, giữ
+/// người nhận, xóa hạn theo dõi, nội dung lỗi mới vào dòng thời gian; không tạo phiếu thứ hai. `None` = thiết bị không có
+/// phiếu đang theo dõi. Người báo không được xem phiếu cũ (bộ phận khác) thì lời nhắn không nêu mã phiếu và id trả về rỗng
+/// (không mở, không gửi ảnh vào phiếu đó được).
+async fn reopen_monitoring(main: &PgPool, w: &routing::Writer, a: &Actor, p: &Prepared, i: &ReportInput, dept_name: &str) -> Result<Option<(String, String)>, RepairError> {
+    let Some(eid) = p.equipment_id else { return Ok(None) };
+    let mut tx = w.pool.begin().await?;
+    type Row = (Uuid, String, Option<Uuid>, Option<Uuid>, Option<Uuid>);
+    let row: Option<Row> = sqlx::query_as("SELECT id, code, reported_by, claimed_by, department_id FROM facility_repairs WHERE equipment_id = $1 AND status = 'MONITORING' FOR UPDATE")
+        .bind(eid)
+        .fetch_optional(&mut *tx)
+        .await?;
+    let Some((rid, code, reported_by, claimed_by, dept)) = row else { return Ok(None) };
+    sqlx::query("UPDATE facility_repairs SET status = 'IN_PROGRESS', follow_until = NULL, sheet_dirty = true WHERE id = $1").bind(rid).execute(&mut *tx).await?;
+    let from = if dept_name.is_empty() { String::new() } else { format!("{dept_name} · ") };
+    let note = format!("{}\n({from}{} · {})", p.description, logic::priority_label(&i.priority), p.detail);
+    event(&mut tx, rid, a.id, "REOPEN", Some(note.trim())).await?;
+    let mut audits = Vec::new();
+    log(&mut audits, a.id, rid, "UPDATE", format!("Lỗi mới khi đang theo dõi {code}"), json!({ "status": "MONITORING" }), json!({ "status": "IN_PROGRESS" }));
+    tx.commit().await?;
+    flush(main, audits).await?;
+    crate::server::scheduler::wake();
+    let eq = p.eq_code.clone().unwrap_or_default();
+    Ok(Some(if a.sees(reported_by, claimed_by, dept, "IN_PROGRESS") {
+        (format!("Đã ghi lỗi mới của {eq} vào {code}; yêu cầu quay về Đang sửa"), rid.to_string())
+    } else {
+        (format!("Đã ghi nhận lỗi mới của {eq}"), String::new())
+    }))
+}
+
 /// Báo sửa. Trả về (thông báo, id yêu cầu). S3: form đã bỏ ô Khu vực, phiếu mới để trống cột KHU VỰC.
-pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String, String), RepairError> {
+/// Thiết bị có phiếu Đang theo dõi: xem `reopen_monitoring`.
+/// `true` ở vị trí thứ hai = lỗi mới ghi vào phiếu cũ, không tạo phiếu.
+pub async fn report_or_reopen(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<((String, String), bool), RepairError> {
+    if !a.can_report {
+        return invalid("Người theo dõi thuộc bộ phận kỹ thuật không tạo yêu cầu sửa chữa.");
+    }
+    if !i.equipment_id.trim().is_empty() {
+        // Phiếu theo dõi đã qua hạn mà việc nền chưa kịp chạy: hoàn thành trước, lỗi này là yêu cầu mới
+        expire_monitoring(main).await?;
+    }
     let w = writer(main)?;
     let pool = &w.pool;
     let mut audits = Vec::new();
@@ -635,6 +899,10 @@ pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String
         Some(d) => sqlx::query_scalar("SELECT name FROM departments WHERE id = $1").bind(d).fetch_optional(main).await?.unwrap_or_default(),
         None => String::new(),
     };
+
+    if let Some(done) = reopen_monitoring(main, &w, a, &p, i, &dept_name).await? {
+        return Ok((done, true));
+    }
 
     let mut tx = pool.begin().await?;
     let inserted: Result<(Uuid, String), sqlx::Error> = sqlx::query_as(
@@ -666,7 +934,12 @@ pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String
     tx.commit().await?;
     flush(main, audits).await?;
     crate::server::scheduler::wake();
-    Ok((format!("Đã gửi yêu cầu {code}"), rid.to_string()))
+    Ok(((format!("Đã gửi yêu cầu {code}"), rid.to_string()), false))
+}
+
+#[cfg(test)]
+pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String, String), RepairError> {
+    report_or_reopen(main, a, i).await.map(|(o, _)| o)
 }
 
 /// Người báo gửi "Bổ sung thông tin" sau khi kỹ thuật ghi "Cần bổ sung thông tin": sửa nội dung phiếu (cùng quy tắc Báo
@@ -718,6 +991,10 @@ struct Locked {
     code: String,
     claimer_name: Option<String>,
     equipment_id: Option<Uuid>,
+    department_id: Option<Uuid>,
+    assigned_by: Option<Uuid>,
+    pending_result: Option<Value>,
+    pending_by: Option<Uuid>,
 }
 
 impl Locked {
@@ -729,35 +1006,81 @@ impl Locked {
             is_claimer: self.claimed_by == Some(a.id),
             is_done_by: self.done_by == Some(a.id),
             is_admin: a.is_admin,
+            is_head: a.heads(self.department_id),
             can_handle: a.can_handle,
         })
     }
 }
 
 async fn lock(main: &PgPool, conn: &mut PgConnection, a: &Actor, rid: Uuid) -> Result<Locked, RepairError> {
-    type Row = (String, Option<String>, Option<Uuid>, Option<Uuid>, Option<Uuid>, String, Option<String>, Option<Uuid>, Option<Uuid>);
+    #[derive(FromRow)]
+    struct Row {
+        status: String,
+        confirm_status: Option<String>,
+        reported_by: Option<Uuid>,
+        claimed_by: Option<Uuid>,
+        done_by: Option<Uuid>,
+        code: String,
+        equipment_id: Option<Uuid>,
+        department_id: Option<Uuid>,
+        assigned_by: Option<Uuid>,
+        pending_result: Option<Value>,
+        pending_by: Option<Uuid>,
+    }
     let row: Option<Row> = sqlx::query_as(
-        "SELECT r.status, r.confirm_status, r.reported_by, r.claimed_by, r.done_by, r.code, NULL::text, r.equipment_id, r.department_id \
-         FROM facility_repairs r WHERE r.id = $1 FOR UPDATE OF r",
+        "SELECT status, confirm_status, reported_by, claimed_by, done_by, code, equipment_id, department_id, assigned_by, pending_result, pending_by \
+         FROM facility_repairs WHERE id = $1 FOR UPDATE",
     )
     .bind(rid)
     .fetch_optional(conn)
     .await?;
-    match row {
-        // Người xem thường chỉ biết tới yêu cầu của mình/bộ phận mình
-        Some((st, _, reported_by, _, _, _, _, _, dept)) if !a.can_handle && ((reported_by != Some(a.id) && (a.department_id.is_none() || dept != a.department_id)) || st == "MONITORING") => invalid("Không tìm thấy yêu cầu sửa."),
-        Some((status, confirm, reported_by, claimed_by, done_by, code, _, equipment_id, _)) => {
-            // Phần 2 (C6 a): tên người nhận đọc ở database chính
-            let names = lookup::user_names(main, &claimed_by.into_iter().collect::<Vec<_>>()).await?;
-            let claimer_name = lookup::user_label(&names, claimed_by);
-            Ok(Locked { status, confirm, reported_by, claimed_by, done_by, code, claimer_name, equipment_id })
-        }
-        None => invalid("Không tìm thấy yêu cầu sửa."),
+    // Không được xem thì trả lời như không có phiếu
+    let Some(r) = row.filter(|r| a.sees(r.reported_by, r.claimed_by, r.department_id, &r.status)) else { return invalid("Không tìm thấy yêu cầu sửa.") };
+    // Phần 2 (C6 a): tên người nhận đọc ở database chính
+    let names = lookup::user_names(main, &r.claimed_by.into_iter().collect::<Vec<_>>()).await?;
+    Ok(Locked {
+        claimer_name: lookup::user_label(&names, r.claimed_by),
+        status: r.status,
+        confirm: r.confirm_status,
+        reported_by: r.reported_by,
+        claimed_by: r.claimed_by,
+        done_by: r.done_by,
+        code: r.code,
+        equipment_id: r.equipment_id,
+        department_id: r.department_id,
+        assigned_by: r.assigned_by,
+        pending_result: r.pending_result,
+        pending_by: r.pending_by,
+    })
+}
+
+/// Người theo dõi thuộc bộ phận kỹ thuật (giao phiếu được). Chưa chọn bộ phận kỹ thuật thì không có ai.
+pub async fn assignees(main: &PgPool, a: &Actor) -> Result<Assignees, RepairError> {
+    if !a.can_handle {
+        return invalid("Bạn không có quyền giao phiếu.");
     }
+    let Some(dept) = super::store::tech_department(main).await? else { return Ok(Assignees::default()) };
+    let rows: Vec<(Uuid, String)> =
+        sqlx::query_as("SELECT id, full_name FROM users WHERE department_id = $1 AND role = 'VIEWER' AND is_active AND deleted_at IS NULL ORDER BY full_name, id").bind(dept).fetch_all(main).await?;
+    Ok(Assignees { configured: true, people: rows.into_iter().map(|(id, name)| Assignee { id: id.to_string(), name }).collect() })
+}
+
+/// Nhận sửa rồi giao cho một Người theo dõi thuộc bộ phận kỹ thuật: người đó là người nhận, kết quả phải được duyệt.
+pub async fn assign(main: &PgPool, a: &Actor, id: &str, user_id: &str) -> Result<(String, String), RepairError> {
+    let list = assignees(main, a).await?;
+    if !list.configured {
+        return invalid("Chưa chọn bộ phận kỹ thuật ở Cài đặt ứng dụng.");
+    }
+    let Some(who) = list.people.into_iter().find(|p| p.id == user_id.trim()) else { return invalid("Chọn người theo dõi thuộc bộ phận kỹ thuật.") };
+    take(main, a, id, Some((parse_id(&who.id)?, who.name))).await
 }
 
 /// Nhận sửa: lưu người nhận và giờ nhận. Đã có người nhận thì báo rõ ai nhận.
 pub async fn claim(main: &PgPool, a: &Actor, id: &str) -> Result<(String, String), RepairError> {
+    take(main, a, id, None).await
+}
+
+async fn take(main: &PgPool, a: &Actor, id: &str, to: Option<(Uuid, String)>) -> Result<(String, String), RepairError> {
     let rid = parse_id(id)?;
     let w = writer(main)?;
     let mut audits = Vec::new();
@@ -768,7 +1091,7 @@ pub async fn claim(main: &PgPool, a: &Actor, id: &str) -> Result<(String, String
     }
     match l.status.as_str() {
         "OPEN" => {}
-        "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR" | "PROPOSE_SCRAP" | "MONITORING" => {
+        "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR" | "PROPOSE_SCRAP" | "MONITORING" | "PENDING_APPROVAL" => {
             let who = l.claimer_name.clone().unwrap_or_else(|| "người khác".to_string());
             return invalid(if l.claimed_by == Some(a.id) { format!("Bạn đã nhận sửa {} rồi.", l.code) } else { format!("{who} đã nhận sửa {} trước bạn.", l.code) });
         }
@@ -778,18 +1101,27 @@ pub async fn claim(main: &PgPool, a: &Actor, id: &str) -> Result<(String, String
         return invalid(format!("{} đang chờ người báo bổ sung thông tin.", l.code));
     }
     sqlx::query(
-        "UPDATE facility_repairs SET status = 'IN_PROGRESS', claimed_by = $2, claimed_at = now(), sheet_dirty = true WHERE id = $1 AND status = 'OPEN'",
+        "UPDATE facility_repairs SET status = 'IN_PROGRESS', claimed_by = $2, claimed_at = now(), assigned_by = $3, sheet_dirty = true WHERE id = $1 AND status = 'OPEN'",
     )
     .bind(rid)
-    .bind(a.id)
+    .bind(to.as_ref().map_or(a.id, |t| t.0))
+    .bind(to.as_ref().map(|_| a.id))
     .execute(&mut *tx)
     .await?;
-    event(&mut tx, rid, a.id, "CLAIM", None).await?;
-    log(&mut audits, a.id, rid, "UPDATE", format!("Nhận sửa {}", l.code), json!({ "status": "OPEN" }), json!({ "status": "IN_PROGRESS", "claimed_by": a.id.to_string() }));
+    let (what, done) = match &to {
+        None => (format!("Nhận sửa {}", l.code), format!("Đã nhận sửa {}", l.code)),
+        Some((_, name)) => (format!("Giao {} cho {name}", l.code), format!("Đã giao {} cho {name}", l.code)),
+    };
+    match &to {
+        None => event(&mut tx, rid, a.id, "CLAIM", None).await?,
+        Some((_, name)) => event(&mut tx, rid, a.id, "ASSIGN", Some(&format!("Giao cho {name}"))).await?,
+    }
+    let owner = to.as_ref().map_or(a.id, |t| t.0);
+    log(&mut audits, a.id, rid, "UPDATE", what, json!({ "status": "OPEN" }), json!({ "status": "IN_PROGRESS", "claimed_by": owner.to_string() }));
     tx.commit().await?;
     flush(main, audits).await?;
     crate::server::scheduler::wake();
-    Ok((format!("Đã nhận sửa {}", l.code), rid.to_string()))
+    Ok((done, rid.to_string()))
 }
 
 /// Trả lại hàng đợi: chỉ người đã nhận hoặc Admin.
@@ -806,7 +1138,7 @@ pub async fn release(main: &PgPool, a: &Actor, id: &str, note: &str) -> Result<(
             _ => "Chỉ trả lại được yêu cầu đang sửa hoặc đang chờ.".to_string(),
         });
     }
-    sqlx::query("UPDATE facility_repairs SET status = 'OPEN', claimed_by = NULL, claimed_at = NULL, sheet_dirty = true WHERE id = $1").bind(rid).execute(&mut *tx).await?;
+    sqlx::query("UPDATE facility_repairs SET status = 'OPEN', claimed_by = NULL, claimed_at = NULL, assigned_by = NULL, sheet_dirty = true WHERE id = $1").bind(rid).execute(&mut *tx).await?;
     event(&mut tx, rid, a.id, "RELEASE", note.as_deref()).await?;
     log(&mut audits, a.id, rid, "UPDATE", format!("Trả lại hàng đợi {}", l.code), json!({ "status": l.status }), json!({ "status": "OPEN" }));
     tx.commit().await?;
@@ -815,21 +1147,18 @@ pub async fn release(main: &PgPool, a: &Actor, id: &str, note: &str) -> Result<(
     Ok((format!("Đã trả {} về hàng đợi", l.code), rid.to_string()))
 }
 
-fn parse_eta(raw: &str) -> Result<Option<NaiveDate>, RepairError> {
+fn parse_date(raw: &str, what: &str) -> Result<Option<NaiveDate>, RepairError> {
     let t = raw.trim();
     if t.is_empty() {
         return Ok(None);
     }
-    NaiveDate::parse_from_str(t, "%Y-%m-%d").map(Some).or_else(|_| invalid("Ngày dự kiến có vật tư không đúng."))
+    NaiveDate::parse_from_str(t, "%Y-%m-%d").map(Some).or_else(|_| invalid(format!("{what} không đúng.")))
 }
 
-/// Ghi kết quả (các lựa chọn ở `logic::OUTCOMES`). "Không nhận phiếu này" đưa phiếu về Chờ xử lý (bỏ người nhận, lý do ghi
-/// vào dòng thời gian) để người khác nhận; các kết quả khác giữ cách cũ.
-pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) -> Result<(String, String), RepairError> {
-    let rid = parse_id(id)?;
-    let reason = clean_text(&i.reason, logic::MAX_TEXT, "Ghi chú", false)?;
+/// Bỏ dòng trống, kiểm tên và số lượng của danh sách vật tư.
+fn clean_parts(raw: &[PartInput]) -> Result<Vec<PartInput>, RepairError> {
     let mut parts: Vec<PartInput> = Vec::new();
-    for p in &i.parts {
+    for p in raw {
         let name = p.name.trim();
         if name.is_empty() {
             continue;
@@ -840,18 +1169,103 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
         if !(1..=100_000).contains(&p.quantity) {
             return invalid("Số lượng vật tư phải từ 1 đến 100000.");
         }
-        parts.push(PartInput { kind: if p.kind == "THIET_BI" { "THIET_BI".into() } else { "VAT_TU".into() }, name: name.to_string(), quantity: p.quantity });
+        parts.push(PartInput { kind: if p.kind == "THIET_BI" { "THIET_BI".into() } else { "VAT_TU".into() }, name: name.to_string(), quantity: p.quantity, have: p.have });
     }
     if parts.len() > 30 {
         return invalid("Tối đa 30 dòng vật tư.");
     }
-    logic::validate_result(&i.outcome, reason.as_deref().unwrap_or(""), parts.len()).map_err(RepairError::Invalid)?;
-    let eta = parse_eta(&i.eta)?;
-    let follow: Option<NaiveDate> = if i.outcome == "MONITORING" {
-        let today = crate::components::ui::day::Day::from(crate::server::auto_plan::today_vn());
-        logic::validate_follow(&i.follow_until, today).map_err(RepairError::Invalid)?.to_naive()
+    Ok(parts)
+}
+
+async fn save_parts(conn: &mut PgConnection, rid: Uuid, parts: &[PartInput]) -> Result<(), sqlx::Error> {
+    sqlx::query("DELETE FROM facility_repair_parts WHERE repair_id = $1").bind(rid).execute(&mut *conn).await?;
+    if parts.is_empty() {
+        return Ok(());
+    }
+    let mut qb = QueryBuilder::<Postgres>::new("INSERT INTO facility_repair_parts (repair_id, kind, name, quantity, have, created_at) ");
+    // Giữ thứ tự dòng: danh sách đọc theo created_at
+    qb.push_values(parts.iter().enumerate(), |mut b, (n, p)| {
+        b.push_bind(rid).push_bind(&p.kind).push_bind(&p.name).push_bind(p.quantity as i32).push_bind(p.have).push(format!("now() + interval '{n} microseconds'"));
+    });
+    qb.build().execute(&mut *conn).await?;
+    Ok(())
+}
+
+/// Áp một kết quả đã kiểm vào phiếu (ghi thẳng, hoặc khi kết quả của người được giao được duyệt). `by` = người ghi kết quả.
+/// "Không nhận phiếu này" và "Cần bổ sung thông tin" đưa phiếu về Chờ xử lý (bỏ người nhận). Trả về trạng thái mới.
+async fn apply_result(conn: &mut PgConnection, rid: Uuid, i: &ResultInput, by: Uuid) -> Result<&'static str, RepairError> {
+    let reason = Some(i.reason.trim()).filter(|r| !r.is_empty());
+    let new_status = match i.outcome.as_str() {
+        "DONE" => "DONE",
+        "MONITORING" => "MONITORING",
+        "WAITING_PARTS" => "WAITING_PARTS",
+        "WAITING_VENDOR" => "WAITING_VENDOR",
+        "NOT_DONE" | "NEED_INFO" => "OPEN",
+        _ => "PROPOSE_SCRAP",
+    };
+    if i.outcome == "NEED_INFO" {
+        // Cần bổ sung thông tin: phiếu về Chờ xử lý (nhãn "Cần bổ sung", chưa nhận được), chờ người báo bổ sung
+        sqlx::query(
+            "UPDATE facility_repairs SET status = 'OPEN', claimed_by = NULL, claimed_at = NULL, assigned_by = NULL, confirm_status = 'NEED_INFO', confirm_note = $2, \
+                    confirmed_by = $3, confirmed_at = now(), follow_until = NULL, pending_result = NULL, pending_by = NULL, sheet_dirty = true WHERE id = $1",
+        )
+        .bind(rid)
+        .bind(reason)
+        .bind(by)
+        .execute(&mut *conn)
+        .await?;
+    } else if new_status == "OPEN" {
+        // Không nhận phiếu này: như Trả lại hàng đợi, kèm lý do
+        sqlx::query(
+            "UPDATE facility_repairs SET status = 'OPEN', claimed_by = NULL, claimed_at = NULL, assigned_by = NULL, follow_until = NULL, \
+                    pending_result = NULL, pending_by = NULL, sheet_dirty = true WHERE id = $1",
+        )
+        .bind(rid)
+        .execute(&mut *conn)
+        .await?;
     } else {
-        None
+        sqlx::query(
+            "UPDATE facility_repairs SET status = $2, reason = $3, resolution = CASE WHEN $2 = 'DONE' THEN $3 ELSE resolution END, \
+                    parts_eta = CASE WHEN $2 = 'WAITING_PARTS' THEN $4 ELSE parts_eta END, \
+                    vendor_reply = CASE WHEN $2 = 'WAITING_VENDOR' THEN NULL ELSE vendor_reply END, vendor_date = CASE WHEN $2 = 'WAITING_VENDOR' THEN NULL ELSE vendor_date END, \
+                    done_by = CASE WHEN $5 THEN $6 ELSE NULL END, done_at = CASE WHEN $5 THEN now() ELSE NULL END, follow_until = $7, \
+                    pending_result = NULL, pending_by = NULL, sheet_dirty = true \
+             WHERE id = $1",
+        )
+        .bind(rid)
+        .bind(new_status)
+        .bind(reason)
+        .bind(parse_date(&i.eta, "Ngày dự kiến có vật tư")?)
+        .bind(logic::is_closed(new_status))
+        .bind(by)
+        .bind(if new_status == "MONITORING" { parse_date(&i.follow_until, "Thời hạn theo dõi")? } else { None })
+        .execute(&mut *conn)
+        .await?;
+    }
+    if new_status == "WAITING_PARTS" {
+        save_parts(conn, rid, &i.parts).await?;
+    }
+    Ok(new_status)
+}
+
+/// Ghi kết quả (các lựa chọn ở `logic::OUTCOMES`). Người được giao (Người theo dõi) ghi thì phiếu thành "Chờ duyệt · <kết
+/// quả>", chỉ có hiệu lực khi được duyệt (`decide_result`); người tự nhận sửa và Admin ghi thì có hiệu lực ngay.
+pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) -> Result<(String, String), RepairError> {
+    let rid = parse_id(id)?;
+    let reason = clean_text(&i.reason, logic::MAX_TEXT, "Ghi chú", false)?;
+    let parts = clean_parts(&i.parts)?;
+    logic::validate_result(&i.outcome, reason.as_deref().unwrap_or(""), parts.len()).map_err(RepairError::Invalid)?;
+    parse_date(&i.eta, "Ngày dự kiến có vật tư")?;
+    if i.outcome == "MONITORING" {
+        let today = crate::components::ui::day::Day::from(crate::server::auto_plan::today_vn());
+        logic::validate_follow(&i.follow_until, today).map_err(RepairError::Invalid)?;
+    }
+    let input = ResultInput {
+        outcome: i.outcome.clone(),
+        reason: reason.clone().unwrap_or_default(),
+        parts: if i.outcome == "WAITING_PARTS" { parts } else { Vec::new() },
+        eta: if i.outcome == "WAITING_PARTS" { i.eta.trim().to_string() } else { String::new() },
+        follow_until: if i.outcome == "MONITORING" { i.follow_until.trim().to_string() } else { String::new() },
     };
 
     let w = writer(main)?;
@@ -864,79 +1278,45 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
             _ => "Chỉ ghi kết quả được cho yêu cầu đang sửa hoặc đang chờ.".to_string(),
         });
     }
-    let (new_status, kind) = match i.outcome.as_str() {
-        "DONE" => ("DONE", "DONE"),
-        "MONITORING" => ("MONITORING", "MONITOR"),
-        "WAITING_PARTS" => ("WAITING_PARTS", "PARTS"),
-        "WAITING_VENDOR" => ("WAITING_VENDOR", "VENDOR"),
-        "NOT_DONE" => ("OPEN", "NOT_DONE"),
-        "NEED_INFO" => ("OPEN", "NEED_INFO"),
-        _ => ("PROPOSE_SCRAP", "SCRAP_PROPOSE"),
-    };
-    if kind == "NEED_INFO" {
-        // Cần bổ sung thông tin: phiếu về Chờ xử lý (nhãn "Cần bổ sung", chưa nhận được), chờ người báo bổ sung
-        sqlx::query(
-            "UPDATE facility_repairs SET status = 'OPEN', claimed_by = NULL, claimed_at = NULL, confirm_status = 'NEED_INFO', confirm_note = $2, \
-                    confirmed_by = $3, confirmed_at = now(), follow_until = NULL, sheet_dirty = true WHERE id = $1",
-        )
-        .bind(rid)
-        .bind(&reason)
-        .bind(a.id)
-        .execute(&mut *tx)
-        .await?;
-    } else if new_status == "OPEN" {
-        // Không nhận phiếu này: như Trả lại hàng đợi, kèm lý do
-        sqlx::query("UPDATE facility_repairs SET status = 'OPEN', claimed_by = NULL, claimed_at = NULL, follow_until = NULL, sheet_dirty = true WHERE id = $1").bind(rid).execute(&mut *tx).await?;
-    } else {
-        let closes = logic::is_closed(new_status);
-        sqlx::query(
-            "UPDATE facility_repairs SET status = $2, reason = $3, resolution = CASE WHEN $2 = 'DONE' THEN $3 ELSE resolution END, \
-                    parts_eta = CASE WHEN $2 = 'WAITING_PARTS' THEN $4 ELSE parts_eta END, \
-                    done_by = CASE WHEN $5 THEN $6 ELSE NULL END, done_at = CASE WHEN $5 THEN now() ELSE NULL END, follow_until = $7, sheet_dirty = true \
-             WHERE id = $1",
-        )
-        .bind(rid)
-        .bind(new_status)
-        .bind(&reason)
-        .bind(eta)
-        .bind(closes)
-        .bind(a.id)
-        .bind(follow)
-        .execute(&mut *tx)
-        .await?;
+    let label = logic::outcome_label(&input.outcome);
+    if l.assigned_by.is_some() && !a.can_handle {
+        sqlx::query("UPDATE facility_repairs SET status = 'PENDING_APPROVAL', pending_result = $2, pending_by = $3, follow_until = NULL, sheet_dirty = true WHERE id = $1")
+            .bind(rid)
+            .bind(serde_json::to_value(&input).map_err(|e| sqlx::Error::Encode(e.into()))?)
+            .bind(a.id)
+            .execute(&mut *tx)
+            .await?;
+        event(&mut tx, rid, a.id, "PENDING", Some(&result_text(&input))).await?;
+        log(&mut audits, a.id, rid, "UPDATE", format!("{label} {} (chờ duyệt)", l.code), json!({ "status": l.status }), json!({ "status": "PENDING_APPROVAL", "outcome": input.outcome }));
+        tx.commit().await?;
+        flush(main, audits).await?;
+        crate::server::scheduler::wake();
+        return Ok((format!("Đã gửi kết quả {}, chờ duyệt", l.code), rid.to_string()));
     }
-    if new_status == "WAITING_PARTS" {
-        sqlx::query("DELETE FROM facility_repair_parts WHERE repair_id = $1").bind(rid).execute(&mut *tx).await?;
-        for p in &parts {
-            sqlx::query("INSERT INTO facility_repair_parts (repair_id, kind, name, quantity) VALUES ($1, $2, $3, $4)").bind(rid).bind(&p.kind).bind(&p.name).bind(p.quantity as i32).execute(&mut *tx).await?;
+    let new_status = apply_result(&mut tx, rid, &input, a.id).await?;
+    let (kind, note_text) = match input.outcome.as_str() {
+        "DONE" => ("DONE", reason.clone()),
+        "MONITORING" => {
+            let until = format!("Theo dõi đến {}", dmy(&input.follow_until));
+            ("MONITOR", Some(reason.as_ref().map_or(until.clone(), |r| format!("{until}. {r}"))))
         }
-    }
-    let note_text = match (new_status, &reason) {
-        ("WAITING_PARTS", r) => {
-            let list = parts.iter().map(|p| format!("{} x{}", p.name, p.quantity)).collect::<Vec<_>>().join("; ");
-            Some(match r {
-                Some(r) => format!("{list}. {r}"),
-                None => list,
-            })
+        "WAITING_PARTS" => {
+            let list = input.parts.iter().map(|p| format!("{} x{}", p.name, p.quantity)).collect::<Vec<_>>().join("; ");
+            ("PARTS", Some(reason.as_ref().map_or(list.clone(), |r| format!("{list}. {r}"))))
         }
-        ("MONITORING", r) => {
-            let until = format!("Theo dõi đến {}", follow.map(|d| d.format("%d/%m/%Y").to_string()).unwrap_or_default());
-            Some(match r {
-                Some(r) => format!("{until}. {r}"),
-                None => until,
-            })
-        }
-        (_, r) => r.clone(),
+        "WAITING_VENDOR" => ("VENDOR", reason.clone()),
+        "NOT_DONE" => ("NOT_DONE", reason.clone()),
+        "NEED_INFO" => ("NEED_INFO", reason.clone()),
+        _ => ("SCRAP_PROPOSE", reason.clone()),
     };
     event(&mut tx, rid, a.id, kind, note_text.as_deref()).await?;
-    let label = logic::OUTCOMES.iter().find(|(k, _)| *k == i.outcome).map(|(_, l)| *l).unwrap_or("");
     log(&mut audits, a.id, rid, "UPDATE", format!("{label} {}", l.code), json!({ "status": l.status }), json!({ "status": new_status, "reason": reason }));
     tx.commit().await?;
     flush(main, audits).await?;
     crate::server::scheduler::wake();
-    let msg = match i.outcome.as_str() {
+    let msg = match input.outcome.as_str() {
         "DONE" => format!("Đã ghi {} hoạt động bình thường", l.code),
-        "MONITORING" => format!("Đã ghi {} đang theo dõi đến {}", l.code, follow.map(|d| d.format("%d/%m/%Y").to_string()).unwrap_or_default()),
+        "MONITORING" => format!("Đã ghi {} đang theo dõi đến {}", l.code, dmy(&input.follow_until)),
         "WAITING_PARTS" => format!("Đã ghi {} đang thiếu vật tư", l.code),
         "WAITING_VENDOR" => format!("Đã ghi {} đang chờ nhà thầu phản hồi", l.code),
         "NOT_DONE" => format!("Đã trả {} về Chờ xử lý (không nhận phiếu này)", l.code),
@@ -944,6 +1324,122 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
         _ => format!("Đã đề xuất hủy {}; chờ Admin duyệt", l.code),
     };
     Ok((msg, rid.to_string()))
+}
+
+/// Duyệt kết quả của người được giao (kết quả có hiệu lực, người hoàn thành = người ghi) hoặc trả lại (bắt buộc lý do;
+/// phiếu về Đang sửa cho người đó).
+pub async fn decide_result(main: &PgPool, a: &Actor, id: &str, approve: bool, note: &str) -> Result<(String, String), RepairError> {
+    let rid = parse_id(id)?;
+    let note = clean_text(note, logic::MAX_TEXT, "lý do trả lại", !approve)?;
+    let w = writer(main)?;
+    let mut audits = Vec::new();
+    let mut tx = w.pool.begin().await?;
+    let l = lock(main, &mut tx, a, rid).await?;
+    if !l.allowed(a).approve {
+        return invalid(if l.status == "PENDING_APPROVAL" { "Chỉ Admin hoặc Người quản trị thuộc bộ phận kỹ thuật duyệt được." } else { "Yêu cầu này không chờ duyệt kết quả." });
+    }
+    let (Some(input), Some(by)) = (pending_input(l.pending_result.as_ref()), l.pending_by) else { return invalid("Không đọc được kết quả chờ duyệt.") };
+    let label = logic::outcome_label(&input.outcome);
+    let (msg, summary, status) = if approve {
+        let status = apply_result(&mut tx, rid, &input, by).await?;
+        event(&mut tx, rid, a.id, "APPROVE", Some(&result_text(&input))).await?;
+        (format!("Đã duyệt {}: {label}", l.code), format!("Duyệt kết quả {}: {label}", l.code), status)
+    } else {
+        sqlx::query("UPDATE facility_repairs SET status = 'IN_PROGRESS', pending_result = NULL, pending_by = NULL, sheet_dirty = true WHERE id = $1").bind(rid).execute(&mut *tx).await?;
+        event(&mut tx, rid, a.id, "RETURN", note.as_deref()).await?;
+        (format!("Đã trả lại {}", l.code), format!("Trả lại kết quả {}", l.code), "IN_PROGRESS")
+    };
+    log(&mut audits, a.id, rid, "UPDATE", summary, json!({ "status": l.status, "outcome": input.outcome }), json!({ "status": status, "reason": note }));
+    tx.commit().await?;
+    flush(main, audits).await?;
+    crate::server::scheduler::wake();
+    Ok((msg, rid.to_string()))
+}
+
+const UPDATER_ONLY: &str = "Chỉ người tạo yêu cầu, trưởng bộ phận đó, người nhận sửa hoặc Admin cập nhật được.";
+
+/// Cửa sổ Thêm vật tư: lưu danh sách (ô "Đã có" từng dòng), ngày dự kiến, ghi chú rồi chuyển phiếu về Đang sửa cho người
+/// nhận sửa. Không bắt tick hết "Đã có" (người dùng chốt 22/12/2026, câu 3).
+pub async fn parts_ready(main: &PgPool, a: &Actor, id: &str, i: &PartsInput) -> Result<(String, String), RepairError> {
+    let rid = parse_id(id)?;
+    let note = clean_text(&i.note, logic::MAX_TEXT, "Ghi chú", false)?;
+    let parts = clean_parts(&i.parts)?;
+    let eta = parse_date(&i.eta, "Ngày dự kiến có vật tư")?;
+    let w = writer(main)?;
+    let mut tx = w.pool.begin().await?;
+    let l = lock(main, &mut tx, a, rid).await?;
+    if !l.allowed(a).parts {
+        return invalid(if l.status == "WAITING_PARTS" { UPDATER_ONLY } else { "Yêu cầu này không còn thiếu vật tư." });
+    }
+    save_parts(&mut tx, rid, &parts).await?;
+    sqlx::query("UPDATE facility_repairs SET status = 'IN_PROGRESS', parts_eta = $2, sheet_dirty = true WHERE id = $1").bind(rid).bind(eta).execute(&mut *tx).await?;
+    let list = |have: bool| parts.iter().filter(|p| p.have == have).map(|p| format!("{} × {}", p.name, p.quantity)).collect::<Vec<_>>().join("; ");
+    let (ready, missing) = (list(true), list(false));
+    let mut text = "Đã đủ vật tư, chuyển kỹ thuật sửa.".to_string();
+    if !ready.is_empty() {
+        text += &format!("\nĐã có: {ready}");
+    }
+    if !missing.is_empty() {
+        text += &format!("\nChưa đánh dấu “Đã có”: {missing}");
+    }
+    if let Some(n) = &note {
+        text += &format!("\n{n}");
+    }
+    finish_update(main, tx, a, rid, &l, "PARTS_OK", &text).await
+}
+
+/// Cửa sổ Cập nhật nhà thầu: phản hồi (bắt buộc), ngày hẹn; phiếu về Đang sửa cho người nhận sửa.
+pub async fn vendor_ready(main: &PgPool, a: &Actor, id: &str, reply: &str, date: &str) -> Result<(String, String), RepairError> {
+    let rid = parse_id(id)?;
+    let reply = clean_text(reply, logic::MAX_TEXT, "phản hồi của nhà thầu", true)?.unwrap_or_default();
+    let date = parse_date(date, "Ngày nhà thầu hẹn")?;
+    let w = writer(main)?;
+    let mut tx = w.pool.begin().await?;
+    let l = lock(main, &mut tx, a, rid).await?;
+    if !l.allowed(a).vendor {
+        return invalid(if l.status == "WAITING_VENDOR" { UPDATER_ONLY } else { "Yêu cầu này không còn chờ nhà thầu." });
+    }
+    sqlx::query("UPDATE facility_repairs SET status = 'IN_PROGRESS', vendor_reply = $2, vendor_date = $3, sheet_dirty = true WHERE id = $1").bind(rid).bind(&reply).bind(date).execute(&mut *tx).await?;
+    let mut text = format!("Nhà thầu: {reply}");
+    if let Some(d) = date {
+        text += &format!("\nNgày nhà thầu hẹn: {}", d.format("%d/%m/%Y"));
+    }
+    finish_update(main, tx, a, rid, &l, "VENDOR_OK", &text).await
+}
+
+/// Phần chung của hai cửa sổ trên: dòng thời gian, nhật ký, lưu.
+async fn finish_update(main: &PgPool, mut tx: sqlx::Transaction<'_, Postgres>, a: &Actor, rid: Uuid, l: &Locked, kind: &str, text: &str) -> Result<(String, String), RepairError> {
+    event(&mut tx, rid, a.id, kind, Some(text)).await?;
+    let mut audits = Vec::new();
+    log(&mut audits, a.id, rid, "UPDATE", format!("{} {}", event_label(kind), l.code), json!({ "status": l.status }), json!({ "status": "IN_PROGRESS" }));
+    tx.commit().await?;
+    flush(main, audits).await?;
+    crate::server::scheduler::wake();
+    Ok((format!("{}: đã chuyển sang Đang sửa", l.code), rid.to_string()))
+}
+
+/// Ô "Bộ phận kỹ thuật" ở Cài đặt ứng dụng › MAINTENANCE REQUIRED.
+pub async fn tech_department_view(main: &PgPool) -> Result<TechDepartment, sqlx::Error> {
+    let current = super::store::tech_department(main).await?;
+    let rows: Vec<(Uuid, String)> = sqlx::query_as("SELECT id, name FROM departments WHERE is_active OR id = $1 ORDER BY lower(name)").bind(current).fetch_all(main).await?;
+    Ok(TechDepartment { id: current.map(|c| c.to_string()).unwrap_or_default(), departments: rows.into_iter().map(|(id, name)| (id.to_string(), name)).collect() })
+}
+
+pub async fn save_tech_department(main: &PgPool, a: &Actor, id: &str) -> Result<String, RepairError> {
+    if !a.is_admin {
+        return invalid("Chỉ Admin chọn được bộ phận kỹ thuật.");
+    }
+    let (dept, message) = if id.trim().is_empty() {
+        (None, "Đã bỏ chọn bộ phận kỹ thuật".to_string())
+    } else {
+        let did = parse_id(id)?;
+        let name: Option<String> = sqlx::query_scalar("SELECT name FROM departments WHERE id = $1 AND is_active").bind(did).fetch_optional(main).await?;
+        let Some(name) = name else { return invalid("Bộ phận không còn dùng. Chọn bộ phận khác.") };
+        (Some(did), format!("Bộ phận kỹ thuật: {name}"))
+    };
+    super::store::save_tech_department(main, a.id, dept).await?;
+    audit(main, a.id, format!("Cài đặt MAINTENANCE REQUIRED. {message}")).await?;
+    Ok(message)
 }
 
 /// Phiếu Đang theo dõi đã qua hết ngày hạn (giờ Việt Nam) tự chuyển Hoàn thành, không báo lại. Người hoàn thành = người
@@ -1035,20 +1531,37 @@ pub async fn decide_scrap(main: &PgPool, a: &Actor, id: &str, approve: bool, not
 
 // ------------------------------------------------------------------ danh mục (Admin)
 
-pub async fn save_category(main: &PgPool, a: &Actor, id: &str, name: &str, requires_location: bool, is_active: bool) -> Result<String, RepairError> {
-    let name = clean_text(name, 60, "Tên hạng mục", true)?.unwrap_or_default();
+pub async fn save_category(main: &PgPool, a: &Actor, c: &Category) -> Result<String, RepairError> {
+    let name = clean_text(&c.name, 60, "Tên hạng mục", true)?.unwrap_or_default();
+    if !matches!(c.source.as_str(), "" | SOURCE_EQUIPMENT) {
+        return invalid("Nguồn dữ liệu của hạng mục không đúng.");
+    }
+    // "Đúng tên" chỉ có nghĩa khi có nguồn
+    let exact_name = c.exact_name && !c.source.is_empty();
     let w = writer(main)?;
     let pool = &w.pool;
-    let res = if id.trim().is_empty() {
-        sqlx::query("INSERT INTO repair_categories (name, requires_location, is_active, sort_order) VALUES ($1, $2, $3, COALESCE((SELECT max(sort_order) + 10 FROM repair_categories), 10))")
+    let res = if c.id.trim().is_empty() {
+        sqlx::query(
+            "INSERT INTO repair_categories (name, requires_location, is_active, source, exact_name, sort_order) \
+             VALUES ($1, $2, $3, $4, $5, COALESCE((SELECT max(sort_order) + 10 FROM repair_categories), 10))",
+        )
+        .bind(&name)
+        .bind(c.requires_location)
+        .bind(c.is_active)
+        .bind(&c.source)
+        .bind(exact_name)
+        .execute(pool)
+        .await
+    } else {
+        sqlx::query("UPDATE repair_categories SET name = $2, requires_location = $3, is_active = $4, source = $5, exact_name = $6 WHERE id = $1")
+            .bind(parse_id(&c.id)?)
             .bind(&name)
-            .bind(requires_location)
-            .bind(is_active)
+            .bind(c.requires_location)
+            .bind(c.is_active)
+            .bind(&c.source)
+            .bind(exact_name)
             .execute(pool)
             .await
-    } else {
-        let cid = parse_id(id)?;
-        sqlx::query("UPDATE repair_categories SET name = $2, requires_location = $3, is_active = $4 WHERE id = $1").bind(cid).bind(&name).bind(requires_location).bind(is_active).execute(pool).await
     };
     match res {
         Ok(r) if r.rows_affected() == 0 => invalid("Không tìm thấy hạng mục."),
@@ -1079,6 +1592,8 @@ pub struct PhotoTarget {
     pub folder_label: String,
     /// "yyyy-mm" của ngày báo (giờ Việt Nam)
     pub month: String,
+    /// Ảnh kèm lần cập nhật (`stage` = UPDATE): dòng thời gian chứa ảnh
+    pub event_id: Option<Uuid>,
 }
 
 /// Kiểm quyền thêm ảnh và số ảnh tối đa; trả về thông tin để đặt tên/thư mục.
@@ -1096,13 +1611,29 @@ pub async fn photo_target(main: &PgPool, a: &Actor, repair_id: &str, stage: &str
         .fetch_optional(&mut *conn)
         .await?;
         let Some((status, reported_by, claimed_by, done_by, code, eq_code, month, dept)) = row else { return invalid("Không tìm thấy yêu cầu sửa.") };
-        // Như `visibility`: người ngoài kỹ thuật không thấy phiếu của bộ phận khác, không thấy phiếu Đang theo dõi
-        if !a.can_handle && ((reported_by != Some(a.id) && (a.department_id.is_none() || dept != a.department_id)) || status == "MONITORING") {
+        if !a.sees(reported_by, claimed_by, dept, &status) {
             return invalid("Không tìm thấy yêu cầu sửa.");
         }
         (status, reported_by, claimed_by, done_by, code, eq_code, month)
     };
     let (status, reported_by, claimed_by, done_by, code, eq_code, month) = l;
+    if stage == "UPDATE" {
+        // Ảnh kèm cập nhật vật tư / nhà thầu / lỗi mới: chỉ người vừa ghi lần cập nhật đó, trong 30 phút, tối đa 4 ảnh mỗi lần
+        let ev: Option<(Uuid, i64)> = sqlx::query_as(
+            "SELECT ev.id, (SELECT count(*) FROM facility_repair_photos p WHERE p.event_id = ev.id) FROM facility_repair_events ev \
+             WHERE ev.repair_id = $1 AND ev.user_id = $2 AND ev.kind IN ('PARTS_OK', 'VENDOR_OK', 'REOPEN') AND ev.created_at > now() - interval '30 minutes' \
+             ORDER BY ev.created_at DESC LIMIT 1",
+        )
+        .bind(rid)
+        .bind(a.id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        return match ev {
+            None => invalid("Bạn không thêm được ảnh cho yêu cầu này ở bước này."),
+            Some((_, n)) if n as usize >= logic::MAX_PHOTOS_PER_STAGE => invalid(format!("Mỗi bước tối đa {} ảnh.", logic::MAX_PHOTOS_PER_STAGE)),
+            Some((event_id, _)) => Ok(PhotoTarget { repair_id: rid, folder_label: eq_code.unwrap_or_else(|| code.clone()), code, month, event_id: Some(event_id) }),
+        };
+    }
     if !logic::can_attach(stage, &status, reported_by == Some(a.id), claimed_by == Some(a.id) || done_by == Some(a.id), a.is_admin) {
         return invalid("Bạn không thêm được ảnh cho yêu cầu này ở bước này.");
     }
@@ -1110,7 +1641,7 @@ pub async fn photo_target(main: &PgPool, a: &Actor, repair_id: &str, stage: &str
     if n as usize >= logic::MAX_PHOTOS_PER_STAGE {
         return invalid(format!("Mỗi bước tối đa {} ảnh.", logic::MAX_PHOTOS_PER_STAGE));
     }
-    Ok(PhotoTarget { repair_id: rid, folder_label: eq_code.unwrap_or_else(|| code.clone()), code, month })
+    Ok(PhotoTarget { repair_id: rid, folder_label: eq_code.unwrap_or_else(|| code.clone()), code, month, event_id: None })
 }
 
 /// Lưu ảnh vào database trước (đảm bảo không mất khi Google trục trặc); trả về id ảnh.
@@ -1118,7 +1649,7 @@ pub async fn photo_insert(main: &PgPool, a: &Actor, t: &PhotoTarget, stage: &str
     let w = writer(main)?;
     let mut tx = w.pool.begin().await?;
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO facility_repair_photos (repair_id, stage, file_name, mime, size_bytes, pending_data, uploaded_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+        "INSERT INTO facility_repair_photos (repair_id, stage, file_name, mime, size_bytes, pending_data, uploaded_by, event_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
     )
     .bind(t.repair_id)
     .bind(stage)
@@ -1127,10 +1658,13 @@ pub async fn photo_insert(main: &PgPool, a: &Actor, t: &PhotoTarget, stage: &str
     .bind(data.len() as i32)
     .bind(data)
     .bind(a.id)
+    .bind(t.event_id)
     .fetch_one(&mut *tx)
     .await?;
-    sqlx::query("UPDATE facility_repairs SET sheet_dirty = true WHERE id = $1").bind(t.repair_id).execute(&mut *tx).await?;
-    event(&mut tx, t.repair_id, a.id, "PHOTO", Some(if stage == "REQUEST" { "Ảnh lúc báo" } else { "Ảnh kết quả" })).await?;
+    if t.event_id.is_none() {
+        sqlx::query("UPDATE facility_repairs SET sheet_dirty = true WHERE id = $1").bind(t.repair_id).execute(&mut *tx).await?;
+        event(&mut tx, t.repair_id, a.id, "PHOTO", Some(if stage == "REQUEST" { "Ảnh lúc báo" } else { "Ảnh kết quả" })).await?;
+    }
     tx.commit().await?;
     Ok(id)
 }

@@ -30,13 +30,13 @@ pub(super) fn PhotoAdd(repair_id: String, stage: &'static str, label: &'static s
     let busy = RwSignal::new(false);
     view! {
         <label class=format!("{GHOST_BTN} inline-flex cursor-pointer items-center")>
-            {move || if busy.get() { "Đang gửi ảnh…" } else { label }}
+            {move || if busy.try_get().unwrap_or(false) { "Đang gửi ảnh…" } else { label }}
             <input
                 type="file"
                 accept="image/*"
                 multiple
                 class="hidden"
-                disabled=move || busy.get()
+                disabled=move || busy.try_get().unwrap_or(true)
                 on:change={
                     let repair_id = repair_id.clone();
                     move |ev| {

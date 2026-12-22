@@ -190,6 +190,10 @@ pub async fn delete(pool: &PgPool, actor: Uuid, id: Uuid) -> Result<String, User
     if tickets > 0 {
         return Err(UserError::Invalid(format!("Bộ phận {name} còn {tickets} phiếu yêu cầu sửa chữa. Không xóa được, chỉ Ngừng bộ phận.")));
     }
+    let technical: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM facility_repair_settings WHERE technical_department_id = $1)").bind(id).fetch_one(&mut *tx).await?;
+    if technical {
+        return Err(UserError::Invalid(format!("{name} đang là bộ phận kỹ thuật của MAINTENANCE REQUIRED. Chọn bộ phận khác ở Cài đặt ứng dụng trước khi xóa.")));
+    }
     sqlx::query("UPDATE feature_settings SET allowed_departments = array_remove(allowed_departments, $1) WHERE $1 = ANY(allowed_departments)").bind(id).execute(&mut *tx).await?;
     sqlx::query("DELETE FROM departments WHERE id = $1").bind(id).execute(&mut *tx).await?;
     log(&mut tx, actor, "department", id, "DELETE", &format!("Xóa bộ phận {name}"), json!({ "name": name, "code": code }), json!({})).await?;

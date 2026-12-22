@@ -1,5 +1,5 @@
 //! Đường dẫn HTTP thuần của Sửa chữa (ngoài Leptos):
-//! - `POST /sua-chua/anh?repair=<id>&stage=REQUEST|RESULT`: thân là nội dung ảnh (JPEG/PNG/WebP, đã nén ở trình duyệt).
+//! - `POST /sua-chua/anh?repair=<id>&stage=REQUEST|RESULT|UPDATE`: thân là nội dung ảnh (JPEG/PNG/WebP, đã nén ở trình duyệt).
 //! - `GET  /sua-chua/anh/{id}`: xem ảnh (cần đăng nhập và được phép xem yêu cầu chứa ảnh).
 //!
 //! Ảnh được lưu vào database NGAY; sau đó thử tải lên Google Drive. Drive trục trặc thì ảnh vẫn xem được và được
@@ -32,10 +32,6 @@ fn reply(status: StatusCode, ok: bool, message: &str, on_drive: bool) -> Respons
     (status, Json(PhotoOutcome { ok, message: message.to_string(), on_drive })).into_response()
 }
 
-fn to_actor(u: &crate::server::auth::users::AuthUser) -> repo::Actor {
-    super::service::actor(u)
-}
-
 #[derive(Deserialize)]
 pub struct UploadQuery {
     repair: String,
@@ -56,10 +52,16 @@ pub async fn upload_handler(Query(q): Query<UploadQuery>, headers: HeaderMap, bo
     let Some((mime, ext)) = logic::sniff_image(&body) else {
         return reply(StatusCode::UNSUPPORTED_MEDIA_TYPE, false, "Chỉ nhận ảnh JPEG, PNG hoặc WebP.", false);
     };
-    if q.stage != "REQUEST" && q.stage != "RESULT" {
+    if !matches!(q.stage.as_str(), "REQUEST" | "RESULT" | "UPDATE") {
         return reply(StatusCode::BAD_REQUEST, false, "Yêu cầu không hợp lệ.", false);
     }
-    let actor = to_actor(&user);
+    let actor = match super::service::actor(&user).await {
+        Ok(a) => a,
+        Err(e) => {
+            tracing::error!("sua_chua: đọc quyền: {e}");
+            return reply(StatusCode::INTERNAL_SERVER_ERROR, false, "Lỗi hệ thống, vui lòng thử lại.", false);
+        }
+    };
     let p = pool();
     let target = match repo::photo_target(&p, &actor, &q.repair, &q.stage).await {
         Ok(t) => t,
@@ -75,7 +77,7 @@ pub async fn upload_handler(Query(q): Query<UploadQuery>, headers: HeaderMap, bo
         .fetch_one(&super::repo::data(&p))
         .await
         .unwrap_or(1);
-    let file_name = format!("{}_{}_{}.{}", target.code, if q.stage == "REQUEST" { "bao" } else { "ket-qua" }, seq, ext);
+    let file_name = format!("{}_{}_{}.{}", target.code, match q.stage.as_str() { "REQUEST" => "bao", "UPDATE" => "cap-nhat", _ => "ket-qua" }, seq, ext);
     let photo_id = match repo::photo_insert(&p, &actor, &target, &q.stage, &file_name, mime, &body).await {
         Ok(id) => id,
         Err(e) => {
@@ -107,7 +109,14 @@ pub async fn photo_handler(Path(id): Path<String>, headers: HeaderMap) -> Respon
         return StatusCode::UNAUTHORIZED.into_response();
     };
     let p = pool();
-    let photo = match repo::photo_get(&p, &to_actor(&user), &id).await {
+    let actor = match super::service::actor(&user).await {
+        Ok(a) => a,
+        Err(e) => {
+            tracing::error!("sua_chua: đọc quyền: {e}");
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        }
+    };
+    let photo = match repo::photo_get(&p, &actor, &id).await {
         Ok(Some(f)) => f,
         Ok(None) => return StatusCode::NOT_FOUND.into_response(),
         Err(e) => {

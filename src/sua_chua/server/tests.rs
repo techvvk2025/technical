@@ -51,7 +51,7 @@ async fn mk_user(pool: &PgPool, name: &str, role: &str, dept: Option<Uuid>) -> A
         .fetch_one(pool)
         .await
         .unwrap();
-    Actor { id, full_name: format!("Tên {name}"), department_id: dept, is_admin: role == "ADMIN", can_handle: role != "VIEWER" }
+    Actor { id, full_name: format!("Tên {name}"), department_id: dept, is_admin: role == "ADMIN", is_head: false, is_tech: role != "VIEWER", can_handle: role != "VIEWER", can_report: true }
 }
 
 async fn world() -> Option<World> {
@@ -126,7 +126,7 @@ async fn report_rules_and_visibility() {
     assert!(err(repo::report(p, &w.bep, &input(w.cat_building, None, "Cửa", "", "URGENT")).await).contains("Nhập vị trí"));
     assert!(err(repo::report(p, &w.bep, &input(w.cat_building, None, "Cửa", " ", "URGENT")).await).contains("Nhập vị trí"));
     assert!(err(repo::report(p, &w.bep, &input(w.cat_building, Some(w.may_xay), "Cửa", "", "URGENT")).await).contains("Nhập vị trí"));
-    assert!(err(repo::report(p, &w.bep, &input(w.cat_building, None, "", "cửa kho", "URGENT")).await).contains("đối tượng"));
+    assert!(err(repo::report(p, &w.bep, &input(w.cat_building, None, "", "cửa kho", "URGENT")).await).contains("tên hạng mục"));
     assert!(err(repo::report(p, &w.bep, &input(w.cat_building, None, "Cửa", "cửa kho", "KHAC")).await).contains("mức độ"));
     assert!(err(repo::report(p, &w.bep, &ReportInput { category_id: String::new(), ..input(w.cat_building, None, "Cửa", "b", "URGENT") }).await).contains("hạng mục"));
     assert!(err(repo::report(p, &w.bep, &ReportInput { description: "  ".into(), ..input(w.cat_building, None, "Cửa", "b", "URGENT") }).await).contains("mô tả"));
@@ -179,21 +179,27 @@ async fn report_rules_and_visibility() {
     assert_eq!(repo::list(p, &w.tech_a, &RepairFilter { search: "1%0".into(), ..tab_filter("OPEN") }).await.unwrap().total, 0);
 
     // Tìm thiết bị khi báo (có % và _ trong tên); kèm yêu cầu đang xử lý
-    let hits = repo::search_devices(p, "td-0").await.unwrap();
+    let hits = repo::search_devices(p, &w.tech_a, "td-0").await.unwrap();
     assert_eq!(hits.len(), 1);
     assert!(hits[0].active_code.is_some());
-    assert_eq!(repo::search_devices(p, "100%").await.unwrap().len(), 1);
-    assert_eq!(repo::search_devices(p, "x").await.unwrap().len(), 0, "dưới 2 ký tự không tìm");
+    assert_eq!(repo::search_devices(p, &w.tech_a, "100%").await.unwrap().len(), 1);
+    assert_eq!(repo::search_devices(p, &w.tech_a, "x").await.unwrap().len(), 0, "dưới 2 ký tự không tìm");
     let _ = bar_req;
 
-    // Kỳ lọc Tháng/Quý + Năm theo ngày báo sửa: mặc định tháng hiện tại; phiếu báo tháng khác chỉ hiện khi chọn đúng kỳ
-    sqlx::query("UPDATE facility_repairs SET reported_at = TIMESTAMPTZ '2025-02-10 23:30:00+07' WHERE id = $1").bind(Uuid::parse_str(&door).unwrap()).execute(p).await.unwrap();
-    let now = repo::list(p, &w.tech_a, &tab_filter("OPEN")).await.unwrap();
-    assert_eq!((now.total, now.counts.open), (2, 2), "phiếu tháng 2/2025 không thuộc tháng này");
-    let feb = repo::list(p, &w.tech_a, &RepairFilter { ky: Some("t2".into()), nam: Some(2025), ..tab_filter("OPEN") }).await.unwrap();
-    assert_eq!((feb.total, feb.counts.open), (1, 1));
-    assert_eq!(repo::list(p, &w.tech_a, &RepairFilter { ky: Some("q1".into()), nam: Some(2025), ..tab_filter("OPEN") }).await.unwrap().total, 1, "quý 1");
-    assert_eq!(repo::list(p, &w.tech_a, &RepairFilter { ky: Some("t3".into()), nam: Some(2025), ..tab_filter("OPEN") }).await.unwrap().total, 0, "23:30 ngày 10/02 giờ VN vẫn là tháng 2");
+    // Kỳ lọc Tháng/Quý + Năm chỉ áp cho tab Đã đóng (người dùng chốt 22/12/2026): phiếu còn mở luôn hiện, dù báo từ năm trước
+    let door_id = Uuid::parse_str(&door).unwrap();
+    sqlx::query("UPDATE facility_repairs SET reported_at = TIMESTAMPTZ '2025-02-10 23:30:00+07' WHERE id = $1").bind(door_id).execute(p).await.unwrap();
+    let feb = |tab: &str, ky: &str| RepairFilter { ky: Some(ky.into()), nam: Some(2025), ..tab_filter(tab) };
+    for f in [tab_filter("OPEN"), feb("OPEN", "t2"), feb("OPEN", "t3")] {
+        let l = repo::list(p, &w.tech_a, &f).await.unwrap();
+        assert_eq!((l.total, l.counts.open), (3, 3), "tab đang mở không lọc theo kỳ");
+    }
+    sqlx::query("UPDATE facility_repairs SET status = 'DONE', done_by = $2, done_at = now() WHERE id = $1").bind(door_id).bind(w.tech_a.id).execute(p).await.unwrap();
+    let closed = |l: RepairRows| (l.total, l.counts.closed, l.counts.open);
+    assert_eq!(closed(repo::list(p, &w.tech_a, &tab_filter("CLOSED")).await.unwrap()), (0, 0, 2), "báo tháng 2/2025, không thuộc tháng này");
+    assert_eq!(closed(repo::list(p, &w.tech_a, &feb("CLOSED", "t2")).await.unwrap()), (1, 1, 2));
+    assert_eq!(repo::list(p, &w.tech_a, &feb("CLOSED", "q1")).await.unwrap().total, 1, "quý 1");
+    assert_eq!(repo::list(p, &w.tech_a, &feb("CLOSED", "t3")).await.unwrap().total, 0, "23:30 ngày 10/02 giờ VN vẫn là tháng 2");
     let hist = repo::list(p, &w.tech_a, &RepairFilter { equipment_id: w.tu_dong.to_string(), ky: Some("t2".into()), nam: Some(2025), ..tab_filter("ALL") }).await.unwrap();
     assert_eq!(hist.total, 1, "lịch sử một thiết bị không lọc theo kỳ");
 }
@@ -226,7 +232,7 @@ async fn workflow_claim_result_scrap() {
     let parts = ResultInput {
         outcome: "WAITING_PARTS".into(),
         reason: "Đã báo mua".into(),
-        parts: vec![PartInput { kind: "VAT_TU".into(), name: "Block máy nén".into(), quantity: 1 }, PartInput { kind: "THIET_BI".into(), name: "  ".into(), quantity: 5 }],
+        parts: vec![PartInput { kind: "VAT_TU".into(), name: "Block máy nén".into(), quantity: 1, have: false }, PartInput { kind: "THIET_BI".into(), name: "  ".into(), quantity: 5, have: false }],
         eta: "2026-12-20".into(),
         follow_until: String::new(),
     };
@@ -263,10 +269,10 @@ async fn workflow_claim_result_scrap() {
     assert_eq!(status_of(p, &id).await, "SCRAPPED");
     let (off, reason): (bool, Option<String>) = sqlx::query_as("SELECT out_of_service_at IS NOT NULL, out_of_service_reason FROM equipment WHERE id = $1 AND deleted_at IS NULL").bind(w.tu_dong).fetch_one(p).await.unwrap();
     assert!(off && reason.unwrap().contains("block"));
-    let badges = repo::badges(p, &[w.tu_dong.to_string()]).await.unwrap();
+    let badges = repo::badges(p, &w.tech_a, &[w.tu_dong.to_string()]).await.unwrap();
     assert!(badges.iter().any(|b| b.out_of_service && b.label == "Ngưng sử dụng"));
     assert!(err(repo::report(p, &w.bep, &input(w.cat_equipment, Some(w.tu_dong), "", "", "URGENT")).await).contains("ngưng sử dụng"));
-    assert!(repo::search_devices(p, "TD-014").await.unwrap()[0].out_of_service);
+    assert!(repo::search_devices(p, &w.tech_a, "TD-014").await.unwrap()[0].out_of_service);
     let closed = repo::list(p, &w.tech_a, &tab_filter("CLOSED")).await.unwrap();
     assert_eq!(closed.total, 1);
     assert!(closed.items[0].closed_at.is_some());
@@ -343,7 +349,6 @@ async fn workflow_claim_result_scrap() {
         assert!(repo::list(p, &w.bep, &RepairFilter { search: d.item.code.clone(), ..tab_filter(tab) }).await.unwrap().items.is_empty(), "{tab}");
     }
     assert_eq!(repo::list(p, &w.tech_b, &RepairFilter { search: d.item.code.clone(), ..tab_filter("WAITING") }).await.unwrap().total, 1, "tab Đang chờ");
-    assert!(err(repo::report(p, &w.bar, &input(w.cat_equipment, Some(w.may_xay), "", "", "WEEKLY")).await).contains("đang xử lý"), "vẫn là phiếu đang xử lý");
     assert_eq!(repo::expire_monitoring(p).await.unwrap(), 0, "chưa tới hạn");
     sqlx::query("UPDATE facility_repairs SET follow_until = $2 WHERE id = $1::uuid").bind(&id6).bind(today - chrono::Days::new(1)).execute(p).await.unwrap();
     assert_eq!(repo::expire_monitoring(p).await.unwrap(), 1);
@@ -384,6 +389,287 @@ async fn photos_rules() {
     let pid = &d.photos[0].id;
     assert!(repo::photo_get(p, &w.bep, pid).await.unwrap().unwrap().data.is_some());
     assert!(repo::photo_get(p, &w.bar, pid).await.unwrap().is_none());
+}
+
+fn hang_muc(id: &str, name: &str, requires_location: bool, is_active: bool) -> Category {
+    Category { id: id.into(), name: name.into(), requires_location, is_active, source: String::new(), exact_name: false }
+}
+
+/// Việc 9 (D5): hạng mục có Nguồn dữ liệu + Đúng tên; tên gõ tự do vào `target`; máy chủ chặn hạng mục Đúng tên khi không chọn thiết bị.
+#[tokio::test]
+async fn hang_muc_nguon_va_dung_ten() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let find = |v: Vec<Category>, n: &str| v.into_iter().find(|c| c.name == n).unwrap();
+    let old = find(repo::categories(p, true).await.unwrap(), "Thiết bị điện");
+    assert_eq!((old.source.as_str(), old.exact_name), (SOURCE_EQUIPMENT, false), "hạng mục cũ giữ gợi ý thiết bị");
+    // Không có nguồn thì không đặt Đúng tên được; nguồn lạ bị chặn
+    repo::save_category(p, &w.boss, &Category { exact_name: true, ..hang_muc("", "Âm thanh", false, true) }).await.unwrap();
+    let am = find(repo::categories(p, false).await.unwrap(), "Âm thanh");
+    assert!(am.source.is_empty() && !am.exact_name);
+    assert!(err(repo::save_category(p, &w.boss, &Category { source: "KHAC".into(), ..am.clone() }).await).contains("Nguồn dữ liệu"));
+    // Gõ tự do: tên lưu vào đối tượng của phiếu
+    let am_id = Uuid::parse_str(&am.id).unwrap();
+    let (_, id) = repo::report(p, &w.bep, &input(am_id, None, " Loa kéo ", "Sảnh A", "WEEKLY")).await.unwrap();
+    let d = repo::detail(p, &w.bep, &id).await.unwrap().unwrap();
+    assert!(d.item.target == "Loa kéo" && d.device.is_none());
+    // Đúng tên: bắt buộc chọn thiết bị, cả lúc báo lẫn lúc bổ sung thông tin
+    repo::save_category(p, &w.boss, &Category { source: SOURCE_EQUIPMENT.into(), exact_name: true, name: "Âm thanh (tên mới)".into(), ..am }).await.unwrap();
+    assert!(err(repo::report(p, &w.bep, &input(am_id, None, "Tủ đông 2 cánh", "Bếp", "WEEKLY")).await).contains("đúng tên"));
+    repo::claim(p, &w.tech_a, &id).await.unwrap();
+    repo::record_result(p, &w.tech_a, &id, &result("NEED_INFO", "Loa nào?")).await.unwrap();
+    assert!(err(repo::supplement(p, &w.bep, &id, &input(am_id, None, "Loa kéo", "Sảnh A", "WEEKLY")).await).contains("đúng tên"));
+    repo::supplement(p, &w.bep, &id, &input(am_id, Some(w.tu_dong), "", "", "WEEKLY")).await.unwrap();
+    let d = repo::detail(p, &w.bep, &id).await.unwrap().unwrap();
+    assert_eq!((d.item.target.as_str(), d.item.equipment_code.as_deref()), ("Tủ đông 2 cánh", Some("TD-014")));
+}
+
+/// Quyền đọc từ database như app (`load_actor`), có thể đặt trưởng bộ phận.
+async fn mk_real(pool: &PgPool, name: &str, role: &str, dept: Uuid, head: bool) -> Actor {
+    let u = mk_user(pool, name, role, Some(dept)).await;
+    sqlx::query("UPDATE users SET is_department_head = $2 WHERE id = $1").bind(u.id).bind(head).execute(pool).await.unwrap();
+    reload(pool, &u, role).await
+}
+
+async fn reload(pool: &PgPool, u: &Actor, role: &str) -> Actor {
+    repo::load_actor(pool, u.id, &u.full_name, u.department_id, role == "ADMIN", role != "VIEWER").await.unwrap()
+}
+
+async fn tech_dept(w: &World) -> Uuid {
+    let id: Uuid = sqlx::query_scalar("INSERT INTO departments (name, code) VALUES ('Kỹ thuật', 'KT') RETURNING id").fetch_one(&w.pool).await.unwrap();
+    repo::save_tech_department(&w.pool, &w.boss, &id.to_string()).await.unwrap();
+    id
+}
+
+const JPG: [u8; 4] = [0xFF, 0xD8, 0xFF, 1];
+
+/// Việc 2, 3, 4: Thiếu vật tư / Chờ nhà thầu. Bộ phận khác không đọc được gì; người cùng bộ phận chỉ xem; người tạo,
+/// trưởng bộ phận, người nhận sửa, Admin cập nhật được.
+#[tokio::test]
+async fn vat_tu_nha_thau_dung_nguoi() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let kt = tech_dept(&w).await;
+    let bar_dept = w.bar.department_id.unwrap();
+    let tech = mk_real(p, "kt_editor", "EDITOR", kt, false).await;
+    let tech2 = mk_real(p, "kt_editor2", "EDITOR", kt, false).await;
+    let head = mk_real(p, "truong_bep", "EDITOR", w.dept_bep, true).await;
+    let mate = mk_real(p, "bep_khac", "VIEWER", w.dept_bep, false).await;
+    let bep_editor = mk_real(p, "bep_editor", "EDITOR", w.dept_bep, false).await;
+    let bar_head = mk_real(p, "truong_bar", "EDITOR", bar_dept, true).await;
+    let bep = reload(p, &w.bep, "VIEWER").await;
+
+    let (_, id) = repo::report(p, &bep, &input(w.cat_equipment, Some(w.tu_dong), "", "", "URGENT")).await.unwrap();
+    let t = repo::photo_target(p, &bep, &id, "REQUEST").await.unwrap();
+    let photo = repo::photo_insert(p, &bep, &t, "REQUEST", "a.jpg", "image/jpeg", &JPG).await.unwrap().to_string();
+    repo::claim(p, &tech, &id).await.unwrap();
+    let part = |n: &str, q, have| PartInput { kind: "VAT_TU".into(), name: n.into(), quantity: q, have };
+    let missing = ResultInput { outcome: "WAITING_PARTS".into(), reason: "Cháy dây".into(), parts: vec![part("Dây điện", 2, false)], eta: "2026-12-30".into(), ..Default::default() };
+    repo::record_result(p, &tech, &id, &missing).await.unwrap();
+
+    // Bộ phận khác, kể cả Người quản trị/trưởng bộ phận khác: không danh sách, chi tiết, ảnh, mã phiếu, cập nhật
+    for other in [&w.bar, &bar_head] {
+        for tab in ["OPEN", "IN_PROGRESS", "WAITING", "CLOSED", "ALL"] {
+            let l = repo::list(p, other, &tab_filter(tab)).await.unwrap();
+            assert_eq!((l.total, l.counts.waiting), (0, 0), "{tab}");
+        }
+        assert!(repo::detail(p, other, &id).await.unwrap().is_none());
+        assert!(repo::photo_get(p, other, &photo).await.unwrap().is_none());
+        assert!(err(repo::photo_target(p, other, &id, "UPDATE").await).contains("Không tìm thấy"));
+        assert!(err(repo::parts_ready(p, other, &id, &PartsInput::default()).await).contains("Không tìm thấy"));
+        let hit = repo::search_devices(p, other, "TD-014").await.unwrap().remove(0);
+        assert!(hit.active_code.is_none() && hit.blocked.as_deref() == Some("Đang có yêu cầu đang xử lý"), "không lộ mã phiếu");
+        assert_eq!(repo::badges(p, other, &[w.tu_dong.to_string()]).await.unwrap()[0].repair_id, "");
+    }
+    // Cùng bộ phận, kỹ thuật khác: xem được, không cập nhật được
+    for viewer in [&mate, &bep_editor, &tech2] {
+        let d = repo::detail(p, viewer, &id).await.unwrap().unwrap();
+        assert!(!d.allowed.parts && !d.allowed.result && !d.allowed.claim);
+        assert!(repo::photo_get(p, viewer, &photo).await.unwrap().is_some());
+        assert!(err(repo::parts_ready(p, viewer, &id, &PartsInput::default()).await).contains("trưởng bộ phận"));
+        assert!(err(repo::photo_target(p, viewer, &id, "UPDATE").await).contains("không thêm được"));
+    }
+    for ok in [&bep, &head, &tech, &w.boss] {
+        assert!(repo::detail(p, ok, &id).await.unwrap().unwrap().allowed.parts, "{}", ok.full_name);
+    }
+    let card = repo::list(p, &bep, &tab_filter("WAITING")).await.unwrap().items.remove(0);
+    let reply = card.reply.unwrap();
+    assert!(reply.head.starts_with("Kỹ thuật · Tên kt_editor · "), "{}", reply.head);
+    assert!(reply.text.contains("đề nghị bổ sung vật tư") && reply.text.contains("Cần: Dây điện × 2 · Dự kiến có: 30/12/2026") && reply.text.contains("Cháy dây"), "{}", reply.text);
+
+    // Trưởng bộ phận cập nhật; không cần tick hết "Đã có"; ảnh nằm trong dòng thời gian; phiếu về Đang sửa, giữ người nhận
+    let ready = PartsInput { parts: vec![part("Dây điện", 2, true), part(" ", 1, false), part("Cầu dao", 1, false)], eta: "2027-01-05".into(), note: "Mua ở kho tổng".into() };
+    assert!(err(repo::parts_ready(p, &head, &id, &PartsInput { eta: "mai".into(), ..ready.clone() }).await).contains("Ngày dự kiến"));
+    repo::parts_ready(p, &head, &id, &ready).await.unwrap();
+    let d = repo::detail(p, &head, &id).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.item.claimer.as_deref()), ("IN_PROGRESS", Some("Tên kt_editor")));
+    assert_eq!(d.parts.iter().map(|x| (x.name.as_str(), x.have)).collect::<Vec<_>>(), [("Dây điện", true), ("Cầu dao", false)]);
+    for _ in 0..4 {
+        let t = repo::photo_target(p, &head, &id, "UPDATE").await.unwrap();
+        repo::photo_insert(p, &head, &t, "UPDATE", "u.jpg", "image/jpeg", &JPG).await.unwrap();
+    }
+    assert!(err(repo::photo_target(p, &head, &id, "UPDATE").await).contains("tối đa 4"));
+    let d = repo::detail(p, &mate, &id).await.unwrap().unwrap();
+    let e = d.events.iter().find(|e| e.kind == "PARTS_OK").unwrap();
+    assert_eq!((e.photos.len(), d.photos.len()), (4, 1), "ảnh cập nhật nằm ở dòng thời gian, không lẫn ảnh lúc báo");
+    assert!(repo::photo_get(p, &w.bar, &e.photos[0].id).await.unwrap().is_none());
+    assert!(err(repo::parts_ready(p, &head, &id, &ready).await).contains("không còn thiếu"));
+
+    // Chờ nhà thầu: người tạo cập nhật, phản hồi bắt buộc, ngày hẹn không bắt buộc
+    repo::record_result(p, &tech, &id, &result("WAITING_VENDOR", "Hỏi hãng")).await.unwrap();
+    assert!(err(repo::vendor_ready(p, &mate, &id, "x", "").await).contains("trưởng bộ phận"));
+    assert!(err(repo::vendor_ready(p, &bep, &id, "  ", "").await).contains("phản hồi"));
+    repo::vendor_ready(p, &bep, &id, "Thợ đến kiểm tra", "2026-12-28").await.unwrap();
+    let d = repo::detail(p, &bep, &id).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.vendor_reply.as_deref(), d.vendor_date.as_deref()), ("IN_PROGRESS", Some("Thợ đến kiểm tra"), Some("28/12/2026")));
+}
+
+/// Việc 5: chưa chọn bộ phận kỹ thuật thì giữ cách cũ; đã chọn thì chỉ người của bộ phận đó (và Admin) thấy mọi phiếu, nhận sửa.
+#[tokio::test]
+async fn chon_bo_phan_ky_thuat() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let editor = mk_real(p, "bar_editor", "EDITOR", w.bar.department_id.unwrap(), false).await;
+    assert!(editor.is_tech && editor.can_handle && editor.can_report, "chưa chọn: Người quản trị là kỹ thuật như cũ");
+    assert!(repo::tech_department_view(p).await.unwrap().id.is_empty());
+    let (_, id) = repo::report(p, &w.bep, &input(w.cat_building, None, "Cửa", "kho", "URGENT")).await.unwrap();
+    assert!(repo::detail(p, &editor, &id).await.unwrap().is_some());
+    assert!(err(repo::save_tech_department(p, &editor, "").await).contains("Chỉ Admin"));
+
+    let kt = tech_dept(&w).await;
+    assert_eq!(repo::tech_department_view(p).await.unwrap().id, kt.to_string());
+    let editor = reload(p, &editor, "EDITOR").await;
+    assert!(!editor.is_tech && !editor.can_handle, "Người quản trị bộ phận khác không còn là kỹ thuật");
+    assert!(repo::detail(p, &editor, &id).await.unwrap().is_none());
+    assert!(repo::claim(p, &editor, &id).await.is_err());
+    let viewer = mk_real(p, "kt_viewer", "VIEWER", kt, false).await;
+    assert!(viewer.is_tech && !viewer.can_handle);
+    assert!(repo::detail(p, &viewer, &id).await.unwrap().is_some(), "người theo dõi của kỹ thuật xem mọi phiếu");
+    assert!(repo::options(p, &viewer).await.unwrap().no_report);
+    assert!(err(repo::report(p, &viewer, &input(w.cat_building, None, "Cửa", "x", "URGENT")).await).contains("không tạo yêu cầu"));
+    let boss = reload(p, &w.boss, "ADMIN").await;
+    assert!(boss.is_tech && boss.can_handle && boss.can_report);
+    // Bỏ chọn: về cách cũ
+    repo::save_tech_department(p, &boss, "").await.unwrap();
+    assert!(reload(p, &editor, "EDITOR").await.can_handle);
+}
+
+/// Việc 8: giao cho người theo dõi, kết quả chờ duyệt, trả lại, duyệt.
+#[tokio::test]
+async fn giao_phieu_va_duyet_ket_qua() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    assert!(!repo::assignees(p, &w.tech_a).await.unwrap().configured, "chưa chọn bộ phận kỹ thuật");
+    let kt = tech_dept(&w).await;
+    let tech = mk_real(p, "kt_editor", "EDITOR", kt, false).await;
+    let worker = mk_real(p, "kt_viewer", "VIEWER", kt, false).await;
+    let worker2 = mk_real(p, "kt_viewer2", "VIEWER", kt, false).await;
+    let bep = reload(p, &w.bep, "VIEWER").await;
+    let a = repo::assignees(p, &tech).await.unwrap();
+    assert_eq!(a.people.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Tên kt_viewer", "Tên kt_viewer2"]);
+    assert!(repo::assignees(p, &bep).await.is_err());
+
+    let (_, id) = repo::report(p, &bep, &input(w.cat_equipment, Some(w.may_xay), "", "", "URGENT")).await.unwrap();
+    assert!(repo::claim(p, &worker, &id).await.is_err(), "người theo dõi không tự nhận");
+    assert!(err(repo::assign(p, &tech, &id, &w.bep.id.to_string()).await).contains("bộ phận kỹ thuật"), "không giao cho người ngoài kỹ thuật");
+    assert!(repo::assign(p, &worker, &id, &worker2.id.to_string()).await.is_err());
+    repo::assign(p, &tech, &id, &worker.id.to_string()).await.unwrap();
+    let d = repo::detail(p, &worker, &id).await.unwrap().unwrap();
+    assert_eq!((d.item.claimer.as_deref(), d.item.assigner.as_deref()), (Some("Tên kt_viewer"), Some("Tên kt_editor")));
+    assert!(d.allowed.result);
+    assert!(repo::record_result(p, &worker2, &id, &result("DONE", "x")).await.is_err());
+
+    // Kết quả của người được giao: chờ duyệt, chưa đóng phiếu
+    repo::record_result(p, &worker, &id, &result("DONE", "Thay dao")).await.unwrap();
+    let t = repo::photo_target(p, &worker, &id, "RESULT").await.unwrap();
+    repo::photo_insert(p, &worker, &t, "RESULT", "r.jpg", "image/jpeg", &JPG).await.unwrap();
+    let d = repo::detail(p, &tech, &id).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.item.pending.as_deref(), d.allowed.approve, d.item.closed_at.is_none()), ("PENDING_APPROVAL", Some("DONE"), true, true));
+    assert_eq!(repo::list(p, &tech, &tab_filter("WAITING")).await.unwrap().total, 1);
+    assert!(err(repo::report(p, &bep, &input(w.cat_equipment, Some(w.may_xay), "", "", "URGENT")).await).contains("đang xử lý"));
+    for no in [&worker, &bep] {
+        assert!(repo::decide_result(p, no, &id, true, "").await.is_err());
+    }
+    // Trả lại: bắt buộc lý do, phiếu về Đang sửa cho người được giao
+    assert!(err(repo::decide_result(p, &tech, &id, false, " ").await).contains("lý do trả lại"));
+    repo::decide_result(p, &tech, &id, false, "Chưa có ảnh").await.unwrap();
+    let d = repo::detail(p, &worker, &id).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.item.claimer.as_deref(), d.item.pending.as_deref()), ("IN_PROGRESS", Some("Tên kt_viewer"), None));
+    assert!(d.item.reply.unwrap().text.contains("Chưa có ảnh"));
+    // Thiếu vật tư: duyệt thì vật tư có hiệu lực
+    let missing = ResultInput { outcome: "WAITING_PARTS".into(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Dao xay".into(), quantity: 1, have: false }], ..Default::default() };
+    repo::record_result(p, &worker, &id, &missing).await.unwrap();
+    assert!(repo::detail(p, &tech, &id).await.unwrap().unwrap().parts.is_empty(), "chưa duyệt thì chưa ghi vật tư");
+    repo::decide_result(p, &w.boss, &id, true, "").await.unwrap();
+    let d = repo::detail(p, &bep, &id).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.parts.len(), d.allowed.parts), ("WAITING_PARTS", 1, true));
+    repo::parts_ready(p, &bep, &id, &PartsInput::default()).await.unwrap();
+    // Đang theo dõi còn chờ duyệt: người ngoài kỹ thuật không thấy kết quả đó
+    let until = (crate::server::auto_plan::today_vn() + chrono::Days::new(7)).format("%Y-%m-%d").to_string();
+    repo::record_result(p, &worker, &id, &ResultInput { follow_until: until, ..result("MONITORING", "Theo dõi tiếng kêu") }).await.unwrap();
+    let d = repo::detail(p, &bep, &id).await.unwrap().unwrap();
+    assert!(d.item.pending.is_none() && d.item.reply.is_none(), "{:?}", d.item.reply);
+    assert!(!d.events.iter().any(|e| e.note.as_deref().unwrap_or("").contains("tiếng kêu")));
+    assert_eq!(repo::detail(p, &tech, &id).await.unwrap().unwrap().item.pending.as_deref(), Some("MONITORING"));
+    repo::decide_result(p, &tech, &id, true, "").await.unwrap();
+    assert_eq!(status_of(p, &id).await, "MONITORING");
+    // Người quản trị ghi thay (không phải người được giao, trừ Admin): không được; Admin ghi có hiệu lực ngay
+    assert!(repo::record_result(p, &tech, &id, &result("DONE", "x")).await.is_err());
+    repo::record_result(p, &w.boss, &id, &result("DONE", "Ổn")).await.unwrap();
+    assert_eq!(status_of(p, &id).await, "DONE");
+}
+
+/// Việc 6, 7: người ngoài kỹ thuật thấy "Đang sửa"; lỗi mới khi đang theo dõi đưa phiếu cũ về Đang sửa, không có phiếu thứ hai.
+#[tokio::test]
+async fn loi_moi_khi_dang_theo_doi() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let until = (crate::server::auto_plan::today_vn() + chrono::Days::new(7)).format("%Y-%m-%d").to_string();
+    let monitor = ResultInput { follow_until: until, ..result("MONITORING", "Theo dõi") };
+    let (_, id) = repo::report(p, &w.bep, &input(w.cat_equipment, Some(w.tu_dong), "", "", "WEEKLY")).await.unwrap();
+    repo::claim(p, &w.tech_a, &id).await.unwrap();
+    repo::record_result(p, &w.tech_a, &id, &monitor).await.unwrap();
+    let ids = [w.tu_dong.to_string()];
+    let b = repo::badges(p, &w.tech_b, &ids).await.unwrap();
+    assert_eq!((b[0].label.as_str(), b[0].repair_id.as_str()), ("Đang theo dõi", id.as_str()));
+    for outsider in [&w.bep, &w.bar] {
+        let b = repo::badges(p, outsider, &ids).await.unwrap();
+        assert_eq!((b[0].label.as_str(), b[0].repair_id.as_str()), ("Đang sửa", ""));
+        let h = repo::search_devices(p, outsider, "TD-014").await.unwrap().remove(0);
+        assert_eq!((h.blocked, h.active_code, h.active_label.as_deref()), (None, None, Some("Đang sửa")), "vẫn báo được");
+    }
+    let count = || async { sqlx::query_scalar::<_, i64>("SELECT count(*) FROM facility_repairs").fetch_one(p).await.unwrap() };
+
+    // Cùng bộ phận: thấy lại phiếu, ảnh vào dòng thời gian
+    let again = ReportInput { description: "Lại không lạnh".into(), ..input(w.cat_equipment, Some(w.tu_dong), "", "", "URGENT") };
+    let ((msg, rid), reopened) = repo::report_or_reopen(p, &w.bep, &again).await.unwrap();
+    assert!(reopened && rid == id && msg.contains("Đang sửa"), "{msg}");
+    let t = repo::photo_target(p, &w.bep, &id, "UPDATE").await.unwrap();
+    repo::photo_insert(p, &w.bep, &t, "UPDATE", "n.jpg", "image/jpeg", &JPG).await.unwrap();
+    let d = repo::detail(p, &w.bep, &id).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.follow_until.clone(), d.item.claimer.as_deref(), d.item.description.as_str()), ("IN_PROGRESS", None, Some("Tên ky_thuat_a"), "Hư hỏng, cần kiểm tra"));
+    let e = d.events.iter().find(|e| e.kind == "REOPEN").unwrap();
+    assert!(e.note.as_deref().unwrap().contains("Lại không lạnh") && e.photos.len() == 1);
+    assert_eq!(count().await, 1, "không có phiếu thứ hai");
+    let until_db: Option<chrono::NaiveDate> = sqlx::query_scalar("SELECT follow_until FROM facility_repairs").fetch_one(p).await.unwrap();
+    assert!(until_db.is_none(), "xóa hạn theo dõi");
+
+    // Bộ phận khác: ghi nhận lỗi, không lộ mã, không xem và không gửi ảnh vào phiếu được
+    repo::record_result(p, &w.tech_a, &id, &monitor).await.unwrap();
+    let ((msg, rid), reopened) = repo::report_or_reopen(p, &w.bar, &ReportInput { description: "Chảy nước".into(), ..again.clone() }).await.unwrap();
+    assert!(reopened && rid.is_empty() && !msg.contains("SC-"), "{msg}");
+    assert_eq!((status_of(p, &id).await.as_str(), count().await), ("IN_PROGRESS", 1));
+    assert!(repo::detail(p, &w.bar, &id).await.unwrap().is_none());
+    assert!(err(repo::photo_target(p, &w.bar, &id, "UPDATE").await).contains("Không tìm thấy"));
+    let d = repo::detail(p, &w.tech_b, &id).await.unwrap().unwrap();
+    assert!(d.item.reply.unwrap().text.contains("Chảy nước"));
+
+    // Đã qua hạn theo dõi: phiếu cũ tự Hoàn thành, lỗi mới là phiếu mới
+    repo::record_result(p, &w.tech_a, &id, &monitor).await.unwrap();
+    sqlx::query("UPDATE facility_repairs SET follow_until = follow_until - 8").execute(p).await.unwrap();
+    let ((_, new_id), reopened) = repo::report_or_reopen(p, &w.bep, &again).await.unwrap();
+    assert!(!reopened && new_id != id);
+    assert_eq!((status_of(p, &id).await.as_str(), status_of(p, &new_id).await.as_str()), ("DONE", "OPEN"));
 }
 
 fn user_header() -> Vec<String> {
@@ -491,7 +777,7 @@ async fn sheet_sync_end_to_end() {
     assert_eq!(writes_after, writes_before + 1);
     // Người dùng sửa tay cột riêng, rồi app cập nhật lại: không mất
     fk.lock().unwrap().rows[target_row - 1][15] = "ghi chú sau".into();
-    repo::record_result(p, &w.tech_a, &b, &ResultInput { outcome: "WAITING_PARTS".into(), reason: String::new(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2 }], eta: "2026-12-25".into(), follow_until: String::new() }).await.unwrap();
+    repo::record_result(p, &w.tech_a, &b, &ResultInput { outcome: "WAITING_PARTS".into(), reason: String::new(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2, have: false }], eta: "2026-12-25".into(), follow_until: String::new() }).await.unwrap();
     sync::run_with(p, &g).await.unwrap();
     {
         let f = fk.lock().unwrap();
@@ -602,14 +888,42 @@ async fn schedule_and_settings() {
     assert!(store::save(p, w.boss.id, "ngắn", "t", "", None).await.is_err());
     assert!(store::save(p, w.boss.id, sheet_id, "t", "", Some(2)).await.is_err());
     // Quản lý hạng mục/khu vực
-    assert!(err(repo::save_category(p, &w.boss, "", "thiết bị điện", true, true).await).contains("Đã có"), "tên trùng không phân biệt hoa thường");
-    repo::save_category(p, &w.boss, "", "Âm thanh", false, true).await.unwrap();
+    assert!(err(repo::save_category(p, &w.boss, &hang_muc("", "thiết bị điện", true, true)).await).contains("Đã có"), "tên trùng không phân biệt hoa thường");
+    repo::save_category(p, &w.boss, &hang_muc("", "Âm thanh", false, true)).await.unwrap();
     let cats = repo::categories(p, true).await.unwrap();
     let am = cats.iter().find(|c| c.name == "Âm thanh").unwrap().id.clone();
-    repo::save_category(p, &w.boss, &am, "Âm thanh", true, false).await.unwrap();
+    repo::save_category(p, &w.boss, &hang_muc(&am, "Âm thanh", true, false)).await.unwrap();
     assert!(!repo::categories(p, false).await.unwrap().iter().any(|c| c.name == "Âm thanh"), "hạng mục ẩn không hiện trong form");
     assert_eq!(repo::options(p, &w.bep).await.unwrap().my_department, "Bếp");
     let _ = w.dept_bep;
+}
+
+/// Việc 10 (L031): "Kiểm tra kết nối" kiểm đúng giá trị đang có trong ô, không cần Lưu; "Chưa đặt" chỉ khi ô trống.
+#[tokio::test]
+async fn kiem_tra_ket_noi_theo_o_dang_nhap() {
+    use super::service::{check_lines, CheckInput};
+    let (base, fk) = fake::start("Phiếu SC").await;
+    fk.lock().unwrap().rows.push(user_header());
+    fk.lock().unwrap().add_folder("ROOTFOLDER01", "Ảnh sửa chữa", None);
+    let g = Google::with_bases(&base, &base);
+    let texts = |l: Vec<CheckLine>| l.into_iter().map(|c| format!("{}:{}", c.level, c.text)).collect::<Vec<_>>().join("\n");
+    let sheet = "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit#gid=0";
+    let folder = "https://drive.google.com/drive/folders/ROOTFOLDER01?usp=sharing";
+    let i = CheckInput::new(sheet, " Phiếu SC ", folder);
+    let t = texts(check_lines(&g, &i, None).await);
+    assert!(t.contains("ok:Đọc được tab “Phiếu SC”") && t.contains("ok:Thư mục ảnh “Ảnh sửa chữa”") && !t.contains("Chưa đặt"), "{t}");
+    assert!(!t.contains("Tên tab trong Cài đặt"), "dấu cách thừa không báo lệch tên: {t}");
+    let t = texts(check_lines(&g, &CheckInput::new("", "", ""), None).await);
+    assert!(t.contains("warn:Chưa đặt Google Sheet") && t.contains("warn:Chưa đặt thư mục"), "{t}");
+    let t = texts(check_lines(&g, &CheckInput::new("abc", "x", "a/b"), None).await);
+    assert!(t.contains("err:Link hoặc ID Google Sheet không đúng.") && t.contains("err:Link hoặc ID thư mục Google Drive không đúng."), "{t}");
+    let t = texts(check_lines(&g, &CheckInput::new(sheet, " ", folder), None).await);
+    assert!(t.contains("err:Nhập tên tab") && !t.contains("Chưa đặt Google Sheet"), "{t}");
+    // So với cấu hình đã lưu theo ID
+    let mut saved = store::Settings { sheet_id: "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789".into(), tab_name: "Phiếu SC".into(), folder_id: "ROOTFOLDER01".into(), interval_minutes: None, last_attempt_at: None, last_sync_at: None, last_sync_ok: None, last_sync_message: None, last_sync_auto: false };
+    assert!(!i.differs(&saved));
+    saved.sheet_id.clear();
+    assert!(i.differs(&saved));
 }
 
 /// Chạy tay để chụp giao diện: máy Google giả trên cổng cố định, có sẵn Sheet mẫu. `cargo test ... serve_fake_google -- --ignored`

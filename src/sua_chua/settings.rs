@@ -35,12 +35,12 @@ fn err_text(e: &ServerFnError) -> String {
 #[derive(Clone, Copy)]
 struct DataCheckState(RwSignal<Option<DataCheck>>);
 
+/// `loaded` (và `reload` để nạp lại) do trang Nguồn dữ liệu tạo: tạo Resource ở đây (bên trong khối đổi theo tab) thì thứ tự
+/// Resource giữa máy chủ và trình duyệt lệch nhau, mở thẳng / F5 trang này lỗi hydrate và mọi nút không bấm được (L032).
 #[component]
-pub fn SuaChuaSourcePanel() -> impl IntoView {
-    let reload = RwSignal::new(0u32);
+pub fn SuaChuaSourcePanel(loaded: Resource<Result<SettingsView, ServerFnError>>, reload: RwSignal<u32>) -> impl IntoView {
     // Thông báo nằm ở đây (không nằm trong Form) để không mất khi Form được dựng lại sau khi tải lại số liệu
     let note = RwSignal::new(None::<(bool, String)>);
-    let loaded = Resource::new(move || reload.get(), |_| suachua_settings_get());
     provide_context(DataCheckState(RwSignal::new(None)));
     view! {
         <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-5">
@@ -82,12 +82,23 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
             }
         });
     };
+    // Lưu chỉ sáng khi có thay đổi so với đã lưu
+    let goc = (v.sheet.clone(), v.tab.clone(), v.folder.clone(), v.interval_minutes.map(|m| m.to_string()).unwrap_or_default());
+    let doi = Memo::new(move |_| (sheet.get(), tab.get(), folder.get(), interval.get()) != goc);
+    // "Kiểm tra dữ liệu" so theo cấu hình đã lưu: còn thay đổi chưa lưu thì nhắc Lưu, không gọi máy chủ (L031)
+    let unsaved = move || {
+        let changed = doi.get_untracked();
+        if changed {
+            note.set(Some((false, "Có thay đổi chưa lưu. Bấm Lưu trước rồi kiểm tra lại.".into())));
+        }
+        changed
+    };
     let check = move |_| {
         busy.set(true);
         note.set(None);
         lines.set(Vec::new());
         spawn_local(async move {
-            let r = suachua_settings_check().await;
+            let r = suachua_settings_check(sheet.get_untracked(), tab.get_untracked(), folder.get_untracked()).await;
             busy.set(false);
             match r {
                 Ok(l) => lines.set(l),
@@ -98,7 +109,16 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
     // "Kiểm tra dữ liệu" (người dùng chọn 2c, 21/12/2026): trước khi bấm, cả "Đồng bộ app" và "Đồng bộ sheet" đều mờ.
     // Kết quả nằm ở trang (không nằm trong Form) để bấm đồng bộ xong (tải lại số liệu) vẫn biết đã kiểm hay chưa.
     let data = expect_context::<DataCheckState>().0;
+    // Sửa ô nào thì kết quả kiểm tra cũ không còn đúng
+    let edited = move || {
+        lines.set(Vec::new());
+        data.set(None);
+        note.set(None);
+    };
     let check_data = move |_| {
+        if unsaved() {
+            return;
+        }
         busy.set(true);
         note.set(None);
         data.set(None);
@@ -130,9 +150,6 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
     };
     let app_sang = Signal::derive(move || data.with(|d| d.as_ref().is_some_and(|d| d.ok && d.sheet_new > 0)));
     let sheet_sang = Signal::derive(move || data.with(|d| d.as_ref().is_some_and(|d| d.ok && d.app_pending > 0)));
-    // Lưu chỉ sáng khi có thay đổi so với đã lưu
-    let goc = (v.sheet.clone(), v.tab.clone(), v.folder.clone(), v.interval_minutes.map(|m| m.to_string()).unwrap_or_default());
-    let doi = Memo::new(move |_| (sheet.get(), tab.get(), folder.get(), interval.get()) != goc);
 
     let last = v.last_sync_at.clone();
     let last_ok = v.last_sync_ok;
@@ -155,22 +172,22 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
         <div class="grid gap-4 sm:grid-cols-2">
             <div class="sm:col-span-2">
                 <label class=LABEL_CLASS for="sc-sheet">"Link hoặc ID Google Sheet"</label>
-                <input id="sc-sheet" class=INPUT_CLASS type="text" autocomplete="off" prop:value=move || sheet.get() on:input=move |ev| sheet.set(event_target_value(&ev)) />
+                <input id="sc-sheet" class=INPUT_CLASS type="text" autocomplete="off" prop:value=move || sheet.get() on:input=move |ev| { sheet.set(event_target_value(&ev)); edited() } />
             </div>
             <div>
                 <label class=LABEL_CLASS for="sc-tab">"Tên tab"</label>
-                <input id="sc-tab" class=INPUT_CLASS type="text" autocomplete="off" prop:value=move || tab.get() on:input=move |ev| tab.set(event_target_value(&ev)) />
+                <input id="sc-tab" class=INPUT_CLASS type="text" autocomplete="off" prop:value=move || tab.get() on:input=move |ev| { tab.set(event_target_value(&ev)); edited() } />
             </div>
             <div>
                 <label class=LABEL_CLASS for="sc-interval">"Tự đồng bộ (đọc Sheet, nhập dòng mới)"</label>
-                <select id="sc-interval" class=INPUT_CLASS prop:value=move || interval.get() on:change=move |ev| interval.set(event_target_value(&ev))>
+                <select id="sc-interval" class=INPUT_CLASS prop:value=move || interval.get() on:change=move |ev| { interval.set(event_target_value(&ev)); edited() }>
                     <option class="bg-slate-900" value="">"Chỉ ghi khi có thay đổi"</option>
                     {CHOICES.iter().map(|m| view! { <option class="bg-slate-900" value=m.to_string() selected=v.interval_minutes == Some(*m)>{interval_label(*m)}</option> }).collect_view()}
                 </select>
             </div>
             <div class="sm:col-span-2">
                 <label class=LABEL_CLASS for="sc-folder">"Link hoặc ID thư mục Drive chứa ảnh (ảnh xếp vào năm-tháng / mã thiết bị)"</label>
-                <input id="sc-folder" class=INPUT_CLASS type="text" autocomplete="off" prop:value=move || folder.get() on:input=move |ev| folder.set(event_target_value(&ev)) />
+                <input id="sc-folder" class=INPUT_CLASS type="text" autocomplete="off" prop:value=move || folder.get() on:input=move |ev| { folder.set(event_target_value(&ev)); edited() } />
             </div>
         </div>
         <div class="mt-4 flex flex-wrap gap-3">
@@ -217,57 +234,108 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
             })
         }}
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-2">
-            <Categories items=v.categories.clone() reload=reload />
+        <div class="mt-6">
+            <Categories items=v.categories.clone() />
         </div>
     }
 }
 
+const O_NHO: &str = "h-9 w-full min-w-0 rounded-lg border border-white/10 bg-slate-900/70 px-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none disabled:opacity-60";
+/// Bảng gọn trên máy tính; điện thoại mỗi hạng mục hai hàng (Tên · ⋯ rồi Nguồn · Đúng tên · Vị trí).
+const HANG: &str = "grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_220px_80px_70px_72px]";
+
+/// Các ô sửa được của một hạng mục (Tên · Nguồn dữ liệu · Đúng tên · Vị trí), `on_change` chạy khi đổi xong một ô.
 #[component]
-fn Categories(items: Vec<Category>, reload: RwSignal<u32>) -> impl IntoView {
-    let name = RwSignal::new(String::new());
-    let requires = RwSignal::new(false);
+fn CategoryFields(c: RwSignal<Category>, on_change: Callback<()>) -> impl IntoView {
+    let no_source = move || c.with(|c| c.source.is_empty());
+    view! {
+        <input class=format!("{O_NHO} col-span-2 sm:col-span-1") aria-label="Tên hạng mục" placeholder="Tên hạng mục mới" maxlength="60" prop:value=move || c.with(|c| c.name.clone())
+            on:input=move |ev| c.update(|c| c.name = event_target_value(&ev)) on:change=move |_| on_change.run(()) />
+        <select class=format!("{O_NHO} order-1 sm:order-none") aria-label="Nguồn dữ liệu"
+            on:change=move |ev| { let v = event_target_value(&ev); c.update(|c| { c.exact_name &= !v.is_empty(); c.source = v; }); on_change.run(()) }>
+            <option class="bg-slate-900" value="" selected=no_source>"(để trống)"</option>
+            <option class="bg-slate-900" value=SOURCE_EQUIPMENT selected=move || !no_source()>"Danh sách thiết bị"</option>
+        </select>
+        <label class="order-1 flex items-center justify-center gap-1.5 text-xs text-slate-300 sm:order-none" title="Bắt buộc chọn đúng tên trong nguồn (chỉ khi có nguồn)">
+            <input type="checkbox" aria-label="Đúng tên" disabled=no_source prop:checked=move || c.with(|c| c.exact_name)
+                on:change=move |ev| { c.update(|c| c.exact_name = event_target_checked(&ev)); on_change.run(()) } />
+            <span class="sm:hidden">"Đúng tên"</span>
+        </label>
+        <label class="order-1 flex items-center justify-center gap-1.5 text-xs text-slate-300 sm:order-none" title="Bắt buộc nhập vị trí">
+            <input type="checkbox" aria-label="Vị trí" prop:checked=move || c.with(|c| c.requires_location)
+                on:change=move |ev| { c.update(|c| c.requires_location = event_target_checked(&ev)); on_change.run(()) } />
+            <span class="sm:hidden">"Vị trí"</span>
+        </label>
+    }
+}
+
+/// Thẻ Hạng mục sửa chữa: mỗi hạng mục một dòng, sửa ô nào lưu ngay ô đó; "⋯" để ngừng / dùng lại; dòng cuối thêm mới.
+#[component]
+fn Categories(items: Vec<Category>) -> impl IntoView {
+    // Danh sách tự tải lại sau khi lưu, không dựng lại cả trang (giữ link Sheet / thư mục đang gõ chưa lưu)
+    let items = RwSignal::new(items);
+    let empty = || Category { id: String::new(), name: String::new(), requires_location: false, is_active: true, source: String::new(), exact_name: false };
+    let new = RwSignal::new(empty());
     let note = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
-    let add = move |_| {
+    let count = move || items.with(|v| v.iter().filter(|c| c.is_active).count());
+    // Lưu lỗi (vd trùng tên): báo lỗi và tải lại để ô trở về giá trị đang lưu
+    let save = move |c: Category| {
         busy.set(true);
         spawn_local(async move {
-            match suachua_category_save(String::new(), name.get_untracked(), requires.get_untracked(), true).await {
-                Ok(o) if o.ok => {
-                    name.set(String::new());
-                    note.set(String::new());
-                    reload.update(|n| *n += 1);
+            let adding = c.id.is_empty();
+            let error = match suachua_category_save(c.id, c.name, c.source, c.exact_name, c.requires_location, c.is_active).await {
+                Ok(o) if o.ok => String::new(),
+                Ok(o) => o.message,
+                Err(e) => err_text(&e),
+            };
+            let ok = error.is_empty();
+            let _ = note.try_set(error);
+            let _ = busy.try_set(false);
+            // Thêm mới bị lỗi thì giữ chữ đang gõ
+            if ok || !adding {
+                if ok && adding {
+                    let _ = new.try_set(empty());
                 }
-                Ok(o) => note.set(o.message),
-                Err(e) => note.set(err_text(&e)),
+                match suachua_settings_get().await {
+                    Ok(v) => { let _ = items.try_set(v.categories); }
+                    Err(e) => { let _ = note.try_set(err_text(&e)); }
+                }
             }
-            busy.set(false);
         });
     };
     view! {
-        <div>
-            <h4 class="mb-2 text-sm font-semibold text-white">"Hạng mục sửa chữa"</h4>
+        <div data-testid="hang-muc-sua-chua">
+            <h4 class="mb-2 text-sm font-semibold text-white">"Hạng mục sửa chữa "<span class="font-normal text-slate-400">{count}</span></h4>
+            <div class=format!("{HANG} mb-1 hidden px-3 text-xs text-slate-400 sm:grid")>
+                <span>"Tên hạng mục"</span><span>"Nguồn dữ liệu"</span><span class="text-center">"Đúng tên"</span><span class="text-center">"Vị trí"</span><span></span>
+            </div>
             <ul class="space-y-1.5">
-                {items.into_iter().map(|c| {
-                    let (id, nm, req, act) = (c.id.clone(), c.name.clone(), c.requires_location, c.is_active);
-                    let (id2, nm2) = (id.clone(), nm.clone());
+                {move || items.get().into_iter().map(|item| {
+                    let active = item.is_active;
+                    let c = RwSignal::new(item);
+                    let menu = RwSignal::new(false);
                     view! {
-                        <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm">
-                            <span class=if act { "text-slate-200" } else { "text-slate-500 line-through" }>{nm.clone()}{req.then(|| " · bắt buộc vị trí")}</span>
-                            <span class="flex gap-1.5">
-                                <button type="button" class=SMALL_BTN on:click=move |_| { let (id, nm) = (id.clone(), nm.clone()); spawn_local(async move { let _ = suachua_category_save(id, nm, !req, act).await; reload.update(|n| *n += 1); }); }>{if req { "Bỏ bắt buộc vị trí" } else { "Bắt buộc vị trí" }}</button>
-                                <button type="button" class=SMALL_BTN on:click=move |_| { let (id, nm) = (id2.clone(), nm2.clone()); spawn_local(async move { let _ = suachua_category_save(id, nm, req, !act).await; reload.update(|n| *n += 1); }); }>{if act { "Ẩn" } else { "Hiện" }}</button>
+                        <li class=format!("{HANG} rounded-xl border border-white/10 px-3 py-1.5 {}", if active { "" } else { "opacity-60 [&_input]:line-through" })>
+                            <CategoryFields c=c on_change=Callback::new(move |_| save(c.get_untracked())) />
+                            <span class="relative justify-self-end">
+                                <button type="button" class=SMALL_BTN aria-label="Thêm thao tác" aria-expanded=move || menu.get().to_string() on:click=move |_| menu.update(|m| *m = !*m)>"⋯"</button>
+                                {move || menu.get().then(|| view! {
+                                    <div class="absolute right-0 top-10 z-20 min-w-36 rounded-xl border border-white/10 bg-slate-900 p-1 shadow-xl">
+                                        <button type="button" class="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-white/10" disabled=move || busy.get()
+                                            on:click=move |_| { menu.set(false); c.update(|c| c.is_active = !active); save(c.get_untracked()); }>{if active { "Ngừng dùng" } else { "Dùng lại" }}</button>
+                                    </div>
+                                })}
                             </span>
                         </li>
                     }
                 }).collect_view()}
+                <li class=format!("{HANG} rounded-xl border border-dashed border-white/20 px-3 py-1.5")>
+                    <CategoryFields c=new on_change=Callback::new(|_| ()) />
+                    <button type="button" class=SMALL_BTN disabled=move || busy.get() || new.with(|c| c.name.trim().is_empty()) on:click=move |_| save(new.get_untracked())>"Thêm"</button>
+                </li>
             </ul>
-            <div class="mt-2 flex flex-wrap items-center gap-2">
-                <input class=format!("{INPUT_CLASS} !h-10 min-w-0 flex-1") placeholder="Tên hạng mục mới" maxlength="60" prop:value=move || name.get() on:input=move |ev| name.set(event_target_value(&ev)) />
-                <label class="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" prop:checked=move || requires.get() on:change=move |ev| requires.set(event_target_checked(&ev)) />"Bắt buộc vị trí"</label>
-                <button type="button" class=SMALL_BTN disabled=move || busy.get() || name.with(|n| n.trim().is_empty()) on:click=add>"Thêm"</button>
-            </div>
-            {move || { let n = note.get(); (!n.is_empty()).then(|| view! { <p class="mt-1 text-xs text-rose-300">{n}</p> }) }}
+            {move || { let n = note.get(); (!n.is_empty()).then(|| view! { <p class="mt-1 text-xs text-rose-300" role="alert">{n}</p> }) }}
         </div>
     }
 }

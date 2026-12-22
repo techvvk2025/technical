@@ -8,7 +8,7 @@
 //! |---|---|---|
 //! | `api` | hàm server (`/api/suachua/...`) và kiểu dữ liệu | `src/apps.rs` (đối chiếu tên hàm), giao diện, danh sách thiết bị |
 //! | `pages` | trang `/sua-chua` | `src/app.rs` (bảng đường dẫn) |
-//! | `ui` | panel Cài đặt → Nguồn dữ liệu → Sửa chữa | trang Cài đặt |
+//! | `ui` | panel Cài đặt → Nguồn dữ liệu → Sửa chữa, ô Bộ phận kỹ thuật ở Cài đặt ứng dụng, khối Sửa chữa ở Chi tiết thiết bị | trang Cài đặt, Chi tiết thiết bị |
 //! | `http` | `POST /sua-chua/anh` (gửi ảnh) và `GET /sua-chua/anh/{id}` (xem ảnh) | `src/main.rs` |
 //! | `sync` | việc nền: ghi Sheet, nhập dòng mới, tải ảnh lên Drive | `src/server/scheduler.rs` |
 
@@ -37,6 +37,6 @@ pub mod pages {
 
 /// Thành phần giao diện đặt vào trang của module khác.
 pub mod ui {
-    pub use super::giao_dien::DeviceRepairLinks;
+    pub use super::giao_dien::{DeviceRepairLinks, TechDepartmentBox};
     pub use super::settings::SuaChuaSourcePanel;
 }

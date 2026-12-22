@@ -82,6 +82,8 @@ struct Raw {
     reason: Option<String>,
     eta: Option<String>,
     follow: Option<String>,
+    vendor_reply: Option<String>,
+    vendor_date: Option<String>,
 }
 
 const TZ: &str = "'Asia/Ho_Chi_Minh'";
@@ -95,7 +97,8 @@ async fn load_rows(main: &PgPool, ids: &[Uuid]) -> Result<Vec<(Uuid, DateTime<Ut
                 r.quantity, r.unit, r.priority, r.status, r.confirm_status, r.confirm_note, NULL::text AS confirmer, r.confirmed_by, \
                 to_char(r.confirmed_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI') AS confirmed_at, \
                 to_char(r.claimed_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI') AS started, to_char(r.done_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI') AS ended, \
-                r.reason, to_char(r.parts_eta, 'DD/MM/YYYY') AS eta, CASE WHEN r.status = 'MONITORING' THEN to_char(r.follow_until, 'DD/MM/YYYY') END AS follow \
+                r.reason, to_char(r.parts_eta, 'DD/MM/YYYY') AS eta, CASE WHEN r.status = 'MONITORING' THEN to_char(r.follow_until, 'DD/MM/YYYY') END AS follow, \
+                r.vendor_reply, to_char(r.vendor_date, 'DD/MM/YYYY') AS vendor_date \
          FROM facility_repairs r LEFT JOIN repair_categories c ON c.id = r.category_id LEFT JOIN equipment_lookup e ON e.id = r.equipment_id \
          WHERE r.id = ANY($1) ORDER BY r.reported_at, r.id"
     ))
@@ -107,14 +110,14 @@ async fn load_rows(main: &PgPool, ids: &[Uuid]) -> Result<Vec<(Uuid, DateTime<Ut
     for r in raws.iter_mut() {
         r.confirmer = crate::server::databases::lookup::user_label(&names, r.confirmed_by);
     }
-    let parts: Vec<(Uuid, String, i32)> = sqlx::query_as("SELECT repair_id, name, quantity FROM facility_repair_parts WHERE repair_id = ANY($1) ORDER BY created_at, id").bind(ids).fetch_all(pool).await?;
+    let parts: Vec<(Uuid, String, i32, bool)> = sqlx::query_as("SELECT repair_id, name, quantity, have FROM facility_repair_parts WHERE repair_id = ANY($1) ORDER BY created_at, id").bind(ids).fetch_all(pool).await?;
     let photos: Vec<(Uuid, String, String)> =
         sqlx::query_as("SELECT repair_id, stage, drive_file_id FROM facility_repair_photos WHERE repair_id = ANY($1) AND drive_file_id IS NOT NULL ORDER BY created_at, id").bind(ids).fetch_all(pool).await?;
 
     Ok(raws
         .into_iter()
         .map(|r| {
-            let my_parts: Vec<String> = parts.iter().filter(|(id, _, _)| *id == r.id).map(|(_, n, q)| format!("{n} x{q}")).collect();
+            let my_parts: Vec<String> = parts.iter().filter(|(id, _, _, _)| *id == r.id).map(|(_, n, q, have)| format!("{n} x{q}{}", if *have { " (đã có)" } else { "" })).collect();
             let links = |stage: &str| photos.iter().filter(|(id, s, _)| *id == r.id && s == stage).map(|(_, _, f)| drive_link(f)).collect::<Vec<_>>().join("\n");
             let confirm = match (r.status.as_str(), r.confirm_status.as_deref()) {
                 ("REJECTED", _) => format!("Từ chối: {}", r.confirm_note.clone().unwrap_or_default()),
@@ -127,6 +130,13 @@ async fn load_rows(main: &PgPool, ids: &[Uuid]) -> Result<Vec<(Uuid, DateTime<Ut
                 reply.push(format!("Cần mua: {}", my_parts.join("; ")));
                 if let Some(eta) = &r.eta {
                     reply.push(format!("Dự kiến có: {eta}"));
+                }
+            }
+            // Phản hồi và ngày hẹn của nhà thầu ghi chung vào cột này (không thêm cột ở Sheet, người dùng chốt 22/12/2026)
+            if let Some(v) = &r.vendor_reply {
+                reply.push(format!("Nhà thầu: {v}"));
+                if let Some(d) = &r.vendor_date {
+                    reply.push(format!("Ngày nhà thầu hẹn: {d}"));
                 }
             }
             if let Some(f) = &r.follow {

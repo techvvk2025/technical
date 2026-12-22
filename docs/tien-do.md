@@ -38,7 +38,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
    - Chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›", "◀ TUẦN TRƯỚC", "CHI TIẾT ›", "NGÀY ĐÃ QUA… BẤM ĐỂ XEM") — theo mục "Chữ" ở `lich-tiec.md` mục 1.
    - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
 2. **Hồ sơ** — nhóm D và trang Hướng dẫn vận hành xong (mục 5). Còn: các việc "Chưa làm" ở cuối `ho-so.md` mục 4.
-3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): phần đủ thông tin xong 22/12/2026 (mục 5). Còn lại chờ người dùng trả lời (mục 4): cửa sổ Nhận sửa + Chờ duyệt, Thêm vật tư, Cập nhật nhà thầu, quyền E5 / theo bộ phận, mục con menu. Khác bản vẽ nhưng không nằm trong mục 4 của `sua-chua.md` (chưa làm): tab "Đang chờ duyệt", nút "+ Tạo yêu cầu sửa chữa" ở dòng tab, ô "Tên hạng mục / Thiết bị" (D5) thay ô "Đối tượng cần sửa", dòng phản hồi trên thẻ, bỏ "Liên kết ảnh trong Sheet cũ", Chi tiết trên điện thoại chia 2 cột.
+3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Còn: quyền E5, mục con menu, xuất Excel / CSV, các câu hỏi ở cuối `sua-chua.md`.
 4. **Bảo trì** (`bao-tri.md` mục 5; biểu đồ Tổng quan đã xong, mục 5): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 3 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô); ô của `sua_chua/giao_dien/ket_qua.rs` đã đổi 22/12/2026) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
 
 Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
@@ -46,7 +46,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
 - Đẩy dev `main` sang repo deploy và kiểm tra Render (mục 1).
-- Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L030. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
+- Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L033. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
 - Năng Lượng G5: cách tính "Điều kiện kiểm tra", tên cột "Chỉ số điện tòa nhà".
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
 
@@ -54,7 +54,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Duyệt điểm tự chọn Hướng dẫn vận hành (15 điểm, `ho-so.md` mục 2 "Hướng dẫn vận hành").
 - Duyệt điểm tự chọn biểu đồ Tổng quan Bảo trì (`tong-quan.md`, dưới "Hoàn thành theo tuần").
 - Duyệt điểm tự chọn khung ảnh dùng chung (12 điểm, `read.md` mục 9n "Điểm tự chọn").
-- **Sửa chữa:** 7 câu đã chốt 22/12/2026 (ghi ở `sua-chua.md` mục 4 "Người dùng chốt 22/12/2026"). Còn chờ:
+- **Sửa chữa:** 7 câu hỏi mới và điểm tự chọn mới ở cuối `sua-chua.md` mục 4. Còn chờ:
   1. Nhãn "Chờ nhà thầu" trên thẻ: đề xuất giữ.
   2. Mục con menu Sửa chữa: chờ trang Tổng quan (nhóm C).
   3. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026).
@@ -80,6 +80,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | L030 CHECKS-CC-DC: app tự đọc lại PDF BEO đã lưu lúc khởi động (`beo_ban_doc`, `tiec/0005`), ô "Chưa đủ dữ liệu", đọc số khách ở ô cao, bỏ ký tự 0x00 trong PDF. 671 test qua; thử app với 3 BEO thật ở máy thử: đủ số khách, lần khởi động 2 không đọc lại | nhánh `beo-doc-lai-so-khach` (merge commit này) |
 | 22/12 | Khung ảnh dùng chung `src/components/anh/` (chọn + nén 1600 px, dải ảnh, phóng to: máy tính rê chuột / bấm giữ / ✕ / Esc, điện thoại chạm / chạm ngoài / ✕); Sửa chữa (Báo sửa, Kết quả, Chi tiết, Thêm ảnh) chuyển sang dùng, ảnh không còn mở tab mới; Danh sách thiết bị, vật tư gắn sau khi có cột ảnh (cách gắn: `read.md` 9n). 669 test qua; kiểm hành vi bằng Playwright máy tính 1366px + iPhone 13 | `fe9f5d2`, merge `5b042ab` |
 | 22/12 | Sửa chữa (`sua-chua.md` mục 4, phần đủ thông tin): bộ lọc Tháng/Quý + Năm; Báo sửa bỏ Khu vực, ô "Vị trí"; bỏ dòng "Tối đa N ảnh"; Kết quả 7 lựa chọn (đổi tên, bỏ Tiếp tục sửa, Không nhận phiếu này về Chờ xử lý, Cần bổ sung thông tin + Bổ sung thông tin, Đang theo dõi có thời hạn, hết hạn tự Hoàn thành); bỏ bước Xác nhận; nút chính trên thẻ + Duyệt hủy; Chi tiết tên hạng mục, chỉ nút Đóng. 669 test qua; ảnh Playwright máy tính 1366px + iPhone 13 | `b425f01`…`bde7b9d`, merge commit này |
+| 22/12 | Sửa chữa: 7 câu chốt (quyền theo bộ phận, Thêm vật tư, Cập nhật nhà thầu, bộ phận kỹ thuật, giao / duyệt / trả lại, lỗi mới), form một ô, Nguồn dữ liệu + Đúng tên, L031–L033. 680 test qua; thử bằng Playwright máy tính 1366px + iPhone 13. Chưa đo RAM build release | `53b4a3b`, nhánh `sua-chua-chot-7` (merge commit này) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

@@ -75,3 +75,13 @@ pub async fn record(pool: &PgPool, ok: bool, message: &str, auto: bool) -> Resul
     .await?;
     Ok(())
 }
+
+/// Bộ phận kỹ thuật đang chọn (None = chưa chọn: mọi Người quản trị là kỹ thuật như trước).
+pub async fn tech_department(pool: &PgPool) -> Result<Option<sqlx::types::Uuid>, sqlx::Error> {
+    sqlx::query_scalar("SELECT technical_department_id FROM facility_repair_settings WHERE id").fetch_one(pool).await
+}
+
+pub async fn save_tech_department(pool: &PgPool, user: sqlx::types::Uuid, id: Option<sqlx::types::Uuid>) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE facility_repair_settings SET technical_department_id = $1, updated_by = $2, updated_at = now() WHERE id").bind(id).bind(user).execute(pool).await?;
+    Ok(())
+}

@@ -5,7 +5,8 @@ use crate::components::ui::day::{days_in_month, parse_iso, Day};
 pub const PRIORITIES: [(&str, &str); 3] = [("URGENT", "Cấp thiết"), ("WEEKLY", "Kế hoạch tuần"), ("MONTHLY", "Kế hoạch tháng")];
 
 /// MONITORING = "Đang theo dõi": còn người nhận, chỉ bộ phận kỹ thuật thấy, hết hạn tự chuyển Hoàn thành.
-pub const ACTIVE: [&str; 6] = ["OPEN", "IN_PROGRESS", "WAITING_PARTS", "WAITING_VENDOR", "PROPOSE_SCRAP", "MONITORING"];
+/// PENDING_APPROVAL = "Chờ duyệt · <kết quả>": người được giao đã ghi kết quả, chờ Admin / Người quản trị kỹ thuật duyệt.
+pub const ACTIVE: [&str; 7] = ["OPEN", "IN_PROGRESS", "WAITING_PARTS", "WAITING_VENDOR", "PROPOSE_SCRAP", "MONITORING", "PENDING_APPROVAL"];
 pub const CLOSED: [&str; 4] = ["DONE", "NOT_DONE", "REJECTED", "SCRAPPED"];
 
 /// Các kết quả kỹ thuật chọn khi ghi kết quả (tên mới hiện trên app; Sheet giữ chữ cũ, xem `result_label`).
@@ -41,6 +42,7 @@ pub fn status_label(status: &str, confirm: Option<&str>) -> &'static str {
         ("WAITING_VENDOR", _) => "Chờ nhà thầu",
         ("PROPOSE_SCRAP", _) => "Đề xuất hủy",
         ("MONITORING", _) => "Đang theo dõi",
+        ("PENDING_APPROVAL", _) => "Chờ duyệt",
         ("DONE", _) => "Hoàn thành",
         // Phiếu cũ đã đóng với "Không thực hiện" (kết quả mới này không đóng phiếu nữa)
         ("NOT_DONE", _) => "Không nhận phiếu này",
@@ -48,6 +50,24 @@ pub fn status_label(status: &str, confirm: Option<&str>) -> &'static str {
         ("SCRAPPED", _) => "Đã hủy",
         _ => "Không rõ",
     }
+}
+
+pub fn outcome_label(outcome: &str) -> &'static str {
+    OUTCOMES.iter().find(|(k, _)| *k == outcome).map(|(_, l)| *l).unwrap_or("")
+}
+
+/// Nhãn trạng thái trên thẻ và Chi tiết: "Chờ duyệt · <kết quả>" khi biết kết quả đang chờ duyệt.
+pub fn status_text(status: &str, confirm: Option<&str>, pending: Option<&str>) -> String {
+    let label = status_label(status, confirm);
+    match pending.map(outcome_label).filter(|l| !l.is_empty()) {
+        Some(p) if status == "PENDING_APPROVAL" => format!("{label} · {p}"),
+        _ => label.to_string(),
+    }
+}
+
+/// Nhãn cho người ngoài bộ phận kỹ thuật (Danh sách thiết bị, tìm thiết bị): "Đang theo dõi" hiện là "Đang sửa".
+pub fn outsider_label(status: &str, confirm: Option<&str>) -> &'static str {
+    status_label(if status == "MONITORING" { "IN_PROGRESS" } else { status }, confirm)
 }
 
 /// Câu ghi vào cột KẾT QUẢ của Google Sheet (rỗng khi chưa có kết quả). Giữ chữ cũ (S8) dù app hiện tên mới.
@@ -84,6 +104,9 @@ pub fn is_working(status: &str) -> bool {
 
 /// Nút gợi ý thời hạn theo dõi (ngày).
 pub const FOLLOW_DAYS: [u32; 4] = [3, 7, 14, 30];
+
+/// Thời hạn điền sẵn (người dùng chốt 22/12/2026, câu 6).
+pub const FOLLOW_DEFAULT: u32 = 7;
 
 /// Thời hạn theo dõi (`yyyy-mm-dd`): bắt buộc, không trước hôm nay. Hết ngày này (giờ Việt Nam) phiếu tự chuyển Hoàn thành.
 pub fn validate_follow(follow_iso: &str, today: Day) -> Result<Day, String> {
@@ -146,6 +169,8 @@ pub fn validate_location(category_requires: bool, has_equipment: bool, target: &
 /// Kiểm tra form báo sửa (dùng cả ở trình duyệt để báo lỗi ngay, và ở máy chủ để chặn thật).
 pub struct ReportInput<'a> {
     pub category_requires_location: bool,
+    /// Hạng mục đặt "Đúng tên": phải chọn một mục trong nguồn (hiện chỉ có Danh sách thiết bị)
+    pub category_exact_name: bool,
     pub has_equipment: bool,
     pub target: &'a str,
     pub detail: &'a str,
@@ -156,10 +181,13 @@ pub struct ReportInput<'a> {
 
 pub fn validate_report(i: &ReportInput) -> Result<(), String> {
     if !i.has_equipment && i.target.trim().is_empty() {
-        return Err("Nhập đối tượng cần sửa (ví dụ: Cửa, Bàn) hoặc chọn thiết bị.".to_string());
+        return Err("Nhập tên hạng mục / thiết bị.".to_string());
+    }
+    if i.category_exact_name && !i.has_equipment {
+        return Err("Hạng mục này phải chọn đúng tên trong danh sách thiết bị.".to_string());
     }
     if i.target.trim().chars().count() > 120 {
-        return Err("Đối tượng dài quá 120 ký tự.".to_string());
+        return Err("Tên hạng mục / thiết bị dài quá 120 ký tự.".to_string());
     }
     validate_location(i.category_requires_location, i.has_equipment, i.target, i.detail)?;
     if i.detail.trim().chars().count() > 200 {
@@ -234,6 +262,15 @@ pub struct Allowed {
     /// Người báo gửi "Bổ sung thông tin" khi kỹ thuật ghi "Cần bổ sung thông tin"
     pub supplement: bool,
     pub scrap_decide: bool,
+    /// Thiếu vật tư: cửa sổ Thêm vật tư ("Đủ vật tư, chuyển sửa")
+    #[serde(default)]
+    pub parts: bool,
+    /// Chờ nhà thầu: cửa sổ Cập nhật nhà thầu
+    #[serde(default)]
+    pub vendor: bool,
+    /// Chờ duyệt: Duyệt / Trả lại kết quả của người được giao
+    #[serde(default)]
+    pub approve: bool,
     pub attach_request: bool,
     pub attach_result: bool,
 }
@@ -245,7 +282,9 @@ pub struct Ctx<'a> {
     pub is_claimer: bool,
     pub is_done_by: bool,
     pub is_admin: bool,
-    /// EDITOR trở lên
+    /// Trưởng bộ phận của bộ phận ghi trên phiếu
+    pub is_head: bool,
+    /// Được nhận sửa và duyệt kết quả: Admin, Người quản trị thuộc bộ phận kỹ thuật
     pub can_handle: bool,
 }
 
@@ -254,6 +293,8 @@ pub fn allowed(c: &Ctx) -> Allowed {
     let open = c.status == "OPEN";
     let need_info = open && c.confirm == Some("NEED_INFO");
     let owner = c.is_claimer || c.is_done_by;
+    // Thiếu vật tư / Chờ nhà thầu: người tạo phiếu, trưởng bộ phận của phiếu, người nhận sửa, Admin
+    let updater = c.is_reporter || c.is_head || c.is_claimer || c.is_admin;
     Allowed {
         claim: c.can_handle && open && !need_info,
         // "Trả lại hàng đợi" giữ như trước (đang sửa / đang chờ), không áp cho Đang theo dõi
@@ -261,6 +302,9 @@ pub fn allowed(c: &Ctx) -> Allowed {
         result: (c.is_claimer || c.is_admin) && working,
         supplement: c.is_reporter && need_info,
         scrap_decide: c.is_admin && c.status == "PROPOSE_SCRAP",
+        parts: updater && c.status == "WAITING_PARTS",
+        vendor: updater && c.status == "WAITING_VENDOR",
+        approve: c.can_handle && c.status == "PENDING_APPROVAL",
         attach_request: can_attach("REQUEST", c.status, c.is_reporter, owner, c.is_admin),
         attach_result: can_attach("RESULT", c.status, c.is_reporter, owner, c.is_admin),
     }
@@ -341,7 +385,7 @@ mod tests {
     use super::*;
 
     fn input<'a>() -> ReportInput<'a> {
-        ReportInput { category_requires_location: true, has_equipment: false, target: "Cửa", detail: "cửa thoát hiểm trái", description: "Kẹt", quantity: 1, priority: "URGENT" }
+        ReportInput { category_requires_location: true, category_exact_name: false, has_equipment: false, target: "Cửa", detail: "cửa thoát hiểm trái", description: "Kẹt", quantity: 1, priority: "URGENT" }
     }
 
     #[test]
@@ -375,10 +419,19 @@ mod tests {
     }
 
     #[test]
+    fn exact_name_needs_a_listed_device() {
+        let mut i = input();
+        i.category_exact_name = true;
+        assert!(validate_report(&i).unwrap_err().contains("đúng tên"));
+        i.has_equipment = true;
+        assert!(validate_report(&i).is_ok());
+    }
+
+    #[test]
     fn report_basic_rules() {
         let mut i = input();
         i.target = " ";
-        assert!(validate_report(&i).unwrap_err().contains("đối tượng"));
+        assert!(validate_report(&i).unwrap_err().contains("tên hạng mục"));
         let mut i = input();
         i.description = "  ";
         assert!(validate_report(&i).unwrap_err().contains("mô tả"));
@@ -500,7 +553,7 @@ mod tests {
 
     #[test]
     fn permissions_by_role_and_state() {
-        let base = Ctx { status: "OPEN", confirm: None, is_reporter: false, is_claimer: false, is_done_by: false, is_admin: false, can_handle: false };
+        let base = Ctx { status: "OPEN", confirm: None, is_reporter: false, is_claimer: false, is_done_by: false, is_admin: false, is_head: false, can_handle: false };
         // người xem thường: không làm gì với yêu cầu của người khác
         assert_eq!(allowed(&base), Allowed::default());
         // người báo thêm ảnh lúc báo; không nhận, không ghi kết quả
@@ -526,6 +579,24 @@ mod tests {
         assert!(!a.result && !a.release && !a.attach_result);
         let admin = Ctx { status: "WAITING_PARTS", can_handle: true, is_admin: true, ..base_ctx() };
         assert!(allowed(&admin).result && allowed(&admin).release);
+        // thiếu vật tư / chờ nhà thầu: người tạo phiếu, trưởng bộ phận của phiếu, người nhận, Admin cập nhật; kỹ thuật khác và người cùng bộ phận chỉ xem
+        for (st, parts) in [("WAITING_PARTS", true), ("WAITING_VENDOR", false)] {
+            for c in [Ctx { status: st, is_reporter: true, ..base_ctx() }, Ctx { status: st, is_head: true, ..base_ctx() }, Ctx { status: st, is_claimer: true, ..base_ctx() }, Ctx { status: st, is_admin: true, ..base_ctx() }] {
+                assert_eq!((allowed(&c).parts, allowed(&c).vendor), (parts, !parts), "{st}");
+            }
+            for c in [Ctx { status: st, ..base_ctx() }, Ctx { status: st, can_handle: true, ..base_ctx() }] {
+                assert!(!allowed(&c).parts && !allowed(&c).vendor);
+            }
+        }
+        assert!(!allowed(&Ctx { status: "IN_PROGRESS", is_head: true, ..base_ctx() }).parts);
+        // chờ duyệt: Admin / Người quản trị kỹ thuật duyệt; người được giao không ghi tiếp
+        let pend = allowed(&Ctx { status: "PENDING_APPROVAL", can_handle: true, ..base_ctx() });
+        assert!(pend.approve && !pend.result && !pend.release && !pend.claim);
+        let mine = allowed(&Ctx { status: "PENDING_APPROVAL", is_claimer: true, ..base_ctx() });
+        assert!(!mine.approve && !mine.result);
+        assert_eq!(status_text("PENDING_APPROVAL", None, Some("WAITING_PARTS")), "Chờ duyệt · Thiếu vật tư");
+        assert_eq!(status_text("PENDING_APPROVAL", None, None), "Chờ duyệt");
+        assert_eq!(outsider_label("MONITORING", None), "Đang sửa");
         // đang theo dõi: người nhận ghi kết quả; không trả lại hàng đợi
         let mon = Ctx { status: "MONITORING", can_handle: true, is_claimer: true, ..base_ctx() };
         assert!(allowed(&mon).result && !allowed(&mon).release);
@@ -543,6 +614,6 @@ mod tests {
     }
 
     fn base_ctx() -> Ctx<'static> {
-        Ctx { status: "OPEN", confirm: None, is_reporter: false, is_claimer: false, is_done_by: false, is_admin: false, can_handle: false }
+        Ctx { status: "OPEN", confirm: None, is_reporter: false, is_claimer: false, is_done_by: false, is_admin: false, is_head: false, can_handle: false }
     }
 }

@@ -4,13 +4,18 @@
 
 mod anh;
 mod bao_sua;
+mod cai_dat_ky_thuat;
+mod cap_nhat;
 mod chi_tiet;
 mod chung;
 mod danh_sach;
 mod ket_qua;
+mod nhan_sua;
 mod thao_tac;
 mod the_phieu;
 mod thiet_bi_links;
+mod vat_tu;
 
+pub use cai_dat_ky_thuat::TechDepartmentBox;
 pub use danh_sach::SuaChuaPage;
 pub use thiet_bi_links::DeviceRepairLinks;

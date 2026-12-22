@@ -484,7 +484,7 @@ pub async fn list_accounts() -> Result<Vec<AccountItem>, ServerFnError> {
     // Phần 2: phiếu đang nhận ở database của nhóm Phiếu yêu cầu (có thể là database phụ): đếm riêng, ghép theo mã người
     let claimed: Vec<(Uuid, i64)> = sqlx::query_as(
         "SELECT claimed_by, count(*) FROM facility_repairs \
-         WHERE claimed_by IS NOT NULL AND status IN ('IN_PROGRESS','WAITING_PARTS','WAITING_VENDOR','PROPOSE_SCRAP','MONITORING') GROUP BY claimed_by",
+         WHERE claimed_by IS NOT NULL AND status IN ('IN_PROGRESS','WAITING_PARTS','WAITING_VENDOR','PROPOSE_SCRAP','MONITORING','PENDING_APPROVAL') GROUP BY claimed_by",
     )
     .fetch_all(&crate::server::databases::routing::pool_or("phieu_yeu_cau", pool))
     .await

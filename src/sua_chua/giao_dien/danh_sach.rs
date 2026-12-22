@@ -5,7 +5,6 @@ use leptos_router::hooks::use_query_map;
 use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
-use crate::components::page::PageHeader;
 use crate::components::toast::Toasts;
 use crate::components::ui::{use_period_query, PeriodSelect};
 use super::chung::{GHOST_BTN, PRIMARY_BTN};
@@ -39,7 +38,8 @@ pub fn SuaChuaPage() -> impl IntoView {
     // Mở sẵn form báo sửa khi đi từ danh sách thiết bị (?bao-hong=<id thiết bị>)
     let pre = query.with_untracked(|q| q.get("bao-hong").unwrap_or_default());
     if !pre.is_empty() {
-        report.set(Some(Some(pre)));
+        // Chỉ mở trên trình duyệt: form giữ ảnh bằng tín hiệu cục bộ, máy chủ dựng form thì mở thẳng link này bị treo (L033)
+        Effect::new(move |_| report.set(Some(Some(pre.clone()))));
     }
 
     // Kỳ lọc Tháng/Quý + Năm theo ngày báo sửa (S2), giữ trên địa chỉ trang như các trang khác
@@ -53,6 +53,8 @@ pub fn SuaChuaPage() -> impl IntoView {
         q
     });
     let options = Resource::new(|| (), |_| suachua_options());
+    let no_report = RwSignal::new(false);
+    Effect::new(move |_| if let Some(Ok(o)) = options.get() { no_report.set(o.no_report) });
     let rows = Resource::new(
         move || (tab.get(), category.get(), history_of.get(), applied.get(), page.get(), refresh.get(), period.get()),
         |(tab, category_id, equipment_id, search, page, _, q)| {
@@ -87,21 +89,12 @@ pub fn SuaChuaPage() -> impl IntoView {
     };
 
     view! {
-        // Khối trên cố định khi cuộn (máy tính): tiêu đề, nút Báo sửa, ô tìm, ô hạng mục.
+        // Khối trên cố định khi cuộn (máy tính): tiêu đề và bộ lọc trên một dòng (sua-chua.md mục 2).
         <div class="dau-co-dinh">
-        <PageHeader title="Sửa chữa" description="Báo sửa thiết bị và cơ sở vật chất, kỹ thuật xác nhận, nhận sửa và ghi kết quả">
-            <button type="button" class=PRIMARY_BTN on:click=move |_| report.set(Some(None))>"+ Báo sửa"</button>
-        </PageHeader>
-
-        {move || (!history_of.get().is_empty()).then(|| view! {
-            <div class="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-2.5 text-sm text-cyan-100">
-                <span>"Lịch sử sửa chữa của một thiết bị (mọi trạng thái)."</span>
-                <button type="button" class="text-cyan-300 underline" on:click=move |_| { history_of.set(String::new()); tab.set(TAB_OPEN.to_string()); page.set(1); }>"Xem tất cả yêu cầu"</button>
-            </div>
-        })}
-
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 class="m-0 text-xl font-bold text-white md:text-[28px]">{crate::apps::SUACHUA_NAME}</h1>
         <form
-            class="mb-3 flex flex-wrap items-center gap-2"
+            class="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1 lg:justify-end"
             on:submit=move |ev| {
                 ev.prevent_default();
                 applied.set(search.get_untracked());
@@ -130,25 +123,39 @@ pub fn SuaChuaPage() -> impl IntoView {
                     </select>
                 })}
             </Transition>
-            // Lịch sử một thiết bị: xem mọi kỳ nên không hiện ô kỳ
-            {move || history_of.get().is_empty().then(|| view! { <PeriodSelect app="suachua" compact=true /> })}
+            // Kỳ chỉ áp cho tab Đã đóng; tab khác luôn hiện mọi phiếu đang mở (người dùng chốt 22/12/2026)
+            {move || (history_of.get().is_empty() && tab.get() == TAB_CLOSED).then(|| view! { <PeriodSelect app="suachua" compact=true /> })}
         </form>
+        </div>
+        {move || (!history_of.get().is_empty()).then(|| view! {
+            <div class="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-2.5 text-sm text-cyan-100">
+                <span>"Lịch sử sửa chữa của một thiết bị (mọi trạng thái)."</span>
+                <button type="button" class="text-cyan-300 underline" on:click=move |_| { history_of.set(String::new()); tab.set(TAB_OPEN.to_string()); page.set(1); }>"Xem tất cả yêu cầu"</button>
+            </div>
+        })}
+        </div>
+
+        <div class="mb-3 flex flex-wrap items-center gap-2">
+            <Transition fallback=|| ()>
+                {move || rows.get().and_then(|r| r.ok()).map(|data| {
+                    let c = data.counts;
+                    view! {
+                        {chip(TAB_OPEN, "Chờ xử lý", Some(c.open))}
+                        {chip(TAB_IN_PROGRESS, "Đang sửa", Some(c.in_progress))}
+                        {chip(TAB_WAITING, "Đang chờ duyệt", Some(c.waiting))}
+                        {chip(TAB_CLOSED, "Đã đóng", Some(c.closed))}
+                        {move || (tab.get() == "ALL").then(|| chip("ALL", "Tất cả", None))}
+                    }
+                })}
+            </Transition>
+            // Người theo dõi thuộc bộ phận kỹ thuật không tạo yêu cầu (máy chủ cũng chặn)
+            {move || (!no_report.get()).then(|| view! { <button type="button" class=format!("{PRIMARY_BTN} w-full sm:ml-auto sm:w-auto") on:click=move |_| report.set(Some(None))>"+ Tạo yêu cầu sửa chữa"</button> })}
         </div>
 
         <Transition fallback=|| view! { <TableSkeleton /> }>
             {move || rows.get().map(|result| match result {
                 Err(e) => view! { <ErrorNotice title="Không tải được danh sách sửa chữa." message=e.to_string() /> }.into_any(),
                 Ok(data) => {
-                    let c = data.counts.clone();
-                    let chips = view! {
-                        <div class="mb-3 flex flex-wrap gap-2">
-                            {chip(TAB_OPEN, "Chờ xử lý", Some(c.open))}
-                            {chip(TAB_IN_PROGRESS, "Đang sửa", Some(c.in_progress))}
-                            {chip(TAB_WAITING, "Đang chờ", Some(c.waiting))}
-                            {chip(TAB_CLOSED, "Đã đóng", Some(c.closed))}
-                            {move || (tab.get() == "ALL").then(|| chip("ALL", "Tất cả", None))}
-                        </div>
-                    };
                     let pages = data.total_pages();
                     let current = data.page;
                     let total = data.total;
@@ -162,7 +169,6 @@ pub fn SuaChuaPage() -> impl IntoView {
                         }.into_any()
                     };
                     view! {
-                        {chips}
                         {list}
                         <div class="mt-3 flex items-center justify-between gap-3 text-xs text-slate-400">
                             <span>{format!("{total} yêu cầu · trang {current}/{pages}")}</span>

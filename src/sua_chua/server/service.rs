@@ -12,8 +12,13 @@ fn pool() -> &'static sqlx::PgPool {
     crate::server::db::pool()
 }
 
-pub fn actor(u: &AuthUser) -> Actor {
-    Actor { id: u.id, full_name: u.full_name.clone(), department_id: u.department_id, is_admin: u.role.is_admin(), can_handle: u.role.can_edit() }
+/// Người dùng kèm quyền theo bộ phận kỹ thuật đang chọn (đọc database mỗi lần gọi, một câu lệnh).
+pub async fn actor(u: &AuthUser) -> Result<Actor, sqlx::Error> {
+    repo::load_actor(pool(), u.id, &u.full_name, u.department_id, u.role.is_admin(), u.role.can_edit()).await
+}
+
+async fn who(u: &AuthUser) -> Result<Actor, ServerFnError> {
+    actor(u).await.map_err(db_error)
 }
 
 fn db_error(e: sqlx::Error) -> ServerFnError {
@@ -23,7 +28,7 @@ fn db_error(e: sqlx::Error) -> ServerFnError {
 
 fn outcome(r: Result<(String, String), RepairError>) -> Result<Outcome, ServerFnError> {
     match r {
-        Ok((message, code)) => Ok(Outcome { ok: true, message, code }),
+        Ok((message, code)) => Ok(Outcome { ok: true, message, code, reopened: false }),
         Err(RepairError::Invalid(m)) => Ok(Outcome::failure(m)),
         Err(RepairError::Db(e)) => Err(db_error(e)),
     }
@@ -34,55 +39,89 @@ fn outcome_msg(r: Result<String, RepairError>) -> Result<Outcome, ServerFnError>
 }
 
 pub async fn list(u: &AuthUser, f: &RepairFilter) -> Result<RepairRows, ServerFnError> {
-    repo::list(pool(), &actor(u), f).await.map_err(db_error)
+    repo::list(pool(), &who(u).await?, f).await.map_err(db_error)
 }
 
 pub async fn summary(u: &AuthUser) -> Result<RepairSummary, ServerFnError> {
-    repo::summary(pool(), &actor(u)).await.map_err(db_error)
+    repo::summary(pool(), &who(u).await?).await.map_err(db_error)
 }
 
 pub async fn detail(u: &AuthUser, id: &str) -> Result<Option<RepairDetail>, ServerFnError> {
-    repo::detail(pool(), &actor(u), id).await.map_err(db_error)
+    repo::detail(pool(), &who(u).await?, id).await.map_err(db_error)
 }
 
 pub async fn options(u: &AuthUser) -> Result<Options, ServerFnError> {
-    repo::options(pool(), &actor(u)).await.map_err(db_error)
+    repo::options(pool(), &who(u).await?).await.map_err(db_error)
 }
 
-pub async fn search_devices(q: &str) -> Result<Vec<DeviceHit>, ServerFnError> {
-    repo::search_devices(pool(), q).await.map_err(db_error)
+pub async fn search_devices(u: &AuthUser, q: &str) -> Result<Vec<DeviceHit>, ServerFnError> {
+    repo::search_devices(pool(), &who(u).await?, q).await.map_err(db_error)
 }
 
-pub async fn badges(ids: &[String]) -> Result<Vec<Badge>, ServerFnError> {
-    repo::badges(pool(), ids).await.map_err(db_error)
+pub async fn badges(u: &AuthUser, ids: &[String]) -> Result<Vec<Badge>, ServerFnError> {
+    repo::badges(pool(), &who(u).await?, ids).await.map_err(db_error)
 }
 
 pub async fn report(u: &AuthUser, i: &ReportInput) -> Result<Outcome, ServerFnError> {
-    outcome(repo::report(pool(), &actor(u), i).await)
+    let r = repo::report_or_reopen(pool(), &who(u).await?, i).await;
+    let reopened = matches!(r, Ok((_, true)));
+    Ok(Outcome { reopened, ..outcome(r.map(|(o, _)| o))? })
 }
 
 pub async fn supplement(u: &AuthUser, id: &str, i: &ReportInput) -> Result<Outcome, ServerFnError> {
-    outcome(repo::supplement(pool(), &actor(u), id, i).await)
+    outcome(repo::supplement(pool(), &who(u).await?, id, i).await)
 }
 
 pub async fn claim(u: &AuthUser, id: &str) -> Result<Outcome, ServerFnError> {
-    outcome(repo::claim(pool(), &actor(u), id).await)
+    outcome(repo::claim(pool(), &who(u).await?, id).await)
+}
+
+pub async fn assignees(u: &AuthUser) -> Result<Assignees, ServerFnError> {
+    match repo::assignees(pool(), &who(u).await?).await {
+        Ok(v) => Ok(v),
+        Err(RepairError::Invalid(m)) => Err(ServerFnError::new(m)),
+        Err(RepairError::Db(e)) => Err(db_error(e)),
+    }
+}
+
+pub async fn assign(u: &AuthUser, id: &str, user_id: &str) -> Result<Outcome, ServerFnError> {
+    outcome(repo::assign(pool(), &who(u).await?, id, user_id).await)
+}
+
+pub async fn decide_result(u: &AuthUser, id: &str, approve: bool, note: &str) -> Result<Outcome, ServerFnError> {
+    outcome(repo::decide_result(pool(), &who(u).await?, id, approve, note).await)
+}
+
+pub async fn parts_ready(u: &AuthUser, id: &str, i: &PartsInput) -> Result<Outcome, ServerFnError> {
+    outcome(repo::parts_ready(pool(), &who(u).await?, id, i).await)
+}
+
+pub async fn vendor_ready(u: &AuthUser, id: &str, reply: &str, date: &str) -> Result<Outcome, ServerFnError> {
+    outcome(repo::vendor_ready(pool(), &who(u).await?, id, reply, date).await)
+}
+
+pub async fn tech_department() -> Result<TechDepartment, ServerFnError> {
+    repo::tech_department_view(pool()).await.map_err(db_error)
+}
+
+pub async fn save_tech_department(u: &AuthUser, id: &str) -> Result<Outcome, ServerFnError> {
+    outcome_msg(repo::save_tech_department(pool(), &who(u).await?, id).await)
 }
 
 pub async fn release(u: &AuthUser, id: &str, note: &str) -> Result<Outcome, ServerFnError> {
-    outcome(repo::release(pool(), &actor(u), id, note).await)
+    outcome(repo::release(pool(), &who(u).await?, id, note).await)
 }
 
 pub async fn record_result(u: &AuthUser, id: &str, i: &ResultInput) -> Result<Outcome, ServerFnError> {
-    outcome(repo::record_result(pool(), &actor(u), id, i).await)
+    outcome(repo::record_result(pool(), &who(u).await?, id, i).await)
 }
 
 pub async fn decide_scrap(u: &AuthUser, id: &str, approve: bool, note: &str) -> Result<Outcome, ServerFnError> {
-    outcome(repo::decide_scrap(pool(), &actor(u), id, approve, note).await)
+    outcome(repo::decide_scrap(pool(), &who(u).await?, id, approve, note).await)
 }
 
-pub async fn save_category(u: &AuthUser, id: &str, name: &str, requires_location: bool, is_active: bool) -> Result<Outcome, ServerFnError> {
-    outcome_msg(repo::save_category(pool(), &actor(u), id, name, requires_location, is_active).await)
+pub async fn save_category(u: &AuthUser, c: &Category) -> Result<Outcome, ServerFnError> {
+    outcome_msg(repo::save_category(pool(), &who(u).await?, c).await)
 }
 
 
@@ -134,33 +173,64 @@ pub async fn save_settings(u: &AuthUser, sheet: &str, tab: &str, folder: &str, i
     settings_view().await
 }
 
-pub async fn check_connection() -> Result<Vec<CheckLine>, ServerFnError> {
-    let p = pool();
-    let s = store::load(p).await.map_err(db_error)?;
-    let line = |level: &str, text: String| CheckLine { level: level.to_string(), text };
-    let mut out = Vec::new();
-    let sa = crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua);
-    let g = match google::Google::connect().await {
-        Ok(g) => g,
-        Err(e) => {
-            out.push(line("err", e.message(sa.as_deref())));
-            return Ok(out);
-        }
-    };
-    out.push(line("ok", format!("Đã có khóa Service Account{}.", sa.as_deref().map(|e| format!(" ({e})")).unwrap_or_default())));
+fn line(level: &str, text: String) -> CheckLine {
+    CheckLine { level: level.to_string(), text }
+}
 
-    if !s.sheet_configured() {
-        out.push(line("warn", "Chưa đặt Google Sheet và tên tab: dữ liệu chỉ lưu trong app.".to_string()));
-    } else {
-        match g.resolve_tab(&s.sheet_id, &s.tab_name).await {
-            Err(e) => out.push(line("err", e.message(sa.as_deref()))),
-            Ok(tab) => match g.read(&s.sheet_id, &tab.title).await {
-                Err(e) => out.push(line("err", e.message(sa.as_deref()))),
+/// Giá trị đang có trong ba ô của trang Cài đặt, đã tách ID (`Err` = link sai định dạng).
+pub struct CheckInput {
+    sheet: Result<String, String>,
+    tab: String,
+    folder: Result<String, String>,
+}
+
+impl CheckInput {
+    pub fn new(sheet: &str, tab: &str, folder: &str) -> Self {
+        Self { sheet: logic::sheet_id_from_input(sheet), tab: tab.trim().to_string(), folder: logic::folder_id_from_input(folder) }
+    }
+
+    /// Khác cấu hình đã lưu (so theo ID: dán link của đúng Sheet đang lưu thì không tính là khác).
+    pub fn differs(&self, s: &store::Settings) -> bool {
+        self.sheet.as_deref() != Ok(s.sheet_id.as_str()) || self.tab != s.tab_name.trim() || self.folder.as_deref() != Ok(s.folder_id.as_str())
+    }
+}
+
+/// "Kiểm tra kết nối": kiểm đúng cái đang ghi trong ô, không đọc cấu hình đã lưu để kiểm và không tự lưu (L031).
+pub async fn check_connection(sheet: &str, tab: &str, folder: &str) -> Result<Vec<CheckLine>, ServerFnError> {
+    let i = CheckInput::new(sheet, tab, folder);
+    let unsaved = i.differs(&store::load(pool()).await.map_err(db_error)?);
+    let sa = crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::SuaChua);
+    let mut out = match google::Google::connect().await {
+        Ok(g) => {
+            let mut out = vec![line("ok", format!("Đã có khóa Service Account{}.", sa.as_deref().map(|e| format!(" ({e})")).unwrap_or_default()))];
+            out.extend(check_lines(&g, &i, sa.as_deref()).await);
+            out
+        }
+        // Chưa có khóa Google: vẫn báo link sai định dạng nếu có
+        Err(e) => std::iter::once(e.message(sa.as_deref())).chain(i.sheet.err()).chain(i.folder.err()).map(|m| line("err", m)).collect(),
+    };
+    if unsaved {
+        out.push(line("warn", "Đây là thông tin đang nhập, chưa lưu. Bấm Lưu để app dùng.".to_string()));
+    }
+    Ok(out)
+}
+
+pub async fn check_lines(g: &google::Google, i: &CheckInput, sa: Option<&str>) -> Vec<CheckLine> {
+    let mut out = Vec::new();
+    let tab_name = i.tab.as_str();
+    match &i.sheet {
+        Err(m) => out.push(line("err", m.clone())),
+        Ok(id) if id.is_empty() => out.push(line("warn", "Chưa đặt Google Sheet và tên tab: dữ liệu chỉ lưu trong app.".to_string())),
+        Ok(_) if tab_name.is_empty() => out.push(line("err", "Nhập tên tab của Google Sheet.".to_string())),
+        Ok(sheet_id) => match g.resolve_tab(sheet_id, tab_name).await {
+            Err(e) => out.push(line("err", e.message(sa))),
+            Ok(tab) => match g.read(sheet_id, &tab.title).await {
+                Err(e) => out.push(line("err", e.message(sa))),
                 Ok(rows) => {
                     let header = rows.first().cloned().unwrap_or_default();
                     let (_, add) = crate::sua_chua::sheet_map::plan_headers(&header);
-                    if tab.title != s.tab_name.trim() {
-                        out.push(line("warn", format!("Tên tab trong Cài đặt là “{}” nhưng tab thật là “{}”: app dùng tab thật. Nên sửa Cài đặt cho khớp.", s.tab_name, tab.title)));
+                    if tab.title != tab_name {
+                        out.push(line("warn", format!("Tên tab trong Cài đặt là “{}” nhưng tab thật là “{}”: app dùng tab thật. Nên sửa Cài đặt cho khớp.", tab_name, tab.title)));
                     }
                     out.push(line("ok", format!("Đọc được tab “{}” ({} dòng dữ liệu).", tab.title, rows.len().saturating_sub(1))));
                     if add.is_empty() {
@@ -170,19 +240,19 @@ pub async fn check_connection() -> Result<Vec<CheckLine>, ServerFnError> {
                     }
                 }
             },
-        }
+        },
     }
-    if !s.folder_configured() {
-        out.push(line("warn", "Chưa đặt thư mục Google Drive: ảnh sẽ giữ tạm trong app (xem được, chưa lưu lên Drive).".to_string()));
-    } else {
-        match g.meta(&s.folder_id).await {
-            Err(e) => out.push(line("err", e.message(sa.as_deref()))),
+    match &i.folder {
+        Err(m) => out.push(line("err", m.clone())),
+        Ok(id) if id.is_empty() => out.push(line("warn", "Chưa đặt thư mục Google Drive: ảnh sẽ giữ tạm trong app (xem được, chưa lưu lên Drive).".to_string())),
+        Ok(folder_id) => match g.meta(folder_id).await {
+            Err(e) => out.push(line("err", e.message(sa))),
             Ok(m) if m.mime != google::FOLDER_MIME => out.push(line("err", "ID này không phải thư mục Google Drive.".to_string())),
             Ok(m) if !m.can_add_children => out.push(line("err", format!("Chỉ xem được thư mục “{}”, chưa thêm được file. Chia sẻ lại với quyền Người chỉnh sửa.", m.name))),
             Ok(m) => out.push(line("ok", format!("Thư mục ảnh “{}” ghi được.", m.name))),
-        }
+        },
     }
-    Ok(out)
+    out
 }
 
 pub async fn sync_now(u: &AuthUser, chieu: sync::Chieu) -> Result<Outcome, ServerFnError> {
@@ -209,7 +279,7 @@ pub async fn sync_now(u: &AuthUser, chieu: sync::Chieu) -> Result<Outcome, Serve
             Err(m) => return Ok(Outcome::failure(m)),
         }
     }
-    Ok(Outcome { ok: true, message: format!("Đã đồng bộ: {}", total.summary()), code: String::new() })
+    Ok(Outcome { ok: true, message: format!("Đã đồng bộ: {}", total.summary()), code: String::new(), reopened: false })
 }
 
 /// "Kiểm tra dữ liệu": đọc Sheet để so với app, không ghi gì.

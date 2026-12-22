@@ -49,6 +49,7 @@ pub(super) fn status_pill(status: &str, confirm: Option<&str>) -> &'static str {
         ("OPEN", Some("NEED_INFO")) => "inline-flex whitespace-nowrap rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs text-amber-200",
         ("OPEN", _) => "inline-flex whitespace-nowrap rounded-full bg-rose-400/15 px-2.5 py-0.5 text-xs text-rose-300",
         ("IN_PROGRESS", _) => "inline-flex whitespace-nowrap rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-xs text-emerald-300",
+        ("PENDING_APPROVAL", _) => "inline-flex whitespace-nowrap rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs text-amber-200",
         ("MONITORING", _) => "inline-flex whitespace-nowrap rounded-full bg-cyan-400/15 px-2.5 py-0.5 text-xs text-cyan-200",
         ("WAITING_PARTS" | "WAITING_VENDOR" | "PROPOSE_SCRAP", _) => "inline-flex whitespace-nowrap rounded-full bg-violet-400/15 px-2.5 py-0.5 text-xs text-violet-300",
         _ => "inline-flex whitespace-nowrap rounded-full bg-slate-400/15 px-2.5 py-0.5 text-xs text-slate-300",
@@ -63,11 +64,21 @@ pub(super) fn age_border(level: u8) -> &'static str {
     }
 }
 
+/// Nhãn cạnh hạng mục trên thẻ: "Quá hạn" / "Sắp quá hạn".
+pub(super) fn age_label(level: u8) -> Option<(&'static str, &'static str)> {
+    match level {
+        2 => Some(("Quá hạn", "text-xs font-semibold text-rose-300")),
+        1 => Some(("Sắp quá hạn", "text-xs font-semibold text-amber-300")),
+        _ => None,
+    }
+}
+
 pub(super) fn dash(s: &str) -> String {
     if s.trim().is_empty() { "—".to_string() } else { s.to_string() }
 }
 
 /// Chạy một thao tác máy chủ, hiện thông báo và làm mới. Trả về true khi thành công (qua `on_ok`).
+// `on_ok` có thể đóng cửa sổ chứa `busy`: nút trong cửa sổ đọc `busy` bằng `try_get` để không panic sau khi cửa sổ đã gỡ
 pub(super) fn run_action<F>(toasts: Toasts, busy: RwSignal<bool>, fut: F, on_ok: Callback<()>)
 where
     F: Future<Output = Result<Outcome, ServerFnError>> + 'static,
@@ -82,6 +93,24 @@ where
             }
             Err(e) => toasts.push(false, fail_text(&e)),
         }
-        busy.set(false);
+        let _ = busy.try_set(false);
     });
+}
+
+/// Dòng đầu các cửa sổ mở từ thẻ: mã · đối tượng · vị trí.
+#[component]
+pub(super) fn DongPhieu(item: RepairItem) -> impl IntoView {
+    let place = if item.location.is_empty() { String::new() } else { format!(" · {}", item.location) };
+    view! { <p class="text-sm text-slate-200"><span class="font-mono text-xs text-slate-400">{item.code}</span>" · "<b>{item.target}</b>{place}</p> }
+}
+
+/// Dòng phản hồi (khung màu) trên thẻ phiếu và đầu cửa sổ Thêm vật tư / Cập nhật nhà thầu / Trả lại.
+#[component]
+pub(super) fn PhanHoi(reply: Reply) -> impl IntoView {
+    view! {
+        <div class="mt-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+            <p class="text-xs text-amber-300">{reply.head}</p>
+            <p class="whitespace-pre-wrap break-words">{reply.text}</p>
+        </div>
+    }
 }

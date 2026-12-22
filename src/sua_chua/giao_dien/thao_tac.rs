@@ -1,4 +1,5 @@
-//! Cửa sổ mở từ nút chính trên thẻ phiếu: Ghi kết quả, Bổ sung thông tin, Duyệt hủy thiết bị.
+//! Cửa sổ mở từ nút chính trên thẻ phiếu: Nhận sửa, Ghi kết quả, Bổ sung thông tin, Thêm vật tư,
+//! Cập nhật nhà thầu, Trả lại, Duyệt hủy thiết bị.
 //! Mỗi cửa sổ tải chi tiết phiếu mới nhất trước khi hiện (máy chủ kiểm lại quyền khi lưu).
 
 use leptos::prelude::*;
@@ -8,11 +9,21 @@ use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
 use super::bao_sua::ReportModal;
 use super::chung::{DANGER_BTN, ERROR_CLASS, FIELD, FOOTER_WIDE, GHOST_BTN, LABEL, PRIMARY_BTN, dash, run_action};
+use super::cap_nhat::{PartsModal, VendorModal};
 use super::ket_qua::ResultModal;
+use super::nhan_sua::{ClaimModal, ReturnModal};
 
 /// Nút chính trên thẻ phiếu mở cửa sổ nào.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum CardAction {
+    /// Nhận sửa: tự sửa / giao người theo dõi
+    Claim,
+    /// Thêm vật tư
+    Parts,
+    /// Cập nhật nhà thầu
+    Vendor,
+    /// Trả lại kết quả chờ duyệt
+    Return,
     /// Kết quả sửa chữa
     Result,
     /// Bổ sung thông tin (form Báo sửa chữa điền sẵn)
@@ -30,6 +41,10 @@ pub(super) fn CardActionHost(id: String, action: CardAction, options: Option<Opt
                 Err(e) => view! { <Modal title="Không tải được yêu cầu" on_close=on_close><ErrorNotice message=e.to_string() /></Modal> }.into_any(),
                 Ok(None) => view! { <Modal title="Không tìm thấy yêu cầu" on_close=on_close><p class="text-sm text-slate-300">"Không tìm thấy yêu cầu (có thể bạn không có quyền xem)."</p></Modal> }.into_any(),
                 Ok(Some(d)) => match action {
+                    CardAction::Claim => view! { <ClaimModal detail=d on_close=on_close on_done=on_done /> }.into_any(),
+                    CardAction::Parts => view! { <PartsModal detail=d on_close=on_close on_done=on_done /> }.into_any(),
+                    CardAction::Vendor => view! { <VendorModal detail=d on_close=on_close on_done=on_done /> }.into_any(),
+                    CardAction::Return => view! { <ReturnModal detail=d on_close=on_close on_done=on_done /> }.into_any(),
                     CardAction::Result => view! { <ResultModal detail=d on_close=on_close on_done=on_done /> }.into_any(),
                     CardAction::Supplement => match options.clone() {
                         Some(o) => view! { <ReportModal options=o prefill=None supplement=d on_close=on_close on_done=on_done /> }.into_any(),
@@ -78,8 +93,8 @@ fn ScrapDecideModal(detail: RepairDetail, on_close: Callback<()>, on_done: Callb
                 // Điện thoại: nút rộng hết chiều ngang; Hủy · Từ chối hủy một hàng, nút chính "Duyệt hủy thiết bị" hàng dưới rộng gấp đôi
                 <div class=FOOTER_WIDE.replace("grid-cols-3", "grid-cols-2")>
                     <button type="button" class=GHOST_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="button" class=DANGER_BTN disabled=move || busy.get() on:click=move |_| decide(false)>"Từ chối hủy"</button>
-                    <button type="button" class=format!("{PRIMARY_BTN} col-span-2") disabled=move || busy.get() on:click=move |_| decide(true)>"Duyệt hủy thiết bị"</button>
+                    <button type="button" class=DANGER_BTN disabled=move || busy.try_get().unwrap_or(true) on:click=move |_| decide(false)>"Từ chối hủy"</button>
+                    <button type="button" class=format!("{PRIMARY_BTN} col-span-2") disabled=move || busy.try_get().unwrap_or(true) on:click=move |_| decide(true)>"Duyệt hủy thiết bị"</button>
                 </div>
             </div>
         </Modal>
