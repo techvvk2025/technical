@@ -36,7 +36,11 @@ body {
   /* Warning note (home card "Lịch tiệc": N tiệc cần kiểm tra sân khấu) */
   --color-ui-warn-bg: #fff4e5;
   --color-ui-warn-ink: #8a4b00;
-  --color-ui-plan: #cfdedd;
+  /* Biểu đồ Bảo trì: Đã hoàn thành · Sắp đến hạn · Trễ hạn · kỳ tương lai (kế hoạch dự kiến) */
+  --color-ui-bar-done: #1d7a46;
+  --color-ui-bar-due: #e0a526;
+  --color-ui-bar-late: #c62828;
+  --color-ui-bar-future: #5bb0e5;
   --color-ui-late-bg: #fdeae2;
   --color-ui-late-ink: #9a3412;
   --color-ui-due-bg: #efeeea;

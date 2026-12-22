@@ -33,20 +33,21 @@ pub fn bars(period: Period, months: &[(NaiveDate, NaiveDate)], jobs: &[Job]) -> 
             ranges
                 .into_iter()
                 .enumerate()
-                .map(|(i, (s, e))| (Bar { label: format!("Tuần {}", i + 1), range: range_label(s, e), plan: 0, done: 0 }, s, e))
+                .map(|(i, (s, e))| (Bar { label: format!("Tuần {}", i + 1), range: range_label(s, e), done: 0, upcoming: 0, late: 0 }, s, e))
                 .collect()
         }
         Ky::Quarter(_) => period
             .months()
             .zip(months.iter())
-            .map(|(m, (s, e))| (Bar { label: format!("Tháng {m}"), range: String::new(), plan: 0, done: 0 }, *s, *e))
+            .map(|(m, (s, e))| (Bar { label: format!("Tháng {m}"), range: String::new(), done: 0, upcoming: 0, late: 0 }, *s, *e))
             .collect(),
     };
     for job in jobs {
         if let Some((bar, _, _)) = out.iter_mut().find(|(_, s, e)| job.date >= *s && job.date <= *e) {
-            bar.plan += 1;
-            if job.state == JobState::Done {
-                bar.done += 1;
+            match job.state {
+                JobState::Done => bar.done += 1,
+                JobState::Upcoming => bar.upcoming += 1,
+                JobState::Late => bar.late += 1,
             }
         }
     }
@@ -146,6 +147,7 @@ pub async fn load(pool: &PgPool, period: Period, today: NaiveDate) -> Result<Mai
     Ok(MaintenanceOverview {
         label: period.label(),
         quarter: matches!(period.ky, Ky::Quarter(_)),
+        future: first.0 > today,
         done: counts.done,
         upcoming: counts.upcoming,
         late: counts.late,
@@ -162,6 +164,7 @@ fn empty(period: Period) -> MaintenanceOverview {
     MaintenanceOverview {
         label: period.label(),
         quarter: matches!(period.ky, Ky::Quarter(_)),
+        future: false,
         done: 0,
         upcoming: 0,
         late: 0,
@@ -227,7 +230,7 @@ mod tests {
     }
 
     fn shape(b: &[Bar]) -> Vec<(String, i64, i64)> {
-        b.iter().map(|x| (x.label.clone(), x.plan, x.done)).collect()
+        b.iter().map(|x| (x.label.clone(), x.plan(), x.done)).collect()
     }
 
     #[test]
@@ -245,8 +248,10 @@ mod tests {
         assert_eq!(b[2].range, "14/12 – 20/12");
         assert_eq!(b[4].range, "28/12 – 31/12");
         let counts = maintenance_summary::counts_of(&jobs);
-        assert_eq!(b.iter().map(|x| x.plan).sum::<i64>(), counts.done + counts.upcoming + counts.late);
+        assert_eq!(b.iter().map(|x| x.plan()).sum::<i64>(), counts.done + counts.upcoming + counts.late);
         assert_eq!(b.iter().map(|x| x.done).sum::<i64>(), counts.done);
+        assert_eq!(b.iter().map(|x| x.upcoming).sum::<i64>(), counts.upcoming);
+        assert_eq!(b.iter().map(|x| x.late).sum::<i64>(), counts.late);
     }
 
     #[test]
@@ -273,8 +278,10 @@ mod tests {
         assert_eq!(b.iter().map(|x| x.label.as_str()).collect::<Vec<_>>(), ["Tháng 10", "Tháng 11", "Tháng 12"]);
         assert!(b.iter().all(|x| x.range.is_empty()));
         let counts = maintenance_summary::counts_of(&jobs);
-        assert_eq!(b.iter().map(|x| x.plan).sum::<i64>(), counts.done + counts.upcoming + counts.late);
+        assert_eq!(b.iter().map(|x| x.plan()).sum::<i64>(), counts.done + counts.upcoming + counts.late);
         assert_eq!(b.iter().map(|x| x.done).sum::<i64>(), counts.done);
+        assert_eq!(b.iter().map(|x| x.upcoming).sum::<i64>(), counts.upcoming);
+        assert_eq!(b.iter().map(|x| x.late).sum::<i64>(), counts.late);
     }
 
     #[test]
