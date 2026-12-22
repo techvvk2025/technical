@@ -625,8 +625,10 @@ async fn giao_phieu_va_duyet_ket_qua() {
     assert_eq!(repo::detail(p, &tech, &id).await.unwrap().unwrap().item.pending.as_deref(), Some("MONITORING"));
     repo::decide_result(p, &tech, &id, true, "").await.unwrap();
     assert_eq!(status_of(p, &id).await, "MONITORING");
-    // Người quản trị ghi thay (không phải người được giao, trừ Admin): không được; Admin ghi có hiệu lực ngay
-    assert!(repo::record_result(p, &tech, &id, &result("DONE", "x")).await.is_err());
+    // Người quản trị không có quyền "Kết quả: Đang theo dõi" thì không ghi thay được (có quyền: test `quyen_tung_ket_qua`);
+    // Admin ghi có hiệu lực ngay
+    let no_mon = tech.clone().limit(&["suachua.claim".to_string(), "suachua.result_done".to_string()]);
+    assert!(repo::record_result(p, &no_mon, &id, &result("DONE", "x")).await.is_err());
     repo::record_result(p, &w.boss, &id, &result("DONE", "Ổn")).await.unwrap();
     assert_eq!(status_of(p, &id).await, "DONE");
 }
@@ -1247,6 +1249,7 @@ async fn quyen_tung_ket_qua() {
     let t = repo::photo_target(p, &w.tech_b, &id, "RESULT").await.unwrap();
     repo::photo_insert(p, &w.tech_b, &t, "RESULT", "k.jpg", "image/jpeg", &JPG).await.unwrap();
     assert!(repo::record_result(p, &w.bep, &id, &result("DONE", "")).await.is_err(), "người báo không ghi được");
+    assert!(repo::detail(p, &w.bep, &id).await.unwrap().unwrap().outcomes.is_empty());
     repo::record_result(p, &w.tech_b, &id, &result("DONE", "Hết kêu")).await.unwrap();
     assert_eq!(status_of(p, &id).await, "DONE");
     // Không còn quyền Kết quả nào: không có nút

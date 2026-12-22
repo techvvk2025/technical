@@ -647,7 +647,7 @@ mod tests {
     fn moi_ket_qua_co_mot_quyen_rieng() {
         for (o, _) in OUTCOMES {
             let key = OUTCOME_FEATURES.iter().find(|(k, _)| *k == o).expect(o).1;
-            assert!(crate::apps::find_feature(key).is_some(), "{key}");
+            assert!(crate::apps::FEATURES.iter().any(|f| f.key == key), "{key}");
         }
     }
 

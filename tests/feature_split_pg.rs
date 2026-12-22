@@ -324,7 +324,7 @@ async fn tach_quyen_sua_chua_chep_cai_dat_cu() {
     const SQL: &str = include_str!("../migrations/0037_tach_quyen_sua_chua.sql");
     let pool = fresh(&url).await;
     let (admin, _) = user(&pool, "boss", "ADMIN").await;
-    let (ed, _) = user(&pool, "ed", "EDITOR").await;
+    let (ed, _) = user(&pool, "edit1", "EDITOR").await;
     let kt = Uuid::from_u128(0xA1);
     sqlx::query("INSERT INTO departments (id, name, code) VALUES ($1, 'KT', 'KT')").bind(kt).execute(&pool).await.unwrap();
     sqlx::query("DELETE FROM feature_settings").execute(&pool).await.unwrap();

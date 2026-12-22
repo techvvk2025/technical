@@ -674,7 +674,8 @@ pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairD
         photos,
         device,
         allowed,
-        outcomes: a.outcomes.iter().map(|o| o.to_string()).collect(),
+        // Chỉ gửi cho người ghi được kết quả: người ngoài kỹ thuật không được biết có "Đang theo dõi"
+        outcomes: if allowed.result { a.outcomes.iter().map(|o| o.to_string()).collect() } else { Vec::new() },
     }))
 }
 

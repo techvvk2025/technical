@@ -12,7 +12,8 @@ const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Sửa chữa được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 25] = [
+const ALLOWED_OUTWARD: [&str; 26] = [
+    "apps::FEATURES", // chỉ trong test: mỗi kết quả phải có một quyền trong danh mục
     "apps::SUACHUA_NAME", // tên ứng dụng "MAINTENANCE REQUIRED" chỉ khai một chỗ: menu, trang chủ, tiêu đề trang dùng chung
     "api::export", // tham số đường dẫn và nhật ký của nút Xuất Excel / CSV
     "server::export", // ghi file Excel / CSV và nhật ký tải dữ liệu dùng chung
