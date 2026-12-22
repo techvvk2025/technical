@@ -6,7 +6,7 @@ use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::toast::Toasts;
-use crate::components::ui::{use_period_query, PeriodSelect};
+use crate::components::ui::{use_period_query, ExportButtons, PeriodSelect};
 use super::chung::{GHOST_BTN, PRIMARY_BTN};
 use super::the_phieu::RepairRow;
 use super::bao_sua::ReportModal;
@@ -55,6 +55,19 @@ pub fn SuaChuaPage() -> impl IntoView {
     let options = Resource::new(|| (), |_| suachua_options());
     let no_report = RwSignal::new(false);
     Effect::new(move |_| if let Some(Ok(o)) = options.get() { no_report.set(o.no_report) });
+    // Bộ lọc đang xem, dùng cho nút Xuất Excel / CSV
+    let export = Signal::derive(move || {
+        let q = period.get();
+        export_query(&RepairFilter {
+            tab: tab.get(),
+            category_id: category.get(),
+            equipment_id: history_of.get(),
+            search: applied.get(),
+            ky: q.ky.map(|k| k.param()),
+            nam: q.nam,
+            ..Default::default()
+        })
+    });
     let rows = Resource::new(
         move || (tab.get(), category.get(), history_of.get(), applied.get(), page.get(), refresh.get(), period.get()),
         |(tab, category_id, equipment_id, search, page, _, q)| {
@@ -93,6 +106,9 @@ pub fn SuaChuaPage() -> impl IntoView {
         <div class="dau-co-dinh">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 class="m-0 text-xl font-bold text-white md:text-[28px]">{crate::apps::SUACHUA_NAME}</h1>
+        // Màn hình rộng: cạnh tiêu đề; máy tính hẹp hơn: ở hàng tab để tiêu đề và bộ lọc còn đủ một dòng;
+        // điện thoại: dưới danh sách (khung PhieuSuaChua, MPhieuSuaChua)
+        <div class="hidden 2xl:block"><ExportButtons query=export feature="suachua.export" path="/sua-chua/xuat" /></div>
         <form
             class="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1 lg:justify-end"
             on:submit=move |ev| {
@@ -149,7 +165,10 @@ pub fn SuaChuaPage() -> impl IntoView {
                 })}
             </Transition>
             // Người theo dõi thuộc bộ phận kỹ thuật không tạo yêu cầu (máy chủ cũng chặn)
-            {move || (!no_report.get()).then(|| view! { <button type="button" class=format!("{PRIMARY_BTN} w-full sm:ml-auto sm:w-auto") on:click=move |_| report.set(Some(None))>"+ Tạo yêu cầu sửa chữa"</button> })}
+            <div class="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+                <div class="hidden md:block 2xl:hidden"><ExportButtons query=export feature="suachua.export" path="/sua-chua/xuat" /></div>
+                {move || (!no_report.get()).then(|| view! { <button type="button" class=format!("{PRIMARY_BTN} w-full sm:w-auto") on:click=move |_| report.set(Some(None))>"+ Tạo yêu cầu sửa chữa"</button> })}
+            </div>
         </div>
 
         <Transition fallback=|| view! { <TableSkeleton /> }>
@@ -181,6 +200,8 @@ pub fn SuaChuaPage() -> impl IntoView {
                 }
             })}
         </Transition>
+
+        <div class="mt-3 flex justify-end md:hidden"><ExportButtons query=export feature="suachua.export" path="/sua-chua/xuat" /></div>
 
         {move || detail.get().map(|(id, title)| view! {
             <DetailModal id=id title=title on_close=Callback::new(move |_| detail.set(None)) on_changed=changed />

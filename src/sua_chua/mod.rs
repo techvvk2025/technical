@@ -28,6 +28,7 @@ pub mod sync;
 #[cfg(feature = "ssr")]
 pub mod http {
     pub use super::server::http::{photo_handler, upload_handler};
+    pub use super::server::xuat_file::export_handler;
 }
 
 /// Các trang (gắn vào bảng đường dẫn ở `src/app.rs`).

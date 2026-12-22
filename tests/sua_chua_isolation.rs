@@ -12,8 +12,10 @@ const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Sửa chữa được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 23] = [
+const ALLOWED_OUTWARD: [&str; 25] = [
     "apps::SUACHUA_NAME", // tên ứng dụng "MAINTENANCE REQUIRED" chỉ khai một chỗ: menu, trang chủ, tiêu đề trang dùng chung
+    "api::export", // tham số đường dẫn và nhật ký của nút Xuất Excel / CSV
+    "server::export", // ghi file Excel / CSV và nhật ký tải dữ liệu dùng chung
     "api::auth",   // người dùng của yêu cầu hiện tại (hàm server)
     "server::auth", // phiên đăng nhập và vai trò
     "server::db",   // kết nối database
@@ -234,4 +236,8 @@ fn http_handlers_require_login_first() {
         let first = body.find("http_user(").expect("không thấy kiểm đăng nhập");
         assert!(first < 400, "{f}: kiểm đăng nhập phải nằm ngay đầu hàm");
     }
+    let text = fs::read_to_string(root().join("src/sua_chua/server/xuat_file.rs")).unwrap();
+    let body = &text[text.find("pub async fn export_handler").unwrap()..];
+    let (login, view, read) = (body.find("http_user(").unwrap(), body.find("\"suachua.view\"").unwrap(), body.find("table(pool").unwrap());
+    assert!(login < view && view < read, "xuất file: kiểm đăng nhập, rồi quyền xem, rồi mới đọc phiếu");
 }

@@ -64,7 +64,7 @@ pub fn urlencode(s: &str) -> String {
 }
 
 /// Ghép các cặp khóa=giá trị; bỏ qua giá trị rỗng.
-fn build(pairs: &[(&str, String)]) -> String {
+pub fn build(pairs: &[(&str, String)]) -> String {
     pairs
         .iter()
         .filter(|(_, v)| !v.is_empty())
@@ -121,11 +121,13 @@ pub fn repair_page_query(q: &PlanQuery) -> String {
 
 /// Đường dẫn tải xuống đầy đủ, ví dụ `/export/annual?format=xlsx&year=2027`.
 pub fn export_href(dataset: &str, format: &str, query: &str) -> String {
-    if query.is_empty() {
-        format!("/export/{dataset}?format={format}")
-    } else {
-        format!("/export/{dataset}?format={format}&{query}")
-    }
+    export_path(&format!("/export/{dataset}"), format, query)
+}
+
+/// Như `export_href` cho đường dẫn xuất của ứng dụng khác, ví dụ `/sua-chua/xuat`.
+pub fn export_path(path: &str, format: &str, query: &str) -> String {
+    let sep = if query.is_empty() { "" } else { "&" };
+    format!("{path}?format={format}{sep}{query}")
 }
 
 #[cfg(test)]

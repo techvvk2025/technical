@@ -48,7 +48,7 @@ pub async fn repairs(headers: HeaderMap, Query(p): Query<ExportParams>) -> Respo
     respond(headers, Dataset::Repairs, p).await
 }
 
-fn text_error(status: StatusCode, message: &str) -> Response {
+pub fn text_error(status: StatusCode, message: &str) -> Response {
     let mut response = (status, message.to_string()).into_response();
     response.headers_mut().insert(
         header::CONTENT_TYPE,
@@ -57,7 +57,7 @@ fn text_error(status: StatusCode, message: &str) -> Response {
     response
 }
 
-fn error_response(error: ExportError) -> Response {
+pub fn error_response(error: ExportError) -> Response {
     match error {
         ExportError::Invalid(message) => text_error(StatusCode::BAD_REQUEST, &message),
         ExportError::TooMany => text_error(
@@ -151,9 +151,25 @@ async fn respond(headers: HeaderMap, dataset: Dataset, mut p: ExportParams) -> R
     let (table, base_name) = match build(pool, dataset, &p).await {
         Ok(result) => result,
         Err(e) => return error_response(e),
-    };    
+    };
+    send(pool, user.id, &user.username, dataset.code(), &base_name, table, xlsx, &p).await
+}
+
+/// Ghi nhật ký rồi trả file. Dùng chung cho mọi bộ dữ liệu, kể cả của ứng dụng khác (Sửa chữa).
+#[allow(clippy::too_many_arguments)]
+pub async fn send(
+    pool: &sqlx::PgPool,
+    user_id: sqlx::types::Uuid,
+    username: &str,
+    dataset: &str,
+    base_name: &str,
+    table: Table,
+    xlsx: bool,
+    p: &ExportParams,
+) -> Response {
+    let format = if xlsx { "xlsx" } else { "csv" };
     // Ghi nhật ký TRƯỚC khi trả file: không ghi được nhật ký thì không cho tải
-    if let Err(e) = audit::record(pool, user.id, dataset.code(), &p.format, table.rows.len(), &p).await {
+    if let Err(e) = audit::record(pool, user_id, dataset, format, table.rows.len(), p).await {
         eprintln!("Không ghi được nhật ký tải dữ liệu: {e}");
         return text_error(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -162,10 +178,8 @@ async fn respond(headers: HeaderMap, dataset: Dataset, mut p: ExportParams) -> R
     }
 
     eprintln!(
-        "Xuất dữ liệu: {base_name} ({} dòng, {}) bởi {}",
-        table.rows.len(),
-        p.format,
-        user.username
+        "Xuất dữ liệu: {base_name} ({} dòng, {format}) bởi {username}",
+        table.rows.len()
     );
 
     // Tạo file trên luồng riêng để không chặn các yêu cầu khác khi file lớn
