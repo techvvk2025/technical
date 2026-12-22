@@ -30,7 +30,7 @@ fn admin() -> Quyen {
 }
 
 fn moi(ten: &str, bp: &str, kho: i32) -> ThietBiCcdc {
-    ThietBiCcdc { id: String::new(), ten: ten.into(), bo_phan: bp.into(), co_trong_kho: kho, cong_du_phong: false, hien: true, tu_tinh: false, sua_duoc: true }
+    ThietBiCcdc { id: String::new(), ten: ten.into(), bo_phan: bp.into(), co_trong_kho: kho, cong_du_phong: false, hien: true, tu_tinh: false, sua_duoc: true, tu_dem: false }
 }
 
 async fn id_cua(p: &PgPool, ten: &str) -> Uuid {
@@ -268,4 +268,119 @@ async fn cach_tinh_theo_bo_phan_luu_va_doc_lai() {
     tx.commit().await.unwrap();
     let l: i64 = sqlx::query_scalar("SELECT count(*) FROM ccdc_he_so WHERE loai_su_kien = 'Happy Wedding 2'").fetch_one(&p).await.unwrap();
     assert_eq!(l, 1);
+}
+
+/// Ô 13 (1a 2b 3a 4a): Có trong kho tự đếm (cùng nhóm + tên, bỏ ngưng sử dụng / đã xóa), kiểu đếm theo nhóm, đổi phần
+/// nhóm trong ID chỉ khi admin xác nhận.
+#[tokio::test]
+async fn nhom_thiet_bi_dem_kho_kieu_dem_doi_ma() {
+    use super::nhom;
+    use crate::event_visual::api::ccdc::NhomCcdc;
+    let Some(p) = pool().await else { return };
+    let q = admin();
+    let at: Uuid = sqlx::query_scalar("INSERT INTO equipment_groups (name) VALUES ('ÂM THANH') RETURNING id").fetch_one(&p).await.unwrap();
+    let asg: Uuid = sqlx::query_scalar("INSERT INTO equipment_groups (name) VALUES ('ÁNH SÁNG') RETURNING id").fetch_one(&p).await.unwrap();
+    sqlx::query(
+        "INSERT INTO equipment (code, name, group_id, frequency_label, out_of_service_at, deleted_at) VALUES \
+         ('A1', 'Loa full', $1, 'Hàng tháng', NULL, NULL), ('A2', 'Loa full', $1, 'Hàng tháng', NULL, NULL), \
+         ('A3', 'LOA  Full ', $1, 'Hàng tháng', NULL, NULL), ('A4', 'Loa full', $1, 'Hàng tháng', now(), NULL), \
+         ('A5', 'Loa full', $1, 'Hàng tháng', NULL, now()), ('A6', 'Loa sub', $1, 'Hàng tháng', NULL, NULL), \
+         ('B1', 'Loa full', $2, 'Hàng tháng', NULL, NULL), ('B2', 'Đèn par', $2, 'Hàng tháng', NULL, NULL)",
+    )
+    .bind(at)
+    .bind(asg)
+    .execute(&p)
+    .await
+    .unwrap();
+    let mut tx = p.begin().await.unwrap();
+    du_lieu::luu_danh_muc(&mut tx, &q, &[moi("Loa full", "KT", 7), moi("Micro", "KT", 10), moi("Đèn par", "KT", 4), moi("Ghế", "FB", 50)]).await.unwrap();
+    tx.commit().await.unwrap();
+    let (loa, den, micro) = (id_cua(&p, "Loa full").await, id_cua(&p, "Đèn par").await, id_cua(&p, "Micro").await);
+    let ds = nhom::nhom_ds(&p).await.unwrap();
+    let dong = |ma_at: &str, kieu_at: &str, ma_as: &str, tb_at: Vec<Uuid>, tb_as: Vec<Uuid>| {
+        vec![
+            NhomCcdc { id: at.to_string(), ten: "ÂM THANH".into(), ma: ma_at.into(), kieu_dem: kieu_at.into(), thiet_bi: tb_at.iter().map(Uuid::to_string).collect() },
+            NhomCcdc { id: asg.to_string(), ten: "ÁNH SÁNG".into(), ma: ma_as.into(), kieu_dem: "A".into(), thiet_bi: tb_as.iter().map(Uuid::to_string).collect() },
+        ]
+    };
+    let ma_cua = |id: Uuid| {
+        let p = p.clone();
+        async move { sqlx::query_scalar::<_, String>("SELECT ma FROM ccdc_thiet_bi WHERE an_id = $1").bind(id).fetch_one(&p).await.unwrap() }
+    };
+
+    // Lưu nhóm: Loa full vào ÂM THANH (kiểu B), Đèn par vào ÁNH SÁNG (kiểu A). ID chưa đổi.
+    let mut tx = p.begin().await.unwrap();
+    nhom::luu_nhom(&mut tx, &q, &ds, &dong("AT", "B", "AS", vec![loa], vec![den])).await.unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(ma_cua(loa).await, "KT-CH-LF-00001");
+
+    // 4a: Có trong kho của Loa full (B, có nhóm) = 2 + 1 ("LOA  Full " cùng tên sau khi bỏ dấu/hoa thường/khoảng trắng),
+    // không tính cái ngưng sử dụng, đã xóa, khác tên, khác nhóm. Đèn (A) và Micro (chưa có nhóm) giữ số nhập tay.
+    let doc = || {
+        let p = p.clone();
+        async move {
+            let mut tb = du_lieu::thiet_bi(&p).await.unwrap();
+            nhom::ap_co_trong_kho(&mut tb, &p).await.unwrap();
+            tb
+        }
+    };
+    let tb = doc().await;
+    let kho = |tb: &[super::tinh::ThietBi], id: Uuid| tb.iter().find(|x| x.an_id == id).map(|x| (x.co_trong_kho, x.tu_dem(), x.kieu_a)).unwrap();
+    assert_eq!(kho(&tb, loa), (3, true, false));
+    assert_eq!(kho(&tb, den), (4, false, true));
+    assert_eq!(kho(&tb, micro), (10, false, false));
+    // Danh mục gửi số khác cho thiết bị tự đếm: bỏ qua, số nhập tay cũ giữ nguyên
+    let mut sua = moi("Loa full", "KT", 99);
+    sua.id = loa.to_string();
+    let mut tx = p.begin().await.unwrap();
+    assert!(du_lieu::luu_danh_muc(&mut tx, &q, &[sua]).await.unwrap().is_empty());
+    tx.commit().await.unwrap();
+    let luu: i32 = sqlx::query_scalar("SELECT co_trong_kho FROM ccdc_thiet_bi WHERE an_id = $1").bind(loa).fetch_one(&p).await.unwrap();
+    assert_eq!(luu, 7);
+
+    // 3a: kiểu đếm theo nhóm — ÂM THANH đổi sang A thì Loa full nhập tay (7)
+    let mut tx = p.begin().await.unwrap();
+    nhom::luu_nhom(&mut tx, &q, &ds, &dong("AT", "A", "AS", vec![loa], vec![den])).await.unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(kho(&doc().await, loa), (7, false, true));
+
+    // Mã nhóm trùng: từ chối (5b); mã CH: từ chối
+    let mut tx = p.begin().await.unwrap();
+    assert!(nhom::luu_nhom(&mut tx, &q, &ds, &dong("AT", "B", "AT", vec![loa], vec![den])).await.unwrap_err().contains("trùng"));
+    drop(tx);
+    let mut tx = p.begin().await.unwrap();
+    assert!(nhom::luu_nhom(&mut tx, &q, &ds, &dong("CH", "B", "AS", vec![loa], vec![den])).await.is_err());
+    drop(tx);
+
+    // Người sửa được bộ phận FB không đổi được nhóm của thiết bị Kỹ thuật
+    let fb = Quyen { admin: false, bo_phan: Some(quyen::BoPhan { id: Uuid::nil(), ma: "FB".into(), ten: "F&B".into(), mau: "#000000".into() }), truong: true, ..admin() };
+    let mut tx = p.begin().await.unwrap();
+    nhom::luu_nhom(&mut tx, &fb, &ds, &dong("AT", "A", "AS", vec![], vec![loa, den])).await.unwrap();
+    tx.commit().await.unwrap();
+    let g: Option<Uuid> = sqlx::query_scalar("SELECT nhom_id FROM ccdc_thiet_bi WHERE an_id = $1").bind(loa).fetch_one(&p).await.unwrap();
+    assert_eq!(g, Some(at));
+
+    // 2b: danh sách chờ đổi ID; người không phải admin không xác nhận được, ID giữ nguyên
+    let luu_nhom = nhom::nhom_luu(&p).await.unwrap();
+    let cho = nhom::cho_doi_ma(&p, &luu_nhom, &ds, &q).await.unwrap();
+    let cap: Vec<(String, String)> = cho.iter().map(|d| (d.ma_cu.clone(), d.ma_moi.clone())).collect();
+    assert_eq!(cap, [("KT-CH-LF-00001".to_string(), "KT-AT-LF-00001".to_string()), ("KT-CH-DP-00001".to_string(), "KT-AS-DP-00001".to_string())]);
+    let mut tx = p.begin().await.unwrap();
+    assert_eq!(nhom::xac_nhan_doi_ma(&mut tx, &fb, &ds, &[loa.to_string()]).await.unwrap_err(), nhom::CHI_ADMIN);
+    drop(tx);
+    assert_eq!(ma_cua(loa).await, "KT-CH-LF-00001");
+    // Admin xác nhận đúng ID đã tích: Loa full đổi, Đèn par chưa tích thì giữ
+    let mut tx = p.begin().await.unwrap();
+    let doi = nhom::xac_nhan_doi_ma(&mut tx, &q, &ds, &[loa.to_string()]).await.unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(doi.len(), 1);
+    assert_eq!(ma_cua(loa).await, "KT-AT-LF-00001");
+    assert_eq!(ma_cua(den).await, "KT-CH-DP-00001");
+    // Bỏ khỏi nhóm: ID chờ về CH, vẫn cần admin xác nhận
+    let mut tx = p.begin().await.unwrap();
+    nhom::luu_nhom(&mut tx, &q, &ds, &dong("AT", "A", "AS", vec![], vec![den])).await.unwrap();
+    tx.commit().await.unwrap();
+    let cho = nhom::cho_doi_ma(&p, &nhom::nhom_luu(&p).await.unwrap(), &ds, &q).await.unwrap();
+    assert!(cho.iter().any(|d| d.ma_cu == "KT-AT-LF-00001" && d.ma_moi == "KT-CH-LF-00001"));
+    assert_eq!(ma_cua(loa).await, "KT-AT-LF-00001");
 }

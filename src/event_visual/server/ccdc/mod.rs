@@ -3,6 +3,7 @@
 //! Tổ chức theo 3 loại:
 //! - BẢO MẬT: `quyen.rs` (9a: admin mọi bộ phận, người trong bộ phận chỉ bộ phận mình, người không có bộ phận không xem).
 //! - LOGIC: `tinh.rs` (tính số lượng, thông báo thiếu tiêu chuẩn, hàm thuần), `ma.rs` (ID theo Dữ liệu chung),
+//!   `nhom.rs` (ô 13 Nhóm thiết bị, kiểu đếm, Có trong kho tự đếm, admin xác nhận đổi ID),
 //!   `du_lieu.rs` (đọc / ghi database), `xuat.rs` (file Excel).
 //! - GIAO DIỆN: `src/event_visual/giao_dien/ccdc/`.
 //! Hàm ở đây là thân của các hàm server trong `api/ccdc.rs`.
@@ -11,6 +12,7 @@ pub mod bo_phan_kt;
 pub mod doc_beo;
 pub mod du_lieu;
 pub mod ma;
+pub mod nhom;
 pub mod quyen;
 pub mod tinh;
 pub mod xuat;
@@ -25,7 +27,7 @@ use sqlx::PgPool;
 use super::{internal, main_pool};
 use crate::event_visual::api::ccdc::*;
 use crate::server::auth::users::AuthUser;
-use crate::server::databases::routing;
+use crate::server::databases::{lookup, routing};
 use du_lieu::{db, NHOM};
 use quyen::{BoPhan, Quyen};
 use tinh::{CanTiec, ThietBi};
@@ -34,6 +36,11 @@ const THU: [&str; 7] = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "
 
 fn kho_pool() -> PgPool {
     routing::pool(NHOM)
+}
+
+/// Database đang giữ Danh sách thiết bị (nhóm dữ liệu `thiet_bi`): nhóm thiết bị và số đếm Có trong kho (ô 13).
+fn ds_pool(main: &PgPool) -> PgPool {
+    routing::pool_or(lookup::THIET_BI, main)
 }
 
 fn loi(s: String) -> ServerFnError {
@@ -93,7 +100,8 @@ pub async fn so_luong(user: &AuthUser, q: CcdcQuery) -> Result<CcdcView, ServerF
     };
 
     let kho = kho_pool();
-    let tb = du_lieu::thiet_bi(&kho).await.map_err(internal)?;
+    let mut tb = du_lieu::thiet_bi(&kho).await.map_err(internal)?;
+    nhom::ap_co_trong_kho(&mut tb, &ds_pool(&main_pool())).await.map_err(internal)?;
     let cfg = du_lieu::cau_hinh(&kho).await.map_err(internal)?;
     let ds = du_lieu::tiec(&super::pool(), tu, den).await.map_err(internal)?;
 
@@ -204,7 +212,11 @@ pub async fn cai_dat(user: &AuthUser, bo_phan_tc: String) -> Result<CcdcSettings
         .map(|(u, d, ten)| UngVienCcdc { user_id: u.to_string(), bo_phan_id: d.to_string(), nhan: if nhieu { format!("{ten} · {}", ten_bp(d)) } else { ten } })
         .collect();
 
-    let tb = du_lieu::thiet_bi(&kho).await.map_err(internal)?;
+    let ds = ds_pool(&main);
+    let mut tb = du_lieu::thiet_bi(&kho).await.map_err(internal)?;
+    let (nhom_ds, nhom_luu, ()) =
+        tokio::try_join!(nhom::nhom_ds(&ds), nhom::nhom_luu(&kho), nhom::ap_co_trong_kho(&mut tb, &ds)).map_err(internal)?;
+    let doi_ma = nhom::cho_doi_ma(&kho, &nhom_luu, &nhom_ds, &quyen).await.map_err(internal)?;
     let thiet_bi: Vec<ThietBiCcdc> = tb
         .iter()
         .filter(|x| quyen.xem_ma(&x.bo_phan))
@@ -217,6 +229,7 @@ pub async fn cai_dat(user: &AuthUser, bo_phan_tc: String) -> Result<CcdcSettings
             hien: x.hien,
             tu_tinh: x.nguon_so != tinh::NguonSo::TieuChuan,
             sua_duoc: quyen.sua(&x.bo_phan),
+            tu_dem: x.tu_dem(),
         })
         .collect();
     let sanh = du_lieu::sanh(&kho)
@@ -285,6 +298,10 @@ pub async fn cai_dat(user: &AuthUser, bo_phan_tc: String) -> Result<CcdcSettings
         he_so: du_lieu::api_he_so(&hs_rows, &ids_bp),
         tu_khoa_mon,
         tu_khoa_thuc_uong,
+        nhom: nhom::api_nhom(&nhom_ds, &nhom_luu, &tb, &quyen),
+        sua_nhom: quyen.sua_sanh(),
+        doi_ma,
+        xac_nhan_ma: quyen.admin,
     })
 }
 
@@ -364,6 +381,25 @@ pub async fn luu_tu_khoa(user: &AuthUser, bo_phan: String, thuc_uong: bool, dong
     let (q, _) = quyen_cua(user).await?;
     let n = ghi(user, move |tx| Box::pin(async move { du_lieu::luu_tu_khoa(tx, &q, &bo_phan, thuc_uong, &dong).await })).await?;
     Ok(da_luu(n))
+}
+
+/// Lưu ô 13 Nhóm thiết bị. Nhóm đọc ở database của Danh sách thiết bị trước, rồi ghi ở database Kho CC-DC.
+pub async fn luu_nhom(user: &AuthUser, dong: Vec<NhomCcdc>) -> Result<String, ServerFnError> {
+    let (q, _) = quyen_cua(user).await?;
+    let ds = nhom::nhom_ds(&ds_pool(&main_pool())).await.map_err(internal)?;
+    let n = ghi(user, move |tx| Box::pin(async move { nhom::luu_nhom(tx, &q, &ds, &dong).await })).await?;
+    Ok(da_luu(n))
+}
+
+/// Admin xác nhận đổi ID thiết bị theo nhóm (2b, quy tắc đổi mã: không có admin xác nhận thì không đổi).
+pub async fn xac_nhan_doi_ma(user: &AuthUser, ids: Vec<String>) -> Result<String, ServerFnError> {
+    let (q, _) = quyen_cua(user).await?;
+    if !q.admin {
+        return Err(ServerFnError::new(nhom::CHI_ADMIN));
+    }
+    let ds = nhom::nhom_ds(&ds_pool(&main_pool())).await.map_err(internal)?;
+    let n = ghi(user, move |tx| Box::pin(async move { nhom::xac_nhan_doi_ma(tx, &q, &ds, &ids).await })).await?;
+    Ok(format!("Đã đổi {n} ID."))
 }
 
 /// Thêm / bỏ người được sửa (database chính). Người được chọn phải đang ở chính bộ phận đó.

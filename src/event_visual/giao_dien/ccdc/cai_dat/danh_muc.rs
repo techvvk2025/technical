@@ -1,5 +1,6 @@
 //! Ô 11: Danh mục thiết bị — STT · Thiết bị · Bộ phận · Có trong kho · Cộng dự phòng % · Hiện trên bảng · Xóa;
 //! nút "+ Thêm thiết bị" · "Lưu". Xóa chỉ bỏ khỏi danh mục CC-DC (Danh sách thiết bị tổng giữ nguyên).
+//! Thiết bị kiểu B đã có nhóm (ô 13, 4a): ô Có trong kho hiện số tự đếm, khóa không sửa tay.
 
 use super::super::chung::*;
 use super::loi;
@@ -22,7 +23,7 @@ pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
     let them = move |_| {
         mo.set(true);
         dong.update(|d| {
-            d.push(ThietBiCcdc { id: String::new(), ten: String::new(), bo_phan: mac_dinh.clone(), co_trong_kho: 0, cong_du_phong: false, hien: true, tu_tinh: false, sua_duoc: true })
+            d.push(ThietBiCcdc { id: String::new(), ten: String::new(), bo_phan: mac_dinh.clone(), co_trong_kho: 0, cong_du_phong: false, hien: true, tu_tinh: false, sua_duoc: true, tu_dem: false })
         })
     };
     let luu = move |_| {
@@ -105,7 +106,8 @@ pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                                 type="number"
                                 min="0"
                                 class=O_SO
-                                disabled=!sua
+                                disabled=!sua || t.tu_dem
+                                title=t.tu_dem.then_some("Tự đếm từ Danh sách thiết bị: cùng nhóm, cùng tên, không tính thiết bị đã ngưng sử dụng hoặc đã xóa")
                                 prop:value=t.co_trong_kho.to_string()
                                 on:input=move |ev| { let v = so_nhap(&event_target_value(&ev)).unwrap_or(0); set(Box::new(move |x| x.co_trong_kho = v)) }
                             />

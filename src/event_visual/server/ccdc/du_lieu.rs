@@ -24,16 +24,20 @@ pub fn db(e: sqlx::Error) -> String {
     "Lỗi hệ thống, vui lòng thử lại.".to_string()
 }
 
-/// Thiết bị kèm thứ tự.
+/// Thiết bị kèm thứ tự, nhóm và kiểu đếm theo nhóm (ô 13, 3a: chưa có nhóm hoặc nhóm chưa đặt kiểu = B).
+/// "Có trong kho" ở đây là số đã lưu; thiết bị tự đếm (4a) được thay bằng số đếm ở `nhom::ap_co_trong_kho`.
 pub async fn thiet_bi(kho: &PgPool) -> Result<Vec<ThietBi>, sqlx::Error> {
-    let rows: Vec<(Uuid, String, String, String, i32, bool, bool, Option<String>)> = sqlx::query_as(
-        "SELECT an_id, ten, bo_phan, nguon_so, co_trong_kho, cong_du_phong, hien, cach_tinh FROM ccdc_thiet_bi ORDER BY stt, lower(ten), an_id",
+    type Row = (Uuid, String, String, String, i32, bool, bool, Option<String>, Option<Uuid>, bool);
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT t.an_id, t.ten, t.bo_phan, t.nguon_so, t.co_trong_kho, t.cong_du_phong, t.hien, t.cach_tinh, t.nhom_id, \
+                COALESCE(n.kieu_dem = 'A', FALSE) \
+         FROM ccdc_thiet_bi t LEFT JOIN ccdc_nhom n ON n.nhom_id = t.nhom_id ORDER BY t.stt, lower(t.ten), t.an_id",
     )
     .fetch_all(kho)
     .await?;
     Ok(rows
         .into_iter()
-        .map(|(an_id, ten, bo_phan, nguon, kho, dp, hien, cach)| ThietBi {
+        .map(|(an_id, ten, bo_phan, nguon, kho, dp, hien, cach, nhom_id, kieu_a)| ThietBi {
             an_id,
             ten,
             bo_phan,
@@ -42,6 +46,8 @@ pub async fn thiet_bi(kho: &PgPool) -> Result<Vec<ThietBi>, sqlx::Error> {
             cong_du_phong: dp,
             hien,
             cach_tinh: cach.as_deref().and_then(CachTinh::from_db),
+            nhom_id,
+            kieu_a,
         })
         .collect())
 }
@@ -125,7 +131,7 @@ pub async fn nhat_ky(main: &PgPool, actor: Uuid, entity_id: Option<Uuid>, action
     }
 }
 
-fn uuid(s: &str) -> Result<Option<Uuid>, String> {
+pub(super) fn uuid(s: &str) -> Result<Option<Uuid>, String> {
     if s.trim().is_empty() {
         return Ok(None);
     }
@@ -201,19 +207,24 @@ pub async fn luu_danh_muc(tx: &mut Transaction<'_, Postgres>, q: &Quyen, dong: &
                 });
             }
             Some(id) => {
-                let cu: Option<(String, String, i32, bool, bool)> =
-                    sqlx::query_as("SELECT ten, bo_phan, co_trong_kho, cong_du_phong, hien FROM ccdc_thiet_bi WHERE an_id = $1")
-                        .bind(id)
-                        .fetch_optional(&mut **tx)
-                        .await
-                        .map_err(db)?;
-                let Some((ten, bo_phan, kho, dp, hien)) = cu else { continue };
-                if !q.sua(&bo_phan) || (kho, dp, hien) == (d.co_trong_kho, d.cong_du_phong, d.hien) {
+                // tu_dem (4a): kiểu B đã có nhóm, "Có trong kho" tự đếm nên số gửi lên bị bỏ qua (giữ số nhập tay cũ)
+                let cu: Option<(String, String, i32, bool, bool, bool)> = sqlx::query_as(
+                    "SELECT t.ten, t.bo_phan, t.co_trong_kho, t.cong_du_phong, t.hien, \
+                            (t.nhom_id IS NOT NULL AND COALESCE(n.kieu_dem, 'B') = 'B') \
+                     FROM ccdc_thiet_bi t LEFT JOIN ccdc_nhom n ON n.nhom_id = t.nhom_id WHERE t.an_id = $1",
+                )
+                .bind(id)
+                .fetch_optional(&mut **tx)
+                .await
+                .map_err(db)?;
+                let Some((ten, bo_phan, kho, dp, hien, tu_dem)) = cu else { continue };
+                let kho_moi = if tu_dem { kho } else { d.co_trong_kho };
+                if !q.sua(&bo_phan) || (kho, dp, hien) == (kho_moi, d.cong_du_phong, d.hien) {
                     continue;
                 }
                 sqlx::query("UPDATE ccdc_thiet_bi SET co_trong_kho = $2, cong_du_phong = $3, hien = $4, updated_at = now() WHERE an_id = $1")
                     .bind(id)
-                    .bind(d.co_trong_kho)
+                    .bind(kho_moi)
                     .bind(d.cong_du_phong)
                     .bind(d.hien)
                     .execute(&mut **tx)
@@ -223,7 +234,7 @@ pub async fn luu_danh_muc(tx: &mut Transaction<'_, Postgres>, q: &Quyen, dong: &
                     id: Some(id),
                     action: "UPDATE",
                     summary: format!("CHECKS-CC-DC: sửa thiết bị \"{ten}\""),
-                    after: json!({ "co_trong_kho": [kho, d.co_trong_kho], "cong_du_phong": [dp, d.cong_du_phong], "hien": [hien, d.hien] }),
+                    after: json!({ "co_trong_kho": [kho, kho_moi], "cong_du_phong": [dp, d.cong_du_phong], "hien": [hien, d.hien] }),
                 });
             }
         }
