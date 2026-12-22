@@ -111,6 +111,8 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 
 ## 5. Khác biệt với code hiện tại (cần làm khi viết code)
 
+> 🔒 **CHỐT lọc có điều kiện + bỏ nhập CSV (đã có trong docs, code xong 22/12/2026):** · `src/api/plan.rs` (`HistoryFacets`), `src/server/history.rs`, `src/server/repair_history.rs`, `src/api/import.rs`, nhánh `bao-tri-loc-dieu-kien`
+
 - ~~**Bộ lọc có điều kiện** (xem `tong-quan.md`)~~: đã làm ở cả 5 trang. Danh sách thiết bị, Kế hoạch năm, Lịch tháng có từ trước (TASK-211, `plan_page::facets`); Lịch sử bảo trì, Lịch sử sửa chữa xong 22/12/2026: Loại, Nhóm, Tháng chỉ còn giá trị có dữ liệu trong năm đang xem (`HistoryFacets`).
 
 - ~~Thêm trường **Loại** cho thiết bị (cột, ô lọc, form)~~: đã làm (TASK-123).
