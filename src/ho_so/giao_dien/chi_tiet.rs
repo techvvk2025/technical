@@ -9,6 +9,7 @@ use crate::ho_so::logic::kind_class;
 use crate::state::{feature_visible, FeaturesContext};
 use super::khung::{Protected, err_text};
 use super::them_file::AddDialog;
+use super::chon_thu_muc::ThuMucChon;
 use crate::components::trinh_xem::TrinhXem;
 
 /// Đường dẫn trình xem lấy nội dung file: bảng tính lấy JSON (`?bang=1`), loại khác lấy file gốc.
@@ -136,7 +137,7 @@ fn ItemBody(d: ItemDetail, add: RwSignal<Option<String>>) -> impl IntoView {
                 <button type="button" class=move || format!("hs-fr{}", if sel.get().as_deref() == Some(id.as_str()) { " on" } else { "" }) on:click=move |_| sel.set(Some(id2.clone()))>
                     <span>"📄"</span>
                     <span class="nm">{f.name.clone()}</span>
-                    {if f.current { view! { <span class="hs-bd">"HIỆN HÀNH"</span> }.into_any() } else { view! { <span class="hs-bd o">"BẢN CŨ"</span> }.into_any() }}
+                    {if f.current { view! { <span class="hs-bd">"Hiện hành"</span> }.into_any() } else { view! { <span class="hs-bd o">"Bản cũ"</span> }.into_any() }}
                     <span class="mt">{format!("{} · {}", f.modified, f.size)}</span>
                 </button>
             }
@@ -155,23 +156,23 @@ fn ItemBody(d: ItemDetail, add: RwSignal<Option<String>>) -> impl IntoView {
     view! {
         <div class="hs-two">
             <div class="hs-tree">
-                <div class="hs-tt">"THƯ MỤC HỒ SƠ"</div>
+                <div class="hs-tt">"Thư mục hồ sơ"</div>
                 {tree}
-                <p class="hs-foot" style="padding:0 8px">"Chấm màu = tình trạng hạn của hạng mục (lấy từ Sheet). Hạng mục hết hạn nằm lên đầu."</p>
             </div>
             <div>
+                <ThuMucChon tree=d.tree.clone() current=d.row.key.clone() />
                 <div class="hs-bar2">
-                    <A href="/ho-so" attr:class="hs-btn fill">"« QUAY LẠI DANH SÁCH"</A>
+                    <A href="/ho-so" attr:class="hs-btn fill">"‹ Danh sách hồ sơ"</A>
                     {move || current.with_value(|c| c()).filter(|f| f.viewable).map(|f| {
                         let href = format!("/ho-so/{}/xem/{}", key_for_view.get_value(), f.id);
                         view! { <A href=href attr:class="hs-btn">"XEM TOÀN MÀN HÌNH ⤢"</A> }
                     })}
                     {move || current.with_value(|c| c()).map(|f| view! {
-                        <a class="hs-btn" rel="external" download="" href=format!("/ho-so/tep/{}?dl=1", f.id)>"TẢI FILE ⬇"</a>
+                        <a class="hs-btn" rel="external" download="" href=format!("/ho-so/tep/{}?dl=1", f.id)>"Tải file ⬇"</a>
                     })}
                     {move || show_add().then(|| {
                         let k = key_for_add.clone();
-                        view! { <button type="button" class="hs-btn" on:click=move |_| add.set(Some(k.clone()))>"＋ FILE / GIA HẠN"</button> }
+                        view! { <button type="button" class="hs-btn" on:click=move |_| add.set(Some(k.clone()))>"+ Thêm file / hồ sơ"</button> }
                     })}
                 </div>
                 <div class="hs-crumb">
@@ -179,17 +180,17 @@ fn ItemBody(d: ItemDetail, add: RwSignal<Option<String>>) -> impl IntoView {
                     <span class=format!("hs-pill {}", r.status)>{r.label.clone()}</span>
                 </div>
                 <div class="hs-kv">
-                    <b>"DANH MỤC"</b><span>{r.name.clone()}</span>
-                    <b>"LOẠI · MỨC ĐỘ"</b>
+                    <b>"Danh mục"</b><span>{r.name.clone()}</span>
+                    <b>"Loại · mức độ"</b>
                     <span>
                         <span class=format!("hs-ty {}", kind_class(&r.kind))>{r.kind.clone()}</span>
                         " "
                         {(!r.priority.is_empty()).then(|| view! { <span class=format!("hs-pr {}", r.priority_class)>{r.priority.clone()}</span> })}
                     </span>
-                    <b>"HIỆU LỰC"</b><span>{format!("{validity}{}", if r.freq.is_empty() { String::new() } else { format!(" · tần suất {}", r.freq) })}</span>
-                    <b>"ĐƠN GIÁ"</b><span>{money}</span>
-                    {(!r.note.is_empty()).then(|| view! { <b>"GHI CHÚ"</b><span>{r.note.clone()}</span> })}
-                    <b>"THƯ MỤC DRIVE"</b><span>{d.folder_path.clone()}</span>
+                    <b>"Hiệu lực"</b><span>{format!("{validity}{}", if r.freq.is_empty() { String::new() } else { format!(" · tần suất {}", r.freq) })}</span>
+                    <b>"Đơn giá"</b><span>{money}</span>
+                    {(!r.note.is_empty()).then(|| view! { <b>"Ghi chú"</b><span>{r.note.clone()}</span> })}
+                    <b>"Thư mục Drive"</b><span>{d.folder_path.clone()}</span>
                 </div>
                 {d.notice.clone().map(|n| view! { <div class="hs-note warn">{n}</div> })}
                 {(!d.files.is_empty()).then(|| view! { <div class="hs-flist">{file_rows}</div> })}
@@ -199,7 +200,7 @@ fn ItemBody(d: ItemDetail, add: RwSignal<Option<String>>) -> impl IntoView {
                     }
                     .into_any()
                 } else {
-                    view! { <div class="hs-noview">"Định dạng này không xem trực tiếp trong app được (xem được: PDF, ảnh, Word .docx, Excel). Bấm TẢI FILE để mở bằng ứng dụng trên máy."</div> }.into_any()
+                    view! { <div class="hs-noview">"Định dạng này không xem trực tiếp trong app được (xem được: PDF, ảnh, Word .docx, Excel). Bấm Tải file để mở bằng ứng dụng trên máy."</div> }.into_any()
                 })}
             </div>
         </div>

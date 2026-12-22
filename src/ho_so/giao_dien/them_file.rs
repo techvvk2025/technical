@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use crate::ho_so::api::*;
-use crate::ho_so::logic::{suggested_end, Ymd};
+use crate::ho_so::logic::{suggested_end, too_large_text, Ymd};
 use crate::ho_so::upload;
 use super::khung::err_text;
 
@@ -15,7 +15,7 @@ pub(super) fn AddDialog(init: String, on_close: Callback<()>, on_saved: Callback
         <div class="hs-modal" role="dialog" aria-modal="true">
             <div class="hs-dim" on:click=move |_| on_close.run(())></div>
             <div class="hs-dlg">
-                <h2>"THÊM FILE / HỒ SƠ"</h2>
+                <h2>"Thêm file / hồ sơ"</h2>
                 <Suspense fallback=|| view! { <p class="hs-loading">"ĐANG TẢI…"</p> }>
                     {
                         let init = init.clone();
@@ -89,24 +89,6 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
         items.with_value(|it| it.iter().find(|i| i.key == key).cloned())
     };
 
-    let plan = move || {
-        let size = file_info.get().map(|(n, _)| n).unwrap_or_else(|| "(chưa chọn file)".to_string());
-        if tab.get() == "renew" {
-            match selected() {
-                Some(i) => format!(
-                    "Sẽ lưu \"{size}\" vào thư mục {} / {} trên Drive (file cũ giữ nguyên, thành BẢN CŨ), rồi cập nhật dòng của hạng mục này trong Sheet: Ngày bắt đầu, Ngày kết thúc, File (chip Drive mới){}. Các ô khác và công thức không đụng tới.",
-                    i.kind, i.name, if price.get().trim().is_empty() { "" } else { ", Đơn giá" }
-                ),
-                None => "Chọn hạng mục cần gia hạn để xem app sẽ làm gì.".to_string(),
-            }
-        } else {
-            format!(
-                "Sẽ tạo thư mục {} / {} (nếu chưa có), lưu \"{size}\" vào đó và thêm một dòng mới ở cuối Sheet (STT tự tăng). Ô Tình trạng do công thức của Sheet tự tính.",
-                new_kind.get(), if new_name.get().trim().is_empty() { "(tên hạng mục)".to_string() } else { new_name.get() }
-            )
-        }
-    };
-
     let submit = move |_| {
         if busy.get_untracked() {
             return;
@@ -116,8 +98,9 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
             msg.set(Some((false, "Chưa chọn file.".into())));
             return;
         };
+        // giới hạn không hiện trên giao diện; chỉ báo khi bấm Lưu (cùng câu với server)
         if size > (max_mb as f64) * 1_048_576.0 {
-            msg.set(Some((false, format!("File lớn hơn {max_mb} MB."))));
+            msg.set(Some((false, too_large_text(max_mb))));
             return;
         }
         let name = if renew {
@@ -157,7 +140,7 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
         busy.set(true);
         msg.set(None);
         spawn_local(async move {
-            let res = upload::send(&picked, &meta).await;
+            let res = upload::send(&picked, &meta, max_mb).await;
             busy.set(false);
             match res {
                 Ok((true, m, _)) => {
@@ -172,7 +155,7 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
     };
 
     let picker = view! {
-        <label>"FILE"</label>
+        <label>"File *"</label>
         <div class="hs-drop">
             <input
                 type="file"
@@ -185,48 +168,39 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
                     }
                 }
             />
-            <div class="hs-foot" style="margin-top:6px">
-                {move || match file_info.get() {
-                    Some((n, s)) => format!("📎 {n} · {}", mb_text(s)),
-                    None => format!("PDF, ảnh, Word, Excel · tối đa {max_mb} MB. Trên điện thoại có thể chụp ảnh trực tiếp."),
-                }}
-            </div>
+            {move || file_info.get().map(|(n, s)| view! { <div class="hs-foot" style="margin-top:6px">{format!("📎 {n} · {}", mb_text(s))}</div> })}
         </div>
     };
     let dates = view! {
-        <label>"NGÀY BẮT ĐẦU"</label>
+        <label>"Ngày bắt đầu *"</label>
         <input class="hs-in short" type="date" prop:value=move || start.get() on:input=move |ev| start.set(event_target_value(&ev)) />
-        <label>"NGÀY KẾT THÚC"</label>
-        <div>
-            <input
-                class="hs-in short"
-                type="date"
-                prop:value=move || end.get()
-                on:input=move |ev| {
-                    end_touched.set(true);
-                    end.set(event_target_value(&ev));
-                }
-            />
-            <span class="hs-foot" style="margin-left:8px">{move || if end_touched.get() { "(đã sửa tay)" } else { "(tự tính theo tần suất, sửa được)" }}</span>
-        </div>
-        <label>"ĐƠN GIÁ (nếu có)"</label>
+        <label>"Ngày kết thúc *"</label>
+        <input
+            class="hs-in short"
+            type="date"
+            prop:value=move || end.get()
+            on:input=move |ev| {
+                end_touched.set(true);
+                end.set(event_target_value(&ev));
+            }
+        />
+        <label>"Đơn giá"</label>
         <input class="hs-in short" type="text" inputmode="numeric" placeholder="3.200.000" prop:value=move || price.get() on:input=move |ev| price.set(event_target_value(&ev)) />
     };
 
     view! {
-        <p class="hs-sub">"Chọn hạng mục có sẵn để gia hạn / thêm file, hoặc tạo hạng mục mới."</p>
         <div class="hs-tabs">
             <button type="button" class=move || format!("hs-tab{}", if tab.get() == "renew" { " on" } else { "" }) on:click=move |_| tab.set("renew")>
-                "GIA HẠN / THÊM FILE"
+                "Gia hạn / thêm file"
             </button>
             <button type="button" class=move || format!("hs-tab{}", if tab.get() == "new" { " on" } else { "" }) on:click=move |_| tab.set("new")>
-                "HẠNG MỤC MỚI"
+                "Hạng mục mới"
             </button>
         </div>
         <div class="hs-fg">
             {move || if tab.get() == "renew" {
                 view! {
-                    <label>"HẠNG MỤC"</label>
+                    <label>"Hạng mục *"</label>
                     <select class="hs-sel" prop:value=move || item_key.get() on:change=move |ev| item_key.set(event_target_value(&ev))>
                         <option value="">"— chọn hạng mục —"</option>
                         {items.with_value(|it| it.iter().map(|i| {
@@ -235,7 +209,7 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
                         }).collect_view())}
                     </select>
                     {move || selected().map(|i| view! {
-                        <label>"HIỆU LỰC HIỆN TẠI"</label>
+                        <label>"Hiệu lực hiện tại"</label>
                         <span>{if i.end.is_empty() { "chưa có hạn".to_string() } else { format!("đến {} · tần suất {}", i.end, if i.freq.is_empty() { "—".to_string() } else { i.freq }) }}</span>
                     })}
                 }
@@ -245,19 +219,19 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
                 let prios = o.priorities.clone();
                 let freqs = o.freqs.clone();
                 view! {
-                    <label>"LOẠI HỒ SƠ"</label>
+                    <label>"Loại hồ sơ *"</label>
                     <select class="hs-sel" prop:value=move || new_kind.get() on:change=move |ev| new_kind.set(event_target_value(&ev))>
                         {kinds.into_iter().map(|k| view! { <option value=k.clone()>{k.clone()}</option> }).collect_view()}
                     </select>
-                    <label>"TÊN HẠNG MỤC"</label>
+                    <label>"Tên hạng mục *"</label>
                     <input class="hs-in" type="text" maxlength="100" placeholder="VD: Hệ thống PCCC" prop:value=move || new_name.get() on:input=move |ev| new_name.set(event_target_value(&ev)) />
                     {(!prios.is_empty()).then(move || view! {
-                        <label>"MỨC ĐỘ ƯU TIÊN"</label>
+                        <label>"Mức độ ưu tiên"</label>
                         <select class="hs-sel" prop:value=move || new_prio.get() on:change=move |ev| new_prio.set(event_target_value(&ev))>
                             {prios.into_iter().map(|p| view! { <option value=p.label.clone()>{p.label.clone()}</option> }).collect_view()}
                         </select>
                     })}
-                    <label>"TẦN SUẤT"</label>
+                    <label>"Tần suất"</label>
                     <div>
                         <input class="hs-in short" type="text" list="hs-freqs" placeholder="VD: 1 năm" prop:value=move || new_freq.get() on:input=move |ev| new_freq.set(event_target_value(&ev)) />
                         <datalist id="hs-freqs">{freqs.into_iter().map(|f| view! { <option value=f.clone()></option> }).collect_view()}</datalist>
@@ -267,18 +241,17 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
             }}
             {dates}
             {move || (tab.get() == "new").then(|| view! {
-                <label>"GHI CHÚ"</label>
+                <label>"Ghi chú"</label>
                 <input class="hs-in" type="text" prop:value=move || new_note.get() on:input=move |ev| new_note.set(event_target_value(&ev)) />
             })}
             {picker}
         </div>
-        <div class="hs-plan">{plan}</div>
         {move || msg.get().map(|(ok, m)| view! { <p class=if ok { "hs-note ok" } else { "hs-note err" } role="alert">{m}</p> })}
         <div class="hs-act2">
-            <button type="button" class="hs-btn" on:click=move |_| on_close.run(())>{move || if done.get() { "ĐÓNG" } else { "HỦY" }}</button>
+            <button type="button" class="hs-btn" on:click=move |_| on_close.run(())>{move || if done.get() { "Đóng" } else { "Hủy" }}</button>
             {move || (!done.get()).then(|| view! {
                 <button type="button" class="hs-btn fill" prop:disabled=move || busy.get() on:click=submit>
-                    {move || if busy.get() { "ĐANG TẢI LÊN…" } else { "LƯU VÀO SHEET & DRIVE" }}
+                    {move || if busy.get() { "Đang lưu…" } else { "Lưu" }}
                 </button>
             })}
         </div>

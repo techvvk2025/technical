@@ -22,7 +22,7 @@ fn ListInner() -> impl IntoView {
     let add = RwSignal::new(None::<String>);
     view! {
         <div class="hs-head">
-            <h1>"HỒ SƠ KỸ THUẬT"</h1>
+            <h1>"Danh sách hồ sơ"</h1>
         </div>
         <Suspense fallback=|| view! { <p class="hs-loading">"ĐANG TẢI DANH SÁCH…"</p> }>
             {move || list.get().map(|r| match r {
@@ -73,7 +73,8 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
             rs.iter()
                 .filter(|r| f == "all" || r.status == f)
                 .filter(|r| k.is_empty() || fold(&r.kind) == fold(&k))
-                .filter(|r| needle.is_empty() || fold(&format!("{} {} {} {}", r.name, r.kind, r.stt, r.note)).contains(&needle))
+                // tìm theo tên, loại, ghi chú; không tìm theo STT (H2)
+                .filter(|r| needle.is_empty() || fold(&format!("{} {} {}", r.name, r.kind, r.note)).contains(&needle))
                 .cloned()
                 .collect::<Vec<_>>()
         })
@@ -86,8 +87,8 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
                 class=move || format!("hs-sumbtn {cls}{}", if filter.get() == key { " on" } else { "" })
                 on:click=move |_| filter.set(key.to_string())
             >
-                {n}
                 <small>{label}</small>
+                {n}
             </button>
         }
     };
@@ -106,19 +107,18 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
 
     view! {
         <div class="hs-bar">
-            <span class="hs-foot" style="margin:0">{format!("Hôm nay {} · sắp hết hạn = còn ≤ {} ngày", v.today, soon_days)}</span>
             {move || show_add().then(|| view! {
                 <button type="button" class="hs-btn fill" style="margin-left:auto" on:click=move |_| add.set(Some(String::new()))>
-                    "＋ THÊM FILE / HỒ SƠ"
+                    "+ Thêm file / hồ sơ"
                 </button>
             })}
         </div>
         <div class="hs-sum">
-            {sum("ĐÃ HẾT HẠN".to_string(), c.expired, "r", "r")}
-            {sum(format!("SẮP HẾT HẠN (≤ {soon_days} ngày)"), c.soon, "a", "a")}
-            {sum("CÒN HIỆU LỰC".to_string(), c.valid, "g", "g")}
-            {(c.no_date > 0).then(|| sum("CHƯA CÓ HẠN".to_string(), c.no_date, "n", "t"))}
-            {sum("TỔNG HỒ SƠ".to_string(), c.total, "all", "t")}
+            {sum("Đã hết hạn".to_string(), c.expired, "r", "r")}
+            {sum(format!("Sắp hết hạn (≤ {soon_days} ngày)"), c.soon, "a", "a")}
+            {sum("Còn hiệu lực".to_string(), c.valid, "g", "g")}
+            {(c.no_date > 0).then(|| sum("Chưa có hạn".to_string(), c.no_date, "n", "t"))}
+            {sum("Tổng hồ sơ".to_string(), c.total, "all", "t")}
         </div>
         <div class="hs-bar">
             <input
@@ -139,20 +139,18 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
         </div>
         <div class="hs-list">
             <div class="hs-cols">
-                <span>"STT"</span><span>"DANH MỤC"</span><span>"LOẠI"</span><span>"TẦN SUẤT"</span><span>"HIỆU LỰC ĐẾN"</span><span>"TÌNH TRẠNG"</span><span></span>
+                <span>"STT"</span><span>"Danh mục"</span><span>"Loại"</span><span>"Tần suất"</span><span>"Hiệu lực đến"</span><span>"Tình trạng"</span><span></span>
             </div>
             {move || {
                 let items = shown();
                 if items.is_empty() {
                     view! { <p class="hs-empty">"Không có hồ sơ nào khớp bộ lọc."</p> }.into_any()
                 } else {
-                    items.into_iter().map(|r| row_view(r, show_add(), add)).collect_view().into_any()
+                    // STT đánh 1, 2, 3… theo danh sách đang hiển thị (đổi bộ lọc thì đánh lại), không lấy STT của Sheet
+                    items.into_iter().enumerate().map(|(i, r)| row_view(i + 1, r, show_add(), add)).collect_view().into_any()
                 }
             }}
         </div>
-        <p class="hs-foot">
-            "Thứ tự: hết hạn (lâu nhất trước) → sắp hết hạn → còn hiệu lực. Màu và số ngày do app tính từ cột \"Ngày kết thúc\" theo ngày hôm nay."
-        </p>
     }
     .into_any()
 }

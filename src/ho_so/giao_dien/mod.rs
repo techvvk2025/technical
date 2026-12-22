@@ -2,6 +2,7 @@
 //! Mỗi thẻ/cửa sổ một file riêng (xem `pipelines/knowledge/tech-gop-new-ui-spec.md`).
 
 mod chi_tiet;
+mod chon_thu_muc;
 mod danh_sach;
 mod hang;
 mod khung;

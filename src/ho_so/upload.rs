@@ -45,7 +45,8 @@ pub fn pick(ev: leptos::ev::Event) -> Option<(Picked, String, f64)> {
 }
 
 #[cfg(feature = "hydrate")]
-pub async fn send(p: &Picked, m: &Meta) -> Result<Outcome, String> {
+/// `max_mb`: giới hạn dung lượng, chỉ để báo lỗi khi máy chủ từ chối thân yêu cầu quá lớn (mã 413).
+pub async fn send(p: &Picked, m: &Meta, max_mb: usize) -> Result<Outcome, String> {
     use wasm_bindgen::{JsCast, JsValue};
     use wasm_bindgen_futures::JsFuture;
     use web_sys::js_sys::{self, Reflect};
@@ -71,7 +72,7 @@ pub async fn send(p: &Picked, m: &Meta) -> Result<Outcome, String> {
     let is_json = resp.headers().get("content-type").ok().flatten().is_some_and(|c| c.contains("json"));
     if !is_json {
         return Err(if resp.status() == 413 {
-            "File quá lớn (tối đa 20 MB).".to_string()
+            crate::ho_so::logic::too_large_text(max_mb)
         } else {
             "Không có quyền thực hiện hoặc phiên đăng nhập đã hết hạn. Hãy tải lại trang.".to_string()
         });
@@ -90,6 +91,6 @@ pub async fn send(p: &Picked, m: &Meta) -> Result<Outcome, String> {
 }
 
 #[cfg(not(feature = "hydrate"))]
-pub async fn send(_p: &Picked, _m: &Meta) -> Result<Outcome, String> {
+pub async fn send(_p: &Picked, _m: &Meta, _max_mb: usize) -> Result<Outcome, String> {
     Err("Chỉ gửi được từ trình duyệt.".to_string())
 }

@@ -549,7 +549,7 @@ pub async fn add_file(g: &Google, s: &Settings, req: &AddRequest, data: &[u8]) -
         return Err("Chưa chọn file hoặc file trống.".into());
     }
     if data.len() > MAX_UPLOAD_BYTES {
-        return Err(format!("File lớn hơn {} MB.", MAX_UPLOAD_BYTES / 1_048_576));
+        return Err(too_large_text(MAX_UPLOAD_BYTES / 1_048_576));
     }
     let file_name = clean_file_name(&req.file_name)?;
     let start = Ymd::parse(&req.start).ok_or("Ngày bắt đầu không hợp lệ.")?;
@@ -1287,7 +1287,8 @@ mod tests {
         r.end = "2027-12-09".into();
         assert!(add_file(&g, &s, &r, b"").await.unwrap_err().contains("trống"));
         let big = vec![0u8; MAX_UPLOAD_BYTES + 1];
-        assert!(add_file(&g, &s, &r, &big).await.unwrap_err().contains("20 MB"));
+        let e = add_file(&g, &s, &r, &big).await.unwrap_err();
+        assert!(e.contains("quá lớn") && e.contains("20 MB"), "{e}");
         r.price = "abc".into();
         assert!(add_file(&g, &s, &r, b"x").await.is_err());
         let mut s2 = s.clone();

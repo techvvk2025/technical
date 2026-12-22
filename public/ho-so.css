@@ -79,6 +79,8 @@
 .ho-so .hs-tree .lv2 { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 22px; border-radius: 6px; color: #1c1a2e; text-decoration: none; }
 .ho-so .hs-tree .lv2:hover { background: #f1f5f9; }
 .ho-so .hs-tree .lv2.on { background: #e0f2fe; font-weight: 800; }
+/* ô chọn Thư mục hồ sơ: chỉ hiện trên điện thoại (thay cây) */
+.ho-so .hs-pick { display: none; }
 .ho-so .hs-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .ho-so .hs-dot.r { background: #be123c; }
 .ho-so .hs-dot.a { background: #f59e0b; }
@@ -106,7 +108,6 @@
 .ho-so .hs-dim { position: absolute; inset: 0; background: rgba(15, 23, 42, .55); }
 .ho-so .hs-dlg { position: relative; width: min(680px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); padding: 18px 20px; font-size: 13px; }
 .ho-so .hs-dlg h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: .06em; }
-.ho-so .hs-dlg .hs-sub { font-size: 12px; color: #57534e; margin-bottom: 10px; }
 .ho-so .hs-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .ho-so .hs-tab { border: 1px solid #d6cfc2; border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 12px; background: #fff; cursor: pointer; font-family: inherit; color: #1c1a2e; }
 .ho-so .hs-tab.on { background: #0b6aa2; color: #fff; border-color: #0b6aa2; }
@@ -115,16 +116,15 @@
 .ho-so .hs-fg .hs-in, .ho-so .hs-fg .hs-sel { width: 100%; max-width: none; flex: none; }
 .ho-so .hs-fg .hs-in.short { max-width: 190px; }
 .ho-so .hs-drop { border: 2px dashed #94a3b8; border-radius: 10px; padding: 12px; text-align: center; color: #475569; background: #f8fafc; }
-.ho-so .hs-plan { margin-top: 12px; background: #f1f7fb; border: 1px solid #cfe3ef; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.6; color: #0b4f7a; }
-.ho-so .hs-plan b { color: #1c1a2e; }
 .ho-so .hs-act2 { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 
 /* điện thoại: danh sách thành thẻ, form một cột */
 @media (max-width: 859px) {
   .ho-so .hs-page { padding: 12px 10px 24px; }
   .ho-so .hs-cols { display: none; }
-  .ho-so .hs-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name st" "kind end" "act act"; gap: 6px 10px; padding: 10px 12px; }
-  .ho-so .hs-stt, .ho-so .hs-freq { display: none; }
+  .ho-so .hs-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "stt name st" "stt kind end" "act act act"; gap: 6px 10px; padding: 10px 12px; }
+  .ho-so .hs-stt { grid-area: stt; align-self: start; font-weight: 800; color: #6b6558; }
+  .ho-so .hs-freq { display: none; }
   .ho-so .hs-name { grid-area: name; }
   .ho-so .hs-st { grid-area: st; justify-self: end; }
   .ho-so .hs-kind { grid-area: kind; }
@@ -134,6 +134,7 @@
   .ho-so .hs-act .hs-btn { flex: 1; }
   .ho-so .hs-two { grid-template-columns: minmax(0, 1fr); }
   .ho-so .hs-tree { display: none; }
+  .ho-so .hs-pick { display: block; width: 100%; margin-bottom: 10px; }
   .ho-so .hs-kv { grid-template-columns: 1fr; gap: 2px; }
   .ho-so .hs-kv b { margin-top: 6px; }
   .ho-so .hs-fg { grid-template-columns: 1fr; gap: 4px; }
