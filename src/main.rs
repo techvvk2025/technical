@@ -83,6 +83,8 @@ async fn main() {
     }
     // L025: đổi mã bộ phận "KT" viết cứng của 4 dòng tấm sân khấu / catwalk (kho CC-DC) sang bộ phận "Kỹ thuật".
     maintenance_dashboard::event_visual::khoi_dong::sua_ma_bo_phan_ccdc(&pool).await;
+    // L030: đọc lại (chạy nền) PDF của phiếu BEO lưu trước khi app biết đọc số khách và các ô BEO mới.
+    maintenance_dashboard::event_visual::khoi_dong::doc_lai_beo(pool.clone());
     // Phần 2: bản sao tra cứu thiết bị đúng kiểu trên mọi database (VIEW / bảng chép lại), vòng tự thử lại khi chưa
     // cập nhật được (C3 a), rồi kiểm dữ liệu lệch sau khi gỡ khóa ngoại (B8 a). Lỗi không dừng app.
     maintenance_dashboard::server::databases::lookup::arrange(&pool).await;

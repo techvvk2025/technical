@@ -1,6 +1,7 @@
 //! Mã chỉ chạy trên server.
 
 pub mod auth;
+pub mod doc_lai;
 pub mod events;
 pub mod mail;
 pub mod mail_settings;

@@ -88,7 +88,7 @@ Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi vi�
 11. Dụng cụ của từ khóa món ghi số lượng mỗi khách; đánh dấu "Món chia" thì khi BEO ghi "chia món tại bàn" tính theo bàn. Từ khóa thức uống: mỗi từ khóa tính 1 lần cho cả tiệc; đánh dấu "Theo bàn" thì luôn nhân số bàn, không thì nhân số khách.
 12. Thiết bị không tính theo tiêu chuẩn vẫn cộng dự phòng % của dòng tiêu chuẩn khớp (nếu có). Tấm sân khấu vẫn đi với bảng tiêu chuẩn như cũ. Bảng tiêu chuẩn chỉ hiện cột cho thiết bị tính theo tiêu chuẩn.
 13. Xóa thiết bị đang là dụng cụ của một từ khóa bị từ chối (báo từ khóa nào đang dùng).
-14. BEO đã nhập trước bản cập nhật chưa có ô 14/16/18/20: app báo "BEO chưa có …", cần quét lại mail. Ô 14 nằm ở cột phải thì đọc tới nhãn "GHI CHÚ"; ô 20 tìm theo nhãn "HÌNH THỨC". [Chưa xác minh trên BEO thật.]
+14. BEO đã nhập trước bản cập nhật chưa có ô 14/16/18/20: app tự đọc lại từ PDF đã lưu lúc khởi động (L030, 22/12/2026); ô nào vẫn không đọc được thì báo "BEO chưa có …". Ô 14 nằm ở cột phải thì đọc tới nhãn "GHI CHÚ"; ô 20 tìm theo nhãn "HÌNH THỨC". [Chưa xác minh trên BEO thật.]
 
 **Nút đồng bộ (5b)** — `src/components/settings/nguon_du_lieu/hang_nguon.rs`, `src/components/sheet_sync_modal.rs`, `src/api/sheet_sync.rs`, `src/sua_chua/settings.rs`, `src/sua_chua/api.rs`, `src/sua_chua/server/sync.rs`, `src/sua_chua/server/service.rs`
 15. Sửa chữa: "Đồng bộ app" chỉ nhập dòng mới từ Sheet, nhưng vẫn có thể thêm tiêu đề cột còn thiếu và ghi mã yêu cầu vào chính dòng vừa nhập (để lần sau không nhập trùng). "App có thay đổi chưa ghi" gồm cả ảnh chờ tải lên Drive. Tự đồng bộ theo lịch vẫn chạy cả hai chiều.

@@ -288,7 +288,7 @@ impl Thieu {
     pub fn cau(&self) -> String {
         match self {
             Thieu::LoaiSuKien => "chưa có loại sự kiện này".to_string(),
-            Thieu::SoKhach => "BEO chưa có số khách".to_string(),
+            Thieu::SoKhach => "App chưa đọc được số khách từ BEO".to_string(),
             Thieu::SoLine => "chưa có số line của sảnh".to_string(),
             Thieu::Dong { so_line, khach } => format!("chưa có dòng {so_line} line, {khach} khách"),
             Thieu::HeSo(ten) => format!("chưa có hệ số của \"{ten}\""),
@@ -531,7 +531,14 @@ pub fn dung_bang(ds: &[Tiec], can: &HashMap<i64, CanTiec>, bang_tb: &[ThietBi]) 
             if co_chieu {
                 need.push(c);
             }
-            HangCcdc { ten: x.ten.clone(), so, kho: x.co_trong_kho, ket_qua: need.iter().map(|n| (n - x.co_trong_kho).max(0)).collect() }
+            let mut chua_du = Vec::new();
+            if co_sang {
+                chua_du.push(sang.iter().any(|t| lay(t, x).is_none()));
+            }
+            if co_chieu {
+                chua_du.push(chieu.iter().any(|t| lay(t, x).is_none()));
+            }
+            HangCcdc { ten: x.ten.clone(), so, kho: x.co_trong_kho, ket_qua: need.iter().map(|n| (n - x.co_trong_kho).max(0)).collect(), chua_du }
         })
         .collect();
     Bang { cot, ket_qua_cot, hang }
@@ -570,7 +577,15 @@ pub fn dung_bang_gon(ds: &[Tiec], can: &HashMap<i64, CanTiec>, bang_tb: &[ThietB
         .iter()
         .map(|x| {
             let (s, c, d) = so_gon(ds, can, x);
-            HangCcdc { ten: x.ten.clone(), so: vec![Some(s), Some(c), Some(d)], kho: x.co_trong_kho, ket_qua: [s, c, d].iter().map(|n| (n - x.co_trong_kho).max(0)).collect() }
+            let trong = |sang: bool| ds.iter().any(|t| t.sang() == sang && can.get(&t.id).and_then(|k| k.so.get(&x.an_id).copied().flatten()).is_none());
+            let (cs, cc) = (trong(true), trong(false));
+            HangCcdc {
+                ten: x.ten.clone(),
+                so: vec![Some(s), Some(c), Some(d)],
+                kho: x.co_trong_kho,
+                ket_qua: [s, c, d].iter().map(|n| (n - x.co_trong_kho).max(0)).collect(),
+                chua_du: vec![cs, cc, cs || cc],
+            }
         })
         .collect();
     Bang { cot, ket_qua_cot: COT_GON.iter().map(|s| s.to_string()).collect(), hang }

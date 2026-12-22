@@ -273,8 +273,8 @@ pub async fn upsert(
         "INSERT INTO events (event_key, contract_no, appendix_no, revision, event_date, slot, \
             event_type, event_name, guide_info, setup_time, event_time, event_start, event_end, \
             location, technical, pdf, banner, layout_code, guests_guaranteed, guests_reserve, \
-            menu_text, drinks_text, arrangement_text, service_text, specifics_text) \
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25) \
+            menu_text, drinks_text, arrangement_text, service_text, specifics_text, beo_ban_doc) \
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26) \
          ON CONFLICT (event_key) DO UPDATE SET \
             contract_no = EXCLUDED.contract_no, appendix_no = EXCLUDED.appendix_no, \
             revision = EXCLUDED.revision, event_date = EXCLUDED.event_date, slot = EXCLUDED.slot, \
@@ -287,7 +287,7 @@ pub async fn upsert(
             guests_guaranteed = EXCLUDED.guests_guaranteed, guests_reserve = EXCLUDED.guests_reserve, \
             menu_text = EXCLUDED.menu_text, drinks_text = EXCLUDED.drinks_text, \
             arrangement_text = EXCLUDED.arrangement_text, service_text = EXCLUDED.service_text, \
-            specifics_text = EXCLUDED.specifics_text, \
+            specifics_text = EXCLUDED.specifics_text, beo_ban_doc = EXCLUDED.beo_ban_doc, \
             updated_at = now() \
          WHERE events.revision <= EXCLUDED.revision \
          RETURNING (xmax = 0)",
@@ -317,6 +317,7 @@ pub async fn upsert(
     .bind(&b.arrangement)
     .bind(&b.service_style)
     .bind(&b.specifics)
+    .bind(beo_parser::BAN_DOC)
     .fetch_optional(pool)
     .await?;
     Ok(match row {
@@ -377,10 +378,13 @@ pub async fn store_layout(
 }
 
 #[cfg(test)]
+pub(super) use tests::{beo as mau_beo, scratch_pool as db_scratch};
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
-    fn beo(contract: Option<&str>) -> Beo {
+    pub(in crate::event_visual::server) fn beo(contract: Option<&str>) -> Beo {
         Beo {
             contract_no: contract.map(String::from),
             appendix_no: None,
@@ -432,7 +436,7 @@ mod tests {
 
     // ---- Thử với PostgreSQL thật (chỉ chạy khi có TEST_DATABASE_URL). Dùng schema riêng, không đụng bảng của test khác.
 
-    async fn scratch_pool(schema: &str) -> Option<PgPool> {
+    pub(in crate::event_visual::server) async fn scratch_pool(schema: &str) -> Option<PgPool> {
         let url = std::env::var("TEST_DATABASE_URL").ok()?;
         let admin = sqlx::postgres::PgPoolOptions::new().max_connections(1).connect(&url).await.ok()?;
         sqlx::query(&format!("DROP SCHEMA IF EXISTS {schema} CASCADE")).execute(&admin).await.ok()?;
@@ -456,6 +460,7 @@ mod tests {
             include_str!("../../../migrations_nhom/tiec/0002_so_khach_beo.sql"),
             include_str!("../../../migrations_nhom/tiec/0003_o_beo_bep_fb.sql"),
             include_str!("../../../migrations_nhom/tiec/0004_o_beo_cu_the.sql"),
+            include_str!("../../../migrations_nhom/tiec/0005_ban_doc_beo.sql"),
         ] {
             sqlx::raw_sql(sql).execute(&pool).await.ok()?;
         }

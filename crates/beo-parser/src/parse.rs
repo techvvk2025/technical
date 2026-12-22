@@ -55,6 +55,10 @@ pub struct Beo {
     pub warnings: Vec<String>,
 }
 
+/// Phiên bản của code đọc phiếu. Tăng 1 mỗi khi đọc thêm ô hoặc đọc đúng hơn: app đọc lại PDF đã lưu của các phiếu
+/// có số nhỏ hơn lúc khởi động (`src/event_visual/server/doc_lai.rs`).
+pub const BAN_DOC: i32 = 1;
+
 pub const SLOTS: [u32; 3] = [8, 11, 18];
 
 /// Quy giờ bắt đầu về mốc gần nhất (8h / 11h / 18h). Cách đều thì chọn mốc sớm hơn.
@@ -360,25 +364,28 @@ pub fn first_number(text: &str) -> Option<i32> {
 }
 
 /// Giá trị số của ô có nhãn `label` (ô 10, 11 của BEO): ghi ngay sau nhãn trên cùng đoạn chữ, hoặc nằm dưới nhãn
-/// trong cùng cột (gần nhãn nhất, trong khoảng 30 điểm).
+/// trong cùng cột (gần nhãn nhất). Giới hạn dưới là hàng kế tiếp của phiếu ("THỰC ĐƠN"), nên ô cao bao nhiêu cũng đọc
+/// được; không thấy hàng đó thì chỉ tìm trong 30 điểm.
 fn guests_below(items: &[Item], label: &str) -> Option<i32> {
     let l = items.iter().find(|i| norm(&i.text).starts_with(label))?;
     let rest: String = l.text.chars().skip(label.chars().count()).collect();
     if let Some(n) = first_number(&rest) {
         return Some(n);
     }
-    let mut below: Vec<&Item> = items
+    let same_page_below = |i: &&Item| i.page == l.page && i.y < l.y - 2.0;
+    let floor = items
         .iter()
-        .filter(|i| {
-            i.page == l.page
-                && i.y < l.y - 2.0
-                && i.y > l.y - 30.0
-                && (center(i) - center(l)).abs() < 40.0
-                && i.text.chars().any(|c| c.is_ascii_digit())
-        })
-        .collect();
-    below.sort_by(|a, b| b.y.partial_cmp(&a.y).unwrap_or(std::cmp::Ordering::Equal));
-    below.first().and_then(|i| first_number(&i.text))
+        .filter(same_page_below)
+        .filter(|i| norm(&i.text).split_whitespace().collect::<Vec<_>>().join(" ") == "THỰC ĐƠN")
+        .map(|i| i.y)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let floor = if floor.is_finite() { floor } else { l.y - 30.0 };
+    items
+        .iter()
+        .filter(same_page_below)
+        .filter(|i| i.y > floor && (center(i) - center(l)).abs() < 40.0 && i.text.chars().any(|c| c.is_ascii_digit()))
+        .max_by(|a, b| a.y.total_cmp(&b.y))
+        .and_then(|i| first_number(&i.text))
 }
 
 #[cfg(test)]
@@ -481,6 +488,24 @@ mod tests {
         let t = g.into_iter().map(|l| l.2).collect::<Vec<_>>().join("\n");
         assert_eq!(t, "Set menu mặn - share (x400)\nSet menu chay - portion (x01)");
         assert_eq!(section_lines(&items[..2], "CỤ THỂ"), None);
+    }
+
+    /// Ô cao hơn 30 điểm vẫn đọc được; số của ô Thực đơn bên dưới không bị lấy khi ô khách trống.
+    #[test]
+    fn guests_cells_tall_row_stops_at_menu() {
+        let mut items = vec![
+            item(100.0, 180.0, 500.0, "KHÁCH ĐẢM BẢO"),
+            item(220.0, 300.0, 500.0, "KHÁCH DỰ PHÒNG"),
+            item(120.0, 160.0, 455.0, "260 khách"),
+            item(255.0, 265.0, 458.0, "10"),
+            item(210.0, 310.0, 448.0, "(set up sau nếu có phát sinh)"),
+            item(170.0, 230.0, 430.0, "THỰC  ĐƠN"),
+            item(110.0, 170.0, 400.0, "(260 KHÁCH)"),
+        ];
+        assert_eq!(guests_below(&items, "KHÁCH ĐẢM BẢO"), Some(260));
+        assert_eq!(guests_below(&items, "KHÁCH DỰ PHÒNG"), Some(10));
+        items.remove(2);
+        assert_eq!(guests_below(&items, "KHÁCH ĐẢM BẢO"), None);
     }
 
     #[test]

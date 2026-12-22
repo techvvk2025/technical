@@ -3,7 +3,7 @@
 
 use rust_xlsxwriter::{Color, Format, FormatAlign, FormatBorder, Workbook};
 
-use crate::event_visual::api::ccdc::CcdcView;
+use crate::event_visual::api::ccdc::{CcdcView, KetQua, CHUA_DU_LIEU};
 
 /// Tiêu đề cột số (giống tiêu đề trên màn hình).
 pub fn ten_cot(c: &crate::event_visual::api::ccdc::CotCcdc) -> String {
@@ -15,21 +15,13 @@ pub fn ten_cot(c: &crate::event_visual::api::ccdc::CotCcdc) -> String {
     }
 }
 
-/// Chữ của ô Kết quả: "Đủ" hoặc "Thiếu N".
-pub fn ket_qua(thieu: i32) -> String {
-    if thieu > 0 {
-        format!("Thiếu {thieu}")
-    } else {
-        "Đủ".to_string()
-    }
-}
-
-/// Chữ của ô kết quả bảng thu gọn: "Đủ" hoặc "-N" (người dùng chọn 20/12/2026).
-pub fn ket_qua_gon(thieu: i32) -> String {
-    if thieu > 0 {
-        format!("-{thieu}")
-    } else {
-        "Đủ".to_string()
+/// Chữ của ô Kết quả: "Đủ", "Thiếu N" (bảng thu gọn: "-N", người dùng chọn 20/12/2026) hoặc "Chưa đủ dữ liệu".
+pub fn ket_qua(k: KetQua, gon: bool) -> String {
+    match k {
+        KetQua::Thieu(n) if gon => format!("-{n}"),
+        KetQua::Thieu(n) => format!("Thiếu {n}"),
+        KetQua::ChuaDuLieu => CHUA_DU_LIEU.to_string(),
+        KetQua::Du => "Đủ".to_string(),
     }
 }
 
@@ -77,14 +69,14 @@ pub fn excel(v: &CcdcView) -> Result<Vec<u8>, String> {
             sh.write_string_with_format(row, 0, &h.ten, &cell).map_err(xe)?;
             sh.write_number_with_format(row, 1, h.kho as f64, &num).map_err(xe)?;
             let mut c = 1u16;
-            for (s, k) in h.so.iter().zip(h.ket_qua.iter()) {
+            for (s, k) in h.so.iter().zip(h.o_ket_qua()) {
                 c += 1;
                 match s {
                     Some(n) if *n != 0 => sh.write_number_with_format(row, c, *n as f64, &num).map_err(xe)?,
                     _ => sh.write_string_with_format(row, c, "–", &num).map_err(xe)?,
                 };
                 c += 1;
-                sh.write_string_with_format(row, c, ket_qua_gon(*k), if *k > 0 { &red } else { &num }).map_err(xe)?;
+                sh.write_string_with_format(row, c, ket_qua(k, true), if matches!(k, KetQua::Thieu(_)) { &red } else { &num }).map_err(xe)?;
             }
         }
     } else {
@@ -109,9 +101,9 @@ pub fn excel(v: &CcdcView) -> Result<Vec<u8>, String> {
             }
             c += 1;
             sh.write_number_with_format(row, c, h.kho as f64, &num).map_err(xe)?;
-            for k in &h.ket_qua {
+            for k in h.o_ket_qua() {
                 c += 1;
-                sh.write_string_with_format(row, c, ket_qua(*k), &num).map_err(xe)?;
+                sh.write_string_with_format(row, c, ket_qua(k, false), &num).map_err(xe)?;
             }
         }
     }
@@ -172,14 +164,14 @@ mod tests {
             gon: false,
             cot: vec![CotCcdc { kieu: "tiec".into(), sang: Some(true), sanh: "FELIX 3".into(), ten: "Tiệc thử".into(), phu: "Tiệc cưới".into() }],
             ket_qua_cot: vec!["☀ Sáng".into()],
-            hang: vec![HangCcdc { ten: "Loa full".into(), so: vec![Some(4)], kho: 2, ket_qua: vec![2] }],
+            hang: vec![HangCcdc { ten: "Loa full".into(), so: vec![Some(4)], kho: 2, ket_qua: vec![2], chua_du: vec![false] }],
             thieu: vec![],
         };
         let bytes = excel(&v).unwrap();
         assert!(bytes.starts_with(b"PK"));
         assert_eq!(ten_cot(&v.cot[0]), "☀ FELIX 3 · Tiệc thử · Tiệc cưới");
-        assert_eq!(ket_qua(2), "Thiếu 2");
-        assert_eq!(ket_qua(0), "Đủ");
+        assert_eq!(ket_qua(KetQua::Thieu(2), false), "Thiếu 2");
+        assert_eq!(ket_qua(KetQua::Du, false), "Đủ");
 
         // bảng thu gọn
         let gon = CcdcView {
@@ -190,11 +182,13 @@ mod tests {
                 .map(|t| CotCcdc { kieu: "tong".into(), sang: None, sanh: String::new(), ten: t.to_string(), phu: String::new() })
                 .collect(),
             ket_qua_cot: vec!["Tổng SL Sáng".into(), "Tổng SL Chiều".into(), "Tổng SL Ngày".into()],
-            hang: vec![HangCcdc { ten: "Loa full".into(), so: vec![Some(4), Some(1), Some(5)], kho: 4, ket_qua: vec![0, 0, 1] }],
+            hang: vec![HangCcdc { ten: "Loa full".into(), so: vec![Some(4), Some(1), Some(5)], kho: 4, ket_qua: vec![0, 0, 1], chua_du: vec![false, true, true] }],
             ..v
         };
         assert!(excel(&gon).unwrap().starts_with(b"PK"));
-        assert_eq!(ket_qua_gon(3), "-3");
-        assert_eq!(ket_qua_gon(0), "Đủ");
+        assert_eq!(ket_qua(KetQua::Thieu(3), true), "-3");
+        assert_eq!(ket_qua(KetQua::Du, true), "Đủ");
+        // thiếu thì vẫn báo thiếu dù còn tiệc chưa tính được
+        assert_eq!(gon.hang[0].o_ket_qua().collect::<Vec<_>>(), [KetQua::Du, KetQua::ChuaDuLieu, KetQua::Thieu(1)]);
     }
 }

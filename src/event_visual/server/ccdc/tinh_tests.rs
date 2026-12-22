@@ -198,6 +198,30 @@ fn bang_gon_mot_ngay() {
     let b = dung_bang_gon(&[], &can, &tb[1..2]);
     assert_eq!(b.hang[0].so, [Some(0), Some(0), Some(0)]);
     assert_eq!(b.hang[0].ket_qua, [0, 0, 0]);
+    assert_eq!(b.hang[0].chua_du, [false, false, false]);
+}
+
+/// Còn tiệc chưa tính được (thiếu số khách) thì không kết luận "Đủ"; đã thiếu thì vẫn báo thiếu.
+#[test]
+fn con_tiec_chua_tinh_thi_khong_bao_du() {
+    use crate::event_visual::api::ccdc::KetQua;
+    let tb = thiet_bi();
+    let o = |b: &Bang| b.hang[0].o_ket_qua().collect::<Vec<_>>();
+    let chieu_trong = vec![
+        tiec(1, 14, 11, "Tiệc cưới", "FELIX 3 - 2 LINES", Some(300)),
+        tiec(2, 14, 18, "Tiệc cưới", "FELIX 1,2 - 3 LINES", None),
+    ];
+    let can = ket_qua(&chieu_trong);
+    assert_eq!(o(&dung_bang_gon(&chieu_trong, &can, &tb[1..2])), [KetQua::Du, KetQua::ChuaDuLieu, KetQua::ChuaDuLieu]);
+    assert_eq!(o(&dung_bang(&chieu_trong, &can, &tb[1..2])), [KetQua::Du, KetQua::ChuaDuLieu]);
+    let thieu = vec![
+        tiec(1, 14, 18, "Tiệc cưới", "FELIX 1,2 - 3 LINES", Some(500)),
+        tiec(2, 14, 11, "Tiệc cưới", "FELIX 3 - 2 LINES", Some(300)),
+        tiec(3, 14, 8, "Hội nghị", "NORA 1,2 - 1 LINE", Some(100)),
+        tiec(4, 14, 18, "Tiệc cưới", "FELIX 1,2 - 3 LINES", None),
+    ];
+    let can = ket_qua(&thieu);
+    assert_eq!(o(&dung_bang_gon(&thieu, &can, &tb[1..2])), [KetQua::Du, KetQua::ChuaDuLieu, KetQua::Thieu(3)]);
 }
 
 #[test]
