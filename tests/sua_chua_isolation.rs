@@ -12,7 +12,8 @@ const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Sửa chữa được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 22] = [
+const ALLOWED_OUTWARD: [&str; 23] = [
+    "apps::SUACHUA_NAME", // tên ứng dụng "MAINTENANCE REQUIRED" chỉ khai một chỗ: menu, trang chủ, tiêu đề trang dùng chung
     "api::auth",   // người dùng của yêu cầu hiện tại (hàm server)
     "server::auth", // phiên đăng nhập và vai trò
     "server::db",   // kết nối database
@@ -171,13 +172,15 @@ fn the_package_only_depends_on_allowed_modules() {
 
 
 /// Mỗi hàm server của gói phải tự kiểm quyền bằng đúng một hàm của `server::auth`, và mức quyền khớp danh sách dưới đây
-/// (Viewer: ai đăng nhập cũng gọi được, người xem thường bị giới hạn ở tầng dữ liệu; Editor: kỹ thuật; Admin: quản trị).
+/// (Viewer: ai đăng nhập cũng gọi được, người xem thường bị giới hạn ở tầng dữ liệu; Editor: kỹ thuật; Worker: người đang giữ phiếu; Admin: quản trị).
 #[test]
 fn every_server_function_checks_its_role() {
-    const VIEWER: &[&str] = &["suachua_list", "suachua_summary", "suachua_detail", "suachua_options", "suachua_search_devices", "suachua_badges", "suachua_report", "suachua_supplement"];
-    const EDITOR: &[&str] = &["suachua_claim", "suachua_release", "suachua_result"];
+    const VIEWER: &[&str] = &["suachua_list", "suachua_summary", "suachua_detail", "suachua_options", "suachua_search_devices", "suachua_badges", "suachua_report", "suachua_supplement", "suachua_parts_ready", "suachua_vendor_ready"];
+    const EDITOR: &[&str] = &["suachua_claim", "suachua_assignees", "suachua_assign", "suachua_result_decide"];
+    // Người đang giữ phiếu, kể cả Người theo dõi được giao: `repo.rs` kiểm tiếp ai giữ phiếu (test `giao_phieu_va_duyet_ket_qua`)
+    const WORKER: &[&str] = &["suachua_release", "suachua_result"];
     const ADMIN: &[&str] = &[
-        "suachua_scrap_decide", "suachua_settings_get", "suachua_settings_save", "suachua_settings_check", "suachua_check_data", "suachua_sync_app", "suachua_sync_sheet", "suachua_category_save",
+        "suachua_scrap_decide", "suachua_settings_get", "suachua_settings_save", "suachua_settings_check", "suachua_check_data", "suachua_sync_app", "suachua_sync_sheet", "suachua_category_save", "suachua_tech_department_get", "suachua_tech_department_save",
     ];
     let text = fs::read_to_string(root().join("src/sua_chua/api.rs")).unwrap();
     let lines: Vec<&str> = text.lines().collect();
@@ -200,6 +203,8 @@ fn every_server_function_checks_its_role() {
                 "viewer"
             } else if EDITOR.contains(&name.as_str()) {
                 "editor"
+            } else if WORKER.contains(&name.as_str()) {
+                "worker"
             } else if ADMIN.contains(&name.as_str()) {
                 "admin"
             } else {
@@ -207,7 +212,7 @@ fn every_server_function_checks_its_role() {
             };
             let want = format!("server::auth::{level}().await");
             assert!(body.contains(&want), "{name}: phải gọi {want}");
-            for other in ["viewer", "editor", "admin"] {
+            for other in ["viewer", "editor", "worker", "admin"] {
                 if other != level {
                     assert!(!body.contains(&format!("server::auth::{other}().await")), "{name}: gọi nhầm mức {other}");
                 }
@@ -216,7 +221,7 @@ fn every_server_function_checks_its_role() {
         }
         i += 1;
     }
-    assert_eq!(seen.len(), VIEWER.len() + EDITOR.len() + ADMIN.len(), "{seen:?}");
+    assert_eq!(seen.len(), VIEWER.len() + EDITOR.len() + WORKER.len() + ADMIN.len(), "{seen:?}");
 }
 
 /// Hai đường dẫn HTTP của gói phải kiểm đăng nhập trước mọi việc khác.
