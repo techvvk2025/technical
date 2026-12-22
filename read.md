@@ -903,3 +903,11 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
   3. `commit_sheet_sync` 17 giây lần đầu: chép 1023 thiết bị (`INSERT INTO equipment … UNNEST` 1,08 giây; đọc lại 1,92 giây) rồi cập nhật bản sao `equipment_lookup`; các lần sau 3,9 rồi 1,5 giây.
   4. `relation "equipment_lookup…" already exists, skipping` (INFO): `src/server/databases/lookup.rs` chạy `CREATE TABLE/INDEX IF NOT EXISTS` mỗi lần cập nhật bản sao; Postgres chỉ báo đã có, không đổi gì.
 - **Cách sửa:** không cần sửa code. Nếu muốn bớt chờ đánh thức thì phải đổi gói Neon (tắt tự nghỉ) — người dùng quyết.
+
+### L029. Render build hết bộ nhớ (8 GB) lần 2 — Đang tìm cách sửa
+
+- **Ngày ghi:** 22/12/2026, ảnh người dùng gửi (Render → Events, 8:53 sáng).
+- **Thông báo lỗi:** `Deploy failed for ac55a36 … Ran out of memory (used over 8GB) while building your code.` Build chạy 14 phút 24 giây; Render giữ bản cũ `ed2fbc1`.
+- **Thay đổi từ `ed2fbc1` đến `ac55a36`:** 49 commit; `Cargo.toml` thêm thư viện `calamine` (đọc Excel cho trình xem file); `Dockerfile` và `[profile.wasm-release]` không đổi.
+- **Nguyên nhân [Suy luận]:** giống L001: `cargo leptos build --release` chạy song song hai lệnh biên dịch (server `ssr` và giao diện WASM); `CARGO_BUILD_JOBS=1` chỉ giới hạn trong từng lệnh, nên bộ nhớ hai bên cộng lại. Code lớn thêm nên vượt 8 GB.
+- **Đang thử:** build lần lượt — biên dịch server trước bằng `cargo build --release`, rồi `cargo leptos build --release` (phần server đã có sẵn, chỉ còn WASM); đo bộ nhớ từng bước trên máy thử.
