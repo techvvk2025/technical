@@ -904,10 +904,20 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
   4. `relation "equipment_lookup…" already exists, skipping` (INFO): `src/server/databases/lookup.rs` chạy `CREATE TABLE/INDEX IF NOT EXISTS` mỗi lần cập nhật bản sao; Postgres chỉ báo đã có, không đổi gì.
 - **Cách sửa:** không cần sửa code. Nếu muốn bớt chờ đánh thức thì phải đổi gói Neon (tắt tự nghỉ) — người dùng quyết.
 
-### L029. Render build hết bộ nhớ (8 GB) lần 2 — Đang tìm cách sửa
+### L029. Render build hết bộ nhớ (8 GB) lần 2 — Đã sửa, chờ người dùng xác nhận
 
 - **Ngày ghi:** 22/12/2026, ảnh người dùng gửi (Render → Events, 8:53 sáng).
 - **Thông báo lỗi:** `Deploy failed for ac55a36 … Ran out of memory (used over 8GB) while building your code.` Build chạy 14 phút 24 giây; Render giữ bản cũ `ed2fbc1`.
 - **Thay đổi từ `ed2fbc1` đến `ac55a36`:** 49 commit; `Cargo.toml` thêm thư viện `calamine` (đọc Excel cho trình xem file); `Dockerfile` và `[profile.wasm-release]` không đổi.
 - **Nguyên nhân [Suy luận]:** giống L001: `cargo leptos build --release` chạy song song hai lệnh biên dịch (server `ssr` và giao diện WASM); `CARGO_BUILD_JOBS=1` chỉ giới hạn trong từng lệnh, nên bộ nhớ hai bên cộng lại. Code lớn thêm nên vượt 8 GB.
 - **Đang thử:** build lần lượt — biên dịch server trước bằng `cargo build --release`, rồi `cargo leptos build --release` (phần server đã có sẵn, chỉ còn WASM); đo bộ nhớ từng bước trên máy thử.
+- **Đã đo (máy thử 16 GB, `CARGO_BUILD_JOBS=1`, bộ nhớ cao nhất cả máy):**
+  1. `cargo leptos build --release` như Dockerfile: ~12,5 GB (server và WASM chạy song song).
+  2. Build server trước rồi mới `cargo leptos build`: không giúp — cargo-leptos đặt biến `LEPTOS_*` khác nên build lại server.
+  3. Chỉ server: ~8,7 GB; riêng lần biên dịch `src/lib.rs` (ssr) ~8,4 GB. `cargo check` cùng crate chỉ 2,6 GB → tốn ở bước dựng code (monomorphization), không ở bước đọc code.
+  4. Bỏ `cdylib` khi build server: 8,4 GB; thêm `opt-level=2`, `codegen-units=64`: 8,3 GB → chỉnh profile không đủ.
+  5. `RUSTFLAGS="--cfg erase_components"` (cờ có sẵn của Leptos 0.8, `leptos-0.8.23/Cargo.toml`): build đầy đủ như Dockerfile **~4,7 GB**, 25 phút, build thành công.
+- **Cách sửa:** `Dockerfile` thêm `ENV RUSTFLAGS="--cfg erase_components"` ngay sau `CARGO_BUILD_JOBS`. Không đổi code app.
+- **Đã thử chạy bản build có cờ** (database thử): mở Trang chủ, Danh sách thiết bị, Lịch tiệc, CHECKS-CC-DC, Cài đặt — không có lỗi trên trình duyệt; nút "Hôm nay" ở Lịch tiệc bấm được (giao diện chạy bình thường). [Suy luận] Cờ đổi cách dựng giao diện bên trong (mọi thành phần thành `AnyView`), có thể chậm hơn rất ít khi chạy; chưa đo.
+- **Người dùng kiểm tra:** đồng bộ lên `technical`, Render → Events → build xong "Live"; mở vài trang xem chạy bình thường.
+

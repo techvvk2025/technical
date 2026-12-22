@@ -19,6 +19,9 @@ COPY . .
 # Mục tiêu WebAssembly cho phần giao diện chạy trên trình duyệt
 RUN rustup target add wasm32-unknown-unknown
 ENV CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0
+# Leptos: gộp kiểu giao diện (AnyView) để trình biên dịch dựng ít code hơn. Không có cờ này build vượt 8 GB RAM của Render
+# (read.md L029: đo 22/12/2026 — không cờ ~12,5 GB, có cờ ~4,7 GB). Đừng xóa.
+ENV RUSTFLAGS="--cfg erase_components"
 
 # Build bản release: file chạy của server + thư mục giao diện (target/site)
 RUN cargo leptos build --release -v
