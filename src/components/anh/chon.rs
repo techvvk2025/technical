@@ -1,4 +1,4 @@
-//! Ô chọn ảnh: xem trước, bỏ ảnh, giới hạn số ảnh. Ảnh được nén ngay khi chọn; thẻ tự gửi bằng `nen::gui_het`.
+//! Ô chọn ảnh: xem trước, bỏ ảnh, giới hạn số ảnh (không ghi sẵn chữ "Tối đa N ảnh"; chỉ báo khi chọn quá, D6). Ảnh được nén ngay khi chọn; thẻ tự gửi bằng `nen::gui_het`.
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -50,7 +50,6 @@ pub fn AnhChon(
             </div>
             <AnhPhongTo pt anh=ds />
             {move || { let n = note.get(); (!n.is_empty()).then(|| view! { <p class="mt-1 text-xs text-rose-300">{n}</p> }) }}
-            <p class="mt-1 text-xs text-slate-500">{format!("Tối đa {max} ảnh. Ảnh được thu nhỏ trước khi gửi.")}</p>
         </div>
     }
 }
