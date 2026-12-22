@@ -245,7 +245,7 @@ fn TheDienThoai(v: CcdcView) -> impl IntoView {
                             _ => ("bg-ui-chip-soft", ""),
                         };
                         view! {
-                            <div class=format!("{nen} flex min-w-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-center")>
+                            <div class=format!("{nen} flex min-w-0 flex-1 basis-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-center")>
                                 <span class="text-[11px] text-ui-muted">{format!("{icon}{}", c.ten)}</span>
                                 <span class="font-semibold">{so_hien(*s)}</span>
                                 <span class="*:whitespace-normal!">{o_ket_qua_gon(k)}</span>
@@ -265,7 +265,7 @@ fn TheDienThoai(v: CcdcView) -> impl IntoView {
                     })
                     .collect_view();
                 let kq = h.o_ket_qua().map(o_ket_qua_gon).collect_view();
-                view! { <div class="col-span-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">{so}{kq}</div> }.into_any()
+                view! { <div class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">{so}{kq}</div> }.into_any()
             };
             view! {
                 <li class="rounded-xl border border-ui-line bg-ui-surface p-3 text-sm">
@@ -273,7 +273,7 @@ fn TheDienThoai(v: CcdcView) -> impl IntoView {
                         <b class="min-w-0 [overflow-wrap:anywhere]">{h.ten.clone()}</b>
                         <span class="whitespace-nowrap text-xs text-ui-muted">"Trong kho "<b class="text-sm text-ui-ink">{h.kho}</b></span>
                     </div>
-                    <div class="mt-2 grid grid-cols-3 gap-1.5">{o}</div>
+                    <div class="mt-2 flex gap-1.5">{o}</div>
                 </li>
             }
         })

@@ -63,10 +63,13 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
         }
     };
     let cot_dau = cot.clone();
+    // Điện thoại không có hàng tiêu đề: tên thiết bị ghi ngay trong ô (`data-nhan`, kiểu `.bang-the`)
+    let ten_cot: Vec<String> = cot_dau.iter().map(|(_, t)| t.clone()).collect();
     let dau_cot = move || cot_dau.iter().map(|(_, t)| view! { <th class=format!("{TH} min-w-20 text-center! align-bottom")>{t.clone()}</th> }).collect_view();
     let hang = move || {
         let ds_bp = ds_bp.clone();
         let loai = loai.clone();
+        let ten_cot = ten_cot.clone();
         dong.get()
             .into_iter()
             .enumerate()
@@ -81,7 +84,7 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                     .enumerate()
                     .map(|(j, (_, n))| {
                         view! {
-                            <td class="px-1 py-1.5 text-center">
+                            <td class="px-1 py-1.5 text-center" data-nhan=ten_cot.get(j).cloned()>
                                 <input
                                     type="number"
                                     min="0"
@@ -96,7 +99,7 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                     .collect_view();
                 view! {
                     <tr class="border-t border-ui-line-soft">
-                        <td class="px-2 py-1.5">
+                        <td class="ca-hang px-2 py-1.5">
                             <select
                                 class="h-8 min-w-36 rounded-md border border-ui-line-strong bg-ui-surface px-1 text-sm font-semibold disabled:bg-ui-chip-soft"
                                 disabled=!sua
@@ -107,8 +110,8 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                                 {lech.then(|| view! { <option value=chon_loai.clone() selected=true>{format!("{chon_loai} (không còn trong danh sách)")}</option> })}
                             </select>
                         </td>
-                        <td class="px-2 py-1.5"><NhanBoPhan ma=r.bo_phan.clone() ds=ds_bp.clone()/></td>
-                        <td class="px-2 py-1.5 text-center">
+                        <td class="px-2 py-1.5" data-nhan="Bộ phận"><NhanBoPhan ma=r.bo_phan.clone() ds=ds_bp.clone()/></td>
+                        <td class="px-2 py-1.5 text-center" data-nhan="Số line sảnh">
                             <select
                                 class="h-8 rounded-md border border-ui-line-strong bg-ui-surface px-1 text-sm"
                                 disabled=!sua
@@ -117,7 +120,7 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                                 {SO_LINE.iter().map(|n| view! { <option value=n.to_string() selected=*n == line>{*n}</option> }).collect_view()}
                             </select>
                         </td>
-                        <td class="whitespace-nowrap px-2 py-1.5 text-center">
+                        <td class="ca-hang whitespace-nowrap px-2 py-1.5 text-center" data-nhan="Số khách">
                             <input
                                 type="number"
                                 min="0"
@@ -136,7 +139,7 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                                 on:input=move |ev| { let v = so_nhap(&event_target_value(&ev)); upd(Box::new(move |x| x.khach_den = v)) }
                             />
                         </td>
-                        <td class="whitespace-nowrap px-2 py-1.5 text-center">
+                        <td class="whitespace-nowrap px-2 py-1.5 text-center" data-nhan="Dự phòng">
                             <input
                                 type="number"
                                 min="0"
@@ -168,7 +171,7 @@ pub fn TieuChuan(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
             </div>
             <Show when=move || mo.get()>
             <div class="bang-cuon">
-                <table class="border-collapse text-sm">
+                <table class="bang-the border-collapse text-sm">
                     <thead>
                         <tr>
                             <th class=format!("{TH} align-bottom")>"Loại sự kiện"</th>

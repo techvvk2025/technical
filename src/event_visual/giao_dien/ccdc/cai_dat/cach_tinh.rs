@@ -45,8 +45,8 @@ pub fn CachTinh(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                 let hien = x.cach_tinh.clone();
                 view! {
                     <tr class="border-t border-ui-line-soft">
-                        <td class="px-2 py-1.5 font-semibold">{x.ten.clone()}</td>
-                        <td class="px-2 py-1.5">
+                        <td class="ca-hang px-2 py-1.5 font-semibold">{x.ten.clone()}</td>
+                        <td class="ca-hang px-2 py-1.5">
                             <select class=O_CHON disabled=!sua on:change=move |ev| { let v = event_target_value(&ev); dong.update(|d| if let Some(r) = d.get_mut(i) { r.cach_tinh = v }) }>
                                 <option value="" selected=hien.is_empty()>{format!("Theo mặc định ({ten_md})")}</option>
                                 {ds.iter().map(|(m, t)| view! { <option value=m.clone() selected=*m == hien>{t.clone()}</option> }).collect_view()}
@@ -71,7 +71,7 @@ pub fn CachTinh(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                     <span class="text-ui-muted">"Cách tính mặc định của bộ phận"</span>
                     <select class=O_CHON disabled=!sua on:change=move |ev| mac_dinh.set(event_target_value(&ev))>{chon_md.clone()}</select>
                 </div>
-                <table class="w-full border-collapse text-sm">
+                <table class="bang-the w-full border-collapse text-sm">
                     <thead>
                         <tr>
                             <th class=TH>"Thiết bị"</th>
@@ -122,19 +122,19 @@ pub fn HeSo(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                 let lech = !chon_loai.is_empty() && !loai.iter().any(|l| l.to_lowercase() == chon_loai.to_lowercase());
                 view! {
                     <tr class="border-t border-ui-line-soft">
-                        <td class="px-2 py-1.5">
+                        <td class="ca-hang px-2 py-1.5">
                             <select class=O_CHON disabled=!sua on:change=move |ev| { let v = event_target_value(&ev); dong.update(|d| if let Some(r) = d.get_mut(i) { r.thiet_bi_id = v }) }>
                                 {tb.iter().map(|(id, t)| view! { <option value=id.clone() selected=*id == chon_tb>{t.clone()}</option> }).collect_view()}
                             </select>
                         </td>
-                        <td class="px-2 py-1.5">
+                        <td class="ca-hang px-2 py-1.5">
                             <select class=O_CHON disabled=!sua on:change=move |ev| { let v = event_target_value(&ev); dong.update(|d| if let Some(r) = d.get_mut(i) { r.loai_su_kien = v }) }>
                                 <option value="" selected=chon_loai.is_empty()>"Mọi loại"</option>
                                 {loai.iter().map(|l| view! { <option value=l.clone() selected=l.to_lowercase() == chon_loai.to_lowercase()>{l.clone()}</option> }).collect_view()}
                                 {lech.then(|| view! { <option value=chon_loai.clone() selected=true>{format!("{chon_loai} (không còn trong danh sách)")}</option> })}
                             </select>
                         </td>
-                        <td class="px-2 py-1.5 text-center">
+                        <td class="px-2 py-1.5 text-center" data-nhan="Hệ số">
                             <input
                                 type="number"
                                 min="0"
@@ -145,7 +145,7 @@ pub fn HeSo(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                                 on:input=move |ev| { let v = event_target_value(&ev).trim().replace(',', ".").parse::<f64>().ok(); dong.update(|d| if let Some(r) = d.get_mut(i) { r.he_so = v }) }
                             />
                         </td>
-                        <td class="px-2 py-1.5 text-center">
+                        <td class="o-xoa px-2 py-1.5 text-center">
                             <button type="button" class=NUT_XOA aria-label="Xóa" disabled=!sua on:click=move |_| dong.update(|d| { if i < d.len() { d.remove(i); } })>"🗑"</button>
                         </td>
                     </tr>
@@ -167,7 +167,7 @@ pub fn HeSo(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
             </div>
             <Show when=move || mo.get()>
                 <p class="m-0 px-4 pt-2 text-xs text-ui-muted">"Theo khách: số khách (đảm bảo + dự phòng) × hệ số. Theo bàn: số bàn ở ô Sắp xếp của BEO (gồm bàn dự phòng) × hệ số. Số lẻ làm tròn lên."</p>
-                <table class="w-full border-collapse text-sm">
+                <table class="bang-the w-full border-collapse text-sm">
                     <thead>
                         <tr>
                             <th class=TH>"Thiết bị"</th>

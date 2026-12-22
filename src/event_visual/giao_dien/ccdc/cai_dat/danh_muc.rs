@@ -98,10 +98,10 @@ pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                 };
                 view! {
                     <tr class="border-t border-ui-line-soft">
-                        <td class="px-2 py-1.5 text-center text-ui-muted">{i + 1}</td>
-                        <td class="px-2 py-1.5">{ten}</td>
-                        <td class="px-2 py-1.5">{bp}</td>
-                        <td class="px-2 py-1.5 text-center">
+                        <td class="an-dt px-2 py-1.5 text-center text-ui-muted">{i + 1}</td>
+                        <td class="ca-hang px-2 py-1.5"><span class="text-ui-muted md:hidden">{i + 1}</span>{ten}</td>
+                        <td class="px-2 py-1.5" data-nhan="Bộ phận">{bp}</td>
+                        <td class="px-2 py-1.5 text-center" data-nhan="Có trong kho">
                             <input
                                 type="number"
                                 min="0"
@@ -112,16 +112,16 @@ pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                                 on:input=move |ev| { let v = so_nhap(&event_target_value(&ev)).unwrap_or(0); set(Box::new(move |x| x.co_trong_kho = v)) }
                             />
                         </td>
-                        <td class="px-2 py-1.5 text-center">
+                        <td class="px-2 py-1.5 text-center" data-nhan="Cộng dự phòng %">
                             <input type="checkbox" class="size-4 accent-ui-accent" disabled=!sua prop:checked=t.cong_du_phong on:change=move |ev| { let v = event_target_checked(&ev); set(Box::new(move |x| x.cong_du_phong = v)) }/>
                         </td>
-                        <td class="px-2 py-1.5">
+                        <td class="px-2 py-1.5" data-nhan="Hiện trên bảng">
                             <label class="flex items-center gap-1.5">
                                 <input type="checkbox" class="size-4 accent-ui-accent" disabled=!sua prop:checked=t.hien on:change=move |ev| { let v = event_target_checked(&ev); set(Box::new(move |x| x.hien = v)) }/>
                                 <span class=if t.hien { "text-xs font-semibold text-ui-ok" } else { "text-xs text-ui-faint" }>{if t.hien { "Hiện" } else { "Ẩn" }}</span>
                             </label>
                         </td>
-                        <td class="px-2 py-1.5 text-center">
+                        <td class="o-xoa px-2 py-1.5 text-center">
                             <button type="button" class=NUT_XOA aria-label="Xóa" disabled=!sua on:click=xoa>"🗑"</button>
                         </td>
                     </tr>
@@ -140,7 +140,7 @@ pub fn DanhMuc(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
             </div>
             <Show when=move || mo.get()>
             <div class="bang-cuon">
-                <table class="w-full border-collapse text-sm">
+                <table class="bang-the w-full border-collapse text-sm">
                     <thead>
                         <tr>
                             <th class=format!("{TH} w-12 text-center!")>"STT"</th>
