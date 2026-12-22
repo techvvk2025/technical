@@ -72,6 +72,11 @@ impl Period {
         )
     }
 
+    /// Kỳ có chứa ngày này không.
+    pub fn contains(&self, d: Day) -> bool {
+        d.year == self.year && self.months().contains(&d.month)
+    }
+
     /// Months covered: one for a month, three for a quarter.
     pub fn months(&self) -> RangeInclusive<u32> {
         match self.ky {
@@ -94,6 +99,11 @@ pub struct PeriodQuery {
 }
 
 impl PeriodQuery {
+    /// Giá trị thô trên địa chỉ trang; sai hoặc ngoài khoảng năm thì coi như không có.
+    pub fn from_raw(ky: Option<&str>, nam: Option<i32>) -> Self {
+        PeriodQuery { ky: ky.and_then(Ky::parse), nam: nam.filter(|y| (YEAR_MIN..=YEAR_MAX).contains(y)) }
+    }
+
     /// Accepts the search string with or without the leading `?`. The first occurrence of a key wins.
     pub fn from_search(search: &str) -> Self {
         let mut out = PeriodQuery::default();

@@ -16,11 +16,11 @@ pub const SECTIONS: [Section; 6] = [
     Section { label: "TRANG CHỦ", href: "/", admin_only: false, app: None, icon: IconKind::Home },
     Section { label: "BẢO TRÌ", href: "/bao-tri/tong-quan", admin_only: false, app: Some("maintenance"), icon: IconKind::Equipment },
     // Thẻ chính riêng (báo sửa thiết bị/cơ sở vật chất, xử lý, kết quả), trang riêng /sua-chua; tên hiển thị = hằng số SUACHUA_NAME.
-    Section { label: crate::apps::SUACHUA_NAME, href: "/sua-chua", admin_only: false, app: Some("suachua"), icon: IconKind::Wrench },
+    Section { label: crate::apps::SUACHUA_NAME, href: "/sua-chua/tong-quan", admin_only: false, app: Some("suachua"), icon: IconKind::Wrench },
     // LỊCH TIỆC thay cho hai mục LỊCH và BANQUET cũ: bên trong có hai thẻ Lịch Tháng (Google Sheet) và Lịch Tuần (mail BEO).
     // Bấm LỊCH TIỆC mở Lịch tuần (người dùng chọn 20/12/2026).
     Section { label: "LỊCH TIỆC", href: "/events/week", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
-    Section { label: "HỒ SƠ", href: "/ho-so", admin_only: false, app: Some("hoso"), icon: IconKind::Folder },
+    Section { label: "HỒ SƠ", href: "/ho-so/tong-quan", admin_only: false, app: Some("hoso"), icon: IconKind::Folder },
     // Quản trị = Cài đặt (phần lõi, luôn có). Mọi người thấy mục này; mục con theo vai trò (xem `sub_items_for`).
     Section { label: "QUẢN TRỊ", href: "/settings", admin_only: false, app: None, icon: IconKind::Settings },
 ];
@@ -43,25 +43,35 @@ pub const MAINTENANCE_SUB: [SubItem; 6] = [
     SubItem { label: "Lịch sử sửa chữa", href: "/maintenance/repairs" },
 ];
 
-/// Sub menu shown under LỊCH TIỆC (Tổng quan and Check thiết bị are added by later tasks).
-pub const EVENTS_SUB: [SubItem; 3] = [
+/// Sub menu shown under MAINTENANCE REQUIRED.
+pub const SUACHUA_SUB: [SubItem; 2] = [
+    SubItem { label: "Tổng quan", href: "/sua-chua/tong-quan" },
+    SubItem { label: crate::apps::SUACHUA_NAME, href: "/sua-chua" },
+];
+
+/// Sub menu shown under LỊCH TIỆC. Bấm LỊCH TIỆC vẫn mở Lịch tuần (người dùng chọn 20/12/2026), không mở mục đầu tiên.
+pub const EVENTS_SUB: [SubItem; 4] = [
+    SubItem { label: "Tổng quan", href: "/events/tong-quan" },
     SubItem { label: "Lịch tuần", href: "/events/week" },
     SubItem { label: "Lịch tháng", href: "/events" },
     SubItem { label: "CHECKS-CC-DC", href: "/events/checks-cc-dc" },
 ];
 
-/// Sub menu shown under HỒ SƠ (Tổng quan: nhóm C, chưa có trang).
-pub const HOSO_SUB: [SubItem; 2] = [
+/// Sub menu shown under HỒ SƠ.
+pub const HOSO_SUB: [SubItem; 3] = [
+    SubItem { label: "Tổng quan", href: HOSO_OVERVIEW_HREF },
     SubItem { label: "Danh sách hồ sơ", href: "/ho-so" },
     SubItem { label: "Hướng dẫn vận hành", href: HOSO_GUIDE_HREF },
 ];
 
 /// Trang Hướng dẫn vận hành nằm dưới `/ho-so`: mục "Danh sách hồ sơ" không sáng khi đang ở trang này.
 pub const HOSO_GUIDE_HREF: &str = "/ho-so/huong-dan";
+/// Trang Tổng quan Hồ sơ, cũng nằm dưới `/ho-so`.
+pub const HOSO_OVERVIEW_HREF: &str = "/ho-so/tong-quan";
 
 /// Menu items that are only active on exactly their own path, because a sibling item lives below them
 /// (`/events` = Lịch tháng must not light up on `/events/week`).
-const EXACT_SUB_HREFS: [&str; 1] = ["/events"];
+const EXACT_SUB_HREFS: [&str; 2] = ["/events", "/sua-chua"];
 
 /// Hàng menu con của QUẢN TRỊ cho ADMIN = các tab của trang Cài đặt. Tab được chọn theo `?tab=<khóa>` trên URL
 /// nên đường dẫn mở thẳng được một tab, và menu trên máy tính lẫn thanh dưới điện thoại dùng chung danh sách này.
@@ -109,7 +119,7 @@ pub fn sub_item_active(path: &str, tab: Option<&str>, it: &SubItem) -> bool {
     match it.href.split_once("?tab=") {
         Some((base, key)) => is_active(path, base) && settings_tab_key(tab) == key,
         None if EXACT_SUB_HREFS.contains(&it.href) => path.trim_end_matches('/') == it.href,
-        None if it.href == "/ho-so" => is_active(path, it.href) && !is_active(path, HOSO_GUIDE_HREF),
+        None if it.href == "/ho-so" => is_active(path, it.href) && !is_active(path, HOSO_GUIDE_HREF) && !is_active(path, HOSO_OVERVIEW_HREF),
         None => is_active(path, it.href),
     }
 }
@@ -147,6 +157,7 @@ pub fn active_section(path: &str) -> Option<usize> {
 pub fn sub_items(section: Option<usize>) -> &'static [SubItem] {
     match section {
         Some(1) => &MAINTENANCE_SUB,
+        Some(2) => &SUACHUA_SUB,
         Some(3) => &EVENTS_SUB,
         Some(4) => &HOSO_SUB,
         Some(SETTINGS_SECTION) => &SETTINGS_TABS,
@@ -239,24 +250,29 @@ mod tests {
         for (s, (label, href)) in SETTINGS_TABS.iter().zip(admin_tabs) {
             assert_eq!((s.label, s.href), (label, href));
         }
-        for i in [Some(0), Some(2), None] {
+        for i in [Some(0), None] {
             assert!(sub_items(i).is_empty());
         }
         let hs: Vec<_> = sub_items(Some(4)).iter().map(|s| (s.label, s.href)).collect();
-        assert_eq!(hs, [("Danh sách hồ sơ", "/ho-so"), ("Hướng dẫn vận hành", "/ho-so/huong-dan")]);
+        let sc: Vec<_> = sub_items(Some(2)).iter().map(|s| (s.label, s.href)).collect();
+        assert_eq!(sc, [("Tổng quan", "/sua-chua/tong-quan"), ("MAINTENANCE REQUIRED", "/sua-chua")]);
+        assert_eq!(hs, [("Tổng quan", "/ho-so/tong-quan"), ("Danh sách hồ sơ", "/ho-so"), ("Hướng dẫn vận hành", "/ho-so/huong-dan")]);
         let ev: Vec<_> = sub_items(Some(3)).iter().map(|s| (s.label, s.href)).collect();
-        assert_eq!(ev, [("Lịch tuần", "/events/week"), ("Lịch tháng", "/events"), ("CHECKS-CC-DC", "/events/checks-cc-dc")]);
+        assert_eq!(ev, [("Tổng quan", "/events/tong-quan"), ("Lịch tuần", "/events/week"), ("Lịch tháng", "/events"), ("CHECKS-CC-DC", "/events/checks-cc-dc")]);
         assert_eq!(SECTIONS[2].label, "MAINTENANCE REQUIRED");
-        assert_eq!(SECTIONS[2].href, "/sua-chua");
+        assert_eq!(SECTIONS[2].href, "/sua-chua/tong-quan");
+        assert_eq!(SECTIONS[3].href, "/events/week", "người dùng chọn Lịch tuần 20/12/2026");
         assert_eq!(SECTIONS[3].label, "LỊCH TIỆC");
-        assert_eq!(SECTIONS[4].href, "/ho-so");
+        assert_eq!(SECTIONS[4].href, "/ho-so/tong-quan");
         assert!(!SECTIONS[SETTINGS_SECTION].admin_only);
         assert!(!SECTIONS[0].admin_only);
     }
 
     #[test]
     fn hoso_sub_menu_lights_exactly_one_item() {
-        let (list, guide) = (&HOSO_SUB[0], &HOSO_SUB[1]);
+        let (list, guide) = (&HOSO_SUB[1], &HOSO_SUB[2]);
+        assert!(sub_item_active("/ho-so/tong-quan", None, &HOSO_SUB[0]) && !sub_item_active("/ho-so/tong-quan", None, list));
+        assert!(sub_item_active("/sua-chua/tong-quan", None, &SUACHUA_SUB[0]) && !sub_item_active("/sua-chua/tong-quan", None, &SUACHUA_SUB[1]));
         for p in ["/ho-so", "/ho-so/8", "/ho-so/r12/xem/ABCDEFGHIJ"] {
             assert!(sub_item_active(p, None, list) && !sub_item_active(p, None, guide), "{p}");
         }
@@ -268,7 +284,7 @@ mod tests {
 
     #[test]
     fn events_sub_menu_lights_exactly_one_item() {
-        let (week, month) = (&EVENTS_SUB[0], &EVENTS_SUB[1]);
+        let (week, month) = (&EVENTS_SUB[1], &EVENTS_SUB[2]);
         assert!(sub_item_exact(month) && !sub_item_exact(week));
         assert!(!sub_item_exact(&MAINTENANCE_SUB[0]));
         assert!(sub_item_active("/events/week", None, week));

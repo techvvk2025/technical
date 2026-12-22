@@ -11,6 +11,7 @@ pub mod matching;
 pub mod parties;
 pub mod stage_info;
 pub mod summary;
+pub mod tong_quan;
 use leptos::prelude::ServerFnError;
 use sqlx::PgPool;
 use std::fmt::Display;

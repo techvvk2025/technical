@@ -119,6 +119,11 @@ Quy tắc:
 - Các ô số trùng với trang chủ phải cùng tên, phạm vi, đơn vị với thẻ ở trang chủ.
 - Điện thoại: ô số xếp 2 cột; bảng đổi thành danh sách; có thanh chọn ứng dụng ở cuối màn hình, gồm nút tên ứng dụng ▲ và các mục con kéo ngang.
 
+- **Người dùng chốt 22/12/2026 (Tổng quan Sửa chữa, Lịch tiệc, Hồ sơ): 1a 2a 3a.**
+  - 1a: số hiện tại (Chờ xử lý, Đang sửa, Đang chờ duyệt, Hôm nay, 7 ngày tới, Hết hạn…) giữ nguyên khi đổi kỳ; chỉ Đã đóng trong tháng, Tháng này, bảng Mới báo và Cần gia hạn đổi theo kỳ.
+  - 2a: bảng hiện 5 dòng + nút xem tất cả. **Phải ghi tổng số thật**, nguyên văn: "phải có số báo là bao nhiêu. Ví dụ thưc tế 10 nhưng hiển thị 5 thì phải có số 10 để người dùng biết mà xem".
+  - 3a: ai dùng được ứng dụng thì xem được Tổng quan, số tính theo phạm vi người đó được xem; không thêm dòng quyền.
+
 ## 4. Nội dung từng trang Tổng quan
 
 ### Bảo trì

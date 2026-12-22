@@ -16,6 +16,7 @@ mod lich_tuan;
 mod mo_phong;
 mod the_phieu_beo;
 mod the_tiec;
+mod tong_quan;
 mod xem_pdf;
 
 pub use ccdc::ChecksCcdcPage;
@@ -23,5 +24,6 @@ pub use chi_tiet_tiec::EventPage;
 pub use lich_thang::LichThangPage;
 pub use lich_tuan::LichTuanPage;
 pub use mo_phong::StageScreen;
+pub use tong_quan::TongQuanPage;
 pub use xem_pdf::{BeoViewerPage, LayoutViewerPage};
 

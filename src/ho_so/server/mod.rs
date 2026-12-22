@@ -5,5 +5,6 @@ pub mod google;
 pub mod http;
 pub mod service;
 pub mod store;
+pub mod tong_quan;
 #[cfg(test)]
 pub(in crate::ho_so) mod fake;

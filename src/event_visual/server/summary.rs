@@ -31,8 +31,13 @@ pub fn stage_check_count(parties: &[Party], infos: &HashMap<i64, StageInfo>) -> 
         .iter()
         .filter_map(|p| p.beo.as_ref())
         .filter_map(|b| infos.get(&b.id))
-        .filter(|info| info.skew.is_some() || !info.diffs.is_empty())
+        .filter(|info| needs_check(info))
         .count() as i64
+}
+
+/// Sân khấu lệch hoặc số đo trên BEO khác layout.
+pub fn needs_check(info: &StageInfo) -> bool {
+    info.skew.is_some() || !info.diffs.is_empty()
 }
 
 pub async fn summary() -> Result<EventsSummary, ServerFnError> {

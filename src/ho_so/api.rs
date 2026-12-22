@@ -196,6 +196,33 @@ impl RecordsSummary {
     }
 }
 
+/// Trang Tổng quan Hồ sơ: 4 số hiện tại (giống Trang chủ), Cần gia hạn theo kỳ, Theo loại.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RecordsOverview {
+    pub configured: bool,
+    /// Lý do không đọc được Google Sheet (chỉ Admin thấy)
+    pub problem: Option<String>,
+    pub counts: Counts,
+    pub renew_total: i64,
+    /// "hết hạn trước" (kỳ hiện tại) hoặc "hết hạn trong Tháng 1/2027"
+    pub renew_note: String,
+    /// Hồ sơ · Loại · Ngày hết hạn · Tình trạng
+    pub renew: Vec<crate::components::ui::OverviewRow>,
+    /// (loại, hết hạn + sắp hết hạn, tổng)
+    pub kinds: Vec<(String, i64, i64)>,
+}
+
+/// `None` = không được dùng `hoso.view`. `ky`, `nam` lấy nguyên từ địa chỉ trang.
+#[server(name = GetHosoOverview, prefix = "/api/hoso")]
+pub async fn hoso_overview(ky: Option<String>, nam: Option<i32>) -> Result<Option<RecordsOverview>, ServerFnError> {
+    let user = crate::ho_so::server::auth::viewer().await?;
+    if !crate::api::auth::feature_allowed(&user, "hoso.view").await? {
+        return Ok(None);
+    }
+    let list = crate::ho_so::server::service::list_view(&user).await?;
+    Ok(Some(crate::ho_so::server::tong_quan::build(&list, crate::components::ui::PeriodQuery::from_raw(ky.as_deref(), nam))))
+}
+
 /// Home card "Hồ sơ". `None` = the user may not use `hoso.view` (card hidden). Never fails because of Google.
 #[server(prefix = "/api/hoso")]
 pub async fn hoso_summary() -> Result<Option<RecordsSummary>, ServerFnError> {

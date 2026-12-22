@@ -27,7 +27,7 @@ mod server;
 pub mod pages {
     pub use super::giao_dien::{BeoViewerPage, EventPage, LayoutViewerPage, StageScreen};
     pub use super::giao_dien::{LichThangPage, LichTuanPage};
-    pub use super::giao_dien::ChecksCcdcPage;
+    pub use super::giao_dien::{ChecksCcdcPage, TongQuanPage};
 }
 
 /// Thành phần giao diện đặt vào trang của module khác.

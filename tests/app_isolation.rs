@@ -24,7 +24,7 @@ fn app_of_event_fn(name: &str) -> Option<Option<&'static str>> {
     Some(match name {
         "load_week" | "load_banquet_month" | "load_party_month" | "load_beo_week" | "get_event" | "get_stage" => Some("events"),
         "match_detail" | "confirm_party_match" | "set_party_match" | "clear_party_match" | "match_overview" => Some("events"),
-        "upcoming_banquet" | "events_summary" | "preview_banquet_sync" | "commit_banquet_sync" => Some("events"),
+        "upcoming_banquet" | "events_summary" | "events_overview" | "preview_banquet_sync" | "commit_banquet_sync" => Some("events"),
         "ccdc_so_luong" | "ccdc_xuat_excel" | "ccdc_cai_dat" | "ccdc_luu_danh_muc" | "ccdc_xoa_thiet_bi" | "ccdc_luu_tieu_chuan" | "ccdc_luu_sanh" | "ccdc_nguoi_sua" | "ccdc_luu_loai_su_kien" | "ccdc_luu_cach_tinh" | "ccdc_luu_he_so" | "ccdc_luu_tu_khoa" | "ccdc_luu_nhom"
         | "ccdc_xac_nhan_doi_ma" => {
             Some("events")

@@ -7,7 +7,9 @@ mod danh_sach;
 mod hang;
 pub(in crate::ho_so) mod khung;
 mod them_file;
+mod tong_quan;
 
 pub use chi_tiet::{HoSoItemPage, HoSoViewerPage};
 pub use danh_sach::HoSoListPage;
+pub use tong_quan::TongQuanPage;
 

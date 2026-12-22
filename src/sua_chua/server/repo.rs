@@ -518,6 +518,33 @@ async fn read_items(main: &PgPool, a: &Actor, f: &RepairFilter, fmt: &str, limit
     Ok(rows.into_iter().map(|r| r.into_item(a, &extra)).collect())
 }
 
+/// Phiếu báo trong kỳ, mới nhất trước (Tổng quan › Mới báo): (tổng số, tối đa `limit` phiếu); ngày giờ có năm.
+pub async fn reported_items(main: &PgPool, a: &Actor, f: &RepairFilter, limit: i64) -> Result<(i64, Vec<RepairItem>), sqlx::Error> {
+    let pool = &data(main);
+    let mut count = QueryBuilder::<Postgres>::new("SELECT count(*) FROM facility_repairs r WHERE true");
+    visibility(&mut count, a);
+    period_where(&mut count, period_bounds(f));
+    let total: i64 = count.build_query_scalar().fetch_one(pool).await?;
+    let mut qb = QueryBuilder::<Postgres>::new(select_item(FULL));
+    qb.push(" WHERE true");
+    visibility(&mut qb, a);
+    period_where(&mut qb, period_bounds(f));
+    qb.push(" ORDER BY r.reported_at DESC, r.id LIMIT ").push_bind(limit);
+    let rows: Vec<ItemRow> = qb.build_query_as().fetch_all(pool).await?;
+    let extra = extras(main, &rows).await?;
+    Ok((total, rows.into_iter().map(|r| r.into_item(a, &extra)).collect()))
+}
+
+/// Số phiếu đóng trong kỳ (theo ngày đóng, như dòng "Đã đóng trong tháng" ở Trang chủ).
+pub async fn closed_count(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<i64, sqlx::Error> {
+    let mut qb = QueryBuilder::<Postgres>::new(format!("SELECT count(*) FROM facility_repairs r WHERE {CLOSED_SQL}"));
+    visibility(&mut qb, a);
+    if let Some((from, to)) = period_bounds(f) {
+        qb.push(" AND r.done_at >= (").push_bind(from).push(format!("::timestamp AT TIME ZONE {TZ}) AND r.done_at < (")).push_bind(to).push(format!("::timestamp AT TIME ZONE {TZ})"));
+    }
+    qb.build_query_scalar().fetch_one(&data(main)).await
+}
+
 /// Phiếu cho file Excel / CSV: cùng quyền xem và bộ lọc với trang, ngày giờ có năm, tối đa `limit` phiếu.
 pub async fn export_items(main: &PgPool, a: &Actor, f: &RepairFilter, limit: i64) -> Result<Vec<RepairItem>, sqlx::Error> {
     read_items(main, a, f, FULL, limit, 0).await
