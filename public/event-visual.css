@@ -529,6 +529,9 @@
 .event-visual .detail-title-row h1{ margin: 0; }
 .event-visual .eyebrow{ margin: 4px 0 2px; font-size: 0.78rem; }
 .event-visual .grid{ gap: 6px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+/* Bản vẽ Chi tiết tiệc: 6 ô thông tin 3 cột ở máy tính, 2 cột ở điện thoại (ô "block" vẫn rộng cả hàng). */
+.event-visual .grid{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 767px){ .event-visual .grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .event-visual .field{ padding: 6px 12px; }
 .event-visual .field h3{ margin: 0 0 2px; font-size: 0.66rem; }
 .event-visual .field .val{ line-height: 1.35; font-size: 0.92rem; }
