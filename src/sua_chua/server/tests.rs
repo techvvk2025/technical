@@ -1182,3 +1182,35 @@ async fn kiem_tra_du_lieu_va_dong_bo_hai_chieu_rieng() {
     assert_eq!((k.sheet_moi, k.app_chua_ghi, k.anh_cho), (0, 0, 0));
     assert_eq!(fk.lock().unwrap().rows.len(), 3);
 }
+
+/// Xuất Excel / CSV: đúng tab, đúng quyền xem của người tải, ngày có năm; "Đang theo dõi" không lộ ra ngoài kỹ thuật.
+#[tokio::test]
+async fn xuat_file_theo_quyen_xem_va_bo_loc() {
+    use super::xuat_file::table;
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let (_, a) = repo::report(p, &w.bep, &input(w.cat_equipment, Some(w.tu_dong), "", "", "WEEKLY")).await.unwrap();
+    repo::report(p, &w.bar, &input(w.cat_building, None, "Cửa kho", "Tầng 1", "URGENT")).await.unwrap();
+    let col = |t: &crate::server::export::Table, name: &str| t.headers.iter().position(|h| h == name).unwrap();
+
+    let all = table(p, &w.tech_a, &tab_filter("OPEN")).await.unwrap();
+    assert!(all.rows.iter().all(|r| r.len() == all.headers.len()) && all.widths.len() == all.headers.len());
+    let names = |t: &crate::server::export::Table| t.rows.iter().map(|r| r[col(t, "ĐỐI TƯỢNG")].clone()).collect::<Vec<_>>();
+    assert_eq!(names(&all), ["Cửa kho", "Tủ đông 2 cánh"], "đủ mọi phiếu, Cấp thiết trước như trên trang");
+    assert_eq!(names(&table(p, &w.bep, &tab_filter("OPEN")).await.unwrap()), ["Tủ đông 2 cánh"], "chỉ phiếu bộ phận mình");
+    assert_eq!(names(&table(p, &w.tech_a, &RepairFilter { search: "Cửa".into(), ..tab_filter("OPEN") }).await.unwrap()), ["Cửa kho"]);
+    let day = &all.rows[0][col(&all, "NGÀY BÁO")];
+    assert_eq!(day.len(), "22/12/2026 09:05".len(), "{day}");
+
+    repo::claim(p, &w.tech_a, &a).await.unwrap();
+    let until = (crate::server::auto_plan::today_vn() + chrono::Days::new(7)).format("%Y-%m-%d").to_string();
+    repo::record_result(p, &w.tech_a, &a, &ResultInput { follow_until: until, ..result("MONITORING", "Nghe tiếng kêu lạ") }).await.unwrap();
+    let tech = table(p, &w.tech_b, &tab_filter("WAITING")).await.unwrap();
+    assert_eq!(tech.rows[0][col(&tech, "TRẠNG THÁI")], "Đang theo dõi");
+    assert!(table(p, &w.bep, &tab_filter("WAITING")).await.unwrap().rows.is_empty());
+    let own = table(p, &w.bep, &tab_filter("IN_PROGRESS")).await.unwrap();
+    assert_eq!(own.rows[0][col(&own, "TRẠNG THÁI")], "Đang sửa");
+    assert!(!own.rows[0].join("|").to_lowercase().contains("theo dõi") && !own.rows[0].join("|").contains("Nghe tiếng kêu"), "{:?}", own.rows[0]);
+    let closed = table(p, &w.tech_a, &RepairFilter { ky: Some("q4".into()), nam: Some(2026), ..tab_filter("CLOSED") }).await.unwrap();
+    assert_eq!(closed.preamble[0][0], "MAINTENANCE REQUIRED · Đã đóng · Quý 4/2026");
+}

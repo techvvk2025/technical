@@ -6,7 +6,7 @@ use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::toast::Toasts;
-use crate::components::ui::{use_period_query, PeriodSelect};
+use crate::components::ui::{use_period_query, ExportButtons, PeriodSelect};
 use super::chung::{GHOST_BTN, PRIMARY_BTN};
 use super::the_phieu::RepairRow;
 use super::bao_sua::ReportModal;
@@ -55,6 +55,19 @@ pub fn SuaChuaPage() -> impl IntoView {
     let options = Resource::new(|| (), |_| suachua_options());
     let no_report = RwSignal::new(false);
     Effect::new(move |_| if let Some(Ok(o)) = options.get() { no_report.set(o.no_report) });
+    // Bộ lọc đang xem, dùng cho nút Xuất Excel / CSV
+    let export = Signal::derive(move || {
+        let q = period.get();
+        export_query(&RepairFilter {
+            tab: tab.get(),
+            category_id: category.get(),
+            equipment_id: history_of.get(),
+            search: applied.get(),
+            ky: q.ky.map(|k| k.param()),
+            nam: q.nam,
+            ..Default::default()
+        })
+    });
     let rows = Resource::new(
         move || (tab.get(), category.get(), history_of.get(), applied.get(), page.get(), refresh.get(), period.get()),
         |(tab, category_id, equipment_id, search, page, _, q)| {
@@ -93,6 +106,8 @@ pub fn SuaChuaPage() -> impl IntoView {
         <div class="dau-co-dinh">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 class="m-0 text-xl font-bold text-white md:text-[28px]">{crate::apps::SUACHUA_NAME}</h1>
+        // Máy tính: cạnh tiêu đề; điện thoại: dưới danh sách (khung PhieuSuaChua, MPhieuSuaChua)
+        <div class="hidden md:block"><ExportButtons query=export feature="suachua.export" path="/sua-chua/xuat" /></div>
         <form
             class="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1 lg:justify-end"
             on:submit=move |ev| {
@@ -181,6 +196,8 @@ pub fn SuaChuaPage() -> impl IntoView {
                 }
             })}
         </Transition>
+
+        <div class="mt-3 flex justify-end md:hidden"><ExportButtons query=export feature="suachua.export" path="/sua-chua/xuat" /></div>
 
         {move || detail.get().map(|(id, title)| view! {
             <DetailModal id=id title=title on_close=Callback::new(move |_| detail.set(None)) on_changed=changed />

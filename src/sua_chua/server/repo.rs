@@ -117,6 +117,7 @@ pub fn parse_id(raw: &str) -> Result<Uuid, RepairError> {
 
 const TZ: &str = "'Asia/Ho_Chi_Minh'";
 const SHORT: &str = "'DD/MM HH24:MI'";
+const FULL: &str = "'DD/MM/YYYY HH24:MI'";
 const LONG: &str = "'DD/MM/YYYY HH24:MI'";
 
 fn clean_text(raw: &str, max: usize, what: &str, required: bool) -> Result<Option<String>, RepairError> {
@@ -380,12 +381,13 @@ impl ItemRow {
     }
 }
 
-fn select_item() -> String {
+/// `fmt` = định dạng ngày giờ (`SHORT` trên thẻ phiếu, `FULL` có năm trong file xuất).
+fn select_item(fmt: &str) -> String {
     format!(
         "SELECT r.id, r.code, r.target_name, e.code AS equipment_code, COALESCE(c.name, '') AS category, r.area, r.location_detail, \
                 r.description, r.quantity, r.unit, r.priority, r.status, r.confirm_status, r.department_name, r.requester_name, \
-                to_char(r.reported_at AT TIME ZONE {TZ}, {SHORT}) AS reported_at, r.claimed_by, \
-                to_char(r.claimed_at AT TIME ZONE {TZ}, {SHORT}) AS claimed_at, to_char(r.done_at AT TIME ZONE {TZ}, {SHORT}) AS closed_at, \
+                to_char(r.reported_at AT TIME ZONE {TZ}, {fmt}) AS reported_at, r.claimed_by, \
+                to_char(r.claimed_at AT TIME ZONE {TZ}, {fmt}) AS claimed_at, to_char(r.done_at AT TIME ZONE {TZ}, {fmt}) AS closed_at, \
                 (extract(epoch FROM (now() - r.reported_at)) / 3600.0)::float8 AS age_hours, \
                 (SELECT count(*) FROM facility_repair_photos p WHERE p.repair_id = r.id) AS photos, r.reported_by, r.done_by, \
                 r.department_id, r.assigned_by, r.pending_result, r.pending_by, r.reason, r.confirm_note, to_char(r.parts_eta, 'DD/MM/YYYY') AS eta, \
@@ -411,14 +413,19 @@ fn visibility(qb: &mut QueryBuilder<Postgres>, a: &Actor) {
 
 /// Kỳ lọc (tháng/quý + năm) của phiếu Đã đóng (tab khác luôn hiện mọi phiếu đang mở, người dùng chốt 22/12/2026): ngày đầu và ngày sau ngày cuối (giờ Việt Nam). `None` khi xem lịch sử một thiết bị.
 fn period_bounds(f: &RepairFilter) -> Option<(NaiveDate, NaiveDate)> {
+    let (first, last) = period_of(f)?.range();
+    Some((first.to_naive()?, last.to_naive()?.succ_opt()?))
+}
+
+/// Kỳ đang lọc ("Tháng 12/2026", "Quý 4/2026"); thiếu / sai = kỳ hiện tại. `None` khi xem lịch sử một thiết bị.
+pub fn period_of(f: &RepairFilter) -> Option<crate::components::ui::period::Period> {
     use crate::components::ui::day::Day;
     use crate::components::ui::period::{Ky, PeriodQuery, YEAR_MAX, YEAR_MIN};
     if Uuid::parse_str(f.equipment_id.trim()).is_ok() {
         return None;
     }
     let q = PeriodQuery { ky: f.ky.as_deref().and_then(Ky::parse), nam: f.nam.filter(|y| (YEAR_MIN..=YEAR_MAX).contains(y)) };
-    let (first, last) = q.resolve(Day::from(crate::server::auto_plan::today_vn())).range();
-    Some((first.to_naive()?, last.to_naive()?.succ_opt()?))
+    Some(q.resolve(Day::from(crate::server::auto_plan::today_vn())))
 }
 
 /// Lọc theo ngày báo sửa trong kỳ (so trên `reported_at` để dùng được chỉ mục).
@@ -428,81 +435,99 @@ fn period_where(qb: &mut QueryBuilder<Postgres>, bounds: Option<(NaiveDate, Naiv
     }
 }
 
-pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRows, sqlx::Error> {
-    let pool = &data(main);
-    let page_size = f.page_size.clamp(10, 100);
-    let tab = f.tab.as_str();
-    let bounds = period_bounds(f);
+/// Điều kiện của danh sách: quyền xem, tab, kỳ (tab Đã đóng), hạng mục, thiết bị, ô tìm. Dùng chung cho trang và file xuất.
+fn list_where(qb: &mut QueryBuilder<Postgres>, a: &Actor, f: &RepairFilter) {
+    qb.push(" WHERE true");
+    visibility(qb, a);
     let (in_progress_sql, waiting_sql) = a.tab_sql();
-    let where_sql = |qb: &mut QueryBuilder<Postgres>| {
-        qb.push(" WHERE true");
-        visibility(qb, a);
-        match tab {
-            "ALL" => {}
-            TAB_IN_PROGRESS => {
-                qb.push(" AND ").push(&in_progress_sql);
-            }
-            TAB_WAITING => {
-                qb.push(" AND ").push(&waiting_sql);
-            }
-            TAB_CLOSED => {
-                qb.push(format!(" AND {CLOSED_SQL}"));
-                period_where(qb, bounds);
-            }
-            _ => {
-                qb.push(" AND r.status = 'OPEN'");
-            }
+    match f.tab.as_str() {
+        "ALL" => {}
+        TAB_IN_PROGRESS => {
+            qb.push(" AND ").push(&in_progress_sql);
         }
-        if let Ok(id) = Uuid::parse_str(f.category_id.trim()) {
-            qb.push(" AND r.category_id = ").push_bind(id);
+        TAB_WAITING => {
+            qb.push(" AND ").push(&waiting_sql);
         }
-        if let Ok(id) = Uuid::parse_str(f.equipment_id.trim()) {
-            qb.push(" AND r.equipment_id = ").push_bind(id);
+        TAB_CLOSED => {
+            qb.push(format!(" AND {CLOSED_SQL}"));
+            period_where(qb, period_bounds(f));
         }
-        let s = f.search.trim();
-        if !s.is_empty() {
-            let p = like_pattern(s);
-            qb.push(" AND (");
-            for (i, col) in ["r.code", "r.target_name", "r.area", "r.location_detail", "r.description", "r.requester_name", "r.department_name", "e.code", "c.name"].iter().enumerate() {
-                if i > 0 {
-                    qb.push(" OR ");
-                }
-                qb.push(*col).push(" ILIKE ").push_bind(p.clone()).push(" ESCAPE '\\'");
+        _ => {
+            qb.push(" AND r.status = 'OPEN'");
+        }
+    }
+    if let Ok(id) = Uuid::parse_str(f.category_id.trim()) {
+        qb.push(" AND r.category_id = ").push_bind(id);
+    }
+    if let Ok(id) = Uuid::parse_str(f.equipment_id.trim()) {
+        qb.push(" AND r.equipment_id = ").push_bind(id);
+    }
+    let s = f.search.trim();
+    if !s.is_empty() {
+        let p = like_pattern(s);
+        qb.push(" AND (");
+        for (i, col) in ["r.code", "r.target_name", "r.area", "r.location_detail", "r.description", "r.requester_name", "r.department_name", "e.code", "c.name"].iter().enumerate() {
+            if i > 0 {
+                qb.push(" OR ");
             }
-            qb.push(")");
+            qb.push(*col).push(" ILIKE ").push_bind(p.clone()).push(" ESCAPE '\\'");
         }
-    };
-    const FROM: &str = " FROM facility_repairs r LEFT JOIN equipment_lookup e ON e.id = r.equipment_id LEFT JOIN repair_categories c ON c.id = r.category_id";
+        qb.push(")");
+    }
+}
 
-    let mut count_qb = QueryBuilder::<Postgres>::new(format!("SELECT count(*){FROM}"));
-    where_sql(&mut count_qb);
-    let total: i64 = count_qb.build_query_scalar().fetch_one(pool).await?;
-    let total_pages = ((total + page_size - 1) / page_size).max(1);
-    let page = f.page.clamp(1, total_pages);
-
-    let mut qb = QueryBuilder::<Postgres>::new(select_item());
-    where_sql(&mut qb);
-    if matches!(tab, TAB_CLOSED | "ALL") {
+/// Đọc các phiếu theo bộ lọc, đúng thứ tự của trang.
+async fn read_items(main: &PgPool, a: &Actor, f: &RepairFilter, fmt: &str, limit: i64, offset: i64) -> Result<Vec<RepairItem>, sqlx::Error> {
+    let mut qb = QueryBuilder::<Postgres>::new(select_item(fmt));
+    list_where(&mut qb, a, f);
+    if matches!(f.tab.as_str(), TAB_CLOSED | "ALL") {
         qb.push(" ORDER BY COALESCE(r.done_at, r.reported_at) DESC, r.id");
     } else {
         // Cấp thiết lên trước, rồi yêu cầu cũ nhất trước (không để yêu cầu chờ lâu bị bỏ quên)
         qb.push(" ORDER BY CASE r.priority WHEN 'URGENT' THEN 0 WHEN 'WEEKLY' THEN 1 ELSE 2 END, r.reported_at ASC, r.id");
     }
-    qb.push(" LIMIT ").push_bind(page_size).push(" OFFSET ").push_bind((page - 1) * page_size);
-    let rows: Vec<ItemRow> = qb.build_query_as().fetch_all(pool).await?;
+    qb.push(" LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
+    let rows: Vec<ItemRow> = qb.build_query_as().fetch_all(&data(main)).await?;
     let extra = extras(main, &rows).await?;
+    Ok(rows.into_iter().map(|r| r.into_item(a, &extra)).collect())
+}
+
+/// Phiếu cho file Excel / CSV: cùng quyền xem và bộ lọc với trang, ngày giờ có năm, tối đa `limit` phiếu.
+pub async fn export_items(main: &PgPool, a: &Actor, f: &RepairFilter, limit: i64) -> Result<Vec<RepairItem>, sqlx::Error> {
+    read_items(main, a, f, FULL, limit, 0).await
+}
+
+/// Tên hạng mục đang lọc (ghi vào nhật ký xuất file).
+pub async fn category_name(main: &PgPool, id: &str) -> Result<Option<String>, sqlx::Error> {
+    let Ok(id) = Uuid::parse_str(id.trim()) else { return Ok(None) };
+    sqlx::query_scalar("SELECT name FROM repair_categories WHERE id = $1").bind(id).fetch_optional(&data(main)).await
+}
+
+pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRows, sqlx::Error> {
+    let pool = &data(main);
+    let page_size = f.page_size.clamp(10, 100);
+    let (in_progress_sql, waiting_sql) = a.tab_sql();
+
+    let mut count_qb = QueryBuilder::<Postgres>::new(
+        "SELECT count(*) FROM facility_repairs r LEFT JOIN equipment_lookup e ON e.id = r.equipment_id LEFT JOIN repair_categories c ON c.id = r.category_id",
+    );
+    list_where(&mut count_qb, a, f);
+    let total: i64 = count_qb.build_query_scalar().fetch_one(pool).await?;
+    let total_pages = ((total + page_size - 1) / page_size).max(1);
+    let page = f.page.clamp(1, total_pages);
+    let items = read_items(main, a, f, SHORT, page_size, (page - 1) * page_size).await?;
 
     let mut cq = QueryBuilder::<Postgres>::new(format!(
         "SELECT count(*) FILTER (WHERE r.status = 'OPEN'), count(*) FILTER (WHERE {in_progress_sql}), \
                 count(*) FILTER (WHERE {waiting_sql}), count(*) FILTER (WHERE {CLOSED_SQL}"
     ));
-    period_where(&mut cq, bounds);
+    period_where(&mut cq, period_bounds(f));
     cq.push(") FROM facility_repairs r WHERE true");
     visibility(&mut cq, a);
     let c: (i64, i64, i64, i64) = cq.build_query_as().fetch_one(pool).await?;
 
     Ok(RepairRows {
-        items: rows.into_iter().map(|r| r.into_item(a, &extra)).collect(),
+        items,
         total,
         page,
         page_size,
@@ -531,7 +556,7 @@ pub async fn summary(main: &PgPool, a: &Actor) -> Result<RepairSummary, sqlx::Er
 pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairDetail>, sqlx::Error> {
     let pool = &data(main);
     let Ok(rid) = Uuid::parse_str(id.trim()) else { return Ok(None) };
-    let mut qb = QueryBuilder::<Postgres>::new(select_item());
+    let mut qb = QueryBuilder::<Postgres>::new(select_item(SHORT));
     qb.push(" WHERE r.id = ").push_bind(rid);
     visibility(&mut qb, a);
     let Some(row): Option<ItemRow> = qb.build_query_as().fetch_optional(pool).await? else { return Ok(None) };

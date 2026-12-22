@@ -52,8 +52,15 @@ pub async fn record(
     Ok(())
 }
 
+/// Mã bộ dữ liệu phiếu MAINTENANCE REQUIRED trong nhật ký.
+pub const DATASET_TICKETS: &str = "suachua";
+
 /// Tên hiển thị của bộ dữ liệu.
 pub fn dataset_label(code: &str) -> String {
+    // Bộ dữ liệu của Sửa chữa: xuất ở trang của ứng dụng đó, không có trong trang Xuất dữ liệu (`DATASETS`)
+    if code == DATASET_TICKETS {
+        return crate::apps::SUACHUA_NAME.to_string();
+    }
     DATASETS
         .iter()
         .find(|d| d.0 == code)
@@ -164,6 +171,7 @@ mod tests {
     fn dataset_labels() {
         assert_eq!(dataset_label("annual"), "Kế hoạch bảo trì năm");
         assert_eq!(dataset_label("repairs"), "Lịch sử sửa chữa");
+        assert_eq!(dataset_label(DATASET_TICKETS), "MAINTENANCE REQUIRED");
         assert_eq!(dataset_label("lạ"), "lạ");
     }
 }

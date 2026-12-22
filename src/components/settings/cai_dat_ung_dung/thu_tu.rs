@@ -50,6 +50,7 @@ pub const ORDER: &[(&str, &[Row])] = &[
             sub("suachua.report", "Tạo yêu cầu sửa chữa"),
             sub("suachua.handle", "Nhận sửa và ghi kết quả"),
             sub("suachua.approve", "Duyệt hủy thiết bị"),
+            page("suachua.export", "Xuất file (CSV/Excel)"),
         ],
     ),
     (

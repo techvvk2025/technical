@@ -185,6 +185,7 @@ async fn main() {
             axum::routing::post(maintenance_dashboard::sua_chua::http::upload_handler)
                 .layer(axum::extract::DefaultBodyLimit::max(11 * 1024 * 1024)),
         )
+        .route("/sua-chua/xuat", get(maintenance_dashboard::sua_chua::http::export_handler))
         .route("/sua-chua/anh/{id}", get(maintenance_dashboard::sua_chua::http::photo_handler))
         .leptos_routes(&leptos_options, routes, {
             let leptos_options = leptos_options.clone();

@@ -168,6 +168,7 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "suachua.report", name: "Báo sửa chữa", description: "Gửi yêu cầu sửa kèm ảnh, tìm thiết bị, ghi chú và thêm ảnh cho yêu cầu của mình.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.handle", name: "Xử lý yêu cầu sửa chữa", description: "Nhận sửa, giao người theo dõi, duyệt kết quả, ghi kết quả (thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy), trả lại hàng đợi.", min_role: "EDITOR" },
     FeatureDef { key: "suachua.approve", name: "Duyệt hủy thiết bị", description: "Duyệt hoặc từ chối đề xuất hủy; duyệt thì thiết bị chuyển sang Ngưng sử dụng.", min_role: "ADMIN" },
+    FeatureDef { key: "suachua.export", name: "Xuất file (CSV/Excel)", description: "Tải danh sách yêu cầu sửa chữa đang xem (chỉ những phiếu người tải được xem).", min_role: "VIEWER" },
     FeatureDef { key: "suachua.settings", name: "Cài đặt Sửa chữa", description: "Google Sheet, thư mục Drive, chu kỳ đồng bộ, danh sách hạng mục và khu vực.", min_role: "ADMIN" },
     FeatureDef { key: "maintenance.export", name: "Xuất file (CSV/Excel)", description: "Tải dữ liệu thiết bị, kế hoạch, lịch tháng, lịch sử bảo trì, lịch sử sửa chữa.", min_role: "VIEWER" },
     FeatureDef { key: "maintenance.sheet_sync", name: "Đồng bộ Google Sheet", description: "Đồng bộ thiết bị, lịch sử bảo trì, sửa chữa từ Google Sheet.", min_role: "ADMIN" },
@@ -311,6 +312,7 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/ho-so", true, Some("hoso.view")),
     ("/sua-chua/anh/:id", false, Some("suachua.view")),
     ("/sua-chua/anh", false, Some("suachua.report")),
+    ("/sua-chua/xuat", false, Some("suachua.export")),
     ("/sua-chua", true, Some("suachua.view")),
     ("/events/admin", false, None),
     ("/events/week", false, Some("events.week")),
@@ -422,6 +424,8 @@ mod tests {
         assert_eq!(feature_for_path("/sua-chua"), Some("suachua.view"));
         assert_eq!(feature_for_path("/sua-chua/anh"), Some("suachua.report"), "gửi ảnh");
         assert_eq!(feature_for_path("/sua-chua/anh/6b1f3a2e"), Some("suachua.view"), "xem ảnh");
+        assert_eq!(app_for_path("/sua-chua/xuat"), Some("suachua"));
+        assert_eq!(feature_for_path("/sua-chua/xuat"), Some("suachua.export"), "xuất file");
         assert_eq!(feature_for_path("/api/suachua/suachua_claim5"), Some("suachua.handle"));
         assert_eq!(feature_for_path("/api/suachua/suachua_scrap_decide5"), Some("suachua.approve"));
         assert_eq!(feature_for_path("/api/suachua/suachua_settings_save5"), Some("suachua.settings"));

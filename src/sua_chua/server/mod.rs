@@ -7,6 +7,7 @@ pub mod repo;
 pub mod service;
 pub mod store;
 pub mod sync;
+pub mod xuat_file;
 #[cfg(test)]
 mod fake;
 #[cfg(test)]

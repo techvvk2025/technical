@@ -55,6 +55,19 @@ impl Default for RepairFilter {
     }
 }
 
+/// Tham số của nút Xuất Excel / CSV: đúng tab và bộ lọc đang xem (máy chủ đọc lại ở `server/xuat_file.rs`).
+pub fn export_query(f: &RepairFilter) -> String {
+    let closed = f.tab == TAB_CLOSED;
+    crate::api::export::build(&[
+        ("tab", f.tab.clone()),
+        ("hang_muc", f.category_id.clone()),
+        ("thiet_bi", f.equipment_id.clone()),
+        ("tim", f.search.trim().to_string()),
+        ("ky", f.ky.clone().filter(|_| closed).unwrap_or_default()),
+        ("nam", f.nam.filter(|_| closed).map(|n| n.to_string()).unwrap_or_default()),
+    ])
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RepairItem {
     pub id: String,
