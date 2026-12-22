@@ -8,9 +8,9 @@ use crate::api::maintenance_overview::Bar;
 use crate::components::format::fmt_int;
 use crate::components::ui::SectionCard;
 
-const DONE: &str = "bg-ui-bar-done text-white";
+const DONE: &str = "bg-ui-bar-done text-[#fff]";
 const DUE: &str = "bg-ui-bar-due text-ui-ink";
-const LATE: &str = "bg-ui-bar-late text-white";
+const LATE: &str = "bg-ui-bar-late text-[#fff]";
 const FUTURE: &str = "bg-ui-bar-future text-ui-ink";
 /// Lowest height of a segment in px, so its number always fits.
 const SEGMENT_MIN: i64 = 18;
