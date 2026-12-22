@@ -7,6 +7,8 @@
 
 ## 0. Đọc theo thứ tự này
 
+(`CLAUDE.md` ở thư mục gốc trỏ về đây; Claude Code tự đọc file đó khi mở repo.)
+
 1. File này.
 2. `docs/quy-trinh-repo.md`: quy tắc bắt buộc (phần đầu file, mục 5.1 tối ưu code, mục 7 cách làm việc với người dùng).
 3. `read.md`: kiến trúc code (mục 1–12) và **Nhật ký lỗi** (L001…; trạng thái từng lỗi).
@@ -56,6 +58,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | L028: log chậm trên Render — chỉ là cảnh báo, không sửa code | `c23e845` |
 | 22/12 | L029: Render build hết RAM → `Dockerfile` thêm `RUSTFLAGS="--cfg erase_components"` (~12,5 GB → ~4,7 GB) | `eabe8c4` |
 | 22/12 | Quy tắc: tối ưu ngay khi viết code (`quy-trinh-repo.md` đầu file + mục 5.1); mục 7 cách làm việc | `0c2b0ad`, `274cac5`, `cf87079` |
+| 22/12 | `docs/tien-do.md` (tiến độ, bàn giao) + `CLAUDE.md` (file đầu vào cho AI) | `3d2d5ad`, commit này |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 
