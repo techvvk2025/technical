@@ -143,3 +143,88 @@
   .ho-so .hs-frame { height: 60vh; }
   .ho-so .hs-in { max-width: none; }
 }
+
+/* ---------------------------------------------------------------- Hướng dẫn vận hành (bản vẽ HuongDanVanHanh, MHuongDanVanHanh)
+   font chung Be Vietnam Pro, chữ thường; .hd bọc trang và cửa sổ */
+.ho-so .hd { font-family: "Be Vietnam Pro", system-ui, sans-serif; color: #16202a; }
+.ho-so .hd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.ho-so .hd .hd-h1 { margin: 0 auto 0 0; font-size: 28px; letter-spacing: 0; font-weight: 700; }
+.ho-so .hd-in { min-height: 40px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #fff; color: #16202a; font: inherit; font-size: 14px; }
+.ho-so .hd-q { width: 220px; }
+.ho-so .hd-dev { max-width: 220px; }
+.ho-so .hd-add { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #0f5f63; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ho-so .hd-add:hover { background: #0b4f52; }
+.ho-so .hd-narrow { display: none; }
+.ho-so .hd-groups { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.ho-so .hd-g { display: flex; align-items: baseline; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #d5d3cc; font: inherit; cursor: pointer; }
+.ho-so .hd-g span { font-size: 13px; }
+.ho-so .hd-g b { font-size: 18px; }
+.ho-so .hd-g.on { border: 2px solid #0f5f63; padding: 0 13px; }
+.ho-so .hd-g.t0 { background: #fff1d6; color: #8a4b00; }
+.ho-so .hd-g.t1 { background: #e6eef7; color: #1e4f86; }
+.ho-so .hd-g.t2 { background: #fde2da; color: #9a3412; }
+.ho-so .hd-g.t3 { background: #ece9f7; color: #4b3f8f; }
+.ho-so .hd-g.t4 { background: #e3efee; color: #0b4f52; }
+.ho-so .hd-g.t5 { background: #f3ece3; color: #7a4a1d; }
+.ho-so .hd-g.tx { background: #eef0f2; color: #4a535d; }
+.ho-so .hd-g.all { background: #fff; color: #16202a; }
+.ho-so .hd-list { background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; overflow: hidden; }
+.ho-so .hd-cols, .ho-so .hd-row { display: grid; grid-template-columns: 52px minmax(180px, 2.4fr) 120px minmax(130px, 1.4fr) 84px 96px minmax(200px, auto); gap: 8px; align-items: center; padding: 6px 12px; font-size: 13px; }
+.ho-so .hd-cols { font-size: 12px; color: #5d6670; font-weight: 600; border-bottom: 1px solid #e4e2dc; }
+.ho-so .hd-row { border-bottom: 1px solid #ecebe6; }
+.ho-so .hd-row:last-child { border-bottom: 0; }
+.ho-so .hd-stt { color: #5d6670; }
+.ho-so .hd-nm b { display: block; font-weight: 700; }
+.ho-so .hd-nm small { display: block; color: #5d6670; font-size: 12px; margin-top: 2px; }
+.ho-so .hd-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: #e3efee; color: #0b4f52; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ho-so .hd-meta { display: none; }
+.ho-so .hd-act { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.ho-so .hd-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 12px; border: 1px solid #d5d3cc; border-radius: 8px; background: #fff; color: #16202a; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.ho-so .hd-btn:hover { background: #f4f3ef; }
+.ho-so .hd-btn.fill { background: #0f5f63; border-color: #0f5f63; color: #fff; }
+.ho-so .hd-btn.fill:hover { background: #0b4f52; color: #fff; }
+.ho-so .hd-btn:disabled { opacity: .5; cursor: not-allowed; }
+/* cửa sổ thêm hướng dẫn */
+.ho-so .hd-dlg h2 { font-size: 18px; letter-spacing: 0; margin: 0 0 12px; }
+.ho-so .hd-fg { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.ho-so .hd-fg > label { font-size: 13px; color: #4a535d; font-weight: 600; }
+.ho-so .hd-fg .hd-in { width: 100%; }
+.ho-so .hd-fg .hd-short { max-width: 180px; }
+.ho-so .hd-ro { font-size: 14px; }
+.ho-so .hd-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ho-so .hd-pick { position: relative; overflow: hidden; min-height: 40px; }
+.ho-so .hd-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ho-so .hd-fname { font-size: 13px; color: #4a535d; overflow-wrap: anywhere; }
+.ho-so .hd-act2 { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.ho-so .hd-act2 .hd-btn { min-height: 40px; padding: 0 18px; }
+
+/* điện thoại: "+ Thêm" cùng hàng tiêu đề; ô tìm và ô Thiết bị 2 cột; nút nhóm 3 cột, "Tất cả" cả hàng; thẻ */
+@media (max-width: 859px) {
+  .ho-so .hd-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 6px; }
+  .ho-so .hd .hd-h1 { font-size: 20px; white-space: nowrap; grid-column: 1; }
+  .ho-so .hd-add { grid-column: 2; grid-row: 1; justify-self: end; min-height: 38px; padding: 0 10px; font-size: 13px; }
+  .ho-so .hd-wide { display: none; }
+  .ho-so .hd-narrow { display: inline; }
+  .ho-so .hd-q, .ho-so .hd-dev { width: 100%; max-width: none; min-width: 0; min-height: 38px; padding: 0 10px; grid-row: 2; }
+  .ho-so .hd-q { grid-column: 1; }
+  .ho-so .hd-dev { grid-column: 2; }
+  .ho-so .hd-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ho-so .hd-g { justify-content: space-between; align-items: center; min-height: 38px; padding: 0 10px; border-radius: 8px; }
+  .ho-so .hd-g.on { padding: 0 9px; }
+  .ho-so .hd-g span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ho-so .hd-g b { font-size: 16px; }
+  .ho-so .hd-g.all { grid-column: 1 / -1; }
+  .ho-so .hd-cols { display: none; }
+  .ho-so .hd-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "stt nm gr" "stt meta meta" "act act act"; gap: 4px 10px; padding: 10px 12px; }
+  .ho-so .hd-stt { grid-area: stt; align-self: start; font-weight: 700; }
+  .ho-so .hd-nm { grid-area: nm; }
+  .ho-so .hd-gr { grid-area: gr; justify-self: end; align-self: start; }
+  .ho-so .hd-dv, .ho-so .hd-vr, .ho-so .hd-up { display: none; }
+  .ho-so .hd-meta { display: block; grid-area: meta; color: #5d6670; font-size: 12px; }
+  .ho-so .hd-act { grid-area: act; justify-content: stretch; margin-top: 4px; }
+  .ho-so .hd-act .hd-btn { flex: 1; min-height: 38px; }
+  .ho-so .hd-fg { grid-template-columns: 1fr; gap: 4px; }
+  .ho-so .hd-fg > label { margin-top: 6px; }
+  .ho-so .hd-fg .hd-short { max-width: none; }
+  .ho-so .hd-act2 .hd-btn { flex: 1; }
+}

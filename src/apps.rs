@@ -268,6 +268,9 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("hoso_item", "hoso.view"),
     ("hoso_summary", "hoso.view"),
     ("hoso_add_options", "hoso.add"),
+    ("hoso_hd_list", "hoso.view"),
+    ("hoso_hd_file", "hoso.view"),
+    ("hoso_hd_options", "hoso.add"),
     ("hoso_settings_get", "hoso.settings"),
     ("hoso_settings_save", "hoso.settings"),
     ("hoso_check", "hoso.settings"),
@@ -300,6 +303,7 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
 /// Luật đứng trước thắng. `None` = trang không gắn tính năng nào (chỉ xét ở mức app).
 pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/ho-so/them", false, Some("hoso.add")),
+    ("/ho-so/huong-dan/them", false, Some("hoso.add")),
     ("/ho-so/tep/:id", false, Some("hoso.view")),
     ("/ho-so", true, Some("hoso.view")),
     ("/sua-chua/anh/:id", false, Some("suachua.view")),
@@ -391,6 +395,15 @@ mod tests {
         assert_eq!(feature_for_path("/ho-so/r12"), Some("hoso.view"));
         assert_eq!(feature_for_path("/ho-so/tep/ABCDEFGHIJ"), Some("hoso.view"));
         assert_eq!(feature_for_path("/ho-so/them"), Some("hoso.add"));
+        // Hướng dẫn vận hành: xem như Xem hồ sơ, thêm như Thêm file / hồ sơ
+        for p in ["/ho-so/huong-dan", "/ho-so/huong-dan/xem/1AbCdEfGhIj"] {
+            assert_eq!(app_for_path(p), Some("hoso"), "{p}");
+            assert_eq!(feature_for_path(p), Some("hoso.view"), "{p}");
+        }
+        assert_eq!(feature_for_path("/ho-so/huong-dan/them"), Some("hoso.add"));
+        assert_eq!(feature_for_path("/api/hoso/hoso_hd_list123"), Some("hoso.view"));
+        assert_eq!(feature_for_path("/api/hoso/hoso_hd_file123"), Some("hoso.view"));
+        assert_eq!(feature_for_path("/api/hoso/hoso_hd_options123"), Some("hoso.add"));
         assert_eq!(feature_for_path("/api/hoso/hoso_add_options5"), Some("hoso.add"));
         assert_eq!(feature_for_path("/api/hoso/hoso_check5"), Some("hoso.settings"));
         assert_eq!(find_feature("hoso.add").unwrap().min_role, "EDITOR");

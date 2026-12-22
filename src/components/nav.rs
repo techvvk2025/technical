@@ -50,6 +50,15 @@ pub const EVENTS_SUB: [SubItem; 3] = [
     SubItem { label: "CHECKS-CC-DC", href: "/events/checks-cc-dc" },
 ];
 
+/// Sub menu shown under HỒ SƠ (Tổng quan: nhóm C, chưa có trang).
+pub const HOSO_SUB: [SubItem; 2] = [
+    SubItem { label: "Danh sách hồ sơ", href: "/ho-so" },
+    SubItem { label: "Hướng dẫn vận hành", href: HOSO_GUIDE_HREF },
+];
+
+/// Trang Hướng dẫn vận hành nằm dưới `/ho-so`: mục "Danh sách hồ sơ" không sáng khi đang ở trang này.
+pub const HOSO_GUIDE_HREF: &str = "/ho-so/huong-dan";
+
 /// Menu items that are only active on exactly their own path, because a sibling item lives below them
 /// (`/events` = Lịch tháng must not light up on `/events/week`).
 const EXACT_SUB_HREFS: [&str; 1] = ["/events"];
@@ -92,7 +101,7 @@ pub fn settings_tab_key(tab: Option<&str>) -> &'static str {
 
 /// Mục con chỉ được coi là "trang hiện tại" (aria-current) khi đúng đường dẫn của nó (xem `EXACT_SUB_HREFS`).
 pub fn sub_item_exact(it: &SubItem) -> bool {
-    EXACT_SUB_HREFS.contains(&it.href)
+    EXACT_SUB_HREFS.contains(&it.href) || it.href == "/ho-so"
 }
 
 /// Mục con có đang được chọn không. Mục dạng `/settings?tab=...` so cả khóa tab; mục thường chỉ so đường dẫn.
@@ -100,6 +109,7 @@ pub fn sub_item_active(path: &str, tab: Option<&str>, it: &SubItem) -> bool {
     match it.href.split_once("?tab=") {
         Some((base, key)) => is_active(path, base) && settings_tab_key(tab) == key,
         None if EXACT_SUB_HREFS.contains(&it.href) => path.trim_end_matches('/') == it.href,
+        None if it.href == "/ho-so" => is_active(path, it.href) && !is_active(path, HOSO_GUIDE_HREF),
         None => is_active(path, it.href),
     }
 }
@@ -138,6 +148,7 @@ pub fn sub_items(section: Option<usize>) -> &'static [SubItem] {
     match section {
         Some(1) => &MAINTENANCE_SUB,
         Some(3) => &EVENTS_SUB,
+        Some(4) => &HOSO_SUB,
         Some(SETTINGS_SECTION) => &SETTINGS_TABS,
         _ => &[],
     }
@@ -228,9 +239,11 @@ mod tests {
         for (s, (label, href)) in SETTINGS_TABS.iter().zip(admin_tabs) {
             assert_eq!((s.label, s.href), (label, href));
         }
-        for i in [Some(0), Some(2), Some(4), None] {
+        for i in [Some(0), Some(2), None] {
             assert!(sub_items(i).is_empty());
         }
+        let hs: Vec<_> = sub_items(Some(4)).iter().map(|s| (s.label, s.href)).collect();
+        assert_eq!(hs, [("Danh sách hồ sơ", "/ho-so"), ("Hướng dẫn vận hành", "/ho-so/huong-dan")]);
         let ev: Vec<_> = sub_items(Some(3)).iter().map(|s| (s.label, s.href)).collect();
         assert_eq!(ev, [("Lịch tuần", "/events/week"), ("Lịch tháng", "/events"), ("CHECKS-CC-DC", "/events/checks-cc-dc")]);
         assert_eq!(SECTIONS[2].label, "MAINTENANCE REQUIRED");
@@ -239,6 +252,18 @@ mod tests {
         assert_eq!(SECTIONS[4].href, "/ho-so");
         assert!(!SECTIONS[SETTINGS_SECTION].admin_only);
         assert!(!SECTIONS[0].admin_only);
+    }
+
+    #[test]
+    fn hoso_sub_menu_lights_exactly_one_item() {
+        let (list, guide) = (&HOSO_SUB[0], &HOSO_SUB[1]);
+        for p in ["/ho-so", "/ho-so/8", "/ho-so/r12/xem/ABCDEFGHIJ"] {
+            assert!(sub_item_active(p, None, list) && !sub_item_active(p, None, guide), "{p}");
+        }
+        for p in ["/ho-so/huong-dan", "/ho-so/huong-dan/xem/ABCDEFGHIJ"] {
+            assert!(!sub_item_active(p, None, list) && sub_item_active(p, None, guide), "{p}");
+            assert_eq!(active_section(p), Some(4), "{p}");
+        }
     }
 
     #[test]

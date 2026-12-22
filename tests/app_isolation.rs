@@ -77,6 +77,7 @@ fn all_server_functions() -> Vec<Found> {
     files.push(root.join("event_visual").join("api.rs"));
     files.push(root.join("event_visual").join("api").join("ccdc.rs"));
     files.push(root.join("ho_so").join("api.rs"));
+    files.push(root.join("ho_so").join("huong_dan").join("api.rs"));
     files.push(root.join("sua_chua").join("api.rs"));
     let mut out = Vec::new();
     for f in &files {
@@ -91,7 +92,7 @@ fn every_server_function_has_the_prefix_of_its_app() {
     assert!(fns.len() > 40, "đọc được quá ít hàm server: {}", fns.len());
     let mut problems = Vec::new();
     for f in &fns {
-        let expected: Option<&str> = if f.file.ends_with("ho_so/api.rs") {
+        let expected: Option<&str> = if f.file.ends_with("ho_so/api.rs") || f.file.ends_with("ho_so/huong_dan/api.rs") {
             // mọi hàm server của gói Hồ sơ kỹ thuật thuộc app "hoso"
             Some("hoso")
         } else if f.file.ends_with("sua_chua/api.rs") {

@@ -171,6 +171,12 @@ async fn main() {
             axum::routing::post(maintenance_dashboard::ho_so::http::add_handler)
                 .layer(axum::extract::DefaultBodyLimit::max(21 * 1024 * 1024)),
         )
+        // Hồ sơ › Hướng dẫn vận hành: thêm hướng dẫn / file mới (cùng giới hạn 20 MB)
+        .route(
+            "/ho-so/huong-dan/them",
+            axum::routing::post(maintenance_dashboard::ho_so::http::huong_dan_add_handler)
+                .layer(axum::extract::DefaultBodyLimit::max(21 * 1024 * 1024)),
+        )
         // Sửa chữa: gửi ảnh (thân yêu cầu là ảnh đã nén, tối đa 10 MB) và xem ảnh
         .route(
             "/sua-chua/anh",

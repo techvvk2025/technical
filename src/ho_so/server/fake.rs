@@ -31,6 +31,12 @@ pub struct Fake {
     pub next: u32,
     pub fail_batch: bool,
     pub can_edit_sheet: bool,
+    /// Tab riêng theo tên (vd "HUONG DAN VAN HANH"); tab không có ở đây trả `sheet`.
+    pub tabs: HashMap<String, Value>,
+    /// true: tab không có trong `tabs` (và khác tên tab của `sheet`) trả lỗi 400 như Google khi sai tên tab.
+    pub strict_tabs: bool,
+    /// Các lệnh ghi theo thứ tự, kèm tên tab của sheetId (để test biết ghi vào tab nào).
+    pub writes_by_gid: Vec<(i64, Value)>,
 }
 
 pub type Shared = Arc<Mutex<Fake>>;
@@ -54,8 +60,18 @@ fn file_json(f: &FFile) -> Value {
             "capabilities": { "canEdit": true, "canAddChildren": true } })
 }
 
-async fn sheet_get(State(s): State<Shared>, Path(_id): Path<String>) -> Response {
-    Json(s.lock().unwrap().sheet.clone()).into_response()
+async fn sheet_get(State(s): State<Shared>, Path(_id): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+    let f = s.lock().unwrap();
+    // "'TÊN TAB'!A:Z" -> "TÊN TAB"
+    let range = q.get("ranges").cloned().unwrap_or_default();
+    let tab = range.rsplit_once('!').map(|(t, _)| t.trim_matches('\'').replace("''", "'")).unwrap_or_default();
+    if let Some(v) = f.tabs.get(&tab) {
+        return Json(v.clone()).into_response();
+    }
+    if f.strict_tabs && f.sheet["sheets"][0]["properties"]["title"].as_str() != Some(tab.as_str()) {
+        return (StatusCode::BAD_REQUEST, format!("Unable to parse range: {range}")).into_response();
+    }
+    Json(f.sheet.clone()).into_response()
 }
 
 async fn sheet_post(State(s): State<Shared>, Path(seg): Path<String>, Json(body): Json<Value>) -> Response {
@@ -65,6 +81,10 @@ async fn sheet_post(State(s): State<Shared>, Path(seg): Path<String>, Json(body)
     }
     if f.fail_batch {
         return (StatusCode::FORBIDDEN, "PERMISSION_DENIED").into_response();
+    }
+    for r in body["requests"].as_array().into_iter().flatten() {
+        let gid = r["updateCells"]["start"]["sheetId"].as_i64().unwrap_or(-1);
+        f.writes_by_gid.push((gid, r.clone()));
     }
     f.batches.push(body);
     Json(json!({})).into_response()

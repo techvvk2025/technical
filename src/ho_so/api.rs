@@ -3,6 +3,9 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
+// Trang Hướng dẫn vận hành: kiểu dữ liệu và hàm server ở `huong_dan/api.rs`.
+pub use super::huong_dan::api::*;
+
 /// Một dòng trong danh sách hồ sơ (một hạng mục).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ItemRow {

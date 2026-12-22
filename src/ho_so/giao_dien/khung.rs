@@ -5,7 +5,7 @@ use leptos_router::components::Redirect;
 use crate::components::app_header::AppShell;
 use crate::state::UserContext;
 
-pub(super) fn err_text(e: &ServerFnError) -> String {
+pub(in crate::ho_so) fn err_text(e: &ServerFnError) -> String {
     match e {
         ServerFnError::ServerError(m) => m.clone(),
         other => other.to_string(),
@@ -14,7 +14,7 @@ pub(super) fn err_text(e: &ServerFnError) -> String {
 
 /// Khung chung: thanh menu của app + nền giấy; chỉ cho người đã đăng nhập.
 #[component]
-pub(super) fn Protected(children: ChildrenFn) -> impl IntoView {
+pub(in crate::ho_so) fn Protected(children: ChildrenFn) -> impl IntoView {
     let user = expect_context::<UserContext>();
     view! {
         <AppShell>

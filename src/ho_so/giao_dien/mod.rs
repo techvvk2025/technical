@@ -5,7 +5,7 @@ mod chi_tiet;
 mod chon_thu_muc;
 mod danh_sach;
 mod hang;
-mod khung;
+pub(in crate::ho_so) mod khung;
 mod them_file;
 
 pub use chi_tiet::{HoSoItemPage, HoSoViewerPage};

@@ -348,6 +348,36 @@ fn ccdc_functions_check_login_and_department_rights() {
     assert!(xe.contains("so_luong(user, q).await?"), "xuat_excel phải đi qua so_luong (đã kiểm quyền)");
 }
 
+/// Hồ sơ › Hướng dẫn vận hành (`src/ho_so/huong_dan/`): xem như "Xem hồ sơ", thêm như "Thêm file / hồ sơ".
+/// Mỗi hàm server tự kiểm đăng nhập/vai trò rồi tính năng; đường tải file lên kiểm phiên, vai trò và tính năng.
+#[test]
+fn ho_so_guide_functions_check_login_role_and_feature() {
+    let api = fs::read_to_string(manifest_dir().join("src/ho_so/huong_dan/api.rs")).expect("đọc huong_dan/api.rs");
+    let srv = fs::read_to_string(manifest_dir().join("src/ho_so/huong_dan/server.rs")).expect("đọc huong_dan/server.rs");
+    let body = |text: &str, f: &str| text.split(&format!("pub async fn {f}(")).nth(1).unwrap_or_else(|| panic!("thiếu {f}")).split("\n}\n").next().unwrap().to_string();
+    let mut n = 0;
+    for part in api.split("#[server(").skip(1) {
+        let name = part.split("pub async fn ").nth(1).and_then(|r| r.split('(').next()).unwrap_or("?").to_string();
+        let b = body(&api, &name);
+        let (guard, inner, key) = match name.as_str() {
+            "hoso_hd_list" => ("auth::viewer().await?", "list", "hoso.view"),
+            "hoso_hd_file" => ("auth::viewer().await?", "file", "hoso.view"),
+            "hoso_hd_options" => ("auth::editor().await?", "options", "hoso.add"),
+            other => panic!("hàm server mới chưa được kiểm quyền: {other}"),
+        };
+        assert!(part.starts_with("prefix = \"/api/hoso\")"), "{name}: phải có prefix /api/hoso");
+        assert!(b.contains(guard), "{name}: phải gọi {guard}");
+        assert!(body(&srv, inner).contains(&format!("require_feature(user, \"{key}\").await?")), "{inner}: phải kiểm tính năng {key}");
+        assert!(maintenance_dashboard::apps::FEATURE_FNS.contains(&(name.as_str(), key)), "{name} phải có trong FEATURE_FNS với {key}");
+        n += 1;
+    }
+    assert_eq!(n, 3, "số hàm server Hướng dẫn vận hành");
+    let h = body(&srv, "add_handler");
+    assert!(h.contains("http_user(&headers).await"), "add_handler phải kiểm phiên");
+    assert!(h.contains("user.role.can_edit()") && h.contains("feature_allowed(&user, \"hoso.add\")"), "add_handler phải kiểm vai trò và tính năng hoso.add");
+    assert_eq!(maintenance_dashboard::apps::feature_for_path("/ho-so/huong-dan/them"), Some("hoso.add"));
+}
+
 /// L019: ngoại lệ chỉ vượt mức Người quản trị ở đúng "Thêm lần bảo trì"; Xóa vẫn `require_editor`, không bao giờ vượt Admin.
 #[test]
 fn exception_above_role_stays_narrow() {
