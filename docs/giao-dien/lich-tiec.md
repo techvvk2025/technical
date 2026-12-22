@@ -281,10 +281,14 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
 ## 4. Khác biệt với code (cần hỏi kỹ trước khi viết code)
 
 - **Giao diện:** bỏ giao diện tối riêng và hiệu ứng glitch, dùng giao diện sáng chung.
+  - ✅ Đã làm (22/12/2026, commit `e8a998b`, nhánh `lich-tiec-giao-dien-sang`): bỏ class `glitch` ở tiêu đề Chi tiết tiệc và Mô phỏng sân khấu cùng CSS `.glitch`/`@keyframes glitch`; bỏ `text-transform: uppercase` còn lại trong `public/event-visual.css`; font đã là Be Vietnam Pro từ TASK-132 (`2aa4509`), không còn Chakra Petch. Chưa làm: xóa hẳn `public/event-visual.css` (còn kiểu nền tối cũ, nút cắt chéo, chữ giãn `letter-spacing`) và đổi chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›"…).
 - **Menu:** bỏ hai thẻ Lịch tháng / Lịch tuần ở đầu trang, dùng menu.
 - **Nút mới:** "Hôm nay" ở Lịch tháng.
 - **Gộp nút:** nút chuyển tuần ở Lịch tuần.
 - **Lịch tuần không xếp các ngày thành lưới nhiều cột** như code (`public/event-visual.css`, `.lt-days` dùng `repeat(auto-fill, minmax(360px, 1fr))`): ngày nhiều phiếu kéo cao cả hàng, để lại khoảng trống lớn dưới ngày ít phiếu. Theo bản vẽ, mỗi ngày là một khối rộng hết bề ngang, xếp từ trên xuống.
+  - ✅ Đã làm (22/12/2026, commit `e8a998b`): bỏ lưới `.lt-days` ở máy tính, mọi màn hình xếp 1 cột.
+
+> 🔒 **CHỐT giao diện sáng Lịch tiệc + Lịch tuần 1 cột (22/12/2026):** bỏ glitch, bỏ chữ in hoa bằng CSS, font Be Vietnam Pro; `.lt-days` 1 cột trên máy tính và điện thoại · `public/event-visual.css`, `src/event_visual/giao_dien/chi_tiet_tiec.rs`, `src/event_visual/giao_dien/mo_phong/mod.rs`, commit `e8a998b`
 - **Lịch tháng chọn sai ngày khi mở:** xem mục "Ngày được chọn khi mở trang".
 - **Dời nút:** "Mô phỏng sân khấu" lên hàng nút đầu trang Chi tiết tiệc.
 - **Xem PDF:**
