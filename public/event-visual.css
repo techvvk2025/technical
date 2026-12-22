@@ -126,7 +126,7 @@
   background: #fff; border: 1px solid #c9c2d8; border-top: 3px solid #0b6aa2; border-radius: 14px; padding: 14px 14px 16px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
 }
-.event-visual .lt-sh h4{ font-size: 14.5px; color: #0b6aa2; margin: 0 0 2px; }
+.event-visual .lt-sh h4{ font-size: 16px; font-weight: 700; color: #0b6aa2; margin: 0 0 2px; }
 .event-visual .lt-sh .lt-sub{ font-size: 11px; color: #6a6580; margin-bottom: 8px; }
 .event-visual .lt-ad{ display: inline-block; background: #d6246e; color: #fff; border-radius: 4px; font-size: 9px; font-weight: 800; padding: 1px 5px; margin-left: 6px; vertical-align: 2px; }
 .event-visual .lt-sh table{ width: 100%; border-collapse: collapse; font-size: 11px; }

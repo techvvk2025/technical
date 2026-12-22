@@ -282,10 +282,20 @@ Dùng để kiểm tra số thiết bị trong kho có đủ phục vụ tiệc 
 ## 4. Khác biệt với code (cần hỏi kỹ trước khi viết code)
 
 - **Giao diện:** bỏ giao diện tối riêng và hiệu ứng glitch, dùng giao diện sáng chung.
-  - ✅ Đã làm (22/12/2026, commit `e8a998b`, nhánh `lich-tiec-giao-dien-sang`): bỏ class `glitch` ở tiêu đề Chi tiết tiệc và Mô phỏng sân khấu cùng CSS `.glitch`/`@keyframes glitch`; bỏ `text-transform: uppercase` còn lại trong `public/event-visual.css`; font đã là Be Vietnam Pro từ TASK-132 (`2aa4509`), không còn Chakra Petch. Chưa làm: xóa hẳn `public/event-visual.css` (còn kiểu nền tối cũ, nút cắt chéo, chữ giãn `letter-spacing`) và đổi chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›"…).
+  - ✅ Đã làm (22/12/2026, commit `e8a998b`, nhánh `lich-tiec-giao-dien-sang`): bỏ class `glitch` ở tiêu đề Chi tiết tiệc và Mô phỏng sân khấu cùng CSS `.glitch`/`@keyframes glitch`; bỏ `text-transform: uppercase` còn lại trong `public/event-visual.css`; font đã là Be Vietnam Pro từ TASK-132 (`2aa4509`), không còn Chakra Petch. ✅ Đã dọn tiếp (22/12/2026, nhánh `giao-dien-lt-hoso`): bỏ nền tối, nút cắt chéo, chữ giãn, kiểu không còn dùng; đổi chữ in hoa viết sẵn thành chữ thường. File `public/event-visual.css` còn giữ kiểu riêng của các trang Lịch tiệc (từ 590 còn khoảng 200 dòng), chưa chuyển hết sang Tailwind.
 - **Menu:** bỏ hai thẻ Lịch tháng / Lịch tuần ở đầu trang, dùng menu.
 - **Nút mới:** "Hôm nay" ở Lịch tháng.
-- **Gộp nút:** nút chuyển tuần ở Lịch tuần.
+- ~~**Gộp nút:** nút chuyển tuần ở Lịch tuần.~~
+  - ✅ Đã làm (22/12/2026, nhánh `giao-dien-lt-hoso`) cả mục "Lịch tiệc tuần": một hàng tiêu đề; xếp theo ngày thứ 2 → CN; chỉ Hôm nay mở sẵn, ngày khác thu gọn một dòng, bấm mở / thu gọn; khối Hôm nay viền xanh; mỗi buổi 3 thẻ một hàng (điện thoại 1 cột).
+- ✅ **Mô phỏng sân khấu** (cùng nhánh): tiêu đề "Mô phỏng sân khấu · tên tiệc" + nút Xem file layout cùng hàng; sơ đồ trái, số đo và dòng trong phiếu bên phải (điện thoại xếp dưới, sơ đồ thu theo chiều ngang); bỏ 4 câu giải thích và chữ nhỏ trong sơ đồ.
+- ✅ **Khớp BEO** (cùng nhánh): chữ theo bản vẽ, bỏ câu "các phiếu BEO cùng ngày…"; điện thoại: bảng tiêu chí thành danh sách.
+- ✅ **Chi tiết tiệc trên điện thoại** (cùng nhánh): ba nút chia đều một hàng.
+- **Điểm tự chọn (chờ duyệt, 22/12/2026):**
+  1. Lịch tuần: hôm nay không có phiếu vẫn hiện khối Hôm nay; xem tuần khác thì mọi ngày đều thu gọn; hàng tiêu đề đứng yên khi cuộn, dòng tên ngày thì cuộn theo.
+  2. Mô phỏng: bỏ dòng "ngày · sảnh" trên tiêu đề (bản vẽ không có); cột phải rộng 340px, dưới 900px thì xếp dọc.
+  3. Màu nút, màu ô giữ như cũ (xanh dương); chỉ bỏ góc cắt chéo, đổi sang bo góc 8px.
+
+> 🔒 **CHỐT giao diện Lịch tuần, Mô phỏng, Khớp BEO, chữ thường (theo bản vẽ đã chốt, code 22/12/2026):** · `src/event_visual/giao_dien/{lich_tuan,khoi_ngay,khop_beo,chi_tiet_tiec}.rs`, `mo_phong/`, `public/event-visual.css`, nhánh `giao-dien-lt-hoso`
 - **Lịch tuần không xếp các ngày thành lưới nhiều cột** như code (`public/event-visual.css`, `.lt-days` dùng `repeat(auto-fill, minmax(360px, 1fr))`): ngày nhiều phiếu kéo cao cả hàng, để lại khoảng trống lớn dưới ngày ít phiếu. Theo bản vẽ, mỗi ngày là một khối rộng hết bề ngang, xếp từ trên xuống.
   - ✅ Đã làm (22/12/2026, commit `e8a998b`): bỏ lưới `.lt-days` ở máy tính, mọi màn hình xếp 1 cột.
 

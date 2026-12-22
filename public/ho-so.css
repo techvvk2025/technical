@@ -111,7 +111,7 @@
 .ho-so .hs-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .ho-so .hs-dim { position: absolute; inset: 0; background: rgba(15, 23, 42, .55); }
 .ho-so .hs-dlg { position: relative; width: min(680px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); padding: 18px 20px; font-size: 13px; }
-.ho-so .hs-dlg h2 { margin: 0 0 4px; font-size: 16px; }
+.ho-so .hs-dlg h2 { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
 .ho-so .hs-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .ho-so .hs-tab { border: 1px solid #d6cfc2; border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 12px; background: #fff; cursor: pointer; font-family: inherit; color: #1c1a2e; }
 .ho-so .hs-tab.on { background: #0b6aa2; color: #fff; border-color: #0b6aa2; }

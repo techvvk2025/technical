@@ -122,7 +122,7 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
             {sum("Đã hết hạn".to_string(), c.expired, "r", "r")}
             {sum(format!("Sắp hết hạn (≤ {soon_days} ngày)"), c.soon, "a", "a")}
             {sum("Còn hiệu lực".to_string(), c.valid, "g", "g")}
-            {(c.no_date > 0).then(|| sum("Chưa có hạn".to_string(), c.no_date, "n", "t"))}
+            {sum("Chưa có hạn".to_string(), c.no_date, "n", "t")}
             {sum("Tổng hồ sơ".to_string(), c.total, "all", "t")}
         </div>
         <div class="hs-list">
