@@ -99,6 +99,9 @@ Quy tắc chung (bộ lọc cùng dòng tiêu đề, bỏ chữ giải thích, n
 - **Nút cuối cửa sổ chỉ còn "Đóng"** (người dùng quyết, thay cho S5 của bản đánh giá). Mọi thao tác nằm ở nút chính trên thẻ phiếu trong danh sách.
 - **Đã bỏ** nút "Lưu ghi chú", "Trả lại hàng đợi", "Ghi kết quả" và ô Ghi chú / lý do trong cửa sổ này.
 - **Đã bỏ** mục "Liên kết ảnh trong Sheet cũ".
+- **Ảnh phóng to (đã làm 22/12/2026, khung ảnh dùng chung `src/components/anh/`):** ảnh nhỏ (Chi tiết, ảnh xem trước ở Báo sửa và Kết quả) không còn mở tab mới. Máy tính: rê chuột vào ảnh nhỏ → ảnh lớn vừa màn hình, nền tối mờ, nút ✕; rời chuột khỏi ảnh lớn, bấm ✕ hoặc Esc → ẩn; bấm ảnh nhỏ → ảnh lớn ở lại tới khi bấm ✕ / Esc. Điện thoại: chạm → phóng to; chạm ✕ hoặc ra ngoài ảnh → ẩn. Nhiều ảnh có nút ‹ ›. Điểm tự chọn: `read.md` mục 9n, chờ duyệt (`docs/tien-do.md` mục 4).
+
+> 🔒 **CHỐT ảnh phóng to (22/12/2026, làm theo đề xuất ở `docs/tien-do.md`, người dùng chưa phản đối; điểm tự chọn chờ duyệt):** máy tính rê chuột hiện / rời ảnh lớn, ✕, Esc ẩn / bấm giữ; điện thoại chạm hiện / chạm ✕ hoặc ngoài ảnh ẩn · `src/components/anh/phong_to.rs`, `src/sua_chua/giao_dien/anh.rs`, commit fe9f5d2
 
 ### Kết quả sửa chữa (7 bản vẽ, mỗi bản chọn một kết quả)
 
