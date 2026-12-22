@@ -5,12 +5,62 @@ use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
 use crate::components::toast::Toasts;
 use super::chung::{GHOST_BTN, PRIMARY_BTN, age_border, dash, priority_pill, run_action, status_pill};
+use super::thao_tac::CardAction;
 
+/// Nút chính theo trạng thái (sua-chua.md mục 2), máy chủ quyết ai thấy (`item.allowed`):
+/// Mới → Nhận sửa · Cần bổ sung → Bổ sung thông tin (người báo) · Đang sửa → Ghi kết quả + ⋯ Trả lại hàng đợi ·
+/// Đang theo dõi → Ghi kết quả · Đề xuất hủy → Duyệt hủy (Admin).
 #[component]
-pub(super) fn RepairRow(item: RepairItem, me: Me, detail: RwSignal<Option<String>>, busy: RwSignal<bool>, changed: Callback<()>, toasts: Toasts) -> impl IntoView {
+pub(super) fn RepairRow(
+    item: RepairItem,
+    detail: RwSignal<Option<(String, String)>>,
+    action: RwSignal<Option<(CardAction, String)>>,
+    busy: RwSignal<bool>,
+    changed: Callback<()>,
+    toasts: Toasts,
+) -> impl IntoView {
     let id = item.id.clone();
-    let id2 = item.id.clone();
-    let can_claim = me.can_handle && item.status == "OPEN" && item.confirm_status.as_deref() != Some("NEED_INFO");
+    let a = item.allowed;
+    let title = item.category.clone();
+    let open_detail = { let id = id.clone(); let title = title.clone(); move || detail.set(Some((id.clone(), title.clone()))) };
+    let open_detail2 = open_detail.clone();
+    let main_btn = {
+        let id_btn = id.clone();
+        let btn = move |label: &'static str, act: CardAction| {
+            let id = id_btn.clone();
+            view! { <button type="button" class=PRIMARY_BTN on:click=move |_| action.set(Some((act, id.clone())))>{label}</button> }.into_any()
+        };
+        if a.claim {
+            let id = id.clone();
+            Some(view! { <button type="button" class=PRIMARY_BTN disabled=move || busy.get() on:click=move |_| run_action(toasts, busy, suachua_claim(id.clone()), changed)>"Nhận sửa"</button> }.into_any())
+        } else if a.supplement {
+            Some(btn("Bổ sung thông tin", CardAction::Supplement))
+        } else if a.result {
+            Some(btn("Ghi kết quả", CardAction::Result))
+        } else if a.scrap_decide {
+            Some(btn("Duyệt hủy", CardAction::ScrapDecide))
+        } else {
+            None
+        }
+    };
+    let menu_open = RwSignal::new(false);
+    let release = a.release.then(|| {
+        let id = id.clone();
+        view! {
+            <div class="relative">
+                <button type="button" class=format!("{GHOST_BTN} px-3") aria-label="Thêm thao tác" aria-expanded=move || menu_open.get().to_string() on:click=move |_| menu_open.update(|o| *o = !*o)>"⋯"</button>
+                {move || menu_open.get().then(|| {
+                    let id = id.clone();
+                    view! {
+                        <div class="absolute right-0 top-10 z-20 min-w-44 rounded-xl border border-white/10 bg-slate-900 p-1 shadow-xl">
+                            <button type="button" class="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-200 hover:bg-white/10" disabled=move || busy.get()
+                                on:click=move |_| { menu_open.set(false); run_action(toasts, busy, suachua_release(id.clone(), String::new()), changed); }>"Trả lại hàng đợi"</button>
+                        </div>
+                    }
+                })}
+            </div>
+        }
+    });
     let status_text = logic::status_label(&item.status, item.confirm_status.as_deref());
     let by = match (&item.claimer, item.status.as_str()) {
         (Some(c), "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR" | "PROPOSE_SCRAP" | "MONITORING") => Some(format!("Nhận sửa: {c}{}", item.claimed_at.as_ref().map(|t| format!(" · {t}")).unwrap_or_default())),
@@ -30,7 +80,7 @@ pub(super) fn RepairRow(item: RepairItem, me: Me, detail: RwSignal<Option<String
                         <span class=status_pill(&item.status, item.confirm_status.as_deref())>{status_text}</span>
                         {(!item.category.is_empty()).then(|| view! { <span class="text-xs text-slate-500">{item.category.clone()}</span> })}
                     </div>
-                    <button type="button" class="mt-1.5 block max-w-full truncate text-left text-base font-medium text-white hover:text-cyan-300" on:click=move |_| detail.set(Some(id.clone()))>
+                    <button type="button" class="mt-1.5 block max-w-full truncate text-left text-base font-medium text-white hover:text-cyan-300" on:click=move |_| open_detail()>
                         {item.target.clone()}
                         {item.equipment_code.clone().map(|c| view! { <span class="ml-2 font-mono text-xs text-slate-400">{c}</span> })}
                     </button>
@@ -43,10 +93,9 @@ pub(super) fn RepairRow(item: RepairItem, me: Me, detail: RwSignal<Option<String
                     {by.map(|b| view! { <p class="text-xs text-emerald-300/80">{b}</p> })}
                 </div>
                 <div class="flex shrink-0 flex-wrap gap-2">
-                    {can_claim.then(|| view! {
-                        <button type="button" class=PRIMARY_BTN disabled=move || busy.get() on:click=move |_| run_action(toasts, busy, suachua_claim(id2.clone()), changed)>"Nhận sửa"</button>
-                    })}
-                    <button type="button" class=GHOST_BTN on:click={ let id = item.id.clone(); move |_| detail.set(Some(id.clone())) }>"Chi tiết"</button>
+                    {main_btn}
+                    {release}
+                    <button type="button" class=GHOST_BTN on:click=move |_| open_detail2()>"Chi tiết"</button>
                 </div>
             </div>
         </div>

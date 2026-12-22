@@ -293,7 +293,10 @@ async fn workflow_claim_result_scrap() {
     assert_eq!((d.item.status.as_str(), d.item.confirm_status.as_deref(), d.confirm_note.as_deref()), ("OPEN", Some("NEED_INFO"), Some("Bàn ở sảnh nào?")));
     assert!(d.item.claimer.is_none() && d.allowed.supplement && !d.allowed.claim);
     assert_eq!(crate::sua_chua::logic::status_label(&d.item.status, d.item.confirm_status.as_deref()), "Cần bổ sung");
-    assert_eq!(repo::list(p, &w.bar, &tab_filter("OPEN")).await.unwrap().total, 1, "nằm ở tab Chờ xử lý");
+    let rows = repo::list(p, &w.bar, &tab_filter("OPEN")).await.unwrap();
+    assert_eq!(rows.total, 1, "nằm ở tab Chờ xử lý");
+    assert!(rows.items[0].allowed.supplement && !rows.items[0].allowed.claim, "thẻ phiếu: người báo thấy nút Bổ sung thông tin");
+    assert!(!repo::list(p, &w.tech_b, &tab_filter("OPEN")).await.unwrap().items.iter().any(|i| i.id == id3 && (i.allowed.claim || i.allowed.supplement)));
     assert!(err(repo::claim(p, &w.tech_b, &id3).await).contains("bổ sung"));
     assert!(err(repo::supplement(p, &w.tech_a, &id3, &input(w.cat_building, None, "Bàn", "x", "MONTHLY")).await).contains("người báo"));
     assert!(err(repo::supplement(p, &w.bar, &id3, &input(w.cat_building, None, "Bàn", " ", "MONTHLY")).await).contains("vị trí"));
@@ -333,6 +336,8 @@ async fn workflow_claim_result_scrap() {
     let d = repo::detail(p, &w.tech_a, &id6).await.unwrap().unwrap();
     assert_eq!((d.item.status.as_str(), d.follow_until.clone()), ("MONITORING", Some((today + chrono::Days::new(7)).format("%d/%m/%Y").to_string())));
     assert!(d.allowed.result && !d.allowed.release && !d.allowed.claim);
+    let card = repo::list(p, &w.tech_a, &RepairFilter { search: d.item.code.clone(), ..tab_filter("WAITING") }).await.unwrap().items.remove(0);
+    assert_eq!(card.allowed, d.allowed, "thẻ phiếu và Chi tiết cùng quyền");
     assert!(repo::detail(p, &w.bep, &id6).await.unwrap().is_none(), "người báo (ngoài kỹ thuật) không thấy phiếu Đang theo dõi");
     for tab in ["OPEN", "IN_PROGRESS", "WAITING", "CLOSED"] {
         assert!(repo::list(p, &w.bep, &RepairFilter { search: d.item.code.clone(), ..tab_filter(tab) }).await.unwrap().items.is_empty(), "{tab}");

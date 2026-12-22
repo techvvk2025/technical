@@ -154,11 +154,24 @@ struct ItemRow {
     closed_at: Option<String>,
     age_hours: f64,
     photos: i64,
+    reported_by: Option<Uuid>,
+    done_by: Option<Uuid>,
 }
 
 impl ItemRow {
-    fn into_item(self) -> RepairItem {
+    /// `a` = người đang xem: tính các nút được bấm (nút chính trên thẻ phiếu).
+    fn into_item(self, a: &Actor) -> RepairItem {
+        let allowed = logic::allowed(&Ctx {
+            status: &self.status,
+            confirm: self.confirm_status.as_deref(),
+            is_reporter: self.reported_by == Some(a.id),
+            is_claimer: self.claimed_by == Some(a.id),
+            is_done_by: self.done_by == Some(a.id),
+            is_admin: a.is_admin,
+            can_handle: a.can_handle,
+        });
         RepairItem {
+            allowed,
             age_level: logic::age_level(&self.priority, &self.status, self.age_hours),
             id: self.id.to_string(),
             code: self.code,
@@ -190,7 +203,7 @@ fn select_item() -> String {
                 to_char(r.reported_at AT TIME ZONE {TZ}, {SHORT}) AS reported_at, NULL::text AS claimer, r.claimed_by, \
                 to_char(r.claimed_at AT TIME ZONE {TZ}, {SHORT}) AS claimed_at, to_char(r.done_at AT TIME ZONE {TZ}, {SHORT}) AS closed_at, \
                 (extract(epoch FROM (now() - r.reported_at)) / 3600.0)::float8 AS age_hours, \
-                (SELECT count(*) FROM facility_repair_photos p WHERE p.repair_id = r.id) AS photos \
+                (SELECT count(*) FROM facility_repair_photos p WHERE p.repair_id = r.id) AS photos, r.reported_by, r.done_by \
          FROM facility_repairs r LEFT JOIN equipment_lookup e ON e.id = r.equipment_id LEFT JOIN repair_categories c ON c.id = r.category_id"
     )
 }
@@ -312,7 +325,7 @@ pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
     let c: (i64, i64, i64, i64) = cq.build_query_as().fetch_one(pool).await?;
 
     Ok(RepairRows {
-        items: rows.into_iter().map(ItemRow::into_item).collect(),
+        items: rows.into_iter().map(|r| r.into_item(a)).collect(),
         total,
         page,
         page_size,
@@ -347,18 +360,18 @@ pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairD
     let mut one = [row];
     fill_claimers(main, &mut one).await?;
     let [row] = one;
-    let item = row.into_item();
+    let item = row.into_item(a);
 
-    type Extra = (Option<Uuid>, Option<String>, Option<String>, Option<String>, Option<String>, String, String, Option<Uuid>, Option<Uuid>, Option<Uuid>, Option<Uuid>, Option<String>);
+    type Extra = (Option<Uuid>, Option<String>, Option<String>, Option<String>, Option<String>, String, String, Option<Uuid>, Option<String>);
     let x: Extra = sqlx::query_as(
         "SELECT r.equipment_id, r.confirm_note, r.reason, to_char(r.parts_eta, 'DD/MM/YYYY'), r.legacy_links, r.area, r.location_detail, \
-                r.reported_by, r.claimed_by, r.done_by, r.category_id, CASE WHEN r.status = 'MONITORING' THEN to_char(r.follow_until, 'DD/MM/YYYY') END \
+                r.category_id, CASE WHEN r.status = 'MONITORING' THEN to_char(r.follow_until, 'DD/MM/YYYY') END \
          FROM facility_repairs r WHERE r.id = $1",
     )
     .bind(rid)
     .fetch_one(pool)
     .await?;
-    let (equipment_id, confirm_note, reason, parts_eta, legacy_links, area, location_detail, reported_by, claimed_by, done_by, category_id, follow_until) = x;
+    let (equipment_id, confirm_note, reason, parts_eta, legacy_links, area, location_detail, category_id, follow_until) = x;
 
     let raw_events: Vec<(String, Option<Uuid>, Option<String>, String)> = sqlx::query_as(&format!(
         "SELECT ev.kind, ev.user_id, ev.note, to_char(ev.created_at AT TIME ZONE {TZ}, {LONG}) \
@@ -382,15 +395,7 @@ pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairD
         None => None,
     };
 
-    let allowed = logic::allowed(&Ctx {
-        status: &item.status,
-        confirm: item.confirm_status.as_deref(),
-        is_reporter: reported_by == Some(a.id),
-        is_claimer: claimed_by == Some(a.id),
-        is_done_by: done_by == Some(a.id),
-        is_admin: a.is_admin,
-        can_handle: a.can_handle,
-    });
+    let allowed = item.allowed;
 
     Ok(Some(RepairDetail {
         item,

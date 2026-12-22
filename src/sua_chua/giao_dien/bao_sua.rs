@@ -1,4 +1,4 @@
-//! Cửa sổ "Báo sửa chữa".
+//! Cửa sổ "Báo sửa chữa"; cũng dùng cho "Bổ sung thông tin" (điền sẵn nội dung cũ, khung `BaoSua_BoSung`).
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -10,18 +10,46 @@ use crate::components::toast::Toasts;
 use super::chung::{ERROR_CLASS, FIELD, FOOTER, GHOST_BTN, LABEL, PRIMARY_BTN, READONLY, fail_text};
 use super::anh::gui_anh;
 
+/// `supplement` = phiếu đang "Cần bổ sung thông tin": form điền sẵn nội dung cũ, gửi bằng `suachua_supplement`.
 #[component]
-pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: Callback<()>, on_done: Callback<()>) -> impl IntoView {
+pub(super) fn ReportModal(
+    options: Options,
+    prefill: Option<String>,
+    #[prop(optional)] supplement: Option<RepairDetail>,
+    on_close: Callback<()>,
+    on_done: Callback<()>,
+) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
-    let category = RwSignal::new(String::new());
-    let device = RwSignal::new(None::<DeviceHit>);
+    let old = supplement.clone();
+    let category = RwSignal::new(old.as_ref().map(|d| d.category_id.clone()).unwrap_or_default());
+    let device = RwSignal::new(old.as_ref().and_then(|d| d.device.clone()).map(|v| DeviceHit {
+        id: v.id,
+        code: v.code,
+        name: v.name,
+        group_name: v.group_name,
+        location: v.location,
+        out_of_service: v.out_of_service,
+        active_code: None,
+        active_label: None,
+    }));
     let dev_query = RwSignal::new(String::new());
-    let target = RwSignal::new(String::new());
-    let detail = RwSignal::new(String::new());
-    let description = RwSignal::new(String::new());
-    let quantity = RwSignal::new("1".to_string());
-    let unit = RwSignal::new(options.units.first().cloned().unwrap_or_else(|| "cái".to_string()));
-    let priority = RwSignal::new("WEEKLY".to_string());
+    let target = RwSignal::new(old.as_ref().map(|d| d.item.target.clone()).unwrap_or_default());
+    let detail = RwSignal::new(old.as_ref().map(|d| d.location_detail.clone()).unwrap_or_default());
+    let description = RwSignal::new(old.as_ref().map(|d| d.item.description.clone()).unwrap_or_default());
+    let quantity = RwSignal::new(old.as_ref().map(|d| d.item.quantity.to_string()).unwrap_or_else(|| "1".to_string()));
+    let mut units = options.units.clone();
+    if let Some(u) = old.as_ref().map(|d| d.item.unit.clone()) {
+        if !u.is_empty() && !units.contains(&u) {
+            units.insert(0, u);
+        }
+    }
+    let unit = RwSignal::new(old.as_ref().map(|d| d.item.unit.clone()).filter(|u| !u.is_empty()).unwrap_or_else(|| units.first().cloned().unwrap_or_else(|| "cái".to_string())));
+    let priority = RwSignal::new(old.as_ref().map(|d| d.item.priority.clone()).unwrap_or_else(|| "WEEKLY".to_string()));
+    let supplement_id = old.as_ref().map(|d| d.item.id.clone());
+    let is_supplement = supplement_id.is_some();
+    // Bổ sung: chỉ thêm ảnh mới, tổng không quá giới hạn
+    let photo_room = logic::MAX_PHOTOS_PER_STAGE.saturating_sub(old.as_ref().map(|d| d.photos.iter().filter(|p| p.stage == "REQUEST").count()).unwrap_or(0));
+    let need_text = old.as_ref().and_then(|d| d.confirm_note.clone());
     let picks: RwSignal<Vec<Picked>, LocalStorage> = RwSignal::new_local(Vec::new());
     let error = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
@@ -43,7 +71,6 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
     let requires = move || cats.with_value(|c| c.iter().find(|x| x.id == category.get()).map(|x| x.requires_location).unwrap_or(false));
     // Dấu * của ô Vị trí chỉ hiện khi bắt buộc (S4)
     let location_required = move || logic::location_required(requires(), device.with(Option::is_some));
-    let units = options.units.clone();
     let my_dept = if options.my_department.is_empty() { "(chưa phân bộ phận)".to_string() } else { options.my_department.clone() };
     let my_name = options.my_name.clone();
 
@@ -79,8 +106,13 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
             priority: priority.get_untracked(),
         };
         busy.set(true);
+        let sid = supplement_id.clone();
         spawn_local(async move {
-            match suachua_report(input).await {
+            let sent = match sid {
+                Some(id) => suachua_supplement(id, input).await,
+                None => suachua_report(input).await,
+            };
+            match sent {
                 Ok(o) if o.ok => {
                     let list = picks.get_untracked();
                     let mut failed = 0;
@@ -106,8 +138,14 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
     };
 
     view! {
-        <Modal title="Báo sửa chữa" on_close=on_close wide=true>
+        <Modal title=if is_supplement { "Bổ sung thông tin" } else { "Báo sửa chữa" } on_close=on_close wide=true>
             <div class="space-y-4">
+                {need_text.map(|n| view! {
+                    <div class="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-sm text-amber-100">
+                        <p class="text-xs text-amber-300">"Cần bổ sung"</p>
+                        <p class="whitespace-pre-wrap">{n}</p>
+                    </div>
+                })}
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div>
                         <span class=LABEL>"Bộ phận yêu cầu"</span>
@@ -123,7 +161,7 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
                     <label class=LABEL>"Hạng mục sửa chữa *"</label>
                     <select class=FIELD on:change=move |ev| category.set(event_target_value(&ev))>
                         <option class="bg-slate-900" value="">"Chọn hạng mục…"</option>
-                        {options.categories.iter().map(|c| view! { <option class="bg-slate-900" value=c.id.clone()>{c.name.clone()}</option> }).collect_view()}
+                        {options.categories.iter().map(|c| { let sel = category.get_untracked() == c.id; view! { <option class="bg-slate-900" value=c.id.clone() selected=sel>{c.name.clone()}</option> } }).collect_view()}
                     </select>
                 </div>
 
@@ -188,7 +226,7 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
                     <div>
                         <label class=LABEL>"Đơn vị"</label>
                         <select class=FIELD on:change=move |ev| unit.set(event_target_value(&ev))>
-                            {units.into_iter().map(|u| view! { <option class="bg-slate-900" value=u.clone()>{u.clone()}</option> }).collect_view()}
+                            {units.into_iter().map(|u| { let sel = unit.get_untracked() == u; view! { <option class="bg-slate-900" value=u.clone() selected=sel>{u.clone()}</option> } }).collect_view()}
                         </select>
                     </div>
                     <div class="col-span-2">
@@ -206,13 +244,13 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
                     </div>
                 </div>
 
-                <AnhChon lop_nhan=LABEL picks=picks max=logic::MAX_PHOTOS_PER_STAGE label="Hình ảnh tình trạng (chụp hoặc chọn ảnh)" />
+                <AnhChon lop_nhan=LABEL picks=picks max=photo_room label=if is_supplement { "Thêm hình ảnh tình trạng" } else { "Hình ảnh tình trạng (chụp hoặc chọn ảnh)" } />
 
                 {move || { let e = error.get(); (!e.is_empty()).then(|| view! { <p class=ERROR_CLASS role="alert">{e}</p> }) }}
                 <div class=FOOTER>
                     <span class="mr-auto text-xs text-slate-400">{move || progress.get()}</span>
                     <button type="button" class=GHOST_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
-                    <button type="button" class=PRIMARY_BTN disabled=move || busy.get() || (category.with(String::is_empty) && description.with(|d| d.trim().is_empty())) on:click=submit>{move || if busy.get() { "Đang gửi…" } else { "Gửi yêu cầu" }}</button>
+                    <button type="button" class=PRIMARY_BTN disabled=move || busy.get() || (category.with(String::is_empty) && description.with(|d| d.trim().is_empty())) on:click=submit>{move || match (busy.get(), is_supplement) { (true, _) => "Đang gửi…", (false, true) => "Gửi bổ sung", (false, false) => "Gửi yêu cầu" }}</button>
                 </div>
             </div>
         </Modal>

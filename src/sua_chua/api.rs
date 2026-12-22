@@ -77,6 +77,9 @@ pub struct RepairItem {
     /// 0 bình thường · 1 sắp quá hạn · 2 quá hạn
     pub age_level: u8,
     pub photos: i64,
+    /// Thao tác người xem được làm (nút chính trên thẻ phiếu), máy chủ tính
+    #[serde(default)]
+    pub allowed: Allowed,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

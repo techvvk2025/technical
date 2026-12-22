@@ -12,6 +12,7 @@ use super::chung::{GHOST_BTN, PRIMARY_BTN};
 use super::the_phieu::RepairRow;
 use super::bao_sua::ReportModal;
 use super::chi_tiet::DetailModal;
+use super::thao_tac::{CardAction, CardActionHost};
 
 #[component]
 pub fn SuaChuaPage() -> impl IntoView {
@@ -22,7 +23,10 @@ pub fn SuaChuaPage() -> impl IntoView {
     let applied = RwSignal::new(String::new());
     let page = RwSignal::new(1i64);
     let refresh = RwSignal::new(0u32);
-    let detail = RwSignal::new(None::<String>);
+    // (id phiếu, tên hạng mục = tên cửa sổ Chi tiết)
+    let detail = RwSignal::new(None::<(String, String)>);
+    // Cửa sổ mở từ nút chính trên thẻ phiếu
+    let action = RwSignal::new(None::<(CardAction, String)>);
     // Some(None) = form trống; Some(Some(id)) = form có sẵn thiết bị (từ danh sách thiết bị)
     let report = RwSignal::new(None::<Option<String>>);
     // Lịch sử sửa chữa của một thiết bị (từ danh sách thiết bị): mọi trạng thái
@@ -148,13 +152,12 @@ pub fn SuaChuaPage() -> impl IntoView {
                     let pages = data.total_pages();
                     let current = data.page;
                     let total = data.total;
-                    let me = data.me.clone();
                     let list = if data.items.is_empty() {
                         view! { <p class="rounded-2xl border border-white/10 bg-slate-900/60 p-8 text-center text-sm text-slate-400">"Không có yêu cầu nào ở mục này."</p> }.into_any()
                     } else {
                         view! {
                             <div class="space-y-2.5">
-                                {data.items.into_iter().map(|it| view! { <RepairRow item=it me=me.clone() detail=detail busy=busy changed=changed toasts=toasts /> }).collect_view()}
+                                {data.items.into_iter().map(|it| view! { <RepairRow item=it detail=detail action=action busy=busy changed=changed toasts=toasts /> }).collect_view()}
                             </div>
                         }.into_any()
                     };
@@ -173,8 +176,12 @@ pub fn SuaChuaPage() -> impl IntoView {
             })}
         </Transition>
 
-        {move || detail.get().map(|id| view! {
-            <DetailModal id=id on_close=Callback::new(move |_| detail.set(None)) on_changed=changed />
+        {move || detail.get().map(|(id, title)| view! {
+            <DetailModal id=id title=title on_close=Callback::new(move |_| detail.set(None)) on_changed=changed />
+        })}
+        {move || action.get().map(|(act, id)| view! {
+            <CardActionHost id=id action=act options=options.get_untracked().and_then(|r| r.ok())
+                on_close=Callback::new(move |_| action.set(None)) on_done=Callback::new(move |_| { action.set(None); refresh.update(|n| *n += 1); }) />
         })}
         {move || report.get().map(|pre| view! {
             <Suspense fallback=|| ()>

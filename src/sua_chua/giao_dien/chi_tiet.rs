@@ -5,51 +5,34 @@ use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
 use crate::components::equipment_table::ErrorNotice;
 use crate::components::modal::Modal;
-use crate::components::toast::Toasts;
-use super::chung::{DANGER_BTN, FIELD, FOOTER, GHOST_BTN, LABEL, PRIMARY_BTN, dash, priority_pill, run_action, status_pill};
+use super::chung::{FOOTER, GHOST_BTN, dash, priority_pill, status_pill};
 use super::anh::{PhotoAdd, PhotoStrip};
-use super::ket_qua::ResultModal;
 
+/// Chi tiết một phiếu. Tên cửa sổ = tên hạng mục (`title`, trống thì dùng chữ chung); cuối cửa sổ chỉ có nút Đóng,
+/// mọi thao tác nằm ở nút chính trên thẻ phiếu (sua-chua.md mục 2). Còn nút thêm ảnh tình trạng / ảnh kết quả.
 #[component]
-pub(super) fn DetailModal(id: String, on_close: Callback<()>, on_changed: Callback<()>) -> impl IntoView {
-    let toasts = expect_context::<Toasts>();
+pub(super) fn DetailModal(id: String, title: String, on_close: Callback<()>, on_changed: Callback<()>) -> impl IntoView {
     let refresh = RwSignal::new(0u32);
     let data = Resource::new({ let id = id.clone(); move || (id.clone(), refresh.get()) }, |(id, _)| suachua_detail(id));
-    let busy = RwSignal::new(false);
-    let note = RwSignal::new(String::new());
-    let result_open = RwSignal::new(false);
     let after = Callback::new(move |_: ()| {
-        note.set(String::new());
         refresh.update(|n| *n += 1);
         on_changed.run(());
     });
+    let title = if title.trim().is_empty() { "Chi tiết yêu cầu sửa chữa".to_string() } else { title };
 
     view! {
-        <Modal title="Chi tiết yêu cầu sửa chữa" on_close=on_close wide=true>
+        <Modal title=title on_close=on_close wide=true>
             <Suspense fallback=|| view! { <p class="text-sm text-slate-400">"Đang tải…"</p> }>
                 {move || data.get().map(|r| match r {
                     Err(e) => view! { <ErrorNotice message=e.to_string() /> }.into_any(),
                     Ok(None) => view! { <p class="text-sm text-slate-300">"Không tìm thấy yêu cầu (có thể bạn không có quyền xem)."</p> }.into_any(),
                     Ok(Some(d)) => {
-                        let rid = d.item.id.clone();
                         let a = d.allowed;
-                        let any_note_action = a.release || a.scrap_decide;
                         let req_photos: Vec<PhotoItem> = d.photos.iter().filter(|p| p.stage == "REQUEST").cloned().collect();
                         let res_photos: Vec<PhotoItem> = d.photos.iter().filter(|p| p.stage == "RESULT").cloned().collect();
                         let n_req = req_photos.len();
                         let n_res = res_photos.len();
                         let it = d.item.clone();
-                        let d_for_result = d.clone();
-                        let act = Callback::new(move |kind: &'static str| {
-                            let rid = rid.clone();
-                            let text = note.get_untracked();
-                            match kind {
-                                "claim" => run_action(toasts, busy, suachua_claim(rid), after),
-                                "release" => run_action(toasts, busy, suachua_release(rid, text), after),
-                                "scrap_ok" => run_action(toasts, busy, suachua_scrap_decide(rid, true, text), after),
-                                _ => run_action(toasts, busy, suachua_scrap_decide(rid, false, text), after),
-                            }
-                        });
                         view! {
                             <div class="space-y-4">
                                 <div class="flex flex-wrap items-center gap-2">
@@ -119,28 +102,10 @@ pub(super) fn DetailModal(id: String, on_close: Callback<()>, on_changed: Callba
                                     </ol>
                                 </div>
 
-                                {any_note_action.then(|| view! {
-                                    <div class="space-y-2 rounded-xl border border-white/10 bg-slate-950/40 p-3">
-                                        <label class=LABEL>{"Ghi chú / lý do (bắt buộc khi “Cần bổ sung”, “Từ chối”, “Từ chối hủy” và “Lưu ghi chú”)"}</label>
-                                        <textarea class=format!("{FIELD} min-h-20") maxlength="1000" prop:value=move || note.get() on:input=move |ev| note.set(event_target_value(&ev))></textarea>
-                                        <div class="flex flex-wrap gap-2">
-                                            {a.scrap_decide.then(|| view! {
-                                                <button type="button" class=PRIMARY_BTN disabled=move || busy.get() on:click=move |_| act.run("scrap_ok")>"Duyệt hủy thiết bị"</button>
-                                                <button type="button" class=DANGER_BTN disabled=move || busy.get() on:click=move |_| act.run("scrap_no")>"Từ chối hủy"</button>
-                                            })}
-                                            {a.release.then(|| view! { <button type="button" class=GHOST_BTN disabled=move || busy.get() on:click=move |_| act.run("release")>"Trả lại hàng đợi"</button> })}
-                                        </div>
-                                    </div>
-                                })}
                                 <div class=FOOTER>
-                                    {a.claim.then(|| view! { <button type="button" class=PRIMARY_BTN disabled=move || busy.get() on:click=move |_| act.run("claim")>"Nhận sửa"</button> })}
-                                    {a.result.then(|| view! { <button type="button" class=PRIMARY_BTN on:click=move |_| result_open.set(true)>"Ghi kết quả"</button> })}
-                                    <button type="button" class=GHOST_BTN on:click=move |_| on_close.run(())>"Đóng"</button>
+                                    <button type="button" class=format!("{GHOST_BTN} w-full sm:w-auto") on:click=move |_| on_close.run(())>"Đóng"</button>
                                 </div>
                             </div>
-                            {move || result_open.get().then(|| view! {
-                                <ResultModal detail=d_for_result.clone() on_close=Callback::new(move |_| result_open.set(false)) on_done=Callback::new(move |_| { result_open.set(false); after.run(()); }) />
-                            })}
                         }.into_any()
                     }
                 })}
