@@ -344,10 +344,20 @@ async fn workflow_claim_result_scrap() {
     assert!(d.allowed.result && !d.allowed.release && !d.allowed.claim);
     let card = repo::list(p, &w.tech_a, &RepairFilter { search: d.item.code.clone(), ..tab_filter("WAITING") }).await.unwrap().items.remove(0);
     assert_eq!(card.allowed, d.allowed, "thẻ phiếu và Chi tiết cùng quyền");
-    assert!(repo::detail(p, &w.bep, &id6).await.unwrap().is_none(), "người báo (ngoài kỹ thuật) không thấy phiếu Đang theo dõi");
-    for tab in ["OPEN", "IN_PROGRESS", "WAITING", "CLOSED"] {
-        assert!(repo::list(p, &w.bep, &RepairFilter { search: d.item.code.clone(), ..tab_filter(tab) }).await.unwrap().items.is_empty(), "{tab}");
+    // Người báo (ngoài kỹ thuật) thấy phiếu là "Đang sửa", không thấy thời hạn và ghi chú theo dõi; bộ phận khác không thấy phiếu
+    let o = repo::detail(p, &w.bep, &id6).await.unwrap().unwrap();
+    assert_eq!((o.item.status.as_str(), &o.follow_until, &o.reason, o.item.reply.is_none()), ("IN_PROGRESS", &None, &None, true));
+    let text = serde_json::to_string(&o).unwrap();
+    assert!(!text.contains("MONITOR") && !text.contains("heo dõi"), "{text}");
+    assert!(repo::detail(p, &w.bar, &id6).await.unwrap().is_none());
+    for (tab, n) in [("OPEN", 0), ("IN_PROGRESS", 1), ("WAITING", 0), ("CLOSED", 0)] {
+        let r = repo::list(p, &w.bep, &RepairFilter { search: d.item.code.clone(), ..tab_filter(tab) }).await.unwrap();
+        assert_eq!((r.total, r.items.len()), (n, n as usize), "{tab}");
+        assert!(r.items.iter().all(|i| i.status == "IN_PROGRESS"));
+        assert_eq!(repo::list(p, &w.bar, &RepairFilter { search: d.item.code.clone(), ..tab_filter(tab) }).await.unwrap().total, 0, "bộ phận khác: {tab}");
     }
+    let (all, sum) = (repo::list(p, &w.bep, &tab_filter("IN_PROGRESS")).await.unwrap(), repo::summary(p, &w.bep).await.unwrap());
+    assert_eq!((all.counts.in_progress, sum.in_progress), (all.total, all.total), "số trên tab, trang chủ khớp danh sách");
     assert_eq!(repo::list(p, &w.tech_b, &RepairFilter { search: d.item.code.clone(), ..tab_filter("WAITING") }).await.unwrap().total, 1, "tab Đang chờ");
     assert_eq!(repo::expire_monitoring(p).await.unwrap(), 0, "chưa tới hạn");
     sqlx::query("UPDATE facility_repairs SET follow_until = $2 WHERE id = $1::uuid").bind(&id6).bind(today - chrono::Days::new(1)).execute(p).await.unwrap();
@@ -356,7 +366,9 @@ async fn workflow_claim_result_scrap() {
     assert_eq!((d.item.status.as_str(), d.reason.as_deref(), d.follow_until.as_deref()), ("DONE", Some("Đã vệ sinh, theo dõi tiếng kêu"), None));
     let done_by: Option<Uuid> = sqlx::query_scalar("SELECT done_by FROM facility_repairs WHERE id = $1::uuid").bind(&id6).fetch_one(p).await.unwrap();
     assert_eq!(done_by, Some(w.tech_a.id));
-    assert!(d.events.iter().any(|e| e.kind == "AUTO_DONE" && e.user == "Hệ thống"));
+    assert!(d.events.iter().any(|e| e.kind == "FINISHED" && e.user == "Hệ thống" && e.note.is_none()));
+    let d = repo::detail(p, &w.tech_b, &id6).await.unwrap().unwrap();
+    assert!(d.events.iter().any(|e| e.kind == "AUTO_DONE") && d.events.iter().any(|e| e.kind == "MONITOR"));
     assert_eq!(repo::expire_monitoring(p).await.unwrap(), 0);
     // Nhật ký thay đổi đầy đủ
     let n: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'facility_repair'").fetch_one(p).await.unwrap();
@@ -634,9 +646,10 @@ async fn loi_moi_khi_dang_theo_doi() {
     assert_eq!((b[0].label.as_str(), b[0].repair_id.as_str()), ("Đang theo dõi", id.as_str()));
     for outsider in [&w.bep, &w.bar] {
         let b = repo::badges(p, outsider, &ids).await.unwrap();
-        assert_eq!((b[0].label.as_str(), b[0].repair_id.as_str()), ("Đang sửa", ""));
+        let own = outsider.id == w.bep.id;
+        assert_eq!((b[0].label.as_str(), b[0].repair_id.as_str()), ("Đang sửa", if own { id.as_str() } else { "" }));
         let h = repo::search_devices(p, outsider, "TD-014").await.unwrap().remove(0);
-        assert_eq!((h.blocked, h.active_code, h.active_label.as_deref()), (None, None, Some("Đang sửa")), "vẫn báo được");
+        assert_eq!((h.blocked, h.active_code.is_some(), h.active_label.as_deref()), (None, own, Some("Đang sửa")), "vẫn báo được");
     }
     let count = || async { sqlx::query_scalar::<_, i64>("SELECT count(*) FROM facility_repairs").fetch_one(p).await.unwrap() };
 
@@ -824,38 +837,86 @@ async fn sheet_sync_end_to_end() {
     }
 }
 
-/// Người dùng 22/12/2026: "không được thêm cột ở sheet". Sheet thiếu cột: không ghi gì, báo tên cột, yêu cầu còn chờ ghi; đủ cột thì chạy.
+/// Người dùng 22/12/2026: "không được thêm cột ở sheet". Thiếu cột bắt buộc: không ghi gì, báo tên cột, yêu cầu còn chờ ghi.
 #[tokio::test]
 async fn thieu_cot_thi_khong_dung_vao_sheet() {
     let Some(w) = world().await else { return };
     let p = &w.pool;
     let (base, fk) = fake::start("Phiếu SC").await;
     let g = Google::with_bases(&base, &base);
+    let mut header = user_header();
+    header[4] = "Cột khác".into();
     let mut form = vec![String::new(); 16];
     form[3] = "Bàn inox - Bếp nóng".into();
-    form[4] = "Gãy chân bàn".into();
-    {
-        let mut f = fk.lock().unwrap();
-        f.rows.push(user_header());
-        f.rows.push(form.clone());
-    }
+    fk.lock().unwrap().rows.extend([header.clone(), form.clone()]);
     store::save(p, w.boss.id, "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789", "Phiếu SC", "", Some(15)).await.unwrap();
     repo::report(p, &w.bar, &input(w.cat_building, None, "Cửa", "cửa thoát hiểm trái", "WEEKLY")).await.unwrap();
     for chieu in [sync::Chieu::CA_HAI, sync::Chieu::APP, sync::Chieu::SHEET] {
         let m = sync::run_with_dir(p, &g, chieu).await.err().expect("phải dừng").message();
-        assert!(m.contains("Sheet thiếu 7 cột: MÃ YÊU CẦU, PHÂN LOẠI HẠNG MỤC") && m.contains("không tự thêm cột"), "{m}");
+        assert!(m.contains("Sheet thiếu 1 cột: MÔ TẢ CHI TIẾT TÌNH TRẠNG TTB/CCDC.") && m.contains("không tự thêm cột"), "{m}");
     }
-    assert!(sync::kiem_tra_with(p, &g).await.err().expect("kiểm tra dữ liệu cũng báo").message().contains("Sheet thiếu 7 cột"));
+    assert!(sync::kiem_tra_with(p, &g).await.err().expect("kiểm tra dữ liệu cũng báo").message().contains("Sheet thiếu 1 cột"));
+    let f = fk.lock().unwrap();
+    assert_eq!((f.writes, f.grid_expansions), (0, 0));
+    assert_eq!(f.rows, vec![header, form], "Sheet giữ nguyên");
+    drop(f);
+    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT count(*) FROM facility_repairs WHERE sheet_dirty").fetch_one(p).await.unwrap(), 1, "còn chờ ghi; chưa nhập dòng nào");
+}
+
+/// Người dùng chọn 1c (22/12/2026): Sheet đúng 15 cột mẫu, không có MÃ YÊU CẦU. App nhận dòng theo nội dung, không ghi trùng.
+#[tokio::test]
+async fn sheet_khong_co_cot_ma_nhan_dong_theo_noi_dung() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let (base, fk) = fake::start("Phiếu SC").await;
+    let g = Google::with_bases(&base, &base);
+    let mut form = vec![String::new(); 16];
+    (form[0], form[1], form[2], form[3], form[4]) = ("10/12/2026 9:00:05".into(), "Bếp".into(), "Lan".into(), "Bàn inox - Bếp nóng".into(), "Gãy chân bàn".into());
+    form[15] = "ghi chú của tôi".into();
+    fk.lock().unwrap().rows.extend([user_header(), form]);
+    store::save(p, w.boss.id, "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789", "Phiếu SC", "", Some(15)).await.unwrap();
+    let (_, b) = repo::report(p, &w.bar, &input(w.cat_building, None, "Cửa", "cửa thoát hiểm trái", "WEEKLY")).await.unwrap();
+    assert_eq!(sync::kiem_tra_with(p, &g).await.unwrap().sheet_moi, 1);
+    let counts = |r: &sync::Report| (r.imported, r.appended, r.updated);
+    let run = || async { sync::run_with(p, &g).await.unwrap_or_else(|e| panic!("{}", e.message())) };
+    assert_eq!(counts(&run().await), (1, 1, 0));
+    assert_eq!(counts(&run().await), (0, 0, 0), "không nhập lại, không ghi lại");
+    assert_eq!(sync::kiem_tra_with(p, &g).await.unwrap().sheet_moi, 0);
+    let check = |rows: usize| {
+        let f = fk.lock().unwrap();
+        assert_eq!(f.rows[0], user_header(), "không thêm cột");
+        assert_eq!(f.rows.len(), rows, "{:?}", f.rows);
+        assert!(f.rows.iter().all(|r| r.len() <= 16));
+    };
+    check(3);
+    // Hai phiếu đổi trong app: ghi đúng dòng của mình dù Sheet đã đổi thứ tự; cột riêng giữ nguyên
+    let imported: String = sqlx::query_scalar("SELECT id::text FROM facility_repairs WHERE import_fingerprint IS NOT NULL").fetch_one(p).await.unwrap();
+    fk.lock().unwrap().rows.swap(1, 2);
+    for id in [&imported, &b] {
+        repo::claim(p, &w.tech_a, id).await.unwrap();
+    }
+    assert_eq!(counts(&run().await), (0, 0, 2));
+    check(3);
     {
         let f = fk.lock().unwrap();
-        assert_eq!((f.writes, f.grid_expansions), (0, 0));
-        assert_eq!(f.rows, vec![user_header(), form], "Sheet giữ nguyên");
+        assert!(f.cell(2, 3).starts_with("Cửa") && f.cell(3, 3).starts_with("Bàn inox"));
+        assert_eq!((f.cell(3, 15), f.cell(3, 0)), ("ghi chú của tôi".to_string(), "10/12/2026 09:00:05".to_string()));
+        assert!((2..=3).all(|r| !f.cell(r, 9).is_empty()), "ngày bắt đầu ở cả hai dòng");
     }
-    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT count(*) FROM facility_repairs").fetch_one(p).await.unwrap(), 1, "chưa nhập dòng nào từ Sheet");
-    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT count(*) FROM facility_repairs WHERE sheet_dirty").fetch_one(p).await.unwrap(), 1, "còn chờ ghi");
-    fk.lock().unwrap().rows[0] = full_header();
-    let rep = sync::run_with(p, &g).await.unwrap_or_else(|e| panic!("{}", e.message()));
-    assert_eq!((rep.imported, rep.appended), (1, 1), "{rep:?}");
+    assert_eq!(counts(&run().await), (0, 0, 0));
+    // Người dùng sửa tay mô tả trên Sheet: không thành phiếu mới; lần sau app vẫn ghi vào dòng đó
+    fk.lock().unwrap().rows[2][4] = "Gãy hai chân bàn".into();
+    assert_eq!(counts(&run().await), (0, 0, 0));
+    repo::record_result(p, &w.tech_a, &imported, &result("WAITING_VENDOR", "Đã gọi")).await.unwrap();
+    assert_eq!(counts(&run().await), (0, 0, 1));
+    check(3);
+    // Google ghi xong nhưng app chưa kịp đánh dấu đã ghi: lần sau ghi lại đúng dòng, không thêm dòng
+    let (_, c) = repo::report(p, &w.bar, &input(w.cat_building, None, "Đèn", "kho", "WEEKLY")).await.unwrap();
+    assert_eq!(counts(&run().await), (0, 1, 0));
+    sqlx::query("UPDATE facility_repairs SET sheet_dirty = true WHERE id = $1").bind(Uuid::parse_str(&c).unwrap()).execute(p).await.unwrap();
+    assert_eq!(counts(&run().await), (0, 0, 1));
+    check(4);
+    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT count(*) FROM facility_repairs").fetch_one(p).await.unwrap(), 3);
 }
 
 /// Tab thật "MAINTENANCE REQUIRED - VVK" nhưng Cài đặt gõ khác hoa/thường.

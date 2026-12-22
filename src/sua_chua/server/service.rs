@@ -228,13 +228,14 @@ pub async fn check_lines(g: &google::Google, i: &CheckInput, sa: Option<&str>) -
                 Err(e) => out.push(line("err", e.message(sa))),
                 Ok(rows) => {
                     let header = rows.first().cloned().unwrap_or_default();
-                    let (_, add) = crate::sua_chua::sheet_map::plan_headers(&header);
+                    let (cols, add) = crate::sua_chua::sheet_map::plan_headers(&header);
                     if tab.title != tab_name {
                         out.push(line("warn", format!("Tên tab trong Cài đặt là “{}” nhưng tab thật là “{}”: app dùng tab thật. Nên sửa Cài đặt cho khớp.", tab_name, tab.title)));
                     }
                     out.push(line("ok", format!("Đọc được tab “{}” ({} dòng dữ liệu).", tab.title, rows.len().saturating_sub(1))));
                     match crate::sua_chua::sheet_map::missing_message(&add) {
-                        None => out.push(line("ok", "Đủ các cột tiêu đề.".to_string())),
+                        None if cols.index.contains_key(&crate::sua_chua::sheet_map::Field::Code) => out.push(line("ok", "Đủ các cột tiêu đề.".to_string())),
+                        None => out.push(line("ok", "Đủ các cột cần dùng. Sheet không có cột MÃ YÊU CẦU: app nhận dòng theo thời điểm gửi, người yêu cầu, hạng mục và mô tả.".to_string())),
                         Some(m) => out.push(line("err", m)),
                     }
                 }

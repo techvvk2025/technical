@@ -54,11 +54,10 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Duyệt điểm tự chọn Hướng dẫn vận hành (15 điểm, `ho-so.md` mục 2 "Hướng dẫn vận hành").
 - Duyệt điểm tự chọn biểu đồ Tổng quan Bảo trì (`tong-quan.md`, dưới "Hoàn thành theo tuần").
 - Duyệt điểm tự chọn khung ảnh dùng chung (12 điểm, `read.md` mục 9n "Điểm tự chọn").
-- **Sửa chữa, cột Sheet (L034):** Sheet mẫu 15 cột thiếu 7 cột app cần, app đã thôi tự thêm nên chưa đồng bộ được. Chọn: (a) người dùng tự thêm 7 cột; (b) chỉ thêm MÃ YÊU CẦU, 6 cột kia app bỏ qua (đề xuất); (c) không thêm cột nào, nhận dòng theo nội dung (dễ ghi trùng dòng). `quan-tri.md` mục Sửa chữa còn ghi 22 cột, sửa theo câu trả lời.
-- **Sửa chữa:** 7 câu hỏi mới và điểm tự chọn mới ở cuối `sua-chua.md` mục 4. Còn chờ:
+- **Sửa chữa:** còn chờ:
   1. Nhãn "Chờ nhà thầu" trên thẻ: đề xuất giữ.
   2. Mục con menu Sửa chữa: chờ trang Tổng quan (nhóm C).
-  3. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026).
+  3. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026 và "Cách nhận dòng").
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
