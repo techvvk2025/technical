@@ -65,9 +65,9 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - Ngày kết thúc vẫn tự tính theo tần suất như code, sửa được.
 - **Đã bỏ:** dòng giới thiệu, khung "Sẽ lưu … vào thư mục … trên Drive …", dòng "PDF, ảnh, Word, Excel · tối đa … MB", chữ "(tự tính theo tần suất, sửa được)". Nút "LƯU VÀO SHEET & DRIVE" đổi thành "Lưu".
 
-### Hướng dẫn vận hành (bản mẫu, code chưa có)
+### Hướng dẫn vận hành (`/ho-so/huong-dan`, đã có code 22/12/2026)
 
-Trang mới, bố cục giống Danh sách hồ sơ. Code viết sau.
+Trang mới, bố cục giống Danh sách hồ sơ.
 
 - **Hàng tiêu đề:** "Hướng dẫn vận hành" · ô tìm · ô chọn Thiết bị · nút "+ Thêm hướng dẫn".
 - **Nút lọc theo nhóm** (số sau chữ): Điện · Nước · PCCC · Thang máy · Điều hòa · Bếp · Tất cả.
@@ -75,6 +75,25 @@ Trang mới, bố cục giống Danh sách hồ sơ. Code viết sau.
 - **Nguồn dữ liệu (H5, đã chốt):** như Hồ sơ: một tab Google Sheet riêng và một thư mục Drive riêng. Bản vẽ trang này là tạm thời. Tên tab, tên thư mục, các cột và các nhóm: chỉ hỏi khi người dùng yêu cầu viết code trang này.
 - Các cột, các nhóm và nội dung mẫu trong bản vẽ do Claude tự đặt, chưa được duyệt, chưa có trong code.
 - **Người dùng chốt (22/12/2026, "Ok" theo đề xuất):** nguồn = tab Sheet "HUONG DAN VAN HANH" trong file Sheet của Hồ sơ + thư mục Drive "Huong dan van hanh" trong thư mục Hồ sơ · cột: Tên hướng dẫn · Nhóm · Mã thiết bị · Phiên bản · Ngày cập nhật · File · Ghi chú · nhóm lọc dùng Nhóm thiết bị của Danh sách thiết bị (thay 6 nhóm mẫu) · quyền thêm như "Thêm file / hồ sơ".
+- **Đã làm (22/12/2026, nhánh `ho-so-huong-dan`):** trang `/ho-so/huong-dan` (bảng / thẻ điện thoại, lọc nhóm, ô Thiết bị, ô tìm), cửa sổ "Thêm hướng dẫn" và "+ File", xem file bằng trình xem của app (`/ho-so/huong-dan/xem/:id`, "✕ Đóng" về danh sách), menu Hồ sơ (máy tính và tab dưới điện thoại): Danh sách hồ sơ · Hướng dẫn vận hành. Code: `src/ho_so/huong_dan/` (`api.rs` 3 hàm server, `logic.rs`, `server.rs` gồm `POST /ho-so/huong-dan/them`, `giao_dien/{trang,hang,them,xem}.rs`), CSS `.ho-so .hd*` trong `public/ho-so.css`.
+- **Điểm tự chọn (chờ duyệt):**
+  1. Chưa có tab "HUONG DAN VAN HANH": app chỉ báo (câu nêu đủ 7 cột cần tạo), không tự tạo tab.
+  2. Drive: mọi file để chung trong thư mục "Huong dan van hanh" (không chia thư mục con theo từng hướng dẫn); tìm thư mục bằng tên bỏ dấu, chưa có thì tạo khi lưu file đầu tiên; trùng tên file thì thêm " (2)".
+  3. Cột bắt buộc: Tên hướng dẫn, Nhóm, File; cột khác thiếu thì bỏ qua. Nhận thêm tên cột: "Hướng dẫn", "Nhóm thiết bị", "Thiết bị" / "ID thiết bị", "Cập nhật", "Tệp". Ô File nhận chip Drive hoặc link Drive dán dạng chữ.
+  4. Nút nhóm: chỉ hiện nhóm của Danh sách thiết bị có ít nhất 1 hướng dẫn (thứ tự theo tên nhóm); hướng dẫn có Nhóm không khớp Danh sách thiết bị gom vào nút "Khác"; màu nút xoay vòng 6 màu của bản vẽ.
+  5. Ô Thiết bị: chỉ liệt kê thiết bị có trong các hướng dẫn, hiện tên thiết bị (không thấy trong Danh sách thiết bị thì hiện mã); dòng đầu "Tất cả thiết bị"; máy tính không có nhãn "Thiết bị" cạnh ô (bản vẽ có nhãn + "Tất cả").
+  6. Cột Thiết bị hiện tên thiết bị (rê chuột thấy mã). Ghi chú hiện dòng nhỏ dưới tên hướng dẫn.
+  7. Ô tìm: tên, nhóm, thiết bị (mã, tên), phiên bản, ghi chú. Thứ tự dòng giữ như trong Sheet.
+  8. "+ File": cửa sổ "Thêm file hướng dẫn": tên (chỉ đọc) · Phiên bản (điền sẵn bản hiện tại, sửa được) · File *; ghi File, Ngày cập nhật, Phiên bản của dòng đó. Thêm hướng dẫn mới trùng tên trong cùng nhóm bị từ chối (báo dùng "+ File").
+  9. Cửa sổ Thêm: ô Mã thiết bị chỉ liệt kê thiết bị của nhóm đang chọn ("mã · tên"), đổi nhóm thì bỏ chọn thiết bị; server kiểm lại nhóm và mã có trong Danh sách thiết bị. Ghi chú tối đa 300 ký tự, tên 150, phiên bản 30.
+  10. Ngày cập nhật ghi vào Sheet dạng số ngày (như Hồ sơ ghi ngày) — cột nên định dạng Ngày trong Sheet.
+  11. Hướng dẫn chưa có file: nút "Xem hướng dẫn ▸" mờ. File không xem được trong app: trang xem có nút "Tải file ⬇". Chỉ mở được file nằm dưới thư mục gốc Hồ sơ (cùng điều kiện với file hồ sơ).
+  12. Không ghi bảng `ho_so_log` (bảng chỉ nhận renew/new_item, thêm loại phải có migration); chỉ ghi log server.
+  13. Đọc Sheet mỗi lần mở trang (không nhớ tạm 1 giờ như Danh sách hồ sơ) để thêm xong thấy ngay.
+  14. Menu Hồ sơ chưa có mục Tổng quan (chưa có trang, nhóm C).
+  15. Font Be Vietnam Pro, chữ thường chỉ áp cho trang này (`.ho-so .hd`); trang Hồ sơ cũ vẫn font Inter (việc "Chưa làm" ở mục 4).
+
+> 🔒 **CHỐT Hướng dẫn vận hành (22/12/2026):** trang theo chốt nguồn 22/12/2026, 668 test qua, chụp ảnh máy tính 1366×860 và iPhone 13 với Google giả · `src/ho_so/huong_dan/`, `src/ho_so/{mod,api,upload}.rs`, `src/app.rs`, `src/apps.rs`, `src/components/nav.rs`, `src/main.rs`, `public/ho-so.css`, commit `5af7b97`
 
 ## 3. Điện thoại
 
@@ -92,7 +111,7 @@ Thanh dưới có 3 tab: Tổng quan · Danh sách hồ sơ · Hướng dẫn v�
 - ✅ Đổi tên nút và bỏ các dòng chữ giải thích như trên · `83f5eab`
 - ✅ Bỏ giới hạn dung lượng hiển thị: [Suy luận] người dùng chỉ biết file quá lớn khi bấm Lưu và nhận lỗi. Giới hạn server giữ 20 MB; câu lỗi: "File quá lớn, giới hạn tối đa 20 MB. Hãy chọn file nhỏ hơn." · `83f5eab`
 - ✅ Điện thoại: cây thư mục đổi thành ô chọn, không còn chấm màu tình trạng · `83f5eab`
-- Mục menu "Thêm hồ sơ" đổi thành "Hướng dẫn vận hành": trang này code chưa có (đã chốt nguồn dữ liệu 22/12/2026, mục "Hướng dẫn vận hành"; việc tiếp theo).
+- ✅ Mục menu "Thêm hồ sơ" đổi thành "Hướng dẫn vận hành" và trang Hướng dẫn vận hành (mục 2 "Hướng dẫn vận hành") · `5af7b97`
 
 > 🔒 **CHỐT Hồ sơ nhóm D (22/12/2026):** 4 việc trên đã có code, 655 test qua, chụp ảnh máy tính 1366×860 và iPhone 13 với Google giả · `src/ho_so/giao_dien/{danh_sach,hang,chi_tiet,chon_thu_muc,them_file}.rs`, `src/ho_so/{logic,upload}.rs`, `src/ho_so/server/{http,service}.rs`, `public/ho-so.css`, commit `83f5eab`
 
