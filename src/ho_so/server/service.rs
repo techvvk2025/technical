@@ -974,6 +974,30 @@ mod tests {
                     f.files.push(fake::FFile { id: id.into(), name: name.into(), mime: mime.into(), parents: vec!["GAZFOLDER01".into()], modified: "2026-12-02T03:00:00Z".into(), trashed: false, data });
                 }
             }
+            // Hướng dẫn vận hành: tab "HUONG DAN VAN HANH" + thư mục "Huong dan van hanh" (dữ liệu tự đặt, không phải thật).
+            // Nhóm khớp Nhóm thiết bị của database chụp ảnh (Âm thanh, Ánh sáng, Điện lạnh); "Bếp" không có → nút "Khác".
+            f.add_folder("HDSHOTFOLD01", "Huong dan van hanh", Some("ROOTSHOT001"));
+            let guides = [
+                ("Vận hành bàn trộn âm thanh hội trường", "Âm thanh", "TB-0001", "v3", d(2026, 12, 2), "HDSHOT000001", ""),
+                ("Kiểm tra micro không dây trước tiệc", "Âm thanh", "TB-0002", "v2", d(2026, 10, 18), "HDSHOT000002", ""),
+                ("Bật tắt hệ thống loa sảnh", "Âm thanh", "", "v1", d(2026, 9, 5), "HDSHOT000003", ""),
+                ("Điều khiển đèn sân khấu", "Ánh sáng", "TB-0021", "v4", d(2026, 11, 20), "HDSHOT000004", "dùng bàn điều khiển chính"),
+                ("Vận hành máy lạnh tủ đứng", "Điện lạnh", "TB-0041", "v1", d(2026, 8, 12), "HDSHOT000005", ""),
+                ("Xả đá kho lạnh", "Điện lạnh", "TB-0042", "v2", d(2026, 7, 30), "HDSHOT000006", ""),
+                ("Vệ sinh máy hút khói bếp", "Bếp", "", "v1", d(2026, 6, 1), "", ""),
+            ];
+            let heads: Vec<Value> = ["Tên hướng dẫn", "Nhóm", "Mã thiết bị", "Phiên bản", "Ngày cập nhật", "File", "Ghi chú"].iter().map(|h| cellj(h)).collect();
+            let mut rows = vec![json!({ "values": heads })];
+            for (name, group, dev, ver, day, file, note) in guides {
+                let file_cell = if file.is_empty() {
+                    cellj("")
+                } else {
+                    f.add_file(file, &format!("{name}.pdf"), "HDSHOTFOLD01", "2026-12-02T03:00:00Z", &pdf);
+                    json!({ "formattedValue": "file", "chipRuns": [ { "chip": { "richLinkProperties": { "uri": format!("https://drive.google.com/file/d/{file}/view") } } } ] })
+                };
+                rows.push(json!({ "values": [cellj(name), cellj(group), cellj(dev), cellj(ver), datej(day), file_cell, cellj(note)] }));
+            }
+            f.tabs.insert("HUONG DAN VAN HANH".into(), json!({ "sheets": [ { "properties": { "sheetId": 555, "title": "HUONG DAN VAN HANH" }, "data": [ { "rowData": rows } ] } ] }));
         }
         tokio::time::sleep(std::time::Duration::from_secs(1500)).await;
     }

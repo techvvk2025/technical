@@ -6,4 +6,4 @@ pub mod http;
 pub mod service;
 pub mod store;
 #[cfg(test)]
-mod fake;
+pub(in crate::ho_so) mod fake;

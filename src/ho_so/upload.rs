@@ -47,19 +47,26 @@ pub fn pick(ev: leptos::ev::Event) -> Option<(Picked, String, f64)> {
 #[cfg(feature = "hydrate")]
 /// `max_mb`: giới hạn dung lượng, chỉ để báo lỗi khi máy chủ từ chối thân yêu cầu quá lớn (mã 413).
 pub async fn send(p: &Picked, m: &Meta, max_mb: usize) -> Result<Outcome, String> {
+    let fields = [
+        ("mode", &m.mode), ("file_name", &m.file_name), ("start", &m.start), ("end", &m.end), ("price", &m.price), ("key", &m.key),
+        ("name", &m.name), ("kind", &m.kind), ("priority", &m.priority), ("freq", &m.freq), ("note", &m.note),
+    ];
+    send_fields("/ho-so/them", &fields.map(|(k, v)| (k, v.as_str())), p, max_mb).await
+}
+
+#[cfg(feature = "hydrate")]
+/// Gửi file tới `path?meta=<JSON của fields>` (thân yêu cầu là chính file). Dùng chung cho Hồ sơ và Hướng dẫn vận hành.
+pub async fn send_fields(path: &str, fields: &[(&str, &str)], p: &Picked, max_mb: usize) -> Result<Outcome, String> {
     use wasm_bindgen::{JsCast, JsValue};
     use wasm_bindgen_futures::JsFuture;
     use web_sys::js_sys::{self, Reflect};
 
     let obj = js_sys::Object::new();
-    for (k, v) in [
-        ("mode", &m.mode), ("file_name", &m.file_name), ("start", &m.start), ("end", &m.end), ("price", &m.price), ("key", &m.key),
-        ("name", &m.name), ("kind", &m.kind), ("priority", &m.priority), ("freq", &m.freq), ("note", &m.note),
-    ] {
+    for (k, v) in fields {
         let _ = Reflect::set(&obj, &JsValue::from_str(k), &JsValue::from_str(v));
     }
     let json = js_sys::JSON::stringify(&obj).map_err(|_| "Không tạo được yêu cầu.".to_string())?;
-    let url = format!("/ho-so/them?meta={}", String::from(js_sys::encode_uri_component(&String::from(json))));
+    let url = format!("{path}?meta={}", String::from(js_sys::encode_uri_component(&String::from(json))));
 
     let init = web_sys::RequestInit::new();
     init.set_method("POST");
@@ -92,5 +99,10 @@ pub async fn send(p: &Picked, m: &Meta, max_mb: usize) -> Result<Outcome, String
 
 #[cfg(not(feature = "hydrate"))]
 pub async fn send(_p: &Picked, _m: &Meta, _max_mb: usize) -> Result<Outcome, String> {
+    Err("Chỉ gửi được từ trình duyệt.".to_string())
+}
+
+#[cfg(not(feature = "hydrate"))]
+pub async fn send_fields(_path: &str, _fields: &[(&str, &str)], _p: &Picked, _max_mb: usize) -> Result<Outcome, String> {
     Err("Chỉ gửi được từ trình duyệt.".to_string())
 }

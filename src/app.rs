@@ -104,6 +104,9 @@ pub fn App() -> impl IntoView {
                 </ParentRoute>
                 // Hồ sơ kỹ thuật: bố cục riêng (như Lịch tiệc), dùng chung Router và đăng nhập
                 <Route path=path!("/ho-so") view=crate::ho_so::pages::HoSoListPage/>
+                // Hướng dẫn vận hành: đứng trước `/ho-so/:key` (đoạn cố định "huong-dan")
+                <Route path=path!("/ho-so/huong-dan") view=crate::ho_so::pages::HuongDanPage/>
+                <Route path=path!("/ho-so/huong-dan/xem/:id") view=crate::ho_so::pages::HuongDanXemPage/>
                 <Route path=path!("/ho-so/:key") view=crate::ho_so::pages::HoSoItemPage/>
                 <Route path=path!("/ho-so/:key/xem/:id") view=crate::ho_so::pages::HoSoViewerPage/>
                 // Phân hệ Event Visual dùng chung Router và xác thực, nhưng có bố cục riêng.
