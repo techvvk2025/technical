@@ -228,7 +228,9 @@ Cách trình bày:
 4. Quyền "Kết quả: Đang theo dõi" (E5) chưa có trong Cài đặt ứng dụng: làm cùng nhóm E.
 5. Người được giao bấm được "Trả lại hàng đợi": giữ.
 6. ✅ Dòng thời gian của người ngoài kỹ thuật: "Đang theo dõi" đổi thành "Đang sửa", "Hết thời hạn theo dõi…" thành "Hoàn thành", ẩn ghi chú.
-7. Nút Xuất Excel / CSV: chưa làm.
+7. ✅ Nút Xuất Excel / CSV: xong 22/12/2026. Theo đúng tab và bộ lọc đang xem, chỉ có phiếu người tải được xem; quyền riêng "Xuất file (CSV/Excel)" (E1), phải có cả quyền xem; mỗi lần tải ghi nhật ký. **Điểm tự chọn (chờ duyệt):** (a) quyền mặc định bật cho mọi vai trò như Bảo trì; (b) 17 cột: mã phiếu, ngày báo, mức độ, trạng thái, đối tượng, ID thiết bị, hạng mục, vị trí, mô tả, số lượng, đơn vị, bộ phận, người báo, người sửa, ngày nhận sửa, ngày đóng, phản hồi kỹ thuật; (c) màn hình dưới 1536px đặt nút ở hàng tab để tiêu đề và bộ lọc còn đủ một dòng.
+
+> 🔒 **CHỐT nút Xuất (22/12/2026, theo khung `PhieuSuaChua`, `MPhieuSuaChua` và E1):** `GET /sua-chua/xuat`, quyền `suachua.export` · `src/sua_chua/server/xuat_file.rs`, `src/sua_chua/giao_dien/danh_sach.rs`, nhánh `sua-chua-xuat`
 
 > 🔒 **CHỐT cột Google Sheet (22/12/2026, người dùng chọn 1c):** không thêm cột nào vào Sheet 15 cột. Không có cột MÃ YÊU CẦU thì app nhận dòng theo nội dung; 7 cột MÃ YÊU CẦU, PHÂN LOẠI HẠNG MỤC, ĐỐI TƯỢNG, MÃ THIẾT BỊ, KHU VỰC, VỊ TRÍ CHI TIẾT, TRẠNG THÁI có cũng được, không có thì bỏ qua · `src/sua_chua/sheet_map.rs` (`match_rows`), `src/sua_chua/server/sync.rs`, `migrations_nhom/phieu_yeu_cau/0007`
 

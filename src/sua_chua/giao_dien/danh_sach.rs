@@ -106,8 +106,9 @@ pub fn SuaChuaPage() -> impl IntoView {
         <div class="dau-co-dinh">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 class="m-0 text-xl font-bold text-white md:text-[28px]">{crate::apps::SUACHUA_NAME}</h1>
-        // Máy tính: cạnh tiêu đề; điện thoại: dưới danh sách (khung PhieuSuaChua, MPhieuSuaChua)
-        <div class="hidden md:block"><ExportButtons query=export feature="suachua.export" path="/sua-chua/xuat" /></div>
+        // Màn hình rộng: cạnh tiêu đề; máy tính hẹp hơn: ở hàng tab để tiêu đề và bộ lọc còn đủ một dòng;
+        // điện thoại: dưới danh sách (khung PhieuSuaChua, MPhieuSuaChua)
+        <div class="hidden 2xl:block"><ExportButtons query=export feature="suachua.export" path="/sua-chua/xuat" /></div>
         <form
             class="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-1 lg:justify-end"
             on:submit=move |ev| {
@@ -164,7 +165,10 @@ pub fn SuaChuaPage() -> impl IntoView {
                 })}
             </Transition>
             // Người theo dõi thuộc bộ phận kỹ thuật không tạo yêu cầu (máy chủ cũng chặn)
-            {move || (!no_report.get()).then(|| view! { <button type="button" class=format!("{PRIMARY_BTN} w-full sm:ml-auto sm:w-auto") on:click=move |_| report.set(Some(None))>"+ Tạo yêu cầu sửa chữa"</button> })}
+            <div class="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+                <div class="hidden md:block 2xl:hidden"><ExportButtons query=export feature="suachua.export" path="/sua-chua/xuat" /></div>
+                {move || (!no_report.get()).then(|| view! { <button type="button" class=format!("{PRIMARY_BTN} w-full sm:w-auto") on:click=move |_| report.set(Some(None))>"+ Tạo yêu cầu sửa chữa"</button> })}
+            </div>
         </div>
 
         <Transition fallback=|| view! { <TableSkeleton /> }>
