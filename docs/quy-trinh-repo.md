@@ -16,6 +16,11 @@ Ghi ngày 19/12/2026 theo yêu cầu của người dùng. Mọi người và m�
 > - Cờ `ENV RUSTFLAGS="--cfg erase_components"` trong `Dockerfile` là cấu hình mặc định của dự án, không xóa (đo 22/12/2026: build cần ~4,7 GB thay vì ~12,5 GB; `read.md` L029).
 > - Phần code lớn (thẻ/tính năng mới, thư viện mới trong `Cargo.toml`): đo bộ nhớ build trước khi merge, ghi số đo vào báo cáo; không đợi Render báo hết bộ nhớ mới đo.
 
+> **⚠ KHÔNG TỰ TẠO THÔNG TIN, KHÔNG BÁO CÁO SAI SỰ THẬT** (người dùng yêu cầu 22/12/2026):
+> - Chỉ báo "đã làm / đã xong" khi đã kiểm thật, và ghi rõ đã kiểm bằng gì, ở đâu (máy tính hay điện thoại, ảnh nào, test nào). Chưa kiểm phần nào thì nói rõ phần đó chưa kiểm.
+> - Đọc docs đúng chữ đã ghi, không tự suy ra ý khác (ví dụ "bỏ dòng … trên tiêu đề" không có nghĩa là bỏ hẳn). Chữ chưa rõ thì hỏi, không tự quyết rồi báo như đã chốt.
+> - Không tự đặt thêm nội dung (chữ trên nút, tên, số…) rồi trình bày như có trong bản vẽ; cái tự đặt phải ghi "điểm tự chọn".
+
 ## 1. Hai repo (cùng tài khoản GitHub `techvvk2025`)
 
 | Repo | Vai trò | Quy tắc |

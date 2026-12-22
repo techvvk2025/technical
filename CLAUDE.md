@@ -13,6 +13,7 @@ Dự án: app nội bộ quản lý kỹ thuật (Rust, Leptos 0.8, axum, sqlx 0
 - Đã có thông tin trong docs thì làm luôn, đọc lại file trước khi làm; không hỏi lại, không nhắc câu hỏi cũ. Điểm tự chọn phải ghi ra cho người dùng duyệt.
 - Repo này là repo dev. **Không tự đẩy repo deploy** `techvvk2025/technical` (người dùng tự đồng bộ). Không push `--force` / `--mirror`.
 - Repo public: không đưa ID thật, khóa, mật khẩu, email thật, tên khách thật, PDF BEO thật vào repo/docs.
+- **Không tự tạo thông tin, không báo cáo sai sự thật:** chỉ báo "đã xong" khi đã kiểm thật và ghi rõ kiểm bằng gì; đọc docs đúng chữ, chữ chưa rõ thì hỏi.
 - Lỗi ghi vào `read.md` Nhật ký lỗi; "Đã xong" chỉ khi người dùng xác nhận.
 - Code tối ưu ngay khi viết; giữ `RUSTFLAGS="--cfg erase_components"` trong `Dockerfile` (Render chỉ có 8 GB RAM khi build).
 - **Xong mỗi phần (merge vào `main`) hoặc có câu trả lời mới của người dùng: cập nhật `docs/tien-do.md` ngay.**
