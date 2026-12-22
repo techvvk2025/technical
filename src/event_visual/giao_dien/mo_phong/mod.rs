@@ -101,7 +101,7 @@ fn StageBody(v: StageView) -> impl IntoView {
             <p class="eyebrow">
                 {format!("MÔ PHỎNG SÂN KHẤU · {} · {}", v.date, v.location)}
             </p>
-            <h1 class="glitch" data-text=v.title.clone()>{v.title.clone()}</h1>
+            <h1>{v.title.clone()}</h1>
         </div>
         {skew_banner.map(|t| view! { <div class="lt-banner-red">{t}</div> })}
         {if found {
