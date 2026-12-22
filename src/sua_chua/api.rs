@@ -38,11 +38,17 @@ pub struct RepairFilter {
     pub search: String,
     pub page: i64,
     pub page_size: i64,
+    /// Kỳ lọc theo ngày báo sửa, lấy nguyên từ địa chỉ trang (`?ky=t12&nam=2026`); thiếu/sai = tháng/năm hiện tại.
+    /// Không áp dụng khi xem lịch sử một thiết bị (`equipment_id`).
+    #[serde(default)]
+    pub ky: Option<String>,
+    #[serde(default)]
+    pub nam: Option<i32>,
 }
 
 impl Default for RepairFilter {
     fn default() -> Self {
-        Self { tab: TAB_OPEN.to_string(), category_id: String::new(), equipment_id: String::new(), search: String::new(), page: 1, page_size: super::logic::DEFAULT_PAGE_SIZE }
+        Self { tab: TAB_OPEN.to_string(), category_id: String::new(), equipment_id: String::new(), search: String::new(), page: 1, page_size: super::logic::DEFAULT_PAGE_SIZE, ky: None, nam: None }
     }
 }
 

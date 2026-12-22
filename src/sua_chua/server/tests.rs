@@ -181,6 +181,17 @@ async fn report_rules_and_visibility() {
     assert_eq!(repo::search_devices(p, "100%").await.unwrap().len(), 1);
     assert_eq!(repo::search_devices(p, "x").await.unwrap().len(), 0, "dưới 2 ký tự không tìm");
     let _ = bar_req;
+
+    // Kỳ lọc Tháng/Quý + Năm theo ngày báo sửa: mặc định tháng hiện tại; phiếu báo tháng khác chỉ hiện khi chọn đúng kỳ
+    sqlx::query("UPDATE facility_repairs SET reported_at = TIMESTAMPTZ '2025-02-10 23:30:00+07' WHERE id = $1").bind(Uuid::parse_str(&door).unwrap()).execute(p).await.unwrap();
+    let now = repo::list(p, &w.tech_a, &tab_filter("OPEN")).await.unwrap();
+    assert_eq!((now.total, now.counts.open), (2, 2), "phiếu tháng 2/2025 không thuộc tháng này");
+    let feb = repo::list(p, &w.tech_a, &RepairFilter { ky: Some("t2".into()), nam: Some(2025), ..tab_filter("OPEN") }).await.unwrap();
+    assert_eq!((feb.total, feb.counts.open), (1, 1));
+    assert_eq!(repo::list(p, &w.tech_a, &RepairFilter { ky: Some("q1".into()), nam: Some(2025), ..tab_filter("OPEN") }).await.unwrap().total, 1, "quý 1");
+    assert_eq!(repo::list(p, &w.tech_a, &RepairFilter { ky: Some("t3".into()), nam: Some(2025), ..tab_filter("OPEN") }).await.unwrap().total, 0, "23:30 ngày 10/02 giờ VN vẫn là tháng 2");
+    let hist = repo::list(p, &w.tech_a, &RepairFilter { equipment_id: w.tu_dong.to_string(), ky: Some("t2".into()), nam: Some(2025), ..tab_filter("ALL") }).await.unwrap();
+    assert_eq!(hist.total, 1, "lịch sử một thiết bị không lọc theo kỳ");
 }
 
 #[tokio::test]

@@ -7,6 +7,7 @@ use crate::sua_chua::logic;
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::page::PageHeader;
 use crate::components::toast::Toasts;
+use crate::components::ui::{use_period_query, PeriodSelect};
 use super::chung::{GHOST_BTN, PRIMARY_BTN};
 use super::the_phieu::RepairRow;
 use super::bao_sua::ReportModal;
@@ -37,10 +38,22 @@ pub fn SuaChuaPage() -> impl IntoView {
         report.set(Some(Some(pre)));
     }
 
+    // Kỳ lọc Tháng/Quý + Năm theo ngày báo sửa (S2), giữ trên địa chỉ trang như các trang khác
+    let period = use_period_query();
+    // Đổi kỳ thì về trang 1
+    Effect::new(move |prev: Option<crate::components::ui::PeriodQuery>| {
+        let q = period.get();
+        if prev.is_some_and(|p| p != q) {
+            page.set(1);
+        }
+        q
+    });
     let options = Resource::new(|| (), |_| suachua_options());
     let rows = Resource::new(
-        move || (tab.get(), category.get(), history_of.get(), applied.get(), page.get(), refresh.get()),
-        |(tab, category_id, equipment_id, search, page, _)| suachua_list(RepairFilter { tab, category_id, equipment_id, search, page, page_size: logic::DEFAULT_PAGE_SIZE }),
+        move || (tab.get(), category.get(), history_of.get(), applied.get(), page.get(), refresh.get(), period.get()),
+        |(tab, category_id, equipment_id, search, page, _, q)| {
+            suachua_list(RepairFilter { tab, category_id, equipment_id, search, page, page_size: logic::DEFAULT_PAGE_SIZE, ky: q.ky.map(|k| k.param()), nam: q.nam })
+        },
     );
     let toasts = expect_context::<Toasts>();
     let busy = RwSignal::new(false);
@@ -113,6 +126,8 @@ pub fn SuaChuaPage() -> impl IntoView {
                     </select>
                 })}
             </Transition>
+            // Lịch sử một thiết bị: xem mọi kỳ nên không hiện ô kỳ
+            {move || history_of.get().is_empty().then(|| view! { <PeriodSelect app="suachua" compact=true /> })}
         </form>
         </div>
 

@@ -216,13 +216,34 @@ fn visibility(qb: &mut QueryBuilder<Postgres>, a: &Actor) {
     }
 }
 
+/// Kỳ lọc (tháng/quý + năm) của danh sách: ngày đầu và ngày sau ngày cuối (giờ Việt Nam). `None` khi xem lịch sử một thiết bị.
+fn period_bounds(f: &RepairFilter) -> Option<(NaiveDate, NaiveDate)> {
+    use crate::components::ui::day::Day;
+    use crate::components::ui::period::{Ky, PeriodQuery, YEAR_MAX, YEAR_MIN};
+    if Uuid::parse_str(f.equipment_id.trim()).is_ok() {
+        return None;
+    }
+    let q = PeriodQuery { ky: f.ky.as_deref().and_then(Ky::parse), nam: f.nam.filter(|y| (YEAR_MIN..=YEAR_MAX).contains(y)) };
+    let (first, last) = q.resolve(Day::from(crate::server::auto_plan::today_vn())).range();
+    Some((first.to_naive()?, last.to_naive()?.succ_opt()?))
+}
+
+/// Lọc theo ngày báo sửa trong kỳ (so trên `reported_at` để dùng được chỉ mục).
+fn period_where(qb: &mut QueryBuilder<Postgres>, bounds: Option<(NaiveDate, NaiveDate)>) {
+    if let Some((from, to)) = bounds {
+        qb.push(" AND r.reported_at >= (").push_bind(from).push(format!("::timestamp AT TIME ZONE {TZ}) AND r.reported_at < (")).push_bind(to).push(format!("::timestamp AT TIME ZONE {TZ})"));
+    }
+}
+
 pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRows, sqlx::Error> {
     let pool = &data(main);
     let page_size = f.page_size.clamp(10, 100);
     let tab = f.tab.as_str();
+    let bounds = period_bounds(f);
     let where_sql = |qb: &mut QueryBuilder<Postgres>| {
         qb.push(" WHERE true");
         visibility(qb, a);
+        period_where(qb, bounds);
         match tab {
             "ALL" => {}
             TAB_IN_PROGRESS => {
@@ -283,6 +304,7 @@ pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
          FROM facility_repairs r WHERE true"
     ));
     visibility(&mut cq, a);
+    period_where(&mut cq, bounds);
     let c: (i64, i64, i64, i64) = cq.build_query_as().fetch_one(pool).await?;
 
     Ok(RepairRows {
