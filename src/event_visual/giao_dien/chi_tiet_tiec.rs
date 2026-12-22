@@ -176,6 +176,10 @@ fn EventView(e: EventDetail) -> impl IntoView {
                             </A>
                         }
                     })}
+                // Bản vẽ: ba nút cùng một hàng (Chi tiết BEO · Xem layout · Mô phỏng sân khấu), không để trong mục Kỹ thuật.
+                <A href=format!("/events/{}/stage", e.id) attr:class="btn sim">
+                    "MÔ PHỎNG SÂN KHẤU ▸"
+                </A>
             </div>
         </div>
         <div class="grid">
