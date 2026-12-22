@@ -183,7 +183,7 @@ Cách trình bày:
 
 > 🔒 **CHỐT Kết quả sửa chữa (22/12/2026):** 7 lựa chọn theo bảng mục 2, Đang theo dõi (MONITORING, `follow_until`, chỉ kỹ thuật thấy, hết hạn tự Hoàn thành), Hoạt động bình thường cần Cách xử lý \*, bỏ Tiếp tục sửa · `src/sua_chua/logic.rs` (`OUTCOMES`), `src/sua_chua/giao_dien/ket_qua.rs`, `migrations_nhom/phieu_yeu_cau/0004_dang_theo_doi.sql`, commit 276ef5c, 1ad828a
 
-### Người dùng chốt 22/12/2026 (trả lời 6 câu hỏi, chưa làm)
+### Người dùng chốt 22/12/2026 (trả lời 6 câu hỏi; code xong 22/12/2026, commit `53b4a3b`)
 
 1. Bộ lọc Tháng/Quý + Năm chỉ áp cho tab Đã đóng; các tab khác luôn hiện mọi phiếu đang mở ("đồng ý").
 2. Thiếu vật tư / Chờ nhà thầu, nguyên văn: "phải cho người tạo phiếu và cả trưởng bộ phận, bộ phận đó xem được. bộ phận khác thì không xem được trừ bộ phận kỹ thuật". Cách hiểu đã báo lại người dùng: người tạo phiếu, trưởng bộ phận của phiếu (thêm vào người nhận sửa và Admin) được cập nhật; cả bộ phận của phiếu xem được; bộ phận khác không xem được, trừ bộ phận kỹ thuật (và Admin, theo S1).
@@ -192,3 +192,42 @@ Cách trình bày:
 5. Ô chọn bộ phận kỹ thuật ở Cài đặt ứng dụng › MAINTENANCE REQUIRED ("ok").
 6. Trang Danh sách thiết bị: người ngoài kỹ thuật thấy "Đang sửa" thay cho "Đang theo dõi"; "tự hiện hoàn thành nếu quá 7 ngày không phát sinh lỗi mới". Cách hiểu đã báo lại: thời hạn theo dõi điền sẵn 7 ngày (vẫn đổi được bằng nút gợi ý / ô ngày đã chốt ở mục 2), hết hạn tự Hoàn thành.
 7. Lỗi mới phát sinh trong lúc đang theo dõi, nguyên văn: "thì vẫn tính là lỗi". Cách hiểu đã báo lại: phiếu không được tự Hoàn thành mà quay về "Đang sửa", ghi thêm nội dung lỗi mới, không tạo phiếu thứ hai (một thiết bị chỉ có một phiếu đang mở).
+
+### Đã làm 22/12/2026 theo 7 câu chốt trên (nhánh `sua-chua-chot-7`, commit `53b4a3b`)
+
+1. ✅ **Kỳ Tháng/Quý + Năm** chỉ hiện và chỉ áp ở tab Đã đóng; số trên tab Đã đóng cũng theo kỳ.
+2. ✅ **Quyền theo bộ phận** kiểm ở máy chủ cho danh sách, chi tiết, ảnh, cập nhật (`Actor::sees`, `visibility` ở `server/repo.rs`). Cập nhật vật tư / nhà thầu: người tạo, trưởng bộ phận của phiếu, người nhận sửa, Admin.
+3. ✅ **Thêm vật tư:** ô "Đã có" từng dòng, nút "Đủ vật tư, chuyển sửa" luôn bấm được (chỉ khóa trong lúc đang gửi).
+4. ✅ **Cập nhật nhà thầu:** phản hồi và ngày hẹn ghi chung cột phản hồi kỹ thuật. Không thêm cột Sheet; database thêm cột ở `phieu_yeu_cau/0005`.
+5. ✅ **Ô chọn Bộ phận kỹ thuật** ở Cài đặt ứng dụng › MAINTENANCE REQUIRED (`migrations/0036`).
+6. ✅ **"Đang sửa" cho người ngoài kỹ thuật** ở trang chi tiết thiết bị và ô tìm thiết bị (bảng Danh sách thiết bị không có cột tình trạng sửa); thời hạn theo dõi điền sẵn 7 ngày.
+7. ✅ **Lỗi mới khi đang theo dõi:** phiếu cũ về Đang sửa, ghi thêm nội dung lỗi mới, không tạo phiếu thứ hai. Người báo khác bộ phận chỉ thấy câu "Đã ghi nhận lỗi mới của <mã thiết bị>.", không thấy phiếu.
+8. ✅ **Nhận sửa / Giao cho người theo dõi / Chờ duyệt / Duyệt / Trả lại** (Lý do trả lại \*).
+9. ✅ **Form Báo sửa chữa (D5):** bỏ ô "Đối tượng cần sửa", còn một ô "Tên hạng mục / Thiết bị" có gợi ý; hạng mục có "Nguồn dữ liệu" và "Đúng tên" (`phieu_yeu_cau/0006`), máy chủ cũng kiểm. Áp dụng cả form Bổ sung thông tin.
+10. ✅ **Phần khác của mục 2 trước đây chưa làm:** tiêu đề và bộ lọc cùng dòng, nút "+ Tạo yêu cầu sửa chữa" ở dòng tab, nhãn "Quá hạn" / "Sắp quá hạn", Chi tiết 3 cột (điện thoại 2 cột), "Hình ảnh kết quả" riêng, bỏ "Liên kết ảnh trong Sheet cũ" (dữ liệu giữ nguyên).
+11. ✅ **Kiểm tra kết nối** dùng giá trị đang nhập (`read.md` L031).
+
+**Điểm tự chọn (chờ người dùng duyệt):**
+
+- Chưa chọn bộ phận kỹ thuật thì giữ cách cũ (mọi Người quản trị xem và nhận sửa tất cả) kèm dòng nhắc. Không xóa được bộ phận đang chọn là kỹ thuật.
+- Người nhận sửa luôn thấy phiếu mình giữ. Tìm thiết bị thì mã phiếu không được xem bị ẩn.
+- Thẻ Thiếu vật tư / Chờ nhà thầu: nút chính là Thêm vật tư / Cập nhật nhà thầu (với người được cập nhật).
+- Ảnh cập nhật gắn vào dòng thời gian, tối đa 4 ảnh mỗi lần, gửi trong 30 phút, không ghi lên Sheet. Vật tư đã có ghi thêm "(đã có)" trên Sheet.
+- Mở lại phiếu do lỗi mới thì giữ nội dung phiếu và người nhận. Trả lại đưa phiếu về Đang sửa. Duyệt chạy ngay, không hỏi lại, không kiểm lại thời hạn.
+- Người ngoài kỹ thuật không thấy kết quả "Đang theo dõi" đang chờ duyệt. Ghi chú dòng thời gian tối đa 2000 ký tự.
+- Hạng mục có sẵn: Nguồn dữ liệu = Danh sách thiết bị, Đúng tên tắt, để không mất gợi ý. Chưa chọn hạng mục hoặc nguồn để trống thì không gợi ý.
+- Tên vẫn bắt buộc dù nhãn không có dấu \*. Mở form từ trang thiết bị thì thiết bị vẫn được gắn dù nguồn trống. Phiếu bổ sung giữ tên cũ nếu không đổi thiết bị.
+- Bảng hạng mục: đổi ô nào lưu ngay ô đó. Bảng `repair_areas` và cột `legacy_links` giữ dữ liệu, không hiện nữa.
+- "Chưa lưu" so theo ID ở máy chủ: dán link khác dạng của cùng một Sheet thì không tính là thay đổi.
+
+**Câu hỏi chờ chốt:**
+
+1. Người báo lỗi mới thuộc bộ phận khác có được xem / gửi ảnh vào phiếu cũ không? Hiện không. Đề xuất: giữ như hiện tại.
+2. Phiếu Đang theo dõi không hiện ở danh sách của người báo và bộ phận họ (theo chốt "chỉ kỹ thuật thấy"). Có muốn họ thấy phiếu đó với nhãn "Đang sửa" không? Đề xuất: có, giống trang thiết bị.
+3. Lịch sử sửa chữa của thiết bị hiện phiếu đã hoàn thành cho mọi người. Đề xuất: giữ.
+4. Quyền "Kết quả: Đang theo dõi" (E5) chưa có trong Cài đặt ứng dụng; hiện người nhận sửa và Admin ghi được. Đề xuất: làm cùng nhóm E.
+5. Người được giao có được bấm "Trả lại hàng đợi" không? Hiện được. Đề xuất: giữ.
+6. Phiếu đã đóng hoặc mở lại: dòng thời gian còn dòng "Đang theo dõi" với người ngoài kỹ thuật. Đề xuất: đổi chữ thành "Đang sửa".
+7. Bản vẽ `PhieuSuaChua` có nút Xuất Excel / CSV nhưng mục 2 không nhắc. Đề xuất: chưa làm.
+
+> 🔒 **CHỐT 7 câu + form một ô (22/12/2026):** quyền theo bộ phận ở máy chủ, Thêm vật tư, Cập nhật nhà thầu, bộ phận kỹ thuật, giao và duyệt, lỗi mới mở lại phiếu cũ, một ô "Tên hạng mục / Thiết bị", không thêm cột Sheet · `src/sua_chua/server/repo.rs`, `src/sua_chua/giao_dien/`, `migrations/0036_bo_phan_ky_thuat.sql`, `migrations_nhom/phieu_yeu_cau/0005`, `0006`, commit `53b4a3b`

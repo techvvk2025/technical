@@ -393,6 +393,7 @@ Quy tắc đã chốt với người dùng (không tự đổi):
 App `suachua`: yêu cầu sửa thiết bị và cơ sở vật chất (cửa, bàn…), từ lúc báo đến lúc có kết quả. Mã nằm hết trong `src/sua_chua/`, lộ ra qua 5 cửa ở `src/sua_chua/mod.rs`: `api` (hàm server `/api/suachua/...`), `pages` (`/sua-chua`), `ui` (panel Cài đặt → Nguồn dữ liệu → Sửa chữa), `http` (`POST /sua-chua/anh` gửi ảnh, tối đa 10 MB; `GET /sua-chua/anh/{id}` xem ảnh), `sync` (việc nền do `scheduler.rs` gọi). `tests/sua_chua_isolation.rs` canh ranh giới như các gói khác.
 - Tính năng: `suachua.view` và `suachua.report` (VIEWER), `suachua.handle` (EDITOR), `suachua.approve` và `suachua.settings` (ADMIN). Người theo dõi chỉ thấy yêu cầu của mình và của bộ phận mình; kỹ thuật thấy tất cả (`src/sua_chua/server/auth.rs`).
 - Luồng (22/12/2026, `sua-chua.md` mục 4): báo (không còn ô Khu vực) → nhận sửa (một người, không còn bước xác nhận) → kết quả: hoạt động bình thường (Cách xử lý \*), đang theo dõi (thời hạn; chỉ kỹ thuật thấy; hết hạn việc nền tự chuyển Hoàn thành), thiếu vật tư, chờ nhà thầu phản hồi, cần bổ sung thông tin (phiếu về Chờ xử lý, người báo gửi "Bổ sung thông tin"), không nhận phiếu này (về Chờ xử lý), đề xuất hủy (ADMIN duyệt, thiết bị chuyển Ngưng sử dụng). Thao tác nằm ở nút chính trên thẻ phiếu; Chi tiết chỉ có nút Đóng. Mỗi thiết bị chỉ có một yêu cầu đang xử lý. Cột KẾT QUẢ của Sheet giữ chữ cũ (`result_label`). Cập nhật cấu trúc: `migrations_nhom/phieu_yeu_cau/0003`, `0004`.
+- Bộ phận kỹ thuật chọn ở Cài đặt ứng dụng (`migrations/0036`); quyền xem / cập nhật tính một chỗ ở `Actor` (`server/repo.rs`). Người quản trị kỹ thuật tự sửa hoặc giao cho Người theo dõi kỹ thuật, kết quả của người được giao phải Duyệt / Trả lại (`PENDING_APPROVAL`). Lỗi mới khi đang theo dõi mở lại phiếu cũ. Hạng mục có `source`, `exact_name`. Cấu trúc: `phieu_yeu_cau/0005`, `0006`. Không thêm cột Sheet. Gói được dùng thêm `crate::apps::SUACHUA_NAME` (tên ứng dụng khai một chỗ). Mức quyền `worker` = người đang giữ phiếu. Chi tiết và điểm tự chọn: `docs/giao-dien/sua-chua.md` mục 4.
 - Dữ liệu: bảng `facility_repairs`, `facility_repair_events/parts/photos/settings`, `repair_categories`, `repair_areas`. Mỗi yêu cầu luôn lưu trong database và được ghi ra Google Sheet riêng theo mẫu tiêu đề (cột nhận theo tên, thiếu thì thêm ở cuối; `sheet_map.rs`); ảnh lưu ở thư mục Drive riêng. Cần quyền Người chỉnh sửa cho cả Sheet và thư mục.
 - Khác với `maintenance.repairs` (trang `/maintenance/repairs`, chỉ xem lịch sử đồng bộ từ nguồn "Sửa chữa" của `sheet_sources`).
 
@@ -964,3 +965,24 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
   3. `guests_below`: tìm số tới hàng "THỰC ĐƠN" thay cho giới hạn 30 điểm (phiếu thật đã ở mức 29).
   4. Thử với 3 phiếu thật thấy một phiếu có ký tự 0x00 trong chữ, PostgreSQL từ chối lưu cả phiếu. `beo-parser/src/layout.rs` (`clean`) bỏ ký tự này. [Suy luận] Quét mail phiếu như vậy trước đây báo "lỗi khi lưu vào cơ sở dữ liệu".
 - **Người dùng kiểm tra:** đồng bộ lên `technical`, chờ Live, mở CHECKS-CC-DC tuần 21/12 – 27/12: dòng báo thiếu số khách hết ở các phiếu có ghi số khách.
+
+### L031. Nguồn Sửa chữa: đã nhập đủ link mà Kiểm tra kết nối vẫn báo "Chưa đặt Google Sheet" — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 22/12/2026.
+- **Nguyên nhân (đọc code):** nút kiểm cấu hình đã lưu, không nhìn các ô đang nhập; nhập xong chưa bấm Lưu thì cấu hình đã lưu vẫn trống.
+- **Cách sửa:** `suachua_settings_check(sheet, tab, folder)` nhận giá trị đang nhập, tách ID ở máy chủ, kiểm với Google, không tự lưu. Có thay đổi chưa lưu thì thêm dòng nhắc bấm Lưu. "Kiểm tra dữ liệu" khi chưa lưu chỉ nhắc Lưu. Sửa ô thì xóa kết quả cũ. Test: `kiem_tra_ket_noi_theo_o_dang_nhap`, `end2end/tests/cai-dat-sua-chua.spec.ts`.
+- **Còn lại:** nguồn Hồ sơ (`hoso_check`) có cùng kiểu báo nhầm, chưa sửa. Bảo trì, Lịch tiệc không bị (đã gửi giá trị đang nhập).
+- **Người dùng kiểm tra:** Quản trị › Nguồn dữ liệu › MAINTENANCE REQUIRED, dán link, bấm Kiểm tra kết nối trước khi Lưu.
+
+### L032. Mở thẳng hoặc F5 trang nguồn Sửa chữa / Hồ sơ thì mọi nút không bấm được — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 22/12/2026, thấy khi thử tự động; bản cũ trước nhánh này cũng bị (đã chạy đối chiếu trang Sửa chữa).
+- **Triệu chứng:** lỗi hydrate "expected a marker node" ở `src/sua_chua/settings.rs`, `src/ho_so/settings.rs`.
+- **Nguyên nhân [Suy luận]:** `Resource` tạo bên trong khối đổi theo tab, thứ tự ở máy chủ và trình duyệt lệch nhau. Chuyển `Resource` ra ngoài thì hết lỗi.
+- **Cách sửa:** trang Nguồn dữ liệu tạo `Resource` rồi truyền vào `SuaChuaSourcePanel`, `HoSoSourcePanel`.
+
+### L033. Mở thẳng `/sua-chua?bao-hong=<id>` bị treo — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 22/12/2026, thấy khi thử tự động; không kiểm bản cũ có bị không.
+- **Nguyên nhân:** máy chủ dựng luôn form báo sửa, form giữ ảnh bằng tín hiệu cục bộ, bị hủy ở luồng khác nên panic (`Dropped SendWrapper`).
+- **Cách sửa:** chỉ mở form trên trình duyệt (`Effect` ở `giao_dien/danh_sach.rs`).
