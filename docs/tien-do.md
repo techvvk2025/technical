@@ -28,14 +28,15 @@
 
 | Việc | Ở đâu | Trạng thái |
 |---|---|---|
-| Lịch tiệc: giao diện sáng chung (bỏ glitch, bỏ chữ in hoa, font Be Vietnam Pro) + Lịch tuần 1 cột | nhánh `lich-tiec-giao-dien-sang` | Đang viết code (22/12/2026). Xong: merge, cập nhật `lich-tiec.md` mục 4. File `public/event-visual.css` chưa xóa hẳn (làm sau) |
 | CHECKS-CC-DC: ô 13 Nhóm thiết bị + nối "Có trong kho" với Danh sách thiết bị | nhánh `ccdc-o13-nhom` | Người dùng chọn 1a 2b 3a 4a (22/12/2026, ghi ở `task-ccdc-cai-dat.md` cuối file). Đang viết code |
 
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
 
 Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định trong docs → làm luôn, không hỏi lại). Danh sách đã kiểm bằng ảnh chụp app bản `bc76473` (21/12/2026):
 
-1. **Lịch tiệc + CHECKS-CC-DC** — đang làm (mục 2).
+1. **Lịch tiệc + CHECKS-CC-DC** — giao diện sáng + Lịch tuần 1 cột xong (mục 5); ô 13 + Có trong kho đang làm (mục 2). Còn lại của Lịch tiệc (làm sau các nhóm dưới):
+   - Chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›", "◀ TUẦN TRƯỚC", "CHI TIẾT ›", "NGÀY ĐÃ QUA… BẤM ĐỂ XEM") — theo mục "Chữ" ở `lich-tiec.md` mục 1.
+   - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
 2. **Hồ sơ** (`ho-so.md` mục 4): STT tự đánh (đang lấy từ Sheet) · trang Hướng dẫn vận hành (chưa có) · điện thoại: cây thư mục đang ẩn mà chưa có ô chọn thay.
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
 4. **Bảo trì** (`bao-tri.md` mục 5): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs:198,203`, `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
@@ -61,6 +62,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | L029: Render build hết RAM → `Dockerfile` thêm `RUSTFLAGS="--cfg erase_components"` (~12,5 GB → ~4,7 GB) | `eabe8c4` |
 | 22/12 | Quy tắc: tối ưu ngay khi viết code (`quy-trinh-repo.md` đầu file + mục 5.1); mục 7 cách làm việc | `0c2b0ad`, `274cac5`, `cf87079` |
 | 22/12 | `docs/tien-do.md` (tiến độ, bàn giao) + `CLAUDE.md` (file đầu vào cho AI) | `3d2d5ad`, commit này |
+| 22/12 | Lịch tiệc: bỏ glitch, bỏ chữ in hoa bằng CSS (font Be Vietnam Pro đã có từ TASK-132), Lịch tuần 1 cột | merge `b98db22` (650 test qua) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 
