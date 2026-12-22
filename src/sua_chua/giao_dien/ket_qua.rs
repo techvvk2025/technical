@@ -19,6 +19,9 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
     let reason = RwSignal::new(String::new());
     let eta = RwSignal::new(String::new());
     let eta_bad = RwSignal::new(false);
+    let follow = RwSignal::new(String::new());
+    let follow_bad = RwSignal::new(false);
+    let today = crate::components::ui::day::parse_iso(&detail.today);
     let parts = RwSignal::new(if detail.parts.is_empty() {
         vec![PartInput { kind: "VAT_TU".into(), name: String::new(), quantity: 1 }]
     } else {
@@ -43,7 +46,19 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
             error.set(m);
             return;
         }
-        let input = ResultInput { outcome: out.clone(), reason: reason.get_untracked(), parts: list, eta: eta.get_untracked() };
+        if out == "MONITORING" {
+            let checked = match (follow_bad.get_untracked(), today) {
+                (true, _) => Err("Thời hạn theo dõi không đúng.".to_string()),
+                (false, Some(t)) => logic::validate_follow(&follow.get_untracked(), t).map(|_| ()),
+                // Không đọc được ngày của máy chủ: để máy chủ kiểm
+                (false, None) => Ok(()),
+            };
+            if let Err(m) = checked {
+                error.set(m);
+                return;
+            }
+        }
+        let input = ResultInput { outcome: out.clone(), reason: reason.get_untracked(), parts: list, eta: eta.get_untracked(), follow_until: follow.get_untracked() };
         let rid = repair_id.clone();
         busy.set(true);
         spawn_local(async move {
@@ -90,6 +105,26 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
                         }).collect_view()}
                     </div>
                 </div>
+
+                {move || (outcome.get() == "MONITORING").then(|| view! {
+                    <div class="space-y-2">
+                        <span class=LABEL>"Thời hạn theo dõi *"</span>
+                        // Điện thoại: 4 nút một hàng, ô ngày ở dòng dưới
+                        <div class="grid grid-cols-4 gap-1.5">
+                            {logic::FOLLOW_DAYS.iter().map(|n| {
+                                let n = *n;
+                                let iso = today.map(|t| logic::add_days(t, n).iso()).unwrap_or_default();
+                                let iso2 = iso.clone();
+                                view! {
+                                    <button type="button" disabled=today.is_none()
+                                        class=move || if !iso.is_empty() && follow.get() == iso { "h-10 rounded-xl bg-cyan-400 px-1 text-xs font-semibold text-slate-950" } else { "h-10 rounded-xl border border-white/10 px-1 text-xs text-slate-200 hover:bg-white/10" }
+                                        on:click=move |_| follow.set(iso2.clone())>{format!("{n} ngày")}</button>
+                                }
+                            }).collect_view()}
+                        </div>
+                        <DateInput value=follow id="sc-theo-doi" invalid=follow_bad />
+                    </div>
+                })}
 
                 {move || (outcome.get() == "WAITING_PARTS").then(|| view! {
                     <div class="space-y-2 rounded-xl border border-white/10 bg-slate-950/40 p-3">

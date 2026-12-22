@@ -49,6 +49,7 @@ pub(super) fn status_pill(status: &str, confirm: Option<&str>) -> &'static str {
         ("OPEN", Some("NEED_INFO")) => "inline-flex whitespace-nowrap rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs text-amber-200",
         ("OPEN", _) => "inline-flex whitespace-nowrap rounded-full bg-rose-400/15 px-2.5 py-0.5 text-xs text-rose-300",
         ("IN_PROGRESS", _) => "inline-flex whitespace-nowrap rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-xs text-emerald-300",
+        ("MONITORING", _) => "inline-flex whitespace-nowrap rounded-full bg-cyan-400/15 px-2.5 py-0.5 text-xs text-cyan-200",
         ("WAITING_PARTS" | "WAITING_VENDOR" | "PROPOSE_SCRAP", _) => "inline-flex whitespace-nowrap rounded-full bg-violet-400/15 px-2.5 py-0.5 text-xs text-violet-300",
         _ => "inline-flex whitespace-nowrap rounded-full bg-slate-400/15 px-2.5 py-0.5 text-xs text-slate-300",
     }

@@ -94,7 +94,7 @@ pub struct RepairSummary {
     pub waiting: i64,
     /// status IN_PROGRESS
     pub in_progress: i64,
-    /// the current tab "Đang chờ" group (WAITING_PARTS, WAITING_VENDOR, PROPOSE_SCRAP); shown as "Đang chờ duyệt"
+    /// the current tab "Đang chờ" group (WAITING_PARTS, WAITING_VENDOR, PROPOSE_SCRAP, MONITORING; C4); shown as "Đang chờ duyệt"
     pub pending_approval: i64,
     /// closed (any status of the tab "Đã đóng") since the 1st of this month, Vietnam time
     pub closed_this_month: i64,
@@ -176,6 +176,10 @@ pub struct RepairDetail {
     pub reason: Option<String>,
     /// dd/mm/yyyy
     pub parts_eta: Option<String>,
+    /// Theo dõi đến (dd/mm/yyyy), khi phiếu Đang theo dõi
+    pub follow_until: Option<String>,
+    /// Hôm nay theo giờ Việt Nam (yyyy-mm-dd), để form tính nút thời hạn 3/7/14/30 ngày
+    pub today: String,
     pub legacy_links: Option<String>,
     pub events: Vec<EventItem>,
     pub parts: Vec<PartItem>,
@@ -222,7 +226,7 @@ pub struct PartInput {
     pub quantity: i64,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ResultInput {
     pub outcome: String,
     pub reason: String,
@@ -231,6 +235,9 @@ pub struct ResultInput {
     pub parts: Vec<PartInput>,
     /// yyyy-mm-dd hoặc rỗng
     pub eta: String,
+    /// Thời hạn theo dõi (kết quả "Đang theo dõi"), yyyy-mm-dd
+    #[serde(default)]
+    pub follow_until: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -456,6 +463,8 @@ pub fn event_label(kind: &str) -> &'static str {
         "SCRAP_PROPOSE" => "Đề xuất hủy",
         "SCRAP_APPROVE" => "Admin duyệt hủy",
         "SCRAP_DENY" => "Admin từ chối hủy",
+        "MONITOR" => "Đang theo dõi",
+        "AUTO_DONE" => "Hết thời hạn theo dõi, tự chuyển Hoàn thành",
         "PHOTO" => "Thêm ảnh",
         "IMPORT" => "Nhập từ Google Sheet",
         _ => "Không rõ",
@@ -468,7 +477,7 @@ mod tests {
 
     #[test]
     fn every_event_kind_has_a_label() {
-        for k in ["REPORT", "SUPPLEMENT", "CONFIRM", "NEED_INFO", "REJECT", "CLAIM", "RELEASE", "NOTE", "DONE", "PARTS", "VENDOR", "NOT_DONE", "SCRAP_PROPOSE", "SCRAP_APPROVE", "SCRAP_DENY", "PHOTO", "IMPORT"] {
+        for k in ["REPORT", "SUPPLEMENT", "CONFIRM", "NEED_INFO", "REJECT", "CLAIM", "RELEASE", "NOTE", "DONE", "PARTS", "VENDOR", "NOT_DONE", "SCRAP_PROPOSE", "SCRAP_APPROVE", "SCRAP_DENY", "PHOTO", "IMPORT", "MONITOR", "AUTO_DONE"] {
             assert_ne!(event_label(k), "Không rõ", "{k}");
         }
     }
@@ -489,11 +498,11 @@ mod wire_tests {
     /// nên mọi danh sách trong dữ liệu vào phải có `#[serde(default)]` (lỗi thật: ghi "Hoạt động bình thường" báo không kết nối được máy chủ).
     #[test]
     fn inputs_survive_the_form_encoding_with_empty_lists() {
-        let input = ResultInput { outcome: "DONE".into(), reason: String::new(), parts: Vec::new(), eta: String::new() };
+        let input = ResultInput { outcome: "DONE".into(), reason: String::new(), parts: Vec::new(), eta: String::new(), follow_until: String::new() };
         let wire = serde_qs::to_string(&input).unwrap();
         let back: ResultInput = serde_qs::from_str(&wire).unwrap_or_else(|e| panic!("{wire:?}: {e}"));
         assert_eq!(back, input);
-        let with = ResultInput { outcome: "WAITING_PARTS".into(), reason: "x".into(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2 }], eta: "2026-12-20".into() };
+        let with = ResultInput { outcome: "WAITING_PARTS".into(), reason: "x".into(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2 }], eta: "2026-12-20".into(), follow_until: String::new() };
         let back: ResultInput = serde_qs::from_str(&serde_qs::to_string(&with).unwrap()).unwrap();
         assert_eq!(back, with);
     }

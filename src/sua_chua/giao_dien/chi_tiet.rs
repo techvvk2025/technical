@@ -81,11 +81,16 @@ pub(super) fn DetailModal(id: String, on_close: Callback<()>, on_changed: Callba
                                 </div>
                                 {(!req_photos.is_empty()).then(|| view! { <div><p class="mb-1 text-xs text-slate-500">"Hình ảnh tình trạng"</p><PhotoStrip photos=req_photos /></div> })}
                                 {d.legacy_links.clone().map(|l| view! { <div><p class="text-xs text-slate-500">"Liên kết ảnh trong Sheet cũ"</p><p class="break-all text-xs text-slate-300">{l}</p></div> })}
-                                {d.confirm_note.clone().map(|n| view! { <div><p class="text-xs text-slate-500">"Ghi chú của kỹ thuật khi xác nhận"</p><p class="whitespace-pre-wrap text-sm text-amber-100">{n}</p></div> })}
+                                {d.confirm_note.clone().map(|n| {
+                                    // Phiếu đang chờ bổ sung: "Cần bổ sung thông tin"; phiếu cũ còn ghi chú lúc xác nhận
+                                    let need = it.status == "OPEN" && it.confirm_status.as_deref() == Some("NEED_INFO");
+                                    view! { <div><p class="text-xs text-slate-500">{if need { "Cần bổ sung thông tin" } else { "Ghi chú của kỹ thuật khi xác nhận" }}</p><p class="whitespace-pre-wrap text-sm text-amber-100">{n}</p></div> }
+                                })}
 
-                                {(d.reason.is_some() || !d.parts.is_empty() || !res_photos.is_empty()).then(|| view! {
+                                {(d.reason.is_some() || !d.parts.is_empty() || !res_photos.is_empty() || d.follow_until.is_some()).then(|| view! {
                                     <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm">
                                         <p class="text-xs text-slate-500">"Kết quả / phản hồi của kỹ thuật"</p>
+                                        {d.follow_until.clone().map(|f| view! { <p class="text-cyan-200">{format!("Đang theo dõi đến {f} (hết hạn tự chuyển Hoàn thành)")}</p> })}
                                         {d.reason.clone().map(|r| view! { <p class="whitespace-pre-wrap text-slate-200">{r}</p> })}
                                         {(!d.parts.is_empty()).then(|| view! {
                                             <ul class="mt-1 list-disc pl-5 text-slate-200">

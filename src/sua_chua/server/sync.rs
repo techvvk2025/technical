@@ -81,6 +81,7 @@ struct Raw {
     ended: Option<String>,
     reason: Option<String>,
     eta: Option<String>,
+    follow: Option<String>,
 }
 
 const TZ: &str = "'Asia/Ho_Chi_Minh'";
@@ -94,7 +95,7 @@ async fn load_rows(main: &PgPool, ids: &[Uuid]) -> Result<Vec<(Uuid, DateTime<Ut
                 r.quantity, r.unit, r.priority, r.status, r.confirm_status, r.confirm_note, NULL::text AS confirmer, r.confirmed_by, \
                 to_char(r.confirmed_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI') AS confirmed_at, \
                 to_char(r.claimed_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI') AS started, to_char(r.done_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI') AS ended, \
-                r.reason, to_char(r.parts_eta, 'DD/MM/YYYY') AS eta \
+                r.reason, to_char(r.parts_eta, 'DD/MM/YYYY') AS eta, CASE WHEN r.status = 'MONITORING' THEN to_char(r.follow_until, 'DD/MM/YYYY') END AS follow \
          FROM facility_repairs r LEFT JOIN repair_categories c ON c.id = r.category_id LEFT JOIN equipment_lookup e ON e.id = r.equipment_id \
          WHERE r.id = ANY($1) ORDER BY r.reported_at, r.id"
     ))
@@ -128,7 +129,10 @@ async fn load_rows(main: &PgPool, ids: &[Uuid]) -> Result<Vec<(Uuid, DateTime<Ut
                     reply.push(format!("Dự kiến có: {eta}"));
                 }
             }
-            if matches!(r.status.as_str(), "DONE" | "WAITING_PARTS" | "WAITING_VENDOR" | "PROPOSE_SCRAP" | "SCRAPPED") {
+            if let Some(f) = &r.follow {
+                reply.push(format!("Theo dõi đến: {f}"));
+            }
+            if matches!(r.status.as_str(), "DONE" | "WAITING_PARTS" | "WAITING_VENDOR" | "PROPOSE_SCRAP" | "SCRAPPED" | "MONITORING") {
                 if let Some(x) = r.reason.as_deref().filter(|x| !x.trim().is_empty()) {
                     reply.push(format!("Ghi chú: {x}"));
                 }
@@ -536,8 +540,32 @@ pub async fn secs_until_next(pool: &PgPool) -> Option<f64> {
     best
 }
 
+static LAST_EXPIRE: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+
+/// Chuyển phiếu Đang theo dõi quá hạn sang Hoàn thành. Hạn tính theo ngày nên một lần mỗi giờ là đủ (bộ lập lịch gọi
+/// `tick` tối đa 10 phút một lần); không thêm truy vấn ở các lượt còn lại.
+async fn expire_monitoring_hourly(pool: &PgPool) {
+    {
+        let mut last = LAST_EXPIRE.lock().unwrap_or_else(|e| e.into_inner());
+        if last.is_some_and(|t| t.elapsed() < Duration::from_secs(3600)) {
+            return;
+        }
+        *last = Some(std::time::Instant::now());
+    }
+    match repo::expire_monitoring(pool).await {
+        Ok(0) => {}
+        Ok(n) => {
+            tracing::info!("Sửa chữa: {n} phiếu Đang theo dõi hết hạn, đã chuyển Hoàn thành");
+            crate::server::scheduler::wake();
+        }
+        Err(e) => tracing::warn!("Sửa chữa: chưa chuyển được phiếu Đang theo dõi hết hạn: {e}"),
+    }
+}
+
 /// Gọi từ bộ lập lịch (đang giữ khóa chống chạy trùng giữa các bản chạy).
 pub async fn tick(pool: &PgPool) {
+    // Phiếu Đang theo dõi quá hạn tự chuyển Hoàn thành (không phụ thuộc cài đặt Sheet); chạy tối đa một lần mỗi giờ
+    expire_monitoring_hourly(pool).await;
     let Ok(s) = store::load(pool).await else { return };
     if !s.sheet_configured() && !s.folder_configured() {
         return;

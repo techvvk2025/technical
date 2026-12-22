@@ -13,7 +13,7 @@ pub(super) fn RepairRow(item: RepairItem, me: Me, detail: RwSignal<Option<String
     let can_claim = me.can_handle && item.status == "OPEN" && item.confirm_status.as_deref() != Some("NEED_INFO");
     let status_text = logic::status_label(&item.status, item.confirm_status.as_deref());
     let by = match (&item.claimer, item.status.as_str()) {
-        (Some(c), "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR" | "PROPOSE_SCRAP") => Some(format!("Nhận sửa: {c}{}", item.claimed_at.as_ref().map(|t| format!(" · {t}")).unwrap_or_default())),
+        (Some(c), "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR" | "PROPOSE_SCRAP" | "MONITORING") => Some(format!("Nhận sửa: {c}{}", item.claimed_at.as_ref().map(|t| format!(" · {t}")).unwrap_or_default())),
         _ => None,
     };
     let when = match &item.closed_at {

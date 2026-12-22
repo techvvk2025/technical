@@ -106,7 +106,7 @@ fn err<T: std::fmt::Debug>(r: Result<T, repo::RepairError>) -> String {
 }
 
 fn result(outcome: &str, reason: &str) -> ResultInput {
-    ResultInput { outcome: outcome.into(), reason: reason.into(), parts: vec![], eta: String::new() }
+    ResultInput { outcome: outcome.into(), reason: reason.into(), ..Default::default() }
 }
 
 async fn status_of(pool: &PgPool, id: &str) -> String {
@@ -228,6 +228,7 @@ async fn workflow_claim_result_scrap() {
         reason: "Đã báo mua".into(),
         parts: vec![PartInput { kind: "VAT_TU".into(), name: "Block máy nén".into(), quantity: 1 }, PartInput { kind: "THIET_BI".into(), name: "  ".into(), quantity: 5 }],
         eta: "2026-12-20".into(),
+        follow_until: String::new(),
     };
     repo::record_result(p, winner, &id, &parts).await.unwrap();
     let d = repo::detail(p, &w.tech_a, &id).await.unwrap().unwrap();
@@ -319,6 +320,34 @@ async fn workflow_claim_result_scrap() {
     assert!(d.events.iter().any(|e| e.kind == "NOT_DONE" && e.note.as_deref() == Some("Ngoài chuyên môn của tôi")));
     assert_eq!(event_label("NOT_DONE"), "Không nhận phiếu này");
     repo::claim(p, &w.tech_b, &id5).await.unwrap();
+    // Đang theo dõi: bắt buộc thời hạn (không trước hôm nay); chỉ kỹ thuật thấy; vẫn là phiếu đang xử lý của thiết bị;
+    // qua hết ngày hạn thì tự chuyển Hoàn thành (người hoàn thành = người theo dõi), không báo lại
+    let (_, id6) = repo::report(p, &w.bep, &input(w.cat_equipment, Some(w.may_xay), "", "", "WEEKLY")).await.unwrap();
+    repo::claim(p, &w.tech_a, &id6).await.unwrap();
+    let today = crate::server::auto_plan::today_vn();
+    let mon = |d: chrono::NaiveDate| ResultInput { outcome: "MONITORING".into(), reason: "Đã vệ sinh, theo dõi tiếng kêu".into(), follow_until: d.format("%Y-%m-%d").to_string(), ..Default::default() };
+    assert!(err(repo::record_result(p, &w.tech_a, &id6, &result("MONITORING", "")).await).contains("thời hạn theo dõi"));
+    assert!(err(repo::record_result(p, &w.tech_a, &id6, &mon(today - chrono::Days::new(1))).await).contains("trước hôm nay"));
+    let m = repo::record_result(p, &w.tech_a, &id6, &mon(today + chrono::Days::new(7))).await.unwrap().0;
+    assert!(m.contains("đang theo dõi đến"), "{m}");
+    let d = repo::detail(p, &w.tech_a, &id6).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.follow_until.clone()), ("MONITORING", Some((today + chrono::Days::new(7)).format("%d/%m/%Y").to_string())));
+    assert!(d.allowed.result && !d.allowed.release && !d.allowed.claim);
+    assert!(repo::detail(p, &w.bep, &id6).await.unwrap().is_none(), "người báo (ngoài kỹ thuật) không thấy phiếu Đang theo dõi");
+    for tab in ["OPEN", "IN_PROGRESS", "WAITING", "CLOSED"] {
+        assert!(repo::list(p, &w.bep, &RepairFilter { search: d.item.code.clone(), ..tab_filter(tab) }).await.unwrap().items.is_empty(), "{tab}");
+    }
+    assert_eq!(repo::list(p, &w.tech_b, &RepairFilter { search: d.item.code.clone(), ..tab_filter("WAITING") }).await.unwrap().total, 1, "tab Đang chờ");
+    assert!(err(repo::report(p, &w.bar, &input(w.cat_equipment, Some(w.may_xay), "", "", "WEEKLY")).await).contains("đang xử lý"), "vẫn là phiếu đang xử lý");
+    assert_eq!(repo::expire_monitoring(p).await.unwrap(), 0, "chưa tới hạn");
+    sqlx::query("UPDATE facility_repairs SET follow_until = $2 WHERE id = $1::uuid").bind(&id6).bind(today - chrono::Days::new(1)).execute(p).await.unwrap();
+    assert_eq!(repo::expire_monitoring(p).await.unwrap(), 1);
+    let d = repo::detail(p, &w.bep, &id6).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.reason.as_deref(), d.follow_until.as_deref()), ("DONE", Some("Đã vệ sinh, theo dõi tiếng kêu"), None));
+    let done_by: Option<Uuid> = sqlx::query_scalar("SELECT done_by FROM facility_repairs WHERE id = $1::uuid").bind(&id6).fetch_one(p).await.unwrap();
+    assert_eq!(done_by, Some(w.tech_a.id));
+    assert!(d.events.iter().any(|e| e.kind == "AUTO_DONE" && e.user == "Hệ thống"));
+    assert_eq!(repo::expire_monitoring(p).await.unwrap(), 0);
     // Nhật ký thay đổi đầy đủ
     let n: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'facility_repair'").fetch_one(p).await.unwrap();
     assert!(n >= 15, "{n}");
@@ -457,7 +486,7 @@ async fn sheet_sync_end_to_end() {
     assert_eq!(writes_after, writes_before + 1);
     // Người dùng sửa tay cột riêng, rồi app cập nhật lại: không mất
     fk.lock().unwrap().rows[target_row - 1][15] = "ghi chú sau".into();
-    repo::record_result(p, &w.tech_a, &b, &ResultInput { outcome: "WAITING_PARTS".into(), reason: String::new(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2 }], eta: "2026-12-25".into() }).await.unwrap();
+    repo::record_result(p, &w.tech_a, &b, &ResultInput { outcome: "WAITING_PARTS".into(), reason: String::new(), parts: vec![PartInput { kind: "VAT_TU".into(), name: "Bản lề".into(), quantity: 2 }], eta: "2026-12-25".into(), follow_until: String::new() }).await.unwrap();
     sync::run_with(p, &g).await.unwrap();
     {
         let f = fk.lock().unwrap();

@@ -1,15 +1,20 @@
 //! Luật thuần của Sửa chữa cơ sở (không đụng database/Google), dùng chung cho máy chủ và trình duyệt, có test.
 
+use crate::components::ui::day::{days_in_month, parse_iso, Day};
+
 pub const PRIORITIES: [(&str, &str); 3] = [("URGENT", "Cấp thiết"), ("WEEKLY", "Kế hoạch tuần"), ("MONTHLY", "Kế hoạch tháng")];
 
-pub const ACTIVE: [&str; 5] = ["OPEN", "IN_PROGRESS", "WAITING_PARTS", "WAITING_VENDOR", "PROPOSE_SCRAP"];
+/// MONITORING = "Đang theo dõi": còn người nhận, chỉ bộ phận kỹ thuật thấy, hết hạn tự chuyển Hoàn thành.
+pub const ACTIVE: [&str; 6] = ["OPEN", "IN_PROGRESS", "WAITING_PARTS", "WAITING_VENDOR", "PROPOSE_SCRAP", "MONITORING"];
 pub const CLOSED: [&str; 4] = ["DONE", "NOT_DONE", "REJECTED", "SCRAPPED"];
 
 /// Các kết quả kỹ thuật chọn khi ghi kết quả (tên mới hiện trên app; Sheet giữ chữ cũ, xem `result_label`).
 /// Đã bỏ "Tiếp tục sửa" (F9). "NOT_DONE" = "Không nhận phiếu này": phiếu về Chờ xử lý, không đóng.
 /// "NEED_INFO" = "Cần bổ sung thông tin" (thay bước Xác nhận thông tin): phiếu về Chờ xử lý, chờ người báo bổ sung.
-pub const OUTCOMES: [(&str, &str); 6] = [
+/// "MONITORING" = "Đang theo dõi" (kèm thời hạn theo dõi).
+pub const OUTCOMES: [(&str, &str); 7] = [
     ("DONE", "Hoạt động bình thường"),
+    ("MONITORING", "Đang theo dõi"),
     ("WAITING_PARTS", "Thiếu vật tư"),
     ("WAITING_VENDOR", "Chờ nhà thầu phản hồi"),
     ("NEED_INFO", "Cần bổ sung thông tin"),
@@ -35,6 +40,7 @@ pub fn status_label(status: &str, confirm: Option<&str>) -> &'static str {
         ("WAITING_PARTS", _) => "Thiếu vật tư",
         ("WAITING_VENDOR", _) => "Chờ nhà thầu",
         ("PROPOSE_SCRAP", _) => "Đề xuất hủy",
+        ("MONITORING", _) => "Đang theo dõi",
         ("DONE", _) => "Hoàn thành",
         // Phiếu cũ đã đóng với "Không thực hiện" (kết quả mới này không đóng phiếu nữa)
         ("NOT_DONE", _) => "Không nhận phiếu này",
@@ -56,6 +62,7 @@ pub fn result_label(status: &str, confirm: Option<&str>) -> &'static str {
         "WAITING_VENDOR" => "Chờ nhà thầu ngoài",
         "NOT_DONE" => "Không thực hiện",
         "PROPOSE_SCRAP" => "Đề xuất hủy (không sửa được)",
+        "MONITORING" => "Đang theo dõi",
         "SCRAPPED" => "Đã hủy (ngưng sử dụng)",
         "REJECTED" => "Từ chối",
         _ => "",
@@ -72,7 +79,34 @@ pub fn is_active(status: &str) -> bool {
 
 /// Đã có người nhận và chưa xong: người nhận (hoặc Admin) ghi kết quả được.
 pub fn is_working(status: &str) -> bool {
-    matches!(status, "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR")
+    matches!(status, "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR" | "MONITORING")
+}
+
+/// Nút gợi ý thời hạn theo dõi (ngày).
+pub const FOLLOW_DAYS: [u32; 4] = [3, 7, 14, 30];
+
+/// Thời hạn theo dõi (`yyyy-mm-dd`): bắt buộc, không trước hôm nay. Hết ngày này (giờ Việt Nam) phiếu tự chuyển Hoàn thành.
+pub fn validate_follow(follow_iso: &str, today: Day) -> Result<Day, String> {
+    match parse_iso(follow_iso.trim()) {
+        None => Err("Chọn thời hạn theo dõi.".to_string()),
+        Some(d) if d < today => Err("Thời hạn theo dõi không được trước hôm nay.".to_string()),
+        Some(d) => Ok(d),
+    }
+}
+
+/// Ngày sau `day` `n` ngày (nút gợi ý 3 / 7 / 14 / 30 ngày); không dùng `chrono` để chạy được trên trình duyệt.
+pub fn add_days(day: Day, n: u32) -> Day {
+    let mut d = day;
+    for _ in 0..n {
+        if d.day < days_in_month(d.year, d.month) {
+            d.day += 1;
+        } else if d.month < 12 {
+            d = Day { year: d.year, month: d.month + 1, day: 1 };
+        } else {
+            d = Day { year: d.year + 1, month: 1, day: 1 };
+        }
+    }
+    d
 }
 
 /// Màu cảnh báo theo tuổi yêu cầu: 0 = bình thường, 1 = sắp quá hạn (từ nửa thời hạn), 2 = quá hạn.
@@ -222,7 +256,8 @@ pub fn allowed(c: &Ctx) -> Allowed {
     let owner = c.is_claimer || c.is_done_by;
     Allowed {
         claim: c.can_handle && open && !need_info,
-        release: (c.is_claimer || c.is_admin) && working,
+        // "Trả lại hàng đợi" giữ như trước (đang sửa / đang chờ), không áp cho Đang theo dõi
+        release: (c.is_claimer || c.is_admin) && matches!(c.status, "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR"),
         result: (c.is_claimer || c.is_admin) && working,
         supplement: c.is_reporter && need_info,
         scrap_decide: c.is_admin && c.status == "PROPOSE_SCRAP",
@@ -381,6 +416,17 @@ mod tests {
         assert_eq!(result_label("NOT_DONE", None), "Không thực hiện");
         assert_eq!(result_label("OPEN", Some("NEED_INFO")), "Cần bổ sung thông tin");
         assert_eq!(result_label("OPEN", Some("ACCEPTED")), "");
+        assert_eq!(result_label("MONITORING", None), "Đang theo dõi");
+        assert_eq!(status_label("MONITORING", None), "Đang theo dõi");
+        assert!(validate_result("MONITORING", "", 0).is_ok(), "ghi chú không bắt buộc");
+        let d = |y, m, dd| Day { year: y, month: m, day: dd };
+        assert!(validate_follow("", d(2026, 12, 22)).is_err());
+        assert!(validate_follow("22/12/2026", d(2026, 12, 22)).is_err());
+        assert!(validate_follow("2026-12-21", d(2026, 12, 22)).is_err());
+        assert_eq!(validate_follow("2026-12-22", d(2026, 12, 22)), Ok(d(2026, 12, 22)));
+        assert_eq!(add_days(d(2026, 12, 22), 14), d(2027, 1, 5));
+        assert_eq!(add_days(d(2028, 2, 27), 3), d(2028, 3, 1), "năm nhuận");
+        assert_eq!(add_days(d(2026, 12, 22), 0), d(2026, 12, 22));
         assert_eq!(validate_result("NEED_INFO", "", 0).unwrap_err(), "Nhập nội dung cần bổ sung.");
         assert!(outcome_releases("NEED_INFO") && outcome_releases("NOT_DONE") && !outcome_releases("DONE"));
         assert!(OUTCOMES.contains(&("WAITING_VENDOR", "Chờ nhà thầu phản hồi")) && OUTCOMES.contains(&("NOT_DONE", "Không nhận phiếu này")));
@@ -480,6 +526,9 @@ mod tests {
         assert!(!a.result && !a.release && !a.attach_result);
         let admin = Ctx { status: "WAITING_PARTS", can_handle: true, is_admin: true, ..base_ctx() };
         assert!(allowed(&admin).result && allowed(&admin).release);
+        // đang theo dõi: người nhận ghi kết quả; không trả lại hàng đợi
+        let mon = Ctx { status: "MONITORING", can_handle: true, is_claimer: true, ..base_ctx() };
+        assert!(allowed(&mon).result && !allowed(&mon).release);
         // đề xuất hủy: chỉ Admin duyệt; người nhận không ghi kết quả nữa
         let prop = Ctx { status: "PROPOSE_SCRAP", can_handle: true, is_claimer: true, ..base_ctx() };
         assert!(!allowed(&prop).scrap_decide && !allowed(&prop).result);
