@@ -128,9 +128,9 @@ pub fn TheSoLuong(v: CcdcView, children: Children) -> impl IntoView {
             })
             .collect_view();
         view! {
-            <label class="flex min-h-10 max-w-[360px] items-center gap-2 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm">
+            <label class="flex min-h-10 max-w-[360px] items-center gap-2 max-md:w-full max-md:max-w-none rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm">
                 <span class="whitespace-nowrap text-ui-muted">"Sự kiện"</span>
-                <select class="min-w-0 cursor-pointer truncate border-0 bg-transparent font-semibold" on:change=on_su_kien aria-label="Sự kiện">
+                <select class="min-w-0 cursor-pointer truncate max-md:flex-1 border-0 bg-transparent font-semibold" on:change=on_su_kien aria-label="Sự kiện">
                     <option value="" selected=chon.is_none()>"Tất cả"</option>
                     {opts}
                 </select>
@@ -141,7 +141,7 @@ pub fn TheSoLuong(v: CcdcView, children: Children) -> impl IntoView {
     let thong_bao = (!v.thieu.is_empty()).then(|| {
         let ds = v.thieu.clone();
         view! {
-            <div role="status" class="rounded-xl border border-[#f2d3a6] bg-ui-warn-bg px-4 py-3 text-sm text-ui-warn-ink">
+            <div role="status" class="rounded-xl border border-[#f2d3a6] bg-ui-warn-bg px-4 py-3 text-sm text-ui-warn-ink max-md:max-h-[32dvh] max-md:overflow-y-auto">
                 <b>"Tiệc chưa có trong tiêu chuẩn, cần bổ sung:"</b>
                 <ul class="m-0 mt-1 list-disc pl-5">
                     {ds
@@ -165,9 +165,10 @@ pub fn TheSoLuong(v: CcdcView, children: Children) -> impl IntoView {
         <div class="dau-co-dinh flex flex-col gap-3">
         {children()}
         <div class="flex flex-wrap items-center gap-2">
-            <div class="flex rounded-[10px] border border-ui-line-strong bg-ui-surface p-1" role="group" aria-label="Phạm vi">{pham_vi}</div>
+            <div class="flex rounded-[10px] border border-ui-line-strong bg-ui-surface p-1 max-md:order-first max-md:flex-1 max-md:*:flex-1" role="group" aria-label="Phạm vi">{pham_vi}</div>
+            <div class="flex items-center gap-2 max-md:w-full">
             <a href=link(&v.truoc) class=NAV_BTN aria-label="Trước">"‹"</a>
-            <span class="relative flex min-h-10 items-center rounded-lg border border-ui-line-strong bg-ui-surface px-3.5 text-sm font-semibold">
+            <span class="relative flex min-h-10 items-center whitespace-nowrap rounded-lg max-md:flex-1 max-md:justify-center border border-ui-line-strong bg-ui-surface px-3.5 text-sm font-semibold">
                 {format!("{} ▾", v.nhan_ngay)}
                 <input
                     node_ref=o_ngay
@@ -180,18 +181,19 @@ pub fn TheSoLuong(v: CcdcView, children: Children) -> impl IntoView {
                 />
             </span>
             <a href=link(&v.sau) class=NAV_BTN aria-label="Sau">"›"</a>
-            <a href=link(&v.hom_nay) class="flex min-h-10 items-center rounded-[10px] border border-ui-line-strong bg-ui-surface px-3.5 text-sm text-ui-ink! no-underline hover:bg-ui-chip-soft">
+            </div>
+            <a href=link(&v.hom_nay) class="max-md:order-first flex min-h-10 items-center rounded-[10px] border border-ui-line-strong bg-ui-surface px-3.5 text-sm text-ui-ink! no-underline hover:bg-ui-chip-soft">
                 "Hôm nay"
             </a>
             {o_su_kien}
-            <label class="flex min-h-10 items-center gap-2 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm">
-                <span class="text-ui-muted">"Bộ phận"</span>
-                <select class="cursor-pointer border-0 bg-transparent font-semibold" on:change=on_bo_phan disabled=!v.tat_ca && v.bo_phan_chon.len() < 2>
+            <label class="flex min-h-10 min-w-0 items-center gap-2 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm max-md:flex-1">
+                <span class="whitespace-nowrap text-ui-muted">"Bộ phận"</span>
+                <select class="min-w-0 cursor-pointer truncate max-md:flex-1 border-0 bg-transparent font-semibold" on:change=on_bo_phan disabled=!v.tat_ca && v.bo_phan_chon.len() < 2>
                     {bo_phan_opts}
                 </select>
             </label>
             <div class="ml-auto flex items-center gap-1 rounded-[10px] border border-ui-line-strong bg-ui-surface p-1 text-sm">
-                <span class="px-2 text-ui-muted">"Xuất"</span>
+                <span class="px-2 text-ui-muted max-md:hidden">"Xuất"</span>
                 <button type="button" class="min-h-8 cursor-pointer rounded-md bg-ui-chip px-3 font-semibold text-ui-accent disabled:opacity-50" on:click=xuat_excel disabled=move || dang_xuat.get()>
                     "Excel"
                 </button>
@@ -203,7 +205,84 @@ pub fn TheSoLuong(v: CcdcView, children: Children) -> impl IntoView {
         {move || loi_xuat.get().map(|e| view! { <p class="m-0 text-sm text-ui-danger">{e}</p> })}
         </div>
         {thong_bao}
+        <TheDienThoai v=v.clone()/>
         {if v.gon { view! { <BangGon v/> }.into_any() } else { view! { <Bang v/> }.into_any() }}
+    }
+}
+
+/// Điện thoại: mỗi thiết bị một thẻ thay cho bảng (chuẩn điện thoại chung). Bảng thu gọn: 3 ô Sáng · Chiều · Ngày kèm
+/// kết quả; một tiệc: số cần dùng và kết quả. Cùng dữ liệu, cùng cách ghi với bảng trên máy tính.
+#[component]
+fn TheDienThoai(v: CcdcView) -> impl IntoView {
+    let gon = v.gon;
+    let tiec = v
+        .cot
+        .iter()
+        .filter(|c| c.kieu == "tiec")
+        .map(|c| {
+            view! {
+                <div class=format!("flex flex-wrap items-center gap-2 rounded-xl border border-ui-line px-3 py-2 text-sm {}", if c.sang == Some(false) { CHIEU_BG } else { SANG_BG })>
+                    <span class=hall_class(&c.sanh)>{c.sanh.clone()}</span>
+                    <b>{c.ten.clone()}</b>
+                    <span class="text-xs text-ui-muted">{c.phu.clone()}</span>
+                </div>
+            }
+        })
+        .collect_view();
+    let the = v
+        .hang
+        .iter()
+        .map(|h| {
+            let o = if gon {
+                h.so.iter()
+                    .zip(h.o_ket_qua())
+                    .zip(v.cot.iter())
+                    .enumerate()
+                    .map(|(i, ((s, k), c))| {
+                        let (nen, icon) = match i {
+                            0 => (SANG_BG, "☀ "),
+                            1 => (CHIEU_BG, "☾ "),
+                            _ => ("bg-ui-chip-soft", ""),
+                        };
+                        view! {
+                            <div class=format!("{nen} flex min-w-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-center")>
+                                <span class="text-[11px] text-ui-muted">{format!("{icon}{}", c.ten)}</span>
+                                <span class="font-semibold">{so_hien(*s)}</span>
+                                <span class="*:whitespace-normal!">{o_ket_qua_gon(k)}</span>
+                            </div>
+                        }
+                    })
+                    .collect_view()
+                    .into_any()
+            } else {
+                let so = h
+                    .so
+                    .iter()
+                    .zip(v.cot.iter())
+                    .map(|(s, c)| {
+                        let nhan = if c.kieu == "tiec" { "Cần dùng".to_string() } else { c.ten.clone() };
+                        view! { <span class="text-ui-muted">{nhan}" "<b class="text-ui-ink">{so_hien(*s)}</b></span> }
+                    })
+                    .collect_view();
+                let kq = h.o_ket_qua().map(o_ket_qua_gon).collect_view();
+                view! { <div class="col-span-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">{so}{kq}</div> }.into_any()
+            };
+            view! {
+                <li class="rounded-xl border border-ui-line bg-ui-surface p-3 text-sm">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <b class="min-w-0 [overflow-wrap:anywhere]">{h.ten.clone()}</b>
+                        <span class="whitespace-nowrap text-xs text-ui-muted">"Trong kho "<b class="text-sm text-ui-ink">{h.kho}</b></span>
+                    </div>
+                    <div class="mt-2 grid grid-cols-3 gap-1.5">{o}</div>
+                </li>
+            }
+        })
+        .collect_view();
+    view! {
+        <div class="flex flex-col gap-2 md:hidden">
+            {(!gon).then_some(tiec)}
+            <ul class="m-0 flex list-none flex-col gap-2 p-0">{the}</ul>
+        </div>
     }
 }
 
@@ -289,7 +368,7 @@ fn Bang(v: CcdcView) -> impl IntoView {
         })
         .collect_view();
     view! {
-        <div class=format!("{KHUNG} bang-cuon")>
+        <div class=format!("{KHUNG} bang-cuon max-md:hidden")>
             <table class="w-full border-collapse text-sm">
                 <thead>
                     <tr>
@@ -372,7 +451,7 @@ fn BangGon(v: CcdcView) -> impl IntoView {
         })
         .collect_view();
     view! {
-        <div class=format!("{KHUNG} bang-cuon")>
+        <div class=format!("{KHUNG} bang-cuon max-md:hidden")>
             <table class="w-full border-collapse text-sm">
                 <thead>
                     <tr>
