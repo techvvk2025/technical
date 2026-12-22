@@ -130,6 +130,10 @@ Quy tắc:
   - Code hiện tại khác: "Chưa làm" gồm cả việc quá hạn (`src/api/dashboard.rs`).
 - Biểu đồ "Hoàn thành theo tuần" (chọn quý: "Hoàn thành theo tháng").
   - **Người dùng chốt 22/12/2026 (B có sửa):** mỗi tuần (quý: mỗi tháng) **1 cột**, chia màu chồng lên nhau: **xanh lá = Đã hoàn thành**, **vàng = Sắp đến hạn**, **đỏ = Trễ hạn** (cách đếm T6). Có phần nào thì hiện phần đó. **Số liệu ghi bên trong cột** (từng phần). **Bên dưới cột là tổng.** Kỳ lọc là kỳ sau hôm nay (tương lai, kế hoạch dự kiến) thì cột đổi thành **màu xanh da trời**. Chỉ khi **cả kỳ lọc** nằm sau hôm nay (ví dụ chọn tháng 1/2027) mới đổi xanh da trời; kỳ lọc có chứa hôm nay thì các tuần sau hôm nay vẫn tô vàng (sắp đến hạn) (người dùng chọn b, 22/12/2026). Thay cho 2 cột Kế hoạch / Đã hoàn thành.
+  - ✅ Đã làm 22/12/2026 (`698eee1`, `2cd7240`). Điểm tự chọn, chờ duyệt: phần có việc cao tối thiểu 18px để đọc được số (phần rất nhỏ không đúng tỷ lệ tuyệt đối); chú thích chỉ hiện màu đang có; việc đã làm sớm trong kỳ tương lai vẫn màu xanh lá; chữ số trắng trên nền xanh lá và đỏ, chữ đậm trên nền vàng và xanh da trời.
+
+> 🔒 **CHỐT biểu đồ Tổng quan Bảo trì (22/12/2026):** 1 cột chồng màu, xanh lá = Đã hoàn thành, vàng = Sắp đến hạn, đỏ = Trễ hạn, phần nào có thì hiện, số trong cột, tổng bên dưới; kỳ sau hôm nay thì cột xanh da trời "Kế hoạch dự kiến" · `src/pages/bao_tri/tong_quan/bieu_do_hoan_thanh.rs`, `src/server/maintenance_overview.rs`, commit 2cd7240
+
 - Theo nhóm thiết bị (đã hoàn thành / kế hoạch).
 - Trễ hạn (5 dòng + "Xem cả N việc trễ hạn ›"). Cột: Mã · Thiết bị · Trễ. Đã bỏ cột "Việc" (Claude tự thêm, không có trong code hay Sheet, chưa được duyệt).
 - Sắp đến hạn, 7 ngày tới (T18: code đang 30 ngày, đổi thành 7) (5 dòng + "Xem lịch tháng ›"). Cột: Mã · Thiết bị · Hạn.
