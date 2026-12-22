@@ -3,6 +3,7 @@
 //! nhóm (chọn từ Danh mục thiết bị). Nút "Lưu" chỉ sáng khi có thay đổi.
 //! Bên dưới: "ID chờ admin xác nhận": admin tích từng ID rồi bấm "Xác nhận đổi ID" (sáng khi đã tích ít nhất một ID);
 //! người khác chỉ xem danh sách.
+//! Điện thoại: mỗi nhóm 2 hàng (tên · mã · kiểu đếm, rồi thiết bị), không có hàng tiêu đề cột.
 //! Số nhóm cố định theo Danh sách thiết bị nên các dòng dựng một lần, chỉ ô bên trong đổi theo dữ liệu (gõ không mất con trỏ).
 
 use super::super::chung::*;
@@ -93,7 +94,7 @@ pub fn Nhom(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                 })
             };
             view! {
-                <tr class="border-t border-ui-line-soft align-top">
+                <tr class="border-t border-ui-line-soft align-top max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto_auto] max-md:items-center">
                     <td class="px-2 py-1.5 font-semibold whitespace-nowrap">{n.ten.clone()}</td>
                     <td class="px-2 py-1.5">
                         <input
@@ -120,7 +121,7 @@ pub fn Nhom(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                             <option value="A">"A · Số lượng (nhập tay)"</option>
                         </select>
                     </td>
-                    <td class="px-2 py-1.5">
+                    <td class="px-2 py-1.5 max-md:col-span-3 max-md:pt-0">
                         <div class="flex flex-wrap items-center gap-1.5">{chips}{them}</div>
                     </td>
                 </tr>
@@ -143,7 +144,7 @@ pub fn Nhom(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                 </p>
                 <div class="bang-cuon">
                     <table class="w-full border-collapse text-sm">
-                        <thead>
+                        <thead class="max-md:hidden">
                             <tr>
                                 <th class=TH>"Nhóm"</th>
                                 <th class=format!("{TH} w-24")>"Mã nhóm"</th>

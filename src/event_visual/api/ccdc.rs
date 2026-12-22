@@ -125,6 +125,8 @@ pub struct NhomCcdc {
     pub ten: String,
     pub ma: String,
     pub kieu_dem: String,
+    /// `serde(default)`: tham số hàm server gửi dạng form, danh sách rỗng không có trong nội dung gửi
+    #[serde(default)]
     pub thiet_bi: Vec<String>,
 }
 
