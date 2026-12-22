@@ -92,10 +92,10 @@ fn EventView(e: EventDetail) -> impl IntoView {
         match (q.get("from").as_deref(), num("y"), num("m"), num("d"), num("w")) {
             (Some("month"), Some(y), Some(m), d, _) => {
                 let d = d.map(|d| format!("&d={d}")).unwrap_or_default();
-                (format!("/events?y={y}&m={m}{d}"), "« QUAY LẠI LỊCH THÁNG")
+                (format!("/events?y={y}&m={m}{d}"), "‹ Lịch tiệc tháng")
             }
-            (Some("week"), Some(y), _, _, Some(w)) => (format!("/events/week?y={y}&w={w}"), "« QUAY LẠI LỊCH TUẦN"),
-            _ => (format!("/events/week?y={ey}&w={ew}"), "« QUAY LẠI LỊCH TUẦN"),
+            (Some("week"), Some(y), _, _, Some(w)) => (format!("/events/week?y={y}&w={w}"), "‹ Lịch tiệc tuần"),
+            _ => (format!("/events/week?y={ey}&w={ew}"), "‹ Lịch tiệc tuần"),
         }
     };
     // Trang xem BEO/layout nhớ nơi người dùng đi từ đâu, để nút quay lại cuối cùng vẫn về đúng lịch.
@@ -106,6 +106,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
         format!("{} · {}", e.event_type, e.event_name)
     };
     let when = format!("{} · {} · {}", e.weekday, e.date, slot_label(e.slot));
+    let when_desk = when.clone();
     let beo_href = format!("/events/{}/xem-beo{}", e.id, carry);
     let layout_href = format!("/events/{}/xem-layout{}", e.id, carry);
     let stage_href = format!("/events/{}/stage", e.id);
@@ -116,7 +117,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
             <h1>{title.clone()}</h1>
             <div class="ev-phone-row">
                 <A href=move || back().0 attr:class="back">{move || back().1}</A>
-                <span class="eyebrow">{when.clone()}</span>
+                <span class="eyebrow">{when}</span>
             </div>
             <div class="head-actions">
                 {e.has_pdf
@@ -148,10 +149,14 @@ fn EventView(e: EventDetail) -> impl IntoView {
                     }
                 })}
         </div>
-        <A href=move || back().0 attr:class="back ev-desk">{move || back().1}</A>
+        // Máy tính: tên tiệc ở trên; nút quay lại và "thứ · ngày · buổi" dời xuống hàng dưới tên (người dùng 22/12/2026),
+        // giống bản điện thoại.
         <div class="detail-head ev-desk">
-            <p class="eyebrow">{when}</p>
             <h1>{title.clone()}</h1>
+            <div class="detail-sub-row">
+                <A href=move || back().0 attr:class="back">{move || back().1}</A>
+                <span class="eyebrow">{when_desk}</span>
+            </div>
             <div class="head-actions">
                 {if e.has_pdf {
                     view! {
@@ -176,6 +181,10 @@ fn EventView(e: EventDetail) -> impl IntoView {
                             </A>
                         }
                     })}
+                // Bản vẽ: ba nút cùng một hàng (Chi tiết BEO · Xem layout · Mô phỏng sân khấu), không để trong mục Kỹ thuật.
+                <A href=format!("/events/{}/stage", e.id) attr:class="btn sim">
+                    "MÔ PHỎNG SÂN KHẤU ▸"
+                </A>
             </div>
         </div>
         <div class="grid">

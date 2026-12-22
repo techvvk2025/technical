@@ -30,8 +30,6 @@
 |---|---|---|
 | (không có việc đang làm dở) | | |
 
-- **Nút Mô phỏng sân khấu (máy tính)** lên hàng nút đầu trang Chi tiết tiệc (`lich-tiec.md` mục 2 "Ba nút cùng một hàng", mục 4 "Dời nút"). Điện thoại đã làm từ 20/12; máy tính còn trong mục Kỹ thuật (lần kiểm 21/12 ghi nhầm "đã làm"). Code xong ở nhánh `lich-tiec-nut-mo-phong` (`b865110`, worktree `/home/user/technical-dev-mp`), **chờ chạy test sau khi trang Hướng dẫn vận hành build xong** rồi merge.
-
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
 
 Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định trong docs → làm luôn, không hỏi lại). Danh sách đã kiểm bằng ảnh chụp app bản `bc76473` (21/12/2026):
@@ -71,6 +69,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Quy tắc: tối ưu ngay khi viết code (`quy-trinh-repo.md` đầu file + mục 5.1); mục 7 cách làm việc | `0c2b0ad`, `274cac5`, `cf87079` |
 | 22/12 | `docs/tien-do.md` (tiến độ, bàn giao) + `CLAUDE.md` (file đầu vào cho AI) | `3d2d5ad`, commit này |
 | 22/12 | Lịch tiệc: bỏ glitch, bỏ chữ in hoa bằng CSS (font Be Vietnam Pro đã có từ TASK-132), Lịch tuần 1 cột | merge `b98db22` (650 test qua) |
+| 22/12 | Chi tiết tiệc (máy tính): nút Mô phỏng lên hàng nút đầu trang; tên tiệc trên, hàng dưới quay lại · thứ ngày buổi; 6 ô 3 cột (điện thoại 2 cột). 655 test qua, ảnh máy tính + iPhone, người dùng duyệt | nhánh `lich-tiec-nut-mo-phong` (merge commit này) |
 | 22/12 | CHECKS-CC-DC ô 13 Nhóm thiết bị (1a 2b 3a 4a): nhóm dùng chung Danh sách thiết bị, kiểu đếm A/B theo nhóm, Có trong kho kiểu B tự đếm, đổi phần nhóm trong ID chờ admin xác nhận; migration `kho_cc_dc/0003` | `8375dfc`, `a322816`, merge `9d2d652` (655 test qua) |
 | 22/12 | Hồ sơ nhóm D: STT tự đánh, đổi tên nút "+ Thêm file / hồ sơ", bỏ chữ giải thích và dòng "tối đa … MB" (lỗi khi Lưu ghi rõ giới hạn), điện thoại ô chọn Thư mục hồ sơ; 6 điểm tự chọn ở `ho-so.md` mục 4 | `83f5eab`, merge `0bc1a41` (655 test qua) |
 
