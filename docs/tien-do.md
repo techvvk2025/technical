@@ -30,6 +30,8 @@
 |---|---|---|
 | (không có việc đang làm dở) | | |
 
+- **Nút Mô phỏng sân khấu (máy tính)** lên hàng nút đầu trang Chi tiết tiệc (`lich-tiec.md` mục 2 "Ba nút cùng một hàng", mục 4 "Dời nút"). Điện thoại đã làm từ 20/12; máy tính còn trong mục Kỹ thuật (lần kiểm 21/12 ghi nhầm "đã làm"). Code xong ở nhánh `lich-tiec-nut-mo-phong` (`b865110`, worktree `/home/user/technical-dev-mp`), **chờ chạy test sau khi trang Hướng dẫn vận hành build xong** rồi merge.
+
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
 
 Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định trong docs → làm luôn, không hỏi lại). Danh sách đã kiểm bằng ảnh chụp app bản `bc76473` (21/12/2026):
