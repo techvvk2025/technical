@@ -11,7 +11,7 @@
 //! | `ui` | thẻ trang chủ (`UpcomingCard`, `MonthCard`) và panel Cài đặt (`MailScanPanel`, `MatchPanel`) | trang chủ, Cài đặt |
 //! | `http` | đường dẫn thuần HTTP: `GET /events/{id}/pdf` và `GET /events/{id}/layout-pdf` | `src/main.rs` |
 //! | `sync` | đồng bộ lịch Banquet từ Google Sheet | test tích hợp |
-//! | `khoi_dong` | bước sửa dữ liệu lúc khởi động (L025: mã bộ phận "KT" của kho CC-DC) | `src/main.rs` |
+//! | `khoi_dong` | bước sửa dữ liệu lúc khởi động (L025: mã bộ phận "KT" của kho CC-DC; L030: đọc lại phiếu BEO đã lưu) | `src/main.rs` |
 //!
 //! Việc của gói và các phụ thuộc được phép (danh sách trắng) nằm trong `tests/lich_tiec_isolation.rs`.
 
@@ -52,4 +52,5 @@ pub mod sync {
 #[cfg(feature = "ssr")]
 pub mod khoi_dong {
     pub use super::server::ccdc::bo_phan_kt::chay_khi_khoi_dong as sua_ma_bo_phan_ccdc;
+    pub use super::server::doc_lai::chay_nen as doc_lai_beo;
 }

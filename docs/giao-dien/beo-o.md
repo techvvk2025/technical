@@ -57,7 +57,7 @@ Người dùng chọn lại từng ô (dùng hay không, cho bộ phận nào, �
 | O02, O04, O12, O15, O17, O19, O21, O23, O24, O25, O27, O28 | Không dùng | — |
 
 - **O13 (đã làm code 21/12/2026):** đọc số khách set mặn / set chay từ ô "CỤ THỂ" (ví dụ "Set menu mặn - share (x400)", "Set menu chay - portion (x01)"), dùng thay cho dòng đầu O14; O13 không đọc được thì vẫn lấy từ dòng đầu O14 như cũ.
-  - Đọc: mục "CỤ THỂ" ở cột nhãn bên trái, như các mục khác; mỗi dòng giữ riêng (không ghép dòng). Lưu ở cột `events.specifics_text` (`migrations_nhom/tiec/0004_o_beo_cu_the.sql`). BEO quét trước bản này chưa có O13: tính theo dòng đầu O14 như cũ, quét lại mail thì có.
+  - Đọc: mục "CỤ THỂ" ở cột nhãn bên trái, như các mục khác; mỗi dòng giữ riêng (không ghép dòng). Lưu ở cột `events.specifics_text` (`migrations_nhom/tiec/0004_o_beo_cu_the.sql`). BEO quét trước bản này chưa có O13: tính theo dòng đầu O14 như cũ, app tự đọc lại từ PDF đã lưu lúc khởi động (L030).
   - Tách số (Claude tự chọn): bỏ dấu, không phân biệt hoa thường; chữ "mặn" / "chay" chọn loại, số "xN" / "x N" ngay sau là số khách của loại đó (số bị ngắt sang dòng sau vẫn nhận); số không có "mặn" / "chay" đứng trước thì bỏ qua; nhiều dòng cùng loại thì cộng.
   - Ghép với O14 (Claude tự chọn): loại có số ở O13 và O14 có đúng một set cùng loại thì set đó lấy số O13. O14 không có set loại đó, hoặc có nhiều set cùng loại (không biết chia): giữ số dòng đầu set O14. Set không có dòng đầu "Set Menu …" tính là set Mặn.
 

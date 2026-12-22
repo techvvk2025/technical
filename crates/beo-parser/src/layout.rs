@@ -77,6 +77,11 @@ impl OutputDev for Collector {
     }
 }
 
+/// Gộp khoảng trắng và bỏ ký tự 0x00: có phiếu thật chứa ký tự này, PostgreSQL từ chối lưu nên cả phiếu bị lỗi (L030).
+fn clean(text: &str) -> String {
+    text.split(|c: char| c.is_whitespace() || c == '\0').filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
 /// Đọc PDF từ bộ nhớ và trả về các đoạn text đã sắp theo trang, từ trên xuống, trái sang phải.
 pub fn extract_items(bytes: &[u8]) -> Result<Vec<Item>, String> {
     let doc = Document::load_mem(bytes).map_err(|e| format!("không đọc được PDF: {e}"))?;
@@ -145,8 +150,17 @@ fn group(mut chars: Vec<Ch>) -> Vec<Item> {
         }
     }
     for it in &mut items {
-        it.text = it.text.split_whitespace().collect::<Vec<_>>().join(" ");
+        it.text = clean(&it.text);
     }
     items.retain(|i| !i.text.is_empty());
     items
+}
+
+#[cfg(test)]
+mod clean_tests {
+    #[test]
+    fn drops_nul_and_joins_spaces() {
+        assert_eq!(super::clean("quạt  trong\u{a0}sảnh \0"), "quạt trong sảnh");
+        assert_eq!(super::clean("\0"), "");
+    }
 }
