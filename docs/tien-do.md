@@ -53,17 +53,10 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Duyệt 6 điểm tự chọn Hồ sơ nhóm D (`ho-so.md` mục 4).
 - Duyệt điểm tự chọn Hướng dẫn vận hành (15 điểm, `ho-so.md` mục 2 "Hướng dẫn vận hành").
 - Duyệt điểm tự chọn khung ảnh dùng chung (12 điểm, `read.md` mục 9n "Điểm tự chọn").
-- **Sửa chữa — câu hỏi (22/12/2026, kèm đề xuất):**
-  1. Thiếu vật tư / Chờ nhà thầu: người báo được cập nhật bằng quyền nào (hiện chỉ người nhận sửa + Admin)? Đề xuất: người tạo phiếu và người nhận sửa, không cần quyền mới.
-  2. Cửa sổ Thêm vật tư: cột "Đã có" lưu theo từng dòng vật tư (có / chưa) và "Đủ vật tư, chuyển sửa" chỉ bấm được khi mọi dòng "Đã có"? Đề xuất: ô tick mỗi dòng, nút luôn bấm được.
-  3. Cửa sổ Cập nhật nhà thầu: phản hồi và ngày hẹn ghi vào cột Sheet nào? Đề xuất: ghép vào cột phản hồi kỹ thuật ("Nhà thầu: … · hẹn dd/mm/yyyy"), không thêm cột.
-  4. Cửa sổ Nhận sửa (giao người theo dõi, Chờ duyệt · <kết quả>, Duyệt / Trả lại) và quyền theo bộ phận kỹ thuật: cần chốt "bộ phận kỹ thuật" là bộ phận nào (chọn ở Cài đặt?). Đề xuất: ô chọn bộ phận kỹ thuật ở Cài đặt ứng dụng › MAINTENANCE REQUIRED.
-  5. Quyền E5 "Kết quả: Đang theo dõi": hiện tạm cho người nhận sửa + Admin. Đề xuất giữ tới khi làm Cài đặt ứng dụng (nhóm C).
-  6. Nhãn trạng thái WAITING_VENDOR trên thẻ: giữ "Chờ nhà thầu" (bảng nút chính) hay đổi "Chờ nhà thầu phản hồi" (dòng "Nhãn trạng thái … cũng phải đổi theo")? Hiện giữ "Chờ nhà thầu". Đề xuất: giữ.
-  7. Bộ lọc kỳ mặc định tháng này nên phiếu còn mở của tháng trước bị ẩn. Đề xuất: tab Chờ xử lý / Đang sửa / Đang chờ bỏ qua kỳ, chỉ tab Đã đóng lọc kỳ.
-  8. Nhãn trên trang Danh sách thiết bị hiện "Đang theo dõi" cho mọi người (phiếu chỉ kỹ thuật thấy). Đề xuất: người ngoài kỹ thuật thấy "Đang sửa".
-  9. Mục con menu Sửa chữa: chờ trang Tổng quan (nhóm C).
-  10. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026).
+- **Sửa chữa:** 7 câu đã chốt 22/12/2026 (ghi ở `sua-chua.md` mục 4 "Người dùng chốt 22/12/2026"). Còn chờ:
+  1. Nhãn "Chờ nhà thầu" trên thẻ: đề xuất giữ.
+  2. Mục con menu Sửa chữa: chờ trang Tổng quan (nhóm C).
+  3. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026).
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
