@@ -5,6 +5,8 @@
 
 **Cập nhật lần cuối:** 22/12/2026 · dev `main` = `274cac5` (sau đó có thêm commit của file này).
 
+> **Chế độ tự làm (anh yêu cầu 22/12/2026):** "Task có sẵn, em tự lên lịch làm. Xong phần nào tự làm tiếp cho đến khi hoàn thành; hết token thì khi có lại tự chạy. Chỉ hỏi anh khi cần anh chốt." → Làm lần lượt mục 3 (nhóm D trước); việc cần chốt thì ghi câu hỏi (có đề xuất) vào mục 4 rồi chuyển việc khác. Có lịch kiểm tra tự động 2 giờ/lần trong phiên Claude Code đang làm.
+
 ## 0. Đọc theo thứ tự này
 
 (`CLAUDE.md` ở thư mục gốc trỏ về đây; Claude Code tự đọc file đó khi mở repo.)
