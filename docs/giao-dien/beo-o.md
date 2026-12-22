@@ -62,4 +62,5 @@ Người dùng chọn lại từng ô (dùng hay không, cho bộ phận nào, �
   - Ghép với O14 (Claude tự chọn): loại có số ở O13 và O14 có đúng một set cùng loại thì set đó lấy số O13. O14 không có set loại đó, hoặc có nhiều set cùng loại (không biết chia): giữ số dòng đầu set O14. Set không có dòng đầu "Set Menu …" tính là set Mặn.
 
 > 🔒 **CHỐT O13:** đọc ô "CỤ THỂ" lấy số khách set Mặn / set Chay, thay dòng đầu O14; không có thì giữ dòng đầu O14 · `crates/beo-parser/src/parse.rs`, `src/event_visual/server/ccdc/doc_beo.rs`, `migrations_nhom/tiec/0004_o_beo_cu_the.sql`, commit c53e09f
+> 🔒 **CHỐT O13 (22/12/2026):** người dùng đồng ý 5 điểm tự chọn; O13 chỉ dùng cho CHECKS-CC-DC, không đổi logic quét mail (`mail.rs` giữ nguyên) · merge b9359f2
 - Cột "hiện ở đâu": chưa chọn, giữ như app hiện tại.
