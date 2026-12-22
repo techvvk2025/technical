@@ -962,4 +962,5 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
   1. Lúc khởi động, app chạy nền đọc lại PDF đã lưu (`events.pdf`) của phiếu có `beo_ban_doc` nhỏ hơn `beo_parser::BAN_DOC` (`server/doc_lai.rs`, `migrations_nhom/tiec/0005_ban_doc_beo.sql`): số khách, ô 13, 14, 16, 18, 20. Không quét mail, không đổi ô khác. Sau này đọc thêm ô BEO thì tăng `BAN_DOC`.
   2. Ô kết quả: thiếu → "-N" / "Thiếu N"; còn tiệc chưa tính được → "Chưa đủ dữ liệu"; còn lại "Đủ" (màn hình, trang in, Excel dùng chung `HangCcdc::o_ket_qua`). Câu báo đổi thành "App chưa đọc được số khách từ BEO".
   3. `guests_below`: tìm số tới hàng "THỰC ĐƠN" thay cho giới hạn 30 điểm (phiếu thật đã ở mức 29).
+  4. Thử với 3 phiếu thật thấy một phiếu có ký tự 0x00 trong chữ, PostgreSQL từ chối lưu cả phiếu. `beo-parser/src/layout.rs` (`clean`) bỏ ký tự này. [Suy luận] Quét mail phiếu như vậy trước đây báo "lỗi khi lưu vào cơ sở dữ liệu".
 - **Người dùng kiểm tra:** đồng bộ lên `technical`, chờ Live, mở CHECKS-CC-DC tuần 21/12 – 27/12: dòng báo thiếu số khách hết ở các phiếu có ghi số khách.

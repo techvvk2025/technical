@@ -41,6 +41,7 @@ async fn mot_phieu(
         }
     };
     let b_ref = b.as_ref();
+    let mut doc_duoc = b.is_some();
     // `revision` và `beo_ban_doc`: phiếu vừa được quét mail ghi đè trong lúc đọc thì thôi, dữ liệu mới hơn thắng.
     sqlx::query(
         "UPDATE events SET beo_ban_doc = $1, \
@@ -62,8 +63,18 @@ async fn mot_phieu(
     .bind(id)
     .bind(lan)
     .execute(pool)
-    .await?;
-    Ok(Some(((ngay, id), b.is_some())))
+    .await
+    .map(|_| ())
+    .or_else(|e| match e {
+        // Database từ chối riêng phiếu này: ghi log rồi làm phiếu kế tiếp (lần khởi động sau thử lại).
+        sqlx::Error::Database(d) => {
+            tracing::error!("Đọc lại BEO: phiếu số {id} không lưu được: {d}");
+            doc_duoc = false;
+            Ok(())
+        }
+        e => Err(e),
+    })?;
+    Ok(Some(((ngay, id), doc_duoc)))
 }
 
 /// Đọc lại mọi phiếu cũ: (số phiếu đọc được, số phiếu không đọc được).
