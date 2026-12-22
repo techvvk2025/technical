@@ -3,7 +3,7 @@
 > Mục đích: người mới (hoặc AI mới) đọc trong vài phút là biết **đã làm gì, đang làm gì, làm gì tiếp**, không làm trùng.
 > **Quy tắc:** xong mỗi phần (merge vào `main`) hoặc người dùng trả lời một câu hỏi → **cập nhật file này ngay** (mục 1–4), ghi ngày và commit. Không xóa dòng cũ ở mục 5; chỉ chuyển việc từ mục 2/3 xuống mục 5.
 
-**Cập nhật lần cuối:** 22/12/2026 · dev `main` = `274cac5` (sau đó có thêm commit của file này).
+**Cập nhật lần cuối:** 22/12/2026 · dev `main` = `9d2d652` (sau đó có thêm commit của file này).
 
 > **Chế độ tự làm (anh yêu cầu 22/12/2026):** "Task có sẵn, em tự lên lịch làm. Xong phần nào tự làm tiếp cho đến khi hoàn thành; hết token thì khi có lại tự chạy. Chỉ hỏi anh khi cần anh chốt." → Làm lần lượt mục 3 (nhóm D trước); việc cần chốt thì ghi câu hỏi (có đề xuất) vào mục 4 rồi chuyển việc khác. Có lịch kiểm tra tự động 2 giờ/lần trong phiên Claude Code đang làm.
 
@@ -28,13 +28,13 @@
 
 | Việc | Ở đâu | Trạng thái |
 |---|---|---|
-| CHECKS-CC-DC: ô 13 Nhóm thiết bị + nối "Có trong kho" với Danh sách thiết bị | nhánh `ccdc-o13-nhom` | Người dùng chọn 1a 2b 3a 4a (22/12/2026, ghi ở `task-ccdc-cai-dat.md` cuối file). Đang viết code |
+| (không có việc đang làm dở) | | |
 
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
 
 Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định trong docs → làm luôn, không hỏi lại). Danh sách đã kiểm bằng ảnh chụp app bản `bc76473` (21/12/2026):
 
-1. **Lịch tiệc + CHECKS-CC-DC** — giao diện sáng + Lịch tuần 1 cột xong (mục 5); ô 13 + Có trong kho đang làm (mục 2). Còn lại của Lịch tiệc (làm sau các nhóm dưới):
+1. **Lịch tiệc + CHECKS-CC-DC** — giao diện sáng + Lịch tuần 1 cột xong; ô 13 + Có trong kho xong (mục 5). CHECKS-CC-DC còn: bản điện thoại; từ khóa BEO, ô BEO của nhóm (2b, để sau). Còn lại của Lịch tiệc (làm sau các nhóm dưới):
    - Chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›", "◀ TUẦN TRƯỚC", "CHI TIẾT ›", "NGÀY ĐÃ QUA… BẤM ĐỂ XEM") — theo mục "Chữ" ở `lich-tiec.md` mục 1.
    - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
 2. **Hồ sơ** (`ho-so.md` mục 4): STT tự đánh (đang lấy từ Sheet) · trang Hướng dẫn vận hành (chưa có) · điện thoại: cây thư mục đang ẩn mà chưa có ô chọn thay.
@@ -46,6 +46,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
 - Đẩy dev `main` sang repo deploy và kiểm tra Render (mục 1).
+- Duyệt 12 điểm tự chọn của CHECKS-CC-DC ô 13 + Có trong kho (`task-ccdc-cai-dat.md`, mục "Ô 13 Nhóm thiết bị…").
 - Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L029. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
 - Năng Lượng G5: cách tính "Điều kiện kiểm tra", tên cột "Chỉ số điện tòa nhà".
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
@@ -63,6 +64,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Quy tắc: tối ưu ngay khi viết code (`quy-trinh-repo.md` đầu file + mục 5.1); mục 7 cách làm việc | `0c2b0ad`, `274cac5`, `cf87079` |
 | 22/12 | `docs/tien-do.md` (tiến độ, bàn giao) + `CLAUDE.md` (file đầu vào cho AI) | `3d2d5ad`, commit này |
 | 22/12 | Lịch tiệc: bỏ glitch, bỏ chữ in hoa bằng CSS (font Be Vietnam Pro đã có từ TASK-132), Lịch tuần 1 cột | merge `b98db22` (650 test qua) |
+| 22/12 | CHECKS-CC-DC ô 13 Nhóm thiết bị (1a 2b 3a 4a): nhóm dùng chung Danh sách thiết bị, kiểu đếm A/B theo nhóm, Có trong kho kiểu B tự đếm, đổi phần nhóm trong ID chờ admin xác nhận; migration `kho_cc_dc/0003` | `8375dfc`, `a322816`, merge `9d2d652` (655 test qua) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 
