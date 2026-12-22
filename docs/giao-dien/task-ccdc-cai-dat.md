@@ -128,3 +128,4 @@ Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi vi�
 
 > 🔒 **CHỐT ô 13 + Có trong kho (1a 2b 3a 4a, 22/12/2026):** nhóm = Nhóm thiết bị của Danh sách thiết bị, kiểu đếm A/B theo nhóm, Có trong kho kiểu B tự đếm (cùng nhóm + tên, bỏ ngưng/xóa), đổi phần nhóm trong ID chỉ khi admin xác nhận; 12 điểm tự chọn ở trên chờ người dùng duyệt · `migrations_nhom/kho_cc_dc/0003_nhom_thiet_bi.sql`, `src/event_visual/server/ccdc/nhom.rs`, `src/event_visual/giao_dien/ccdc/cai_dat/nhom.rs`, commit 8375dfc, a322816
 
+> 🔒 **CHỐT 12 điểm tự chọn ô 13 + Có trong kho (22/12/2026):** người dùng "Ok" — đồng ý cả 12 điểm · merge 9d2d652

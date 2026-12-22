@@ -37,7 +37,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
 1. **Lịch tiệc + CHECKS-CC-DC** — giao diện sáng + Lịch tuần 1 cột xong; ô 13 + Có trong kho xong (mục 5). CHECKS-CC-DC còn: bản điện thoại; từ khóa BEO, ô BEO của nhóm (2b, để sau). Còn lại của Lịch tiệc (làm sau các nhóm dưới):
    - Chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›", "◀ TUẦN TRƯỚC", "CHI TIẾT ›", "NGÀY ĐÃ QUA… BẤM ĐỂ XEM") — theo mục "Chữ" ở `lich-tiec.md` mục 1.
    - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
-2. **Hồ sơ** (`ho-so.md` mục 4): STT tự đánh (đang lấy từ Sheet) · trang Hướng dẫn vận hành (chưa có) · điện thoại: cây thư mục đang ẩn mà chưa có ô chọn thay.
+2. **Hồ sơ** (`ho-so.md` mục 4) — đang làm nhánh `ho-so-nhom-d`; sau đó làm trang **Hướng dẫn vận hành** (đã chốt 22/12/2026, `ho-so.md` mục "Hướng dẫn vận hành"): STT tự đánh (đang lấy từ Sheet) · trang Hướng dẫn vận hành (chưa có) · điện thoại: cây thư mục đang ẩn mà chưa có ô chọn thay.
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
 4. **Bảo trì** (`bao-tri.md` mục 5): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs:198,203`, `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
 
@@ -46,12 +46,9 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
 - Đẩy dev `main` sang repo deploy và kiểm tra Render (mục 1).
-- Duyệt 12 điểm tự chọn của CHECKS-CC-DC ô 13 + Có trong kho (`task-ccdc-cai-dat.md`, mục "Ô 13 Nhóm thiết bị…").
 - Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L029. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
 - Năng Lượng G5: cách tính "Điều kiện kiểm tra", tên cột "Chỉ số điện tòa nhà".
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
-
-- **Hồ sơ › Hướng dẫn vận hành (cần chốt trước khi viết code, hỏi 22/12/2026):** (1) nguồn: tab Sheet "HUONG DAN VAN HANH" trong file Sheet của Hồ sơ + thư mục Drive "Huong dan van hanh" trong thư mục Hồ sơ (đề xuất); (2) cột: Tên hướng dẫn · Nhóm · Mã thiết bị · Phiên bản · Ngày cập nhật · File · Ghi chú (đề xuất); (3) nhóm lọc: dùng Nhóm thiết bị của Danh sách thiết bị (đề xuất) hay 6 nhóm cố định của bản vẽ (Điện, Nước, PCCC, Thang máy, Điều hòa, Bếp); (4) ai được thêm: quyền như "Thêm file / hồ sơ" (đề xuất).
 
 ## 5. Đã xong gần đây (để không làm trùng)
 

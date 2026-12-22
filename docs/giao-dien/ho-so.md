@@ -74,6 +74,7 @@ Trang mới, bố cục giống Danh sách hồ sơ. Code viết sau.
 - **Bảng:** STT (1, 2, 3… theo danh sách đang hiển thị) · Tên hướng dẫn · Nhóm · Thiết bị · Phiên bản · Cập nhật · nút "Xem hướng dẫn ▸" / "+ File".
 - **Nguồn dữ liệu (H5, đã chốt):** như Hồ sơ: một tab Google Sheet riêng và một thư mục Drive riêng. Bản vẽ trang này là tạm thời. Tên tab, tên thư mục, các cột và các nhóm: chỉ hỏi khi người dùng yêu cầu viết code trang này.
 - Các cột, các nhóm và nội dung mẫu trong bản vẽ do Claude tự đặt, chưa được duyệt, chưa có trong code.
+- **Người dùng chốt (22/12/2026, "Ok" theo đề xuất):** nguồn = tab Sheet "HUONG DAN VAN HANH" trong file Sheet của Hồ sơ + thư mục Drive "Huong dan van hanh" trong thư mục Hồ sơ · cột: Tên hướng dẫn · Nhóm · Mã thiết bị · Phiên bản · Ngày cập nhật · File · Ghi chú · nhóm lọc dùng Nhóm thiết bị của Danh sách thiết bị (thay 6 nhóm mẫu) · quyền thêm như "Thêm file / hồ sơ".
 
 ## 3. Điện thoại
 
