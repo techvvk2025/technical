@@ -113,7 +113,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
         // Điện thoại: đầu trang giữ cố định khi cuộn (tên tiệc; quay lại · thời gian; các nút mở thẻ).
         // Chỉ đổi chỗ hiển thị, cùng đường dẫn và điều kiện hiện nút như bản máy tính bên dưới.
         <div class="ev-phone-head">
-            <h1 class="glitch" data-text=title.clone()>{title.clone()}</h1>
+            <h1>{title.clone()}</h1>
             <div class="ev-phone-row">
                 <A href=move || back().0 attr:class="back">{move || back().1}</A>
                 <span class="eyebrow">{when.clone()}</span>
@@ -151,7 +151,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
         <A href=move || back().0 attr:class="back ev-desk">{move || back().1}</A>
         <div class="detail-head ev-desk">
             <p class="eyebrow">{when}</p>
-            <h1 class="glitch" data-text=title.clone()>{title.clone()}</h1>
+            <h1>{title.clone()}</h1>
             <div class="head-actions">
                 {if e.has_pdf {
                     view! {
