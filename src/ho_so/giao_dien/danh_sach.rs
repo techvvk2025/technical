@@ -21,13 +21,10 @@ fn ListInner() -> impl IntoView {
     // Some(khóa) = đang mở cửa sổ thêm file (khóa rỗng = chưa chọn hạng mục)
     let add = RwSignal::new(None::<String>);
     view! {
-        <div class="hs-head">
-            <h1>"Danh sách hồ sơ"</h1>
-        </div>
-        <Suspense fallback=|| view! { <p class="hs-loading">"ĐANG TẢI DANH SÁCH…"</p> }>
+        <Suspense fallback=|| view! { {plain_head()} <p class="hs-loading">"Đang tải danh sách…"</p> }>
             {move || list.get().map(|r| match r {
                 Ok(v) => view! { <ListBody v=v add=add /> }.into_any(),
-                Err(e) => view! { <p class="hs-note err" role="alert">{err_text(&e)}</p> }.into_any(),
+                Err(e) => view! { {plain_head()} <p class="hs-note err" role="alert">{err_text(&e)}</p> }.into_any(),
             })}
         </Suspense>
         {move || add.get().map(|k| view! {
@@ -40,11 +37,17 @@ fn ListInner() -> impl IntoView {
     }
 }
 
+/// Hàng tiêu đề khi chưa có danh sách (đang tải, lỗi, chưa khai báo nguồn).
+fn plain_head() -> impl IntoView {
+    view! { <div class="hs-head"><h1>"Danh sách hồ sơ"</h1></div> }
+}
+
 #[component]
 fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
     let features = expect_context::<FeaturesContext>();
     if !v.configured {
         return view! {
+            {plain_head()}
             <div class="hs-note info">
                 "Chưa khai báo nguồn dữ liệu cho Hồ sơ kỹ thuật. Admin vào "
                 <A href="/settings?tab=sources">"Cài đặt → Nguồn dữ liệu → Hồ sơ kỹ thuật"</A>
@@ -54,7 +57,7 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
         .into_any();
     }
     if let Some(p) = v.problem.clone() {
-        return view! { <p class="hs-note err" role="alert">{p}</p> }.into_any();
+        return view! { {plain_head()} <p class="hs-note err" role="alert">{p}</p> }.into_any();
     }
     let filter = RwSignal::new("all".to_string());
     let kind = RwSignal::new(String::new());
@@ -92,23 +95,25 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
             </button>
         }
     };
-    let chip = move |label: &'static str, key: &'static str| {
-        view! {
-            <button
-                type="button"
-                class=move || format!("hs-chip{}", if filter.get() == key { " on" } else { "" })
-                on:click=move |_| filter.set(key.to_string())
-            >
-                {label}
-            </button>
-        }
-    };
     let show_add = move || can_add && feature_visible(features, Some("hoso.add"));
 
     view! {
-        <div class="hs-bar">
+        <div class="hs-head">
+            <h1>"Danh sách hồ sơ"</h1>
+            <input
+                class="hs-in"
+                type="search"
+                aria-label="Tìm hồ sơ"
+                placeholder="Tìm theo tên hồ sơ…"
+                prop:value=move || q.get()
+                on:input=move |ev| q.set(event_target_value(&ev))
+            />
+            <select class="hs-sel" aria-label="Loại hồ sơ" on:change=move |ev| kind.set(event_target_value(&ev))>
+                <option value="">"Loại hồ sơ: Tất cả"</option>
+                {kinds.into_iter().map(|k| view! { <option value=k.clone()>{k.clone()}</option> }).collect_view()}
+            </select>
             {move || show_add().then(|| view! {
-                <button type="button" class="hs-btn fill" style="margin-left:auto" on:click=move |_| add.set(Some(String::new()))>
+                <button type="button" class="hs-btn fill" on:click=move |_| add.set(Some(String::new()))>
                     "+ Thêm file / hồ sơ"
                 </button>
             })}
@@ -119,23 +124,6 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
             {sum("Còn hiệu lực".to_string(), c.valid, "g", "g")}
             {(c.no_date > 0).then(|| sum("Chưa có hạn".to_string(), c.no_date, "n", "t"))}
             {sum("Tổng hồ sơ".to_string(), c.total, "all", "t")}
-        </div>
-        <div class="hs-bar">
-            <input
-                class="hs-in"
-                type="search"
-                placeholder="🔍 Tìm theo tên hồ sơ…"
-                prop:value=move || q.get()
-                on:input=move |ev| q.set(event_target_value(&ev))
-            />
-            {chip("TẤT CẢ", "all")}
-            {chip("HẾT HẠN", "r")}
-            {chip("SẮP HẾT HẠN", "a")}
-            {chip("CÒN HIỆU LỰC", "g")}
-            <select class="hs-sel" on:change=move |ev| kind.set(event_target_value(&ev))>
-                <option value="">"Loại hồ sơ: Tất cả"</option>
-                {kinds.into_iter().map(|k| view! { <option value=k.clone()>{k.clone()}</option> }).collect_view()}
-            </select>
         </div>
         <div class="hs-list">
             <div class="hs-cols">

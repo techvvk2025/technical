@@ -228,7 +228,7 @@ pub struct BeoCard {
 pub struct BeoDay {
     /// YYYY-MM-DD
     pub date: String,
-    /// "THỨ 7", "CN"
+    /// "Thứ 7", "CN"
     pub label: String,
     /// "12/12"
     pub display: String,
@@ -244,7 +244,7 @@ pub struct BeoDay {
 pub struct BeoWeek {
     pub year: i32,
     pub week: u32,
-    /// "07/12" và "13/12"
+    /// "07/12" và "13/12/2026"
     pub from: String,
     pub to: String,
     pub prev: (i32, u32),

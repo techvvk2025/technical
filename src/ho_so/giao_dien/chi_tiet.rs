@@ -30,19 +30,19 @@ fn ViewerInner() -> impl IntoView {
         |(k, id)| async move { hoso_item(k).await.map(|d| (d.row.key.clone(), d.files.into_iter().find(|f| f.id == id))) },
     );
     view! {
-        <Suspense fallback=|| view! { <p class="hs-loading">"ĐANG TẢI FILE…"</p> }>
+        <Suspense fallback=|| view! { <p class="hs-loading">"Đang tải file…"</p> }>
             {move || detail.get().map(|r| match r {
                 Ok((key, Some(f))) if f.viewable => {
                     view! { <TrinhXem loai=f.xem.clone() url=view_url(&f) ten=f.name.clone() dong=format!("/ho-so/{key}") tai=format!("/ho-so/tep/{}?dl=1", f.id)/> }.into_any()
                 }
                 Ok((key, _)) => view! {
                     <p class="hs-note err" role="alert">"Không tìm thấy file này trong hạng mục, hoặc định dạng này không xem trong app được."</p>
-                    <A href=format!("/ho-so/{key}") attr:class="hs-btn fill">"« QUAY LẠI HỒ SƠ"</A>
+                    <A href=format!("/ho-so/{key}") attr:class="hs-btn fill">"‹ Quay lại hồ sơ"</A>
                 }
                 .into_any(),
                 Err(e) => view! {
                     <p class="hs-note err" role="alert">{err_text(&e)}</p>
-                    <A href="/ho-so" attr:class="hs-btn fill">"« QUAY LẠI DANH SÁCH"</A>
+                    <A href="/ho-so" attr:class="hs-btn fill">"‹ Danh sách hồ sơ"</A>
                 }
                 .into_any(),
             })}
@@ -65,12 +65,12 @@ fn ItemInner() -> impl IntoView {
     );
     let add = RwSignal::new(None::<String>);
     view! {
-        <Suspense fallback=|| view! { <p class="hs-loading">"ĐANG TẢI HỒ SƠ…"</p> }>
+        <Suspense fallback=|| view! { <p class="hs-loading">"Đang tải hồ sơ…"</p> }>
             {move || detail.get().map(|r| match r {
                 Ok(d) => view! { <ItemBody d=d add=add /> }.into_any(),
                 Err(e) => view! {
                     <p class="hs-note err" role="alert">{err_text(&e)}</p>
-                    <A href="/ho-so" attr:class="hs-btn fill">"« QUAY LẠI DANH SÁCH"</A>
+                    <A href="/ho-so" attr:class="hs-btn fill">"‹ Danh sách hồ sơ"</A>
                 }
                 .into_any(),
             })}
@@ -154,33 +154,31 @@ fn ItemBody(d: ItemDetail, add: RwSignal<Option<String>>) -> impl IntoView {
     let key_for_view = StoredValue::new(d.row.key.clone());
 
     view! {
+        // Hàng tiêu đề: tên hạng mục + tình trạng · ‹ Danh sách hồ sơ · Tải file · Thêm. Điện thoại đổi chỗ bằng CSS (`order`).
+        <div class="hs-ihead">
+            <div class="hs-ititle">
+                <h1>{r.name.clone()}</h1>
+                <span class=format!("hs-pill {}", r.status)>{r.label.clone()}</span>
+            </div>
+            <A href="/ho-so" attr:class="hs-btn hs-iback">"‹ Danh sách hồ sơ"</A>
+            <ThuMucChon tree=d.tree.clone() current=d.row.key.clone() />
+            <div class="hs-iact">
+                {move || current.with_value(|c| c()).map(|f| view! {
+                    <a class="hs-btn" rel="external" download="" href=format!("/ho-so/tep/{}?dl=1", f.id)>"Tải file ⬇"</a>
+                })}
+                {move || show_add().then(|| {
+                    let k = key_for_add.clone();
+                    view! { <button type="button" class="hs-btn fill" on:click=move |_| add.set(Some(k.clone()))>"+ Thêm file / hồ sơ"</button> }
+                })}
+            </div>
+        </div>
         <div class="hs-two">
             <div class="hs-tree">
                 <div class="hs-tt">"Thư mục hồ sơ"</div>
                 {tree}
             </div>
             <div>
-                <ThuMucChon tree=d.tree.clone() current=d.row.key.clone() />
-                <div class="hs-bar2">
-                    <A href="/ho-so" attr:class="hs-btn fill">"‹ Danh sách hồ sơ"</A>
-                    {move || current.with_value(|c| c()).filter(|f| f.viewable).map(|f| {
-                        let href = format!("/ho-so/{}/xem/{}", key_for_view.get_value(), f.id);
-                        view! { <A href=href attr:class="hs-btn">"XEM TOÀN MÀN HÌNH ⤢"</A> }
-                    })}
-                    {move || current.with_value(|c| c()).map(|f| view! {
-                        <a class="hs-btn" rel="external" download="" href=format!("/ho-so/tep/{}?dl=1", f.id)>"Tải file ⬇"</a>
-                    })}
-                    {move || show_add().then(|| {
-                        let k = key_for_add.clone();
-                        view! { <button type="button" class="hs-btn" on:click=move |_| add.set(Some(k.clone()))>"+ Thêm file / hồ sơ"</button> }
-                    })}
-                </div>
-                <div class="hs-crumb">
-                    <span>"HỒ SƠ KỸ THUẬT › "<b>{r.kind.clone()}</b>" › "<b>{r.name.clone()}</b></span>
-                    <span class=format!("hs-pill {}", r.status)>{r.label.clone()}</span>
-                </div>
                 <div class="hs-kv">
-                    <b>"Danh mục"</b><span>{r.name.clone()}</span>
                     <b>"Loại · mức độ"</b>
                     <span>
                         <span class=format!("hs-ty {}", kind_class(&r.kind))>{r.kind.clone()}</span>
@@ -195,7 +193,12 @@ fn ItemBody(d: ItemDetail, add: RwSignal<Option<String>>) -> impl IntoView {
                 {d.notice.clone().map(|n| view! { <div class="hs-note warn">{n}</div> })}
                 {(!d.files.is_empty()).then(|| view! { <div class="hs-flist">{file_rows}</div> })}
                 {move || current.with_value(|c| c()).map(|f| if f.viewable {
+                    let href = format!("/ho-so/{}/xem/{}", key_for_view.get_value(), f.id);
                     view! {
+                        <div class="hs-vhead">
+                            <b>{f.name.clone()}</b>
+                            <A href=href attr:class="hs-btn">"Toàn màn hình ⤢"</A>
+                        </div>
                         <TrinhXem loai=f.xem.clone() url=view_url(&f) ten=f.name.clone() tai=format!("/ho-so/tep/{}?dl=1", f.id)/>
                     }
                     .into_any()

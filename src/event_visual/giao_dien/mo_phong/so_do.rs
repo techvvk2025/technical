@@ -60,7 +60,7 @@ pub(super) fn StageDrawing(
         view! {
             <g>
                 <rect class="st-stage" x=x y=mt width=w height=h/>
-                <text class="st-name" x=cx y=mt + h / 2.0 text-anchor="middle">"SÂN KHẤU"</text>
+                <text class="st-name" x=cx y=mt + h / 2.0 text-anchor="middle">"Sân khấu"</text>
                 <text class="st-size" x=cx y=mt + h / 2.0 + 20.0 text-anchor="middle">
                     {format!("{} × {}", fm(d.width), fm(d.length))}
                 </text>
@@ -77,7 +77,7 @@ pub(super) fn StageDrawing(
         let label = if narrow {
             view! {
                 <g transform=format!("rotate(-90 {cx} {})", y0 + h / 2.0)>
-                    <text class="st-name" x=cx y=y0 + h / 2.0 - 4.0 text-anchor="middle">"CATWALK"</text>
+                    <text class="st-name" x=cx y=y0 + h / 2.0 - 4.0 text-anchor="middle">"Catwalk"</text>
                     <text class="st-size" x=cx y=y0 + h / 2.0 + 16.0 text-anchor="middle">
                         {format!("{} × {}", fm(d.width), fm(d.length))}
                     </text>
@@ -87,7 +87,7 @@ pub(super) fn StageDrawing(
         } else {
             view! {
                 <g>
-                    <text class="st-name" x=cx y=y0 + h / 2.0 text-anchor="middle">"CATWALK"</text>
+                    <text class="st-name" x=cx y=y0 + h / 2.0 text-anchor="middle">"Catwalk"</text>
                     <text class="st-size" x=cx y=y0 + h / 2.0 + 20.0 text-anchor="middle">
                         {format!("{} × {}", fm(d.width), fm(d.length))}
                     </text>
@@ -111,7 +111,7 @@ pub(super) fn StageDrawing(
         let edge = if is_left { cx - sw * s / 2.0 } else { cx + sw * s / 2.0 };
         let (x1, x2) = if is_left { (wx, edge) } else { (edge, wx) };
         let y = mt + sd * s / 2.0;
-        let name = if is_left { "TƯỜNG TRÁI" } else { "TƯỜNG PHẢI" };
+        let name = if is_left { "Tường trái" } else { "Tường phải" };
         view! {
             <g class="wall">
                 <line class="wall-line" x1=wx y1=mt - 10.0 x2=wx y2=bottom + 10.0/>
@@ -121,7 +121,6 @@ pub(super) fn StageDrawing(
                     <line x1=x1 y1=y - 8.0 x2=x1 y2=y + 8.0/>
                     <line x1=x2 y1=y - 8.0 x2=x2 y2=y + 8.0/>
                     <text x=(x1 + x2) / 2.0 y=y - 12.0 text-anchor="middle">{fm(m)}</text>
-                    <text class="sub" x=(x1 + x2) / 2.0 y=y + 22.0 text-anchor="middle">"cạnh sân khấu → tường (đọc từ layout)"</text>
                 </g>
             </g>
         }
@@ -137,7 +136,7 @@ pub(super) fn StageDrawing(
             <g class="grid">{grid}</g>
             {stage_view} {catwalk_view} {wall_view}
             <text class="aud" x=cx y=vh - 18.0 text-anchor="middle">
-                "▼  KHÁN GIẢ / SẢNH TIỆC  ▼"
+                "▼  Khán giả / sảnh tiệc  ▼"
             </text>
         </svg>
     }

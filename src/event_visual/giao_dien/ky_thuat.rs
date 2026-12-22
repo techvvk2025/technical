@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 use crate::event_visual::api::*;
 
-/// Mục KỸ THUẬT (nút MÔ PHỎNG SÂN KHẤU ở đây chỉ hiện trên máy tính; điện thoại nằm ở đầu trang): nguyên văn từ phiếu, kèm dòng số tấm xanh dưới dòng sân khấu và catwalk, các ghi chú đỏ về sân khấu lệch
+/// Mục Kỹ thuật: nguyên văn từ phiếu, kèm dòng số tấm xanh dưới dòng sân khấu và catwalk, các ghi chú đỏ về sân khấu lệch
 /// và (dưới cùng) mục BIỂU NGỮ & PHÔNG MÀN nếu phiếu có.
 #[component]
 pub(super) fn TechnicalField(e: EventDetail) -> impl IntoView {
@@ -31,7 +31,7 @@ pub(super) fn TechnicalField(e: EventDetail) -> impl IntoView {
     view! {
         <section class="field block">
             <div class="field-head">
-                <h3>"KỸ THUẬT"</h3>
+                <h3>"Kỹ thuật"</h3>
             </div>
             <div class="val">{if empty { view! { <span>"—"</span> }.into_any() } else { chunks.into_any() }}</div>
             {skewed.then(|| view! { <p class="lt-redbox">"Sân khấu lệch, xem kỹ layout sân khấu."</p> })}
@@ -48,7 +48,7 @@ pub(super) fn TechnicalField(e: EventDetail) -> impl IntoView {
                 .then(|| {
                     view! {
                         <div class="lt-banner">
-                            <h4>"BIỂU NGỮ & PHÔNG MÀN"</h4>
+                            <h4>"Biểu ngữ & phông màn"</h4>
                             <div class="val">{banner}</div>
                         </div>
                     }

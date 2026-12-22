@@ -17,7 +17,7 @@ pub(super) fn AddDialog(init: String, on_close: Callback<()>, on_saved: Callback
             <div class="hs-dim" on:click=move |_| on_close.run(())></div>
             <div class="hs-dlg">
                 <h2>"Thêm file / hồ sơ"</h2>
-                <Suspense fallback=|| view! { <p class="hs-loading">"ĐANG TẢI…"</p> }>
+                <Suspense fallback=|| view! { <p class="hs-loading">"Đang tải…"</p> }>
                     {
                         let init = init.clone();
                         move || {
@@ -26,7 +26,7 @@ pub(super) fn AddDialog(init: String, on_close: Callback<()>, on_saved: Callback
                                 Ok(o) => view! { <AddForm o=o init=init on_close=on_close on_saved=on_saved /> }.into_any(),
                                 Err(e) => view! {
                                     <p class="hs-note err" role="alert">{err_text(&e)}</p>
-                                    <div class="hs-act2"><button type="button" class="hs-btn" on:click=move |_| on_close.run(())>"ĐÓNG"</button></div>
+                                    <div class="hs-act2"><button type="button" class="hs-btn" on:click=move |_| on_close.run(())>"Đóng"</button></div>
                                 }
                                 .into_any(),
                             })
@@ -165,28 +165,42 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
 
     let picker = view! {
         <label>"File *"</label>
-        <div class="hs-drop">
-            <input
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.xls,.xlsx,image/*"
-                on:change=move |ev| {
-                    if let Some((p, n, s)) = upload::pick(ev) {
-                        file.set_value(Some(p));
-                        file_info.set(Some((n, s)));
-                        msg.set(None);
+        <div class="hs-file">
+            <label class="hs-btn hs-chon">
+                "Chọn file / chụp ảnh"
+                <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.xls,.xlsx,image/*"
+                    on:change=move |ev| {
+                        if let Some((p, n, s)) = upload::pick(ev) {
+                            file.set_value(Some(p));
+                            file_info.set(Some((n, s)));
+                            msg.set(None);
+                        }
                     }
-                }
-            />
-            {move || file_info.get().map(|(n, s)| view! { <div class="hs-foot" style="margin-top:6px">{format!("📎 {n} · {}", mb_text(s))}</div> })}
+                />
+            </label>
+            {move || file_info.get().map(|(n, s)| view! { <span class="hs-fname">{format!("{n} · {}", mb_text(s))}</span> })}
         </div>
     };
+    // Hai ô ngày xếp 2 cột trên điện thoại (`.hs-doi`, `.hs-o` chỉ có tác dụng ở màn hình hẹp).
     let dates = view! {
-        <label>"Ngày bắt đầu *"</label>
-        <div class="hs-ngay"><DateInput value=start id="hs-bat-dau" /></div>
-        <label>"Ngày kết thúc *"</label>
-        <div class="hs-ngay"><DateInput value=end id="hs-ket-thuc" /></div>
-        <label>"Đơn giá"</label>
-        <input class="hs-in short" type="text" inputmode="numeric" placeholder="3.200.000" prop:value=move || price.get() on:input=move |ev| price.set(event_target_value(&ev)) />
+        <div class="hs-doi">
+            <div class="hs-o">
+                <label for="hs-bat-dau">"Ngày bắt đầu *"</label>
+                <div class="hs-ngay"><DateInput value=start id="hs-bat-dau" /></div>
+            </div>
+            <div class="hs-o">
+                <label for="hs-ket-thuc">"Ngày kết thúc *"</label>
+                <div class="hs-ngay"><DateInput value=end id="hs-ket-thuc" /></div>
+            </div>
+        </div>
+    };
+    let price_box = move || view! {
+        <div class="hs-o">
+            <label for="hs-gia">"Đơn giá"</label>
+            <input id="hs-gia" class="hs-in short" type="text" inputmode="numeric" placeholder="3.200.000" prop:value=move || price.get() on:input=move |ev| price.set(event_target_value(&ev)) />
+        </div>
     };
 
     view! {
@@ -224,23 +238,29 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
                     <select class="hs-sel" prop:value=move || new_kind.get() on:change=move |ev| new_kind.set(event_target_value(&ev))>
                         {kinds.into_iter().map(|k| view! { <option value=k.clone()>{k.clone()}</option> }).collect_view()}
                     </select>
-                    <label>"Tên hạng mục *"</label>
-                    <input class="hs-in" type="text" maxlength="100" placeholder="VD: Hệ thống PCCC" prop:value=move || new_name.get() on:input=move |ev| new_name.set(event_target_value(&ev)) />
                     {(!prios.is_empty()).then(move || view! {
                         <label>"Mức độ ưu tiên"</label>
                         <select class="hs-sel" prop:value=move || new_prio.get() on:change=move |ev| new_prio.set(event_target_value(&ev))>
                             {prios.into_iter().map(|p| view! { <option value=p.label.clone()>{p.label.clone()}</option> }).collect_view()}
                         </select>
                     })}
-                    <label>"Tần suất"</label>
-                    <div>
-                        <input class="hs-in short" type="text" list="hs-freqs" placeholder="VD: 1 năm" prop:value=move || new_freq.get() on:input=move |ev| new_freq.set(event_target_value(&ev)) />
-                        <datalist id="hs-freqs">{freqs.into_iter().map(|f| view! { <option value=f.clone()></option> }).collect_view()}</datalist>
+                    <label>"Tên hạng mục *"</label>
+                    <input class="hs-in" type="text" maxlength="100" placeholder="VD: Hệ thống PCCC" prop:value=move || new_name.get() on:input=move |ev| new_name.set(event_target_value(&ev)) />
+                    <div class="hs-doi">
+                        <div class="hs-o">
+                            <label for="hs-tan-suat">"Tần suất"</label>
+                            <div>
+                                <input id="hs-tan-suat" class="hs-in short" type="text" list="hs-freqs" placeholder="VD: 1 năm" prop:value=move || new_freq.get() on:input=move |ev| new_freq.set(event_target_value(&ev)) />
+                                <datalist id="hs-freqs">{freqs.into_iter().map(|f| view! { <option value=f.clone()></option> }).collect_view()}</datalist>
+                            </div>
+                        </div>
+                        {price_box()}
                     </div>
                 }
                 .into_any()
             }}
             {dates}
+            {move || (tab.get() == "renew").then(price_box)}
             {move || (tab.get() == "new").then(|| view! {
                 <label>"Ghi chú"</label>
                 <input class="hs-in" type="text" prop:value=move || new_note.get() on:input=move |ev| new_note.set(event_target_value(&ev)) />

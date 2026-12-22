@@ -48,7 +48,7 @@ pub(super) fn MatchSheet(key: String, sheet: RwSignal<Option<String>>, refetch: 
     view! {
         <div class="lt-ov" on:click=move |_| sheet.set(None)></div>
         <div class="lt-sh">
-            <Suspense fallback=|| view! { <p class="loading">"ĐANG TẢI…"</p> }>
+            <Suspense fallback=|| view! { <p class="loading">"Đang tải…"</p> }>
                 {move || Suspend::new(async move {
                     match detail.await {
                         Ok(d) => view! { <MatchBody d choose busy run sheet/> }.into_any(),
@@ -96,14 +96,14 @@ fn MatchBody(
             .collect_view();
         let manual = c.manual;
         view! {
-            <h4>{format!("KHỚP {}%", c.total)}<span class="lt-ad">"ADMIN"</span></h4>
-            <div class="lt-sub">{format!("Tiệc Banquet ↔ phiếu BEO: {}", c.title)}</div>
+            <h4>{format!("Khớp {}%", c.total)}<span class="lt-ad">"ADMIN"</span></h4>
+            <div class="lt-sub">{format!("Phiếu BEO: {}", c.title)}</div>
             <table>
-                <tr><th>"TIÊU CHÍ"</th><th>"BANQUET"</th><th>"PHIẾU BEO"</th><th></th></tr>
+                <tr><th>"Tiêu chí"</th><th>"Banquet"</th><th>"Phiếu BEO"</th><th></th></tr>
                 {rows}
             </table>
             <div class="lt-tot">
-                <span>"TỔNG"</span>
+                <span>"Tổng"</span>
                 <span>{format!("{} / 100 · {}", c.total, if ok { "trên 80%" } else { "chưa đạt 80%" })}</span>
             </div>
             <div class="lt-md">
@@ -113,7 +113,7 @@ fn MatchBody(
                     disabled=move || busy.get()
                     on:click=move |_| if manual { run.run(Op::Clear) }
                 >
-                    {if manual { "○ TỰ ĐỘNG" } else { "● TỰ ĐỘNG (mặc định)" }}
+                    {if manual { "○ Tự động" } else { "● Tự động (mặc định)" }}
                 </button>
                 <button
                     type="button"
@@ -121,18 +121,18 @@ fn MatchBody(
                     disabled=move || busy.get()
                     on:click=move |_| if !manual { run.run(Op::Confirm) }
                 >
-                    {if manual { "● THỦ CÔNG" } else { "○ THỦ CÔNG" }}
+                    {if manual { "● Thủ công" } else { "○ Thủ công" }}
                 </button>
             </div>
             {(!manual)
                 .then(|| {
                     view! {
                         <button type="button" class="lt-b1" disabled=move || busy.get() on:click=move |_| run.run(Op::Confirm)>
-                            "XÁC NHẬN PHIẾU NÀY"
+                            "Xác nhận phiếu này"
                         </button>
                     }
                 })}
-            <button type="button" class="lt-b2" on:click=move |_| choose.set(true)>"ĐỔI PHIẾU KHÁC ›"</button>
+            <button type="button" class="lt-b2" on:click=move |_| choose.set(true)>"Đổi phiếu khác ›"</button>
         }
         .into_any()
     };
@@ -169,8 +169,8 @@ fn MatchBody(
             })
             .collect_view();
         view! {
-            <h4>"CHỌN PHIẾU CHO TIỆC NÀY"<span class="lt-ad">"ADMIN"</span></h4>
-            <div class="lt-sub">{format!("{planned} · các phiếu BEO cùng ngày, xếp theo điểm khớp")}</div>
+            <h4>"Chọn phiếu cho tiệc này"<span class="lt-ad">"ADMIN"</span></h4>
+            <div class="lt-sub">{format!("Tiệc Banquet: {planned}")}</div>
             {items}
             <button
                 type="button"
@@ -182,17 +182,17 @@ fn MatchBody(
                     }
                 }
             >
-                "CHỌN PHIẾU ĐÃ TÍCH · ĐẶT THỦ CÔNG"
+                "Chọn phiếu đã tích · đặt thủ công"
             </button>
             <button type="button" class="lt-b2" disabled=move || busy.get() on:click=move |_| run.run(Op::Clear)>
-                "BỎ GHÉP · VỀ TỰ ĐỘNG"
+                "Bỏ ghép · về tự động"
             </button>
-            <button type="button" class="lt-b2" on:click=move |_| choose.set(false)>"« QUAY LẠI"</button>
+            <button type="button" class="lt-b2" on:click=move |_| choose.set(false)>"‹ Quay lại"</button>
         }
     };
 
     view! {
         {move || if choose.get() { list().into_any() } else { summary() }}
-        <button type="button" class="lt-b2" on:click=move |_| sheet.set(None)>"ĐÓNG"</button>
+        <button type="button" class="lt-b2" on:click=move |_| sheet.set(None)>"Đóng"</button>
     }
 }

@@ -34,7 +34,7 @@ pub fn StageScreen() -> impl IntoView {
     );
     view! {
         <Protected>
-            <Suspense fallback=|| view! { <p class="loading">"ĐANG DỰNG MÔ HÌNH…"</p> }>
+            <Suspense fallback=|| view! { <p class="loading">"Đang dựng mô hình…"</p> }>
                 {move || Suspend::new(async move {
                     match data.await {
                         Ok(v) => view! { <StageBody v/> }.into_any(),
@@ -77,79 +77,66 @@ fn StageBody(v: StageView) -> impl IntoView {
             }
         })
     };
-    // Banner đỏ: "SÂN KHẤU LỆCH PHẢI · Layout 4766_667 (trái 4 dãy · phải 3 dãy)".
+    // Banner đỏ: "Sân khấu lệch phải · Layout 4766_667 (trái 4 dãy · phải 3 dãy)".
     let skew_banner = v.skew.as_deref().map(|side| {
-        let word = if side == "left" { "TRÁI" } else { "PHẢI" };
+        let word = if side == "left" { "trái" } else { "phải" };
         let code = v.layout_code.clone().map(|c| format!(" · Layout {c}")).unwrap_or_default();
         let rows = v.layout_rows.map(|(l, r)| format!(" (trái {l} dãy · phải {r} dãy)")).unwrap_or_default();
-        format!("SÂN KHẤU LỆCH {word}{code}{rows}")
+        format!("Sân khấu lệch {word}{code}{rows}")
     });
-    let skewed = v.skew.is_some();
-    let no_layout = skewed && !v.has_layout;
-    let gap = if skewed { v.gap.clone() } else { None };
-    let from_layout = v.from_layout;
+    let gap = v.skew.as_ref().and(v.gap.clone());
     let layout_btn = v.has_layout.then(|| {
         view! {
             <A href=format!("/events/{}/xem-layout", v.id) attr:class="btn sim">
-                "XEM FILE LAYOUT ▸"
+                "Xem file layout ▸"
             </A>
         }
     });
     view! {
-        <A href=back attr:class="back">"« QUAY LẠI CHI TIẾT TIỆC"</A>
-        <div class="detail-head">
-            <p class="eyebrow">
-                {format!("MÔ PHỎNG SÂN KHẤU · {} · {}", v.date, v.location)}
-            </p>
-            <h1>{v.title.clone()}</h1>
+        <A href=back attr:class="back">"‹ Chi tiết tiệc"</A>
+        <div class="mp-dau">
+            <h1>{format!("Mô phỏng sân khấu · {}", v.title)}</h1>
+            {layout_btn}
         </div>
         {skew_banner.map(|t| view! { <div class="lt-banner-red">{t}</div> })}
-        {if found {
-            view! {
-                <div class="stage-wrap">
-                    <StageDrawing stage=v.stage catwalk=v.catwalk gap=gap skew=v.skew.clone()/>
-                </div>
-                <p class="meta lt-swipe">"Điện thoại: vuốt ngang khung hình để xem đủ."</p>
-                <ul class="spec">
-                    {chip("Sân khấu", v.stage, tiles.stage.clone())}
-                    {chip("Catwalk / lối đi", v.catwalk, tiles.catwalk.clone())}
-                </ul>
-                {from_layout
-                    .then(|| view! { <p class="meta">"Số đo sân khấu và catwalk lấy từ file layout (chiều cao lấy từ phiếu BEO)."</p> })}
-                {no_layout
+        <div class="mp-hai">
+            {if found {
+                view! {
+                    <div class="stage-wrap">
+                        <StageDrawing stage=v.stage catwalk=v.catwalk gap=gap skew=v.skew.clone()/>
+                    </div>
+                }
+                    .into_any()
+            } else {
+                view! {
+                    <p class="error">
+                        "Không tìm thấy kích thước sân khấu / catwalk trong mục Kỹ thuật của phiếu này."
+                    </p>
+                }
+                    .into_any()
+            }}
+            <div class="mp-phai">
+                {found
                     .then(|| {
                         view! {
-                            <p class="meta">
-                                "Phiếu ghi sân khấu lệch nhưng chưa có file layout nên chưa biết khoảng cách tới tường; hình vẽ theo số đo trong BEO."
-                            </p>
+                            <ul class="spec">
+                                {chip("Sân khấu", v.stage, tiles.stage.clone())}
+                                {chip("Catwalk / lối đi", v.catwalk, tiles.catwalk.clone())}
+                            </ul>
                         }
                     })}
-                <div class="head-actions">{layout_btn}</div>
-            }
-                .into_any()
-        } else {
-            view! {
-                <p class="error">
-                    "Không tìm thấy kích thước sân khấu / catwalk trong mục Kỹ thuật của phiếu này."
-                </p>
-                <div class="head-actions">{layout_btn}</div>
-            }
-                .into_any()
-        }}
-        {(!v.sources.is_empty())
-            .then(|| {
-                view! {
-                    <section class="field block">
-                        <div class="field-head">
-                            <h3>"DÒNG TRONG PHIẾU DÙNG ĐỂ VẼ"</h3>
-                        </div>
-                        <div class="val">{v.sources.join("\n")}</div>
-                    </section>
-                }
-            })}
-        <p class="meta">
-            "Sơ đồ nhìn từ trên xuống, vẽ theo tỉ lệ từ số liệu đọc tự động trong phiếu; "
-            "sân khấu rộng = cạnh dài, catwalk đặt giữa trục sân khấu. Không phải bản vẽ thi công."
-        </p>
+                {(!v.sources.is_empty())
+                    .then(|| {
+                        view! {
+                            <section class="field">
+                                <div class="field-head">
+                                    <h3>"Dòng trong phiếu dùng để vẽ"</h3>
+                                </div>
+                                <div class="val">{v.sources.join("\n")}</div>
+                            </section>
+                        }
+                    })}
+            </div>
+        </div>
     }
 }

@@ -43,14 +43,14 @@ fn PdfViewer(kind: PdfKindView) -> impl IntoView {
     );
     view! {
         <Protected>
-            <Suspense fallback=|| view! { <p class="loading">"ĐANG TẢI…"</p> }>
+            <Suspense fallback=|| view! { <p class="loading">"Đang tải…"</p> }>
                 {move || Suspend::new(async move {
                     match ev.await {
                         Ok(e) => {
                             let carry = carry_query(&query.get_untracked());
                             let (src, label, available) = match kind {
-                                PdfKindView::Beo => (format!("/events/{}/pdf", e.id), "PHIẾU BEO", e.has_pdf),
-                                PdfKindView::Layout => (format!("/events/{}/layout-pdf", e.id), "LAYOUT SÂN KHẤU", e.has_layout),
+                                PdfKindView::Beo => (format!("/events/{}/pdf", e.id), "Phiếu BEO", e.has_pdf),
+                                PdfKindView::Layout => (format!("/events/{}/layout-pdf", e.id), "Layout sân khấu", e.has_layout),
                             };
                             let title = if e.event_name.is_empty() {
                                 e.event_type.clone()
@@ -63,7 +63,7 @@ fn PdfViewer(kind: PdfKindView) -> impl IntoView {
                             } else {
                                 view! {
                                     <p class="error">"Chưa có file này cho tiệc này."</p>
-                                    <A href=back>"« QUAY LẠI CHI TIẾT TIỆC"</A>
+                                    <A href=back>"‹ Chi tiết tiệc"</A>
                                 }
                                     .into_any()
                             }
