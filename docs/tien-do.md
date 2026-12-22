@@ -37,7 +37,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
 1. **Lịch tiệc + CHECKS-CC-DC** — giao diện sáng + Lịch tuần 1 cột xong; ô 13 + Có trong kho xong (mục 5). CHECKS-CC-DC còn: bản điện thoại; từ khóa BEO, ô BEO của nhóm (2b, để sau). Còn lại của Lịch tiệc (làm sau các nhóm dưới):
    - Chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›", "◀ TUẦN TRƯỚC", "CHI TIẾT ›", "NGÀY ĐÃ QUA… BẤM ĐỂ XEM") — theo mục "Chữ" ở `lich-tiec.md` mục 1.
    - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
-2. **Hồ sơ** (`ho-so.md` mục 4) — đang làm nhánh `ho-so-nhom-d`; sau đó làm trang **Hướng dẫn vận hành** (đã chốt 22/12/2026, `ho-so.md` mục "Hướng dẫn vận hành"): STT tự đánh (đang lấy từ Sheet) · trang Hướng dẫn vận hành (chưa có) · điện thoại: cây thư mục đang ẩn mà chưa có ô chọn thay.
+2. **Hồ sơ** — nhóm D (STT, tên nút, chữ giải thích, ô chọn thư mục điện thoại) xong (mục 5). Còn: trang **Hướng dẫn vận hành** (đã chốt nguồn 22/12/2026, `ho-so.md` mục "Hướng dẫn vận hành") và các việc "Chưa làm" ở cuối `ho-so.md` mục 4.
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
 4. **Bảo trì** (`bao-tri.md` mục 5): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs:198,203`, `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
 
@@ -63,6 +63,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Quy tắc: tối ưu ngay khi viết code (`quy-trinh-repo.md` đầu file + mục 5.1); mục 7 cách làm việc | `0c2b0ad`, `274cac5`, `cf87079` |
 | 22/12 | `docs/tien-do.md` (tiến độ, bàn giao) + `CLAUDE.md` (file đầu vào cho AI) | `3d2d5ad`, commit này |
 | 22/12 | Lịch tiệc: bỏ glitch, bỏ chữ in hoa bằng CSS (font Be Vietnam Pro đã có từ TASK-132), Lịch tuần 1 cột | merge `b98db22` (650 test qua) |
+| 22/12 | Hồ sơ nhóm D: STT tự đánh, đổi tên nút "+ Thêm file / hồ sơ", bỏ chữ giải thích và dòng "tối đa … MB" (lỗi khi Lưu ghi rõ giới hạn), điện thoại ô chọn Thư mục hồ sơ; 6 điểm tự chọn ở `ho-so.md` mục 4 | `83f5eab`, merge (655 test qua) |
 | 22/12 | CHECKS-CC-DC ô 13 Nhóm thiết bị (1a 2b 3a 4a): nhóm dùng chung Danh sách thiết bị, kiểu đếm A/B theo nhóm, Có trong kho kiểu B tự đếm, đổi phần nhóm trong ID chờ admin xác nhận; migration `kho_cc_dc/0003` | `8375dfc`, `a322816`, merge `9d2d652` (655 test qua) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
