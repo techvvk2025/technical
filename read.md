@@ -973,6 +973,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa:** `suachua_settings_check(sheet, tab, folder)` nhận giá trị đang nhập, tách ID ở máy chủ, kiểm với Google, không tự lưu. Có thay đổi chưa lưu thì thêm dòng nhắc bấm Lưu. "Kiểm tra dữ liệu" khi chưa lưu chỉ nhắc Lưu. Sửa ô thì xóa kết quả cũ. Test: `kiem_tra_ket_noi_theo_o_dang_nhap`, `end2end/tests/cai-dat-sua-chua.spec.ts`.
 - **Còn lại:** nguồn Hồ sơ (`hoso_check`) có cùng kiểu báo nhầm, chưa sửa. Bảo trì, Lịch tiệc không bị (đã gửi giá trị đang nhập).
 - **Người dùng kiểm tra:** Quản trị › Nguồn dữ liệu › MAINTENANCE REQUIRED, dán link, bấm Kiểm tra kết nối trước khi Lưu.
+- **Bổ sung 22/12/2026:** nguồn Hồ sơ kỹ thuật (`hoso_check`) bị cùng lỗi, sửa cùng cách: kiểm giá trị đang ghi trong ô, chưa lưu thì nhắc bấm Lưu. Test: `check_uses_what_is_typed_not_what_is_saved`.
 
 ### L032. Mở thẳng hoặc F5 trang nguồn Sửa chữa / Hồ sơ thì mọi nút không bấm được — Đã sửa, chờ người dùng xác nhận
 

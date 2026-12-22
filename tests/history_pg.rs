@@ -136,14 +136,13 @@ async fn history_against_postgres() {
     assert_eq!(grp.total, 3, "ID lạ không thuộc nhóm nào");
 
     // Ô lọc có điều kiện: nhóm "Điện" chỉ còn tháng có dòng của nhóm; nhóm không có dữ liệu thì không còn tháng nào
-    let facets = |group: &str| history::facets(&pool, year, &HistoryFilter { group: group.into(), ..Default::default() });
     let mut months: Vec<u32> = grp.items.iter().map(|i| i.date[3..5].parse().unwrap()).collect();
     months.sort();
     months.dedup();
-    let f = facets("Điện").await;
-    let f = f.unwrap();
+    let f = history::facets(&pool, year, &HistoryFilter { group: "Điện".into(), ..Default::default() }).await.unwrap();
     assert_eq!((f.groups, f.months), (vec!["Điện".to_string()], months));
-    assert!(facets("Nước").await.unwrap().months.is_empty());
+    let none = history::facets(&pool, year, &HistoryFilter { group: "Nước".into(), ..Default::default() }).await.unwrap();
+    assert!(none.months.is_empty());
 
     // Kế hoạch tự tính dùng được ngay dữ liệu từ file/nhập tay
     let (from, to) = plan::year_bounds(year).unwrap();
