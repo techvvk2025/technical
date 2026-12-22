@@ -168,6 +168,8 @@ pub struct DeviceInfo {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RepairDetail {
     pub item: RepairItem,
+    /// Hạng mục (để điền sẵn form "Bổ sung thông tin")
+    pub category_id: String,
     pub area: String,
     pub location_detail: String,
     pub confirm_note: Option<String>,
@@ -333,11 +335,11 @@ pub async fn suachua_report(input: ReportInput) -> Result<Outcome, ServerFnError
     crate::sua_chua::server::service::report(&user, &input).await
 }
 
-/// Kỹ thuật xác nhận thông tin: `decision` = "ACCEPTED" | "NEED_INFO" | "REJECTED".
+/// Người báo gửi "Bổ sung thông tin" (form Báo sửa chữa điền sẵn nội dung cũ) khi kỹ thuật ghi "Cần bổ sung thông tin".
 #[server(prefix = "/api/suachua")]
-pub async fn suachua_confirm(id: String, decision: String, note: String) -> Result<Outcome, ServerFnError> {
-    let user = crate::sua_chua::server::auth::editor().await?;
-    crate::sua_chua::server::service::confirm(&user, &id, &decision, &note).await
+pub async fn suachua_supplement(id: String, input: ReportInput) -> Result<Outcome, ServerFnError> {
+    let user = crate::sua_chua::server::auth::viewer().await?;
+    crate::sua_chua::server::service::supplement(&user, &id, &input).await
 }
 
 #[server(prefix = "/api/suachua")]
@@ -357,13 +359,6 @@ pub async fn suachua_release(id: String, note: String) -> Result<Outcome, Server
 pub async fn suachua_result(id: String, input: ResultInput) -> Result<Outcome, ServerFnError> {
     let user = crate::sua_chua::server::auth::editor().await?;
     crate::sua_chua::server::service::record_result(&user, &id, &input).await
-}
-
-/// Ghi chú: người báo (khi yêu cầu còn mới) hoặc người xử lý.
-#[server(prefix = "/api/suachua")]
-pub async fn suachua_note(id: String, note: String) -> Result<Outcome, ServerFnError> {
-    let user = crate::sua_chua::server::auth::viewer().await?;
-    crate::sua_chua::server::service::add_note(&user, &id, &note).await
 }
 
 /// Admin duyệt hoặc từ chối đề xuất hủy thiết bị.
@@ -448,7 +443,8 @@ pub fn event_label(kind: &str) -> &'static str {
     match kind {
         "REPORT" => "Báo sửa",
         "CONFIRM" => "Kỹ thuật xác nhận",
-        "NEED_INFO" => "Yêu cầu bổ sung thông tin",
+        "NEED_INFO" => "Cần bổ sung thông tin",
+        "SUPPLEMENT" => "Bổ sung thông tin",
         "REJECT" => "Từ chối",
         "CLAIM" => "Nhận sửa",
         "RELEASE" => "Trả lại hàng đợi",
@@ -472,7 +468,7 @@ mod tests {
 
     #[test]
     fn every_event_kind_has_a_label() {
-        for k in ["REPORT", "CONFIRM", "NEED_INFO", "REJECT", "CLAIM", "RELEASE", "NOTE", "DONE", "PARTS", "VENDOR", "NOT_DONE", "SCRAP_PROPOSE", "SCRAP_APPROVE", "SCRAP_DENY", "PHOTO", "IMPORT"] {
+        for k in ["REPORT", "SUPPLEMENT", "CONFIRM", "NEED_INFO", "REJECT", "CLAIM", "RELEASE", "NOTE", "DONE", "PARTS", "VENDOR", "NOT_DONE", "SCRAP_PROPOSE", "SCRAP_APPROVE", "SCRAP_DENY", "PHOTO", "IMPORT"] {
             assert_ne!(event_label(k), "Không rõ", "{k}");
         }
     }

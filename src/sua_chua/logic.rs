@@ -7,10 +7,12 @@ pub const CLOSED: [&str; 4] = ["DONE", "NOT_DONE", "REJECTED", "SCRAPPED"];
 
 /// Các kết quả kỹ thuật chọn khi ghi kết quả (tên mới hiện trên app; Sheet giữ chữ cũ, xem `result_label`).
 /// Đã bỏ "Tiếp tục sửa" (F9). "NOT_DONE" = "Không nhận phiếu này": phiếu về Chờ xử lý, không đóng.
-pub const OUTCOMES: [(&str, &str); 5] = [
+/// "NEED_INFO" = "Cần bổ sung thông tin" (thay bước Xác nhận thông tin): phiếu về Chờ xử lý, chờ người báo bổ sung.
+pub const OUTCOMES: [(&str, &str); 6] = [
     ("DONE", "Hoạt động bình thường"),
     ("WAITING_PARTS", "Thiếu vật tư"),
     ("WAITING_VENDOR", "Chờ nhà thầu phản hồi"),
+    ("NEED_INFO", "Cần bổ sung thông tin"),
     ("NOT_DONE", "Không nhận phiếu này"),
     ("PROPOSE_SCRAP", "Hư hỏng, không sửa được, đề xuất hủy"),
 ];
@@ -26,7 +28,7 @@ pub fn priority_label(p: &str) -> &'static str {
 
 pub fn status_label(status: &str, confirm: Option<&str>) -> &'static str {
     match (status, confirm) {
-        ("OPEN", Some("ACCEPTED")) => "Đã xác nhận",
+        // Đã bỏ bước Xác nhận thông tin: phiếu cũ "Đã xác nhận" hiện như phiếu Mới
         ("OPEN", Some("NEED_INFO")) => "Cần bổ sung",
         ("OPEN", _) => "Mới",
         ("IN_PROGRESS", _) => "Đang sửa",
@@ -43,7 +45,11 @@ pub fn status_label(status: &str, confirm: Option<&str>) -> &'static str {
 }
 
 /// Câu ghi vào cột KẾT QUẢ của Google Sheet (rỗng khi chưa có kết quả). Giữ chữ cũ (S8) dù app hiện tên mới.
-pub fn result_label(status: &str) -> &'static str {
+/// Hai kết quả mới ghi đúng tên mới ("Cần bổ sung thông tin": phiếu OPEN + `confirm` NEED_INFO).
+pub fn result_label(status: &str, confirm: Option<&str>) -> &'static str {
+    if status == "OPEN" && confirm == Some("NEED_INFO") {
+        return "Cần bổ sung thông tin";
+    }
     match status {
         "DONE" => "Hoạt động bình thường",
         "WAITING_PARTS" => "Thiếu vật tư",
@@ -142,7 +148,7 @@ pub fn validate_report(i: &ReportInput) -> Result<(), String> {
 
 /// Kết quả này đưa phiếu về Chờ xử lý (người ghi không còn là người nhận).
 pub fn outcome_releases(outcome: &str) -> bool {
-    matches!(outcome, "NOT_DONE")
+    matches!(outcome, "NOT_DONE" | "NEED_INFO")
 }
 
 /// Nhãn ô chữ đi kèm từng kết quả (bảng "Kết quả sửa chữa" ở `docs/giao-dien/sua-chua.md`); `*` = bắt buộc.
@@ -151,6 +157,7 @@ pub fn reason_label(outcome: &str) -> &'static str {
         "DONE" => "Cách xử lý *",
         "NOT_DONE" => "Lý do *",
         "PROPOSE_SCRAP" => "Lý do đề xuất hủy *",
+        "NEED_INFO" => "Nội dung cần bổ sung *",
         _ => "Ghi chú",
     }
 }
@@ -168,6 +175,7 @@ pub fn validate_result(outcome: &str, reason: &str, parts: usize) -> Result<(), 
         "DONE" if reason.trim().is_empty() => Err("Nhập cách xử lý.".to_string()),
         "NOT_DONE" if reason.trim().is_empty() => Err("Nhập lý do.".to_string()),
         "PROPOSE_SCRAP" if reason.trim().is_empty() => Err("Nhập lý do đề xuất hủy.".to_string()),
+        "NEED_INFO" if reason.trim().is_empty() => Err("Nhập nội dung cần bổ sung.".to_string()),
         "WAITING_PARTS" if parts == 0 => Err("Nhập ít nhất một vật tư hoặc thiết bị cần mua.".to_string()),
         _ => Ok(()),
     }
@@ -186,11 +194,11 @@ pub fn location_text(area: &str, detail: &str) -> String {
 /// Các thao tác người xem được làm với một yêu cầu (máy chủ tính và kiểm lại khi thực hiện; giao diện chỉ dựa vào đây để hiện nút).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Allowed {
-    pub confirm: bool,
     pub claim: bool,
     pub release: bool,
     pub result: bool,
-    pub note: bool,
+    /// Người báo gửi "Bổ sung thông tin" khi kỹ thuật ghi "Cần bổ sung thông tin"
+    pub supplement: bool,
     pub scrap_decide: bool,
     pub attach_request: bool,
     pub attach_result: bool,
@@ -210,17 +218,13 @@ pub struct Ctx<'a> {
 pub fn allowed(c: &Ctx) -> Allowed {
     let working = is_working(c.status);
     let open = c.status == "OPEN";
+    let need_info = open && c.confirm == Some("NEED_INFO");
     let owner = c.is_claimer || c.is_done_by;
     Allowed {
-        confirm: c.can_handle && open,
-        claim: c.can_handle && open && c.confirm != Some("NEED_INFO"),
+        claim: c.can_handle && open && !need_info,
         release: (c.is_claimer || c.is_admin) && working,
         result: (c.is_claimer || c.is_admin) && working,
-        note: if open {
-            c.can_handle || c.is_reporter
-        } else {
-            (working || c.status == "PROPOSE_SCRAP") && (c.is_claimer || c.is_admin)
-        },
+        supplement: c.is_reporter && need_info,
         scrap_decide: c.is_admin && c.status == "PROPOSE_SCRAP",
         attach_request: can_attach("REQUEST", c.status, c.is_reporter, owner, c.is_admin),
         attach_result: can_attach("RESULT", c.status, c.is_reporter, owner, c.is_admin),
@@ -373,8 +377,12 @@ mod tests {
         assert_eq!(reason_label("DONE"), "Cách xử lý *");
         assert_eq!(reason_label("WAITING_VENDOR"), "Ghi chú");
         // S8: Sheet giữ chữ cũ, app hiện tên mới
-        assert_eq!(result_label("WAITING_VENDOR"), "Chờ nhà thầu ngoài");
-        assert_eq!(result_label("NOT_DONE"), "Không thực hiện");
+        assert_eq!(result_label("WAITING_VENDOR", None), "Chờ nhà thầu ngoài");
+        assert_eq!(result_label("NOT_DONE", None), "Không thực hiện");
+        assert_eq!(result_label("OPEN", Some("NEED_INFO")), "Cần bổ sung thông tin");
+        assert_eq!(result_label("OPEN", Some("ACCEPTED")), "");
+        assert_eq!(validate_result("NEED_INFO", "", 0).unwrap_err(), "Nhập nội dung cần bổ sung.");
+        assert!(outcome_releases("NEED_INFO") && outcome_releases("NOT_DONE") && !outcome_releases("DONE"));
         assert!(OUTCOMES.contains(&("WAITING_VENDOR", "Chờ nhà thầu phản hồi")) && OUTCOMES.contains(&("NOT_DONE", "Không nhận phiếu này")));
         assert_eq!(status_label("NOT_DONE", None), "Không nhận phiếu này");
     }
@@ -396,6 +404,7 @@ mod tests {
     fn labels() {
         assert_eq!(status_label("OPEN", None), "Mới");
         assert_eq!(status_label("OPEN", Some("NEED_INFO")), "Cần bổ sung");
+        assert_eq!(status_label("OPEN", Some("ACCEPTED")), "Mới", "đã bỏ bước Xác nhận thông tin");
         assert_eq!(status_label("PROPOSE_SCRAP", None), "Đề xuất hủy");
         assert_eq!(priority_label("URGENT"), "Cấp thiết");
         assert_eq!(priority_label("?"), "Kế hoạch tuần");
@@ -448,34 +457,38 @@ mod tests {
         let base = Ctx { status: "OPEN", confirm: None, is_reporter: false, is_claimer: false, is_done_by: false, is_admin: false, can_handle: false };
         // người xem thường: không làm gì với yêu cầu của người khác
         assert_eq!(allowed(&base), Allowed::default());
-        // người báo ghi chú được khi yêu cầu còn mới và thêm ảnh lúc báo
-        let rep = Ctx { is_reporter: true, ..Ctx { status: "OPEN", ..base_ctx() } };
+        // người báo thêm ảnh lúc báo; không nhận, không ghi kết quả
+        let rep = Ctx { is_reporter: true, ..base_ctx() };
         let a = allowed(&rep);
-        assert!(a.note && a.attach_request && !a.claim && !a.confirm && !a.result);
-        // kỹ thuật xác nhận và nhận; cần bổ sung thì chưa nhận được
+        assert!(a.attach_request && !a.claim && !a.result && !a.supplement);
+        // kỹ thuật nhận; cần bổ sung thì chưa nhận được, chỉ người báo bổ sung thông tin
         let tech = Ctx { can_handle: true, ..base_ctx() };
         let a = allowed(&tech);
-        assert!(a.confirm && a.claim && a.note && !a.result && !a.release);
+        assert!(a.claim && !a.result && !a.release);
         let need = Ctx { can_handle: true, confirm: Some("NEED_INFO"), ..base_ctx() };
-        assert!(allowed(&need).confirm && !allowed(&need).claim);
-        // đang sửa: chỉ người nhận hoặc Admin ghi kết quả/trả lại/ghi chú
+        assert!(!allowed(&need).claim && !allowed(&need).supplement);
+        let need_rep = Ctx { is_reporter: true, confirm: Some("NEED_INFO"), ..base_ctx() };
+        assert!(allowed(&need_rep).supplement);
+        // phiếu cũ "Đã xác nhận" vẫn nhận được
+        assert!(allowed(&Ctx { can_handle: true, confirm: Some("ACCEPTED"), ..base_ctx() }).claim);
+        // đang sửa: chỉ người nhận hoặc Admin ghi kết quả/trả lại
         let mine = Ctx { status: "IN_PROGRESS", can_handle: true, is_claimer: true, ..base_ctx() };
         let a = allowed(&mine);
-        assert!(a.result && a.release && a.note && a.attach_result && !a.claim && !a.confirm);
+        assert!(a.result && a.release && a.attach_result && !a.claim);
         let other = Ctx { status: "IN_PROGRESS", can_handle: true, ..base_ctx() };
         let a = allowed(&other);
-        assert!(!a.result && !a.release && !a.note && !a.attach_result);
+        assert!(!a.result && !a.release && !a.attach_result);
         let admin = Ctx { status: "WAITING_PARTS", can_handle: true, is_admin: true, ..base_ctx() };
         assert!(allowed(&admin).result && allowed(&admin).release);
         // đề xuất hủy: chỉ Admin duyệt; người nhận không ghi kết quả nữa
         let prop = Ctx { status: "PROPOSE_SCRAP", can_handle: true, is_claimer: true, ..base_ctx() };
-        assert!(!allowed(&prop).scrap_decide && !allowed(&prop).result && allowed(&prop).note);
+        assert!(!allowed(&prop).scrap_decide && !allowed(&prop).result);
         let prop_admin = Ctx { status: "PROPOSE_SCRAP", can_handle: true, is_admin: true, ..base_ctx() };
         assert!(allowed(&prop_admin).scrap_decide);
         // đã đóng: không thao tác gì (ảnh kết quả cho người đã xong thì còn)
         let done = Ctx { status: "DONE", can_handle: true, is_done_by: true, ..base_ctx() };
         let a = allowed(&done);
-        assert!(!a.note && !a.result && !a.claim && a.attach_result);
+        assert!(!a.result && !a.claim && a.attach_result);
         let rejected = Ctx { status: "REJECTED", can_handle: true, is_admin: true, ..base_ctx() };
         assert_eq!(allowed(&rejected), Allowed::default());
     }

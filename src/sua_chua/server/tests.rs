@@ -20,6 +20,8 @@ async fn fresh_pool() -> Option<PgPool> {
     let pool = PgPoolOptions::new().max_connections(6).connect(&url).await.expect("kết nối database thử");
     sqlx::raw_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").execute(&pool).await.unwrap();
     crate::server::db::run_migrations(&pool).await.expect("chạy migration");
+    // Cập nhật cấu trúc của nhóm Phiếu yêu cầu (`migrations_nhom/phieu_yeu_cau/`), như lúc app khởi động
+    crate::server::databases::group_migrations::run_bundled_on(&pool, "phieu_yeu_cau").await.expect("cập nhật nhóm Phiếu yêu cầu");
     std::env::remove_var("GOOGLE_SA_KEY_JSON");
     std::env::remove_var("GOOGLE_SA_KEY_FILE");
     crate::server::google_keys::clear_for_test();
@@ -164,7 +166,7 @@ async fn report_rules_and_visibility() {
     assert_eq!(mine.counts.open, 2);
     assert_eq!(repo::list(p, &w.bar, &tab_filter("OPEN")).await.unwrap().total, 1);
     assert!(repo::detail(p, &w.bar, &door).await.unwrap().is_none(), "bộ phận khác không xem được chi tiết");
-    assert!(err(repo::add_note(p, &w.bar, &door, "ghi chú lén").await).contains("Không tìm thấy"));
+    assert!(err(repo::supplement(p, &w.bar, &door, &input(w.cat_building, None, "Cửa", "x", "URGENT")).await).contains("Không tìm thấy"));
     assert!(repo::photo_get(p, &w.bar, &Uuid::max().to_string()).await.unwrap().is_none());
     // Tìm kiếm và lọc hạng mục
     let s = repo::list(p, &w.tech_a, &RepairFilter { search: "kho lạnh".into(), ..tab_filter("OPEN") }).await.unwrap();
@@ -197,24 +199,13 @@ async fn report_rules_and_visibility() {
 }
 
 #[tokio::test]
-async fn workflow_confirm_claim_result_scrap() {
+async fn workflow_claim_result_scrap() {
     let Some(w) = world().await else { return };
     let p = &w.pool;
     let (_, id) = repo::report(p, &w.bep, &input(w.cat_equipment, Some(w.tu_dong), "", "", "URGENT")).await.unwrap();
 
-    // Người xem thường không xác nhận/nhận/ghi kết quả
-    assert!(err(repo::confirm(p, &w.bep, &id, "ACCEPTED", "").await).contains("không có quyền"));
+    // Người xem thường không nhận/ghi kết quả
     assert!(err(repo::claim(p, &w.bep, &id).await).contains("không có quyền"));
-    // Cần bổ sung: bắt buộc ghi chú; chưa nhận được
-    assert!(err(repo::confirm(p, &w.tech_a, &id, "NEED_INFO", "").await).contains("Nhập"));
-    repo::confirm(p, &w.tech_a, &id, "NEED_INFO", "Cho biết tủ đông số mấy").await.unwrap();
-    assert!(err(repo::claim(p, &w.tech_b, &id).await).contains("bổ sung"));
-    // Người báo trả lời -> về chờ xác nhận
-    repo::add_note(p, &w.bep, &id, "Tủ số 2 trong kho").await.unwrap();
-    let d = repo::detail(p, &w.tech_a, &id).await.unwrap().unwrap();
-    assert!(d.item.confirm_status.is_none());
-    assert!(d.allowed.claim && d.allowed.confirm);
-    assert!(d.events.iter().any(|e| e.kind == "NEED_INFO") && d.events.iter().any(|e| e.kind == "NOTE"));
 
     // Nhận sửa: chỉ một người, kể cả bấm cùng lúc
     let (r1, r2) = tokio::join!(repo::claim(p, &w.tech_a, &id), repo::claim(p, &w.tech_b, &id));
@@ -223,13 +214,12 @@ async fn workflow_confirm_claim_result_scrap() {
     assert!(err(if r1.is_ok() { r2 } else { r1 }).contains("trước bạn"));
     assert_eq!(status_of(p, &id).await, "IN_PROGRESS");
     let d = repo::detail(p, &w.tech_a, &id).await.unwrap().unwrap();
-    assert_eq!(d.item.confirm_status.as_deref(), Some("ACCEPTED"), "nhận sửa kèm xác nhận");
+    assert_eq!(d.item.confirm_status, None, "đã bỏ bước Xác nhận thông tin");
     assert!(d.item.claimer.is_some() && d.item.claimed_at.is_some());
 
     // Người không nhận không ghi kết quả/trả lại; Admin được
     assert!(err(repo::record_result(p, loser, &id, &result("DONE", "Đã sửa")).await).contains("hoặc Admin"));
     assert!(err(repo::release(p, loser, &id, "").await).contains("hoặc Admin"));
-    assert!(err(repo::add_note(p, loser, &id, "x").await).contains("không có quyền"));
 
     // Thiếu vật tư: bắt buộc danh sách vật tư
     assert!(err(repo::record_result(p, winner, &id, &result("WAITING_PARTS", "")).await).contains("vật tư"));
@@ -279,8 +269,8 @@ async fn workflow_confirm_claim_result_scrap() {
     let closed = repo::list(p, &w.tech_a, &tab_filter("CLOSED")).await.unwrap();
     assert_eq!(closed.total, 1);
     assert!(closed.items[0].closed_at.is_some());
-    // Đã đóng: không ghi chú / kết quả thêm
-    assert!(err(repo::add_note(p, &w.boss, &id, "x").await).contains("đã đóng"));
+    // Đã đóng: không nhận / ghi kết quả thêm
+    assert!(err(repo::record_result(p, &w.boss, &id, &result("DONE", "x")).await).contains("đang sửa hoặc đang chờ"));
     assert!(err(repo::claim(p, &w.tech_a, &id).await).contains("đã đóng"));
 
     // Hoạt động bình thường + trả lại hàng đợi + từ chối
@@ -293,11 +283,26 @@ async fn workflow_confirm_claim_result_scrap() {
     let d = repo::detail(p, &w.bep, &id2).await.unwrap().unwrap();
     assert_eq!(d.item.status, "DONE");
     assert_eq!(d.reason.as_deref(), Some("Thay dao xay"));
+    // Cần bổ sung thông tin (thay bước Xác nhận thông tin): phiếu về Chờ xử lý, chưa nhận được; chỉ người báo bổ sung
     let (_, id3) = repo::report(p, &w.bar, &input(w.cat_building, None, "Bàn", "bàn số 3", "MONTHLY")).await.unwrap();
-    assert!(err(repo::confirm(p, &w.tech_a, &id3, "REJECTED", "").await).contains("Nhập"));
-    repo::confirm(p, &w.tech_a, &id3, "REJECTED", "Thuộc hợp đồng thuê, không sửa").await.unwrap();
-    assert_eq!(status_of(p, &id3).await, "REJECTED");
-    assert_eq!(repo::list(p, &w.bar, &tab_filter("CLOSED")).await.unwrap().total, 1, "người báo thấy kết quả từ chối");
+    repo::claim(p, &w.tech_a, &id3).await.unwrap();
+    assert!(err(repo::record_result(p, &w.tech_a, &id3, &result("NEED_INFO", " ")).await).contains("cần bổ sung"));
+    repo::record_result(p, &w.tech_a, &id3, &result("NEED_INFO", "Bàn ở sảnh nào?")).await.unwrap();
+    let d = repo::detail(p, &w.bar, &id3).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.item.confirm_status.as_deref(), d.confirm_note.as_deref()), ("OPEN", Some("NEED_INFO"), Some("Bàn ở sảnh nào?")));
+    assert!(d.item.claimer.is_none() && d.allowed.supplement && !d.allowed.claim);
+    assert_eq!(crate::sua_chua::logic::status_label(&d.item.status, d.item.confirm_status.as_deref()), "Cần bổ sung");
+    assert_eq!(repo::list(p, &w.bar, &tab_filter("OPEN")).await.unwrap().total, 1, "nằm ở tab Chờ xử lý");
+    assert!(err(repo::claim(p, &w.tech_b, &id3).await).contains("bổ sung"));
+    assert!(err(repo::supplement(p, &w.tech_a, &id3, &input(w.cat_building, None, "Bàn", "x", "MONTHLY")).await).contains("người báo"));
+    assert!(err(repo::supplement(p, &w.bar, &id3, &input(w.cat_building, None, "Bàn", " ", "MONTHLY")).await).contains("vị trí"));
+    repo::supplement(p, &w.bar, &id3, &ReportInput { description: "Bàn số 3 sảnh Ruby, gãy chân".into(), ..input(w.cat_building, None, "Bàn", "sảnh Ruby", "URGENT") }).await.unwrap();
+    let d = repo::detail(p, &w.tech_b, &id3).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.item.confirm_status.as_deref(), d.item.priority.as_str()), ("OPEN", None, "URGENT"));
+    assert_eq!((d.item.description.as_str(), d.location_detail.as_str()), ("Bàn số 3 sảnh Ruby, gãy chân", "sảnh Ruby"));
+    assert!(d.events.iter().any(|e| e.kind == "NEED_INFO") && d.events.iter().any(|e| e.kind == "SUPPLEMENT"));
+    assert!(err(repo::supplement(p, &w.bar, &id3, &input(w.cat_building, None, "Bàn", "x", "MONTHLY")).await).contains("không còn chờ"));
+    repo::claim(p, &w.tech_b, &id3).await.unwrap();
     // Hoạt động bình thường: cách xử lý bắt buộc, ảnh không bắt buộc (S7), với yêu cầu không gắn thiết bị
     let (_, id4) = repo::report(p, &w.bar, &input(w.cat_building, None, "Cửa", "cửa chính", "URGENT")).await.unwrap();
     repo::claim(p, &w.tech_a, &id4).await.unwrap();
@@ -445,7 +450,7 @@ async fn sheet_sync_end_to_end() {
         let f = fk.lock().unwrap();
         let row = (3..=4).find(|r| f.cell(*r, 3).starts_with("Cửa")).unwrap();
         assert_eq!(f.cell(row, col_of(&f, "TRẠNG THÁI")), "Đang sửa");
-        assert!(f.cell(row, 8).starts_with("Đã xác nhận - Tên ky_thuat_a"), "{}", f.cell(row, 8));
+        assert_eq!(f.cell(row, 8), "", "đã bỏ bước Xác nhận thông tin: nhận sửa không ghi cột xác nhận");
         assert!(f.cell(row, 9).contains("/12/2026"), "ngày bắt đầu: {}", f.cell(row, 9));
         (row, f.writes)
     };
@@ -462,7 +467,7 @@ async fn sheet_sync_end_to_end() {
     }
 
     // Google lỗi: không mất thay đổi, lần sau ghi bù
-    repo::add_note(p, &w.tech_a, &b, "Đã đặt hàng").await.unwrap();
+    repo::record_result(p, &w.tech_a, &b, &result("WAITING_VENDOR", "Đã đặt hàng")).await.unwrap();
     fk.lock().unwrap().fail_sheet = true;
     assert!(sync::run_with(p, &g).await.is_err());
     let dirty: i64 = sqlx::query_scalar("SELECT count(*) FROM facility_repairs WHERE sheet_dirty").fetch_one(p).await.unwrap();

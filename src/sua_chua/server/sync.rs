@@ -151,7 +151,7 @@ async fn load_rows(main: &PgPool, ids: &[Uuid]) -> Result<Vec<(Uuid, DateTime<Ut
                 confirm,
                 start_date: r.started.clone().unwrap_or_default(),
                 end_date: if logic::is_closed(&r.status) { r.ended.clone().unwrap_or_default() } else { String::new() },
-                result: logic::result_label(&r.status).to_string(),
+                result: logic::result_label(&r.status, r.confirm_status.as_deref()).to_string(),
                 result_photos: links("RESULT"),
                 tech_reply: reply.join("\n"),
                 not_done_reason: not_done,

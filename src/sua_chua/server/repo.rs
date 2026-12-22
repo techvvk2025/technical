@@ -345,15 +345,15 @@ pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairD
     let [row] = one;
     let item = row.into_item();
 
-    type Extra = (Option<Uuid>, Option<String>, Option<String>, Option<String>, Option<String>, String, String, Option<Uuid>, Option<Uuid>, Option<Uuid>);
+    type Extra = (Option<Uuid>, Option<String>, Option<String>, Option<String>, Option<String>, String, String, Option<Uuid>, Option<Uuid>, Option<Uuid>, Option<Uuid>);
     let x: Extra = sqlx::query_as(
         "SELECT r.equipment_id, r.confirm_note, r.reason, to_char(r.parts_eta, 'DD/MM/YYYY'), r.legacy_links, r.area, r.location_detail, \
-                r.reported_by, r.claimed_by, r.done_by FROM facility_repairs r WHERE r.id = $1",
+                r.reported_by, r.claimed_by, r.done_by, r.category_id FROM facility_repairs r WHERE r.id = $1",
     )
     .bind(rid)
     .fetch_one(pool)
     .await?;
-    let (equipment_id, confirm_note, reason, parts_eta, legacy_links, area, location_detail, reported_by, claimed_by, done_by) = x;
+    let (equipment_id, confirm_note, reason, parts_eta, legacy_links, area, location_detail, reported_by, claimed_by, done_by, category_id) = x;
 
     let raw_events: Vec<(String, Option<Uuid>, Option<String>, String)> = sqlx::query_as(&format!(
         "SELECT ev.kind, ev.user_id, ev.note, to_char(ev.created_at AT TIME ZONE {TZ}, {LONG}) \
@@ -389,6 +389,7 @@ pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairD
 
     Ok(Some(RepairDetail {
         item,
+        category_id: category_id.map(|c| c.to_string()).unwrap_or_default(),
         area,
         location_detail,
         confirm_note,
@@ -554,19 +555,25 @@ pub async fn badges(main: &PgPool, ids: &[String]) -> Result<Vec<Badge>, sqlx::E
 
 // ------------------------------------------------------------------ ghi
 
-/// Báo sửa. Trả về (thông báo, id yêu cầu).
-pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String, String), RepairError> {
-    let w = writer(main)?;
-    let pool = &w.pool;
-    let mut audits = Vec::new();
+/// Nội dung form Báo sửa đã kiểm (dùng cho Báo sửa và Bổ sung thông tin).
+struct Prepared {
+    cat_id: Uuid,
+    cat_name: String,
+    equipment_id: Option<Uuid>,
+    eq_code: Option<String>,
+    target: String,
+    detail: String,
+    description: String,
+    unit: String,
+}
+
+async fn prepare(pool: &PgPool, i: &ReportInput) -> Result<Prepared, RepairError> {
     let cat_id = parse_id(&i.category_id).or_else(|_| invalid("Chọn hạng mục sửa chữa."))?;
     let cat: Option<(String, bool)> = sqlx::query_as("SELECT name, requires_location FROM repair_categories WHERE id = $1 AND is_active").bind(cat_id).fetch_optional(pool).await?;
     let Some((cat_name, cat_requires)) = cat else { return invalid("Hạng mục không còn dùng. Chọn hạng mục khác.") };
 
     let equipment_id = if i.equipment_id.trim().is_empty() { None } else { Some(parse_id(&i.equipment_id)?) };
     let mut target = i.target.trim().to_string();
-    // S3: form đã bỏ ô Khu vực; phiếu mới để trống cột KHU VỰC, vị trí ghi vào VỊ TRÍ CHI TIẾT
-    let area = String::new();
     let mut detail = i.detail.trim().to_string();
     let mut eq_code: Option<String> = None;
     if let Some(eid) = equipment_id {
@@ -599,7 +606,19 @@ pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String
         priority: &i.priority,
     })
     .map_err(RepairError::Invalid)?;
-    let description = i.description.trim().to_string();
+    Ok(Prepared { cat_id, cat_name, equipment_id, eq_code, target, detail, description: i.description.trim().to_string(), unit })
+}
+
+fn duplicate_active(eq_code: Option<String>) -> RepairError {
+    RepairError::Invalid(format!("{} đã có yêu cầu sửa đang xử lý. Mở yêu cầu đó để ghi chú thêm.", eq_code.unwrap_or_else(|| "Thiết bị này".to_string())))
+}
+
+/// Báo sửa. Trả về (thông báo, id yêu cầu). S3: form đã bỏ ô Khu vực, phiếu mới để trống cột KHU VỰC.
+pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String, String), RepairError> {
+    let w = writer(main)?;
+    let pool = &w.pool;
+    let mut audits = Vec::new();
+    let p = prepare(pool, i).await?;
 
     let dept_name: String = match a.department_id {
         Some(d) => sqlx::query_scalar("SELECT name FROM departments WHERE id = $1").bind(d).fetch_optional(main).await?.unwrap_or_default(),
@@ -610,36 +629,73 @@ pub async fn report(main: &PgPool, a: &Actor, i: &ReportInput) -> Result<(String
     let inserted: Result<(Uuid, String), sqlx::Error> = sqlx::query_as(
         "INSERT INTO facility_repairs (equipment_id, description, severity, reported_by, category_id, department_id, department_name, requester_name, \
                                        target_name, area, location_detail, quantity, unit, priority) \
-         VALUES ($1, $2, 'USABLE', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id, code",
+         VALUES ($1, $2, 'USABLE', $3, $4, $5, $6, $7, $8, '', $9, $10, $11, $12) RETURNING id, code",
     )
-    .bind(equipment_id)
-    .bind(&description)
+    .bind(p.equipment_id)
+    .bind(&p.description)
     .bind(a.id)
-    .bind(cat_id)
+    .bind(p.cat_id)
     .bind(a.department_id)
     .bind(&dept_name)
     .bind(&a.full_name)
-    .bind(&target)
-    .bind(&area)
-    .bind(&detail)
+    .bind(&p.target)
+    .bind(&p.detail)
     .bind(i.quantity as i32)
-    .bind(&unit)
+    .bind(&p.unit)
     .bind(&i.priority)
     .fetch_one(&mut *tx)
     .await;
     let (rid, code) = match inserted {
         Ok(v) => v,
-        Err(sqlx::Error::Database(e)) if e.constraint() == Some("facility_repairs_one_active_key") => {
-            return invalid(format!("{} đã có yêu cầu sửa đang xử lý. Mở yêu cầu đó để ghi chú thêm.", eq_code.unwrap_or_else(|| "Thiết bị này".to_string())));
-        }
+        Err(sqlx::Error::Database(e)) if e.constraint() == Some("facility_repairs_one_active_key") => return Err(duplicate_active(p.eq_code)),
         Err(e) => return Err(e.into()),
     };
-    event(&mut tx, rid, a.id, "REPORT", Some(&description)).await?;
-    log(&mut audits, a.id, rid, "CREATE", format!("Báo sửa {code} ({cat_name}): {target}"), json!({}), json!({ "code": code, "priority": i.priority, "category": cat_name }));
+    event(&mut tx, rid, a.id, "REPORT", Some(&p.description)).await?;
+    log(&mut audits, a.id, rid, "CREATE", format!("Báo sửa {code} ({}): {}", p.cat_name, p.target), json!({}), json!({ "code": code, "priority": i.priority, "category": p.cat_name }));
     tx.commit().await?;
     flush(main, audits).await?;
     crate::server::scheduler::wake();
     Ok((format!("Đã gửi yêu cầu {code}"), rid.to_string()))
+}
+
+/// Người báo gửi "Bổ sung thông tin" sau khi kỹ thuật ghi "Cần bổ sung thông tin": sửa nội dung phiếu (cùng quy tắc Báo
+/// sửa), phiếu thành Mới ở Chờ xử lý. Cột KHU VỰC của phiếu cũ giữ nguyên.
+pub async fn supplement(main: &PgPool, a: &Actor, id: &str, i: &ReportInput) -> Result<(String, String), RepairError> {
+    let rid = parse_id(id)?;
+    let w = writer(main)?;
+    let p = prepare(&w.pool, i).await?;
+    let mut audits = Vec::new();
+    let mut tx = w.pool.begin().await?;
+    let l = lock(main, &mut tx, a, rid).await?;
+    if !l.allowed(a).supplement {
+        return invalid(if l.reported_by == Some(a.id) { "Yêu cầu này không còn chờ bổ sung thông tin." } else { "Chỉ người báo mới bổ sung thông tin được." });
+    }
+    let updated = sqlx::query(
+        "UPDATE facility_repairs SET category_id = $2, equipment_id = $3, target_name = $4, location_detail = $5, description = $6, quantity = $7, \
+                unit = $8, priority = $9, confirm_status = NULL, sheet_dirty = true WHERE id = $1",
+    )
+    .bind(rid)
+    .bind(p.cat_id)
+    .bind(p.equipment_id)
+    .bind(&p.target)
+    .bind(&p.detail)
+    .bind(&p.description)
+    .bind(i.quantity as i32)
+    .bind(&p.unit)
+    .bind(&i.priority)
+    .execute(&mut *tx)
+    .await;
+    match updated {
+        Ok(_) => {}
+        Err(sqlx::Error::Database(e)) if e.constraint() == Some("facility_repairs_one_active_key") => return Err(duplicate_active(p.eq_code)),
+        Err(e) => return Err(e.into()),
+    }
+    event(&mut tx, rid, a.id, "SUPPLEMENT", Some(&p.description)).await?;
+    log(&mut audits, a.id, rid, "UPDATE", format!("Bổ sung thông tin {}", l.code), json!({ "confirm": "NEED_INFO" }), json!({ "confirm": null }));
+    tx.commit().await?;
+    flush(main, audits).await?;
+    crate::server::scheduler::wake();
+    Ok((format!("Đã gửi bổ sung cho {}", l.code), rid.to_string()))
 }
 
 struct Locked {
@@ -689,61 +745,7 @@ async fn lock(main: &PgPool, conn: &mut PgConnection, a: &Actor, rid: Uuid) -> R
     }
 }
 
-/// Kỹ thuật xác nhận thông tin: "ACCEPTED" | "NEED_INFO" | "REJECTED".
-pub async fn confirm(main: &PgPool, a: &Actor, id: &str, decision: &str, note: &str) -> Result<(String, String), RepairError> {
-    let rid = parse_id(id)?;
-    let note = clean_text(note, logic::MAX_TEXT, "Ghi chú", decision != "ACCEPTED")?;
-    if !matches!(decision, "ACCEPTED" | "NEED_INFO" | "REJECTED") {
-        return invalid("Chọn cách xác nhận.");
-    }
-    let w = writer(main)?;
-    let mut audits = Vec::new();
-    let mut tx = w.pool.begin().await?;
-    let l = lock(main, &mut tx, a, rid).await?;
-    if !l.allowed(a).confirm {
-        return invalid(if l.status == "OPEN" { "Bạn không có quyền xác nhận yêu cầu này." } else { "Yêu cầu này đã được xử lý, không xác nhận lại được." });
-    }
-    match decision {
-        "ACCEPTED" | "NEED_INFO" => {
-            sqlx::query("UPDATE facility_repairs SET confirm_status = $2, confirmed_by = $3, confirmed_at = now(), confirm_note = $4, sheet_dirty = true WHERE id = $1")
-                .bind(rid)
-                .bind(decision)
-                .bind(a.id)
-                .bind(&note)
-                .execute(&mut *tx)
-                .await?;
-        }
-        _ => {
-            sqlx::query(
-                "UPDATE facility_repairs SET status = 'REJECTED', confirm_status = NULL, confirmed_by = $2, confirmed_at = now(), confirm_note = $3, reason = $3, \
-                        done_by = $2, done_at = now(), sheet_dirty = true WHERE id = $1",
-            )
-            .bind(rid)
-            .bind(a.id)
-            .bind(&note)
-            .execute(&mut *tx)
-            .await?;
-        }
-    }
-    let kind = match decision {
-        "ACCEPTED" => "CONFIRM",
-        "NEED_INFO" => "NEED_INFO",
-        _ => "REJECT",
-    };
-    event(&mut tx, rid, a.id, kind, note.as_deref()).await?;
-    log(&mut audits, a.id, rid, "UPDATE", format!("{} {}", logic::status_label("OPEN", Some(decision)), l.code), json!({ "status": l.status }), json!({ "decision": decision }));
-    tx.commit().await?;
-    flush(main, audits).await?;
-    crate::server::scheduler::wake();
-    let msg = match decision {
-        "ACCEPTED" => format!("Đã xác nhận {}", l.code),
-        "NEED_INFO" => format!("Đã yêu cầu người báo bổ sung thông tin cho {}", l.code),
-        _ => format!("Đã từ chối {}", l.code),
-    };
-    Ok((msg, rid.to_string()))
-}
-
-/// Nhận sửa: lưu người nhận và giờ nhận (kèm xác nhận ngầm nếu chưa xác nhận). Đã có người nhận thì báo rõ ai nhận.
+/// Nhận sửa: lưu người nhận và giờ nhận. Đã có người nhận thì báo rõ ai nhận.
 pub async fn claim(main: &PgPool, a: &Actor, id: &str) -> Result<(String, String), RepairError> {
     let rid = parse_id(id)?;
     let w = writer(main)?;
@@ -762,12 +764,10 @@ pub async fn claim(main: &PgPool, a: &Actor, id: &str) -> Result<(String, String
         _ => return invalid(format!("Yêu cầu {} đã đóng.", l.code)),
     }
     if l.confirm.as_deref() == Some("NEED_INFO") {
-        return invalid(format!("{} đang chờ người báo bổ sung thông tin. Xác nhận lại sau khi họ trả lời.", l.code));
+        return invalid(format!("{} đang chờ người báo bổ sung thông tin.", l.code));
     }
     sqlx::query(
-        "UPDATE facility_repairs SET status = 'IN_PROGRESS', claimed_by = $2, claimed_at = now(), sheet_dirty = true, \
-                confirm_status = COALESCE(confirm_status, 'ACCEPTED'), confirmed_by = COALESCE(confirmed_by, $2), confirmed_at = COALESCE(confirmed_at, now()) \
-         WHERE id = $1 AND status = 'OPEN'",
+        "UPDATE facility_repairs SET status = 'IN_PROGRESS', claimed_by = $2, claimed_at = now(), sheet_dirty = true WHERE id = $1 AND status = 'OPEN'",
     )
     .bind(rid)
     .bind(a.id)
@@ -852,9 +852,21 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
         "WAITING_PARTS" => ("WAITING_PARTS", "PARTS"),
         "WAITING_VENDOR" => ("WAITING_VENDOR", "VENDOR"),
         "NOT_DONE" => ("OPEN", "NOT_DONE"),
+        "NEED_INFO" => ("OPEN", "NEED_INFO"),
         _ => ("PROPOSE_SCRAP", "SCRAP_PROPOSE"),
     };
-    if new_status == "OPEN" {
+    if kind == "NEED_INFO" {
+        // Cần bổ sung thông tin: phiếu về Chờ xử lý (nhãn "Cần bổ sung", chưa nhận được), chờ người báo bổ sung
+        sqlx::query(
+            "UPDATE facility_repairs SET status = 'OPEN', claimed_by = NULL, claimed_at = NULL, confirm_status = 'NEED_INFO', confirm_note = $2, \
+                    confirmed_by = $3, confirmed_at = now(), sheet_dirty = true WHERE id = $1",
+        )
+        .bind(rid)
+        .bind(&reason)
+        .bind(a.id)
+        .execute(&mut *tx)
+        .await?;
+    } else if new_status == "OPEN" {
         // Không nhận phiếu này: như Trả lại hàng đợi, kèm lý do
         sqlx::query("UPDATE facility_repairs SET status = 'OPEN', claimed_by = NULL, claimed_at = NULL, sheet_dirty = true WHERE id = $1").bind(rid).execute(&mut *tx).await?;
     } else {
@@ -901,34 +913,10 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
         "WAITING_PARTS" => format!("Đã ghi {} đang thiếu vật tư", l.code),
         "WAITING_VENDOR" => format!("Đã ghi {} đang chờ nhà thầu phản hồi", l.code),
         "NOT_DONE" => format!("Đã trả {} về Chờ xử lý (không nhận phiếu này)", l.code),
+        "NEED_INFO" => format!("Đã yêu cầu người báo bổ sung thông tin cho {}", l.code),
         _ => format!("Đã đề xuất hủy {}; chờ Admin duyệt", l.code),
     };
     Ok((msg, rid.to_string()))
-}
-
-/// Ghi chú: yêu cầu còn mới thì người báo hoặc kỹ thuật ghi được; đang xử lý thì chỉ người nhận hoặc Admin.
-pub async fn add_note(main: &PgPool, a: &Actor, id: &str, note: &str) -> Result<(String, String), RepairError> {
-    let rid = parse_id(id)?;
-    let note = clean_text(note, logic::MAX_TEXT, "Ghi chú", true)?.unwrap_or_default();
-    let w = writer(main)?;
-    let mut audits = Vec::new();
-    let mut tx = w.pool.begin().await?;
-    let l = lock(main, &mut tx, a, rid).await?;
-    if !l.allowed(a).note {
-        return invalid(if logic::is_closed(&l.status) { "Yêu cầu đã đóng, không ghi chú thêm được.".to_string() } else { "Bạn không có quyền ghi chú cho yêu cầu này.".to_string() });
-    }
-    // Người báo trả lời yêu cầu bổ sung thông tin: đưa về chờ kỹ thuật xác nhận lại
-    if l.status == "OPEN" && l.confirm.as_deref() == Some("NEED_INFO") && l.reported_by == Some(a.id) {
-        sqlx::query("UPDATE facility_repairs SET confirm_status = NULL, sheet_dirty = true WHERE id = $1").bind(rid).execute(&mut *tx).await?;
-    } else {
-        sqlx::query("UPDATE facility_repairs SET sheet_dirty = true WHERE id = $1").bind(rid).execute(&mut *tx).await?;
-    }
-    event(&mut tx, rid, a.id, "NOTE", Some(&note)).await?;
-    log(&mut audits, a.id, rid, "UPDATE", format!("Ghi chú {}: {note}", l.code), json!({}), json!({ "note": note }));
-    tx.commit().await?;
-    flush(main, audits).await?;
-    crate::server::scheduler::wake();
-    Ok(("Đã lưu ghi chú".to_string(), rid.to_string()))
 }
 
 /// Admin duyệt hoặc từ chối đề xuất hủy. Duyệt: thiết bị (nếu có) chuyển "Ngưng sử dụng", KHÔNG xóa khỏi danh sách.

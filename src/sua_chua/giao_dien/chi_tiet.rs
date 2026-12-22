@@ -33,7 +33,7 @@ pub(super) fn DetailModal(id: String, on_close: Callback<()>, on_changed: Callba
                     Ok(Some(d)) => {
                         let rid = d.item.id.clone();
                         let a = d.allowed;
-                        let any_note_action = a.confirm || a.release || a.note || a.scrap_decide;
+                        let any_note_action = a.release || a.scrap_decide;
                         let req_photos: Vec<PhotoItem> = d.photos.iter().filter(|p| p.stage == "REQUEST").cloned().collect();
                         let res_photos: Vec<PhotoItem> = d.photos.iter().filter(|p| p.stage == "RESULT").cloned().collect();
                         let n_req = req_photos.len();
@@ -44,12 +44,8 @@ pub(super) fn DetailModal(id: String, on_close: Callback<()>, on_changed: Callba
                             let rid = rid.clone();
                             let text = note.get_untracked();
                             match kind {
-                                "confirm" => run_action(toasts, busy, suachua_confirm(rid, "ACCEPTED".into(), text), after),
-                                "need" => run_action(toasts, busy, suachua_confirm(rid, "NEED_INFO".into(), text), after),
-                                "reject" => run_action(toasts, busy, suachua_confirm(rid, "REJECTED".into(), text), after),
                                 "claim" => run_action(toasts, busy, suachua_claim(rid), after),
                                 "release" => run_action(toasts, busy, suachua_release(rid, text), after),
-                                "note" => run_action(toasts, busy, suachua_note(rid, text), after),
                                 "scrap_ok" => run_action(toasts, busy, suachua_scrap_decide(rid, true, text), after),
                                 _ => run_action(toasts, busy, suachua_scrap_decide(rid, false, text), after),
                             }
@@ -123,16 +119,10 @@ pub(super) fn DetailModal(id: String, on_close: Callback<()>, on_changed: Callba
                                         <label class=LABEL>{"Ghi chú / lý do (bắt buộc khi “Cần bổ sung”, “Từ chối”, “Từ chối hủy” và “Lưu ghi chú”)"}</label>
                                         <textarea class=format!("{FIELD} min-h-20") maxlength="1000" prop:value=move || note.get() on:input=move |ev| note.set(event_target_value(&ev))></textarea>
                                         <div class="flex flex-wrap gap-2">
-                                            {a.confirm.then(|| view! {
-                                                <button type="button" class=PRIMARY_BTN disabled=move || busy.get() on:click=move |_| act.run("confirm")>"Xác nhận thông tin"</button>
-                                                <button type="button" class=GHOST_BTN disabled=move || busy.get() on:click=move |_| act.run("need")>"Cần bổ sung"</button>
-                                                <button type="button" class=DANGER_BTN disabled=move || busy.get() on:click=move |_| act.run("reject")>"Từ chối"</button>
-                                            })}
                                             {a.scrap_decide.then(|| view! {
                                                 <button type="button" class=PRIMARY_BTN disabled=move || busy.get() on:click=move |_| act.run("scrap_ok")>"Duyệt hủy thiết bị"</button>
                                                 <button type="button" class=DANGER_BTN disabled=move || busy.get() on:click=move |_| act.run("scrap_no")>"Từ chối hủy"</button>
                                             })}
-                                            {a.note.then(|| view! { <button type="button" class=GHOST_BTN disabled=move || busy.get() || note.with(|n| n.trim().is_empty()) on:click=move |_| act.run("note")>"Lưu ghi chú"</button> })}
                                             {a.release.then(|| view! { <button type="button" class=GHOST_BTN disabled=move || busy.get() on:click=move |_| act.run("release")>"Trả lại hàng đợi"</button> })}
                                         </div>
                                     </div>

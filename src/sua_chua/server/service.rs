@@ -61,8 +61,8 @@ pub async fn report(u: &AuthUser, i: &ReportInput) -> Result<Outcome, ServerFnEr
     outcome(repo::report(pool(), &actor(u), i).await)
 }
 
-pub async fn confirm(u: &AuthUser, id: &str, decision: &str, note: &str) -> Result<Outcome, ServerFnError> {
-    outcome(repo::confirm(pool(), &actor(u), id, decision, note).await)
+pub async fn supplement(u: &AuthUser, id: &str, i: &ReportInput) -> Result<Outcome, ServerFnError> {
+    outcome(repo::supplement(pool(), &actor(u), id, i).await)
 }
 
 pub async fn claim(u: &AuthUser, id: &str) -> Result<Outcome, ServerFnError> {
@@ -75,10 +75,6 @@ pub async fn release(u: &AuthUser, id: &str, note: &str) -> Result<Outcome, Serv
 
 pub async fn record_result(u: &AuthUser, id: &str, i: &ResultInput) -> Result<Outcome, ServerFnError> {
     outcome(repo::record_result(pool(), &actor(u), id, i).await)
-}
-
-pub async fn add_note(u: &AuthUser, id: &str, note: &str) -> Result<Outcome, ServerFnError> {
-    outcome(repo::add_note(pool(), &actor(u), id, note).await)
 }
 
 pub async fn decide_scrap(u: &AuthUser, id: &str, approve: bool, note: &str) -> Result<Outcome, ServerFnError> {
