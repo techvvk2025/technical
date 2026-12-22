@@ -262,6 +262,8 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("ccdc_luu_cach_tinh", "events.ccdc"),
     ("ccdc_luu_he_so", "events.ccdc"),
     ("ccdc_luu_tu_khoa", "events.ccdc"),
+    ("ccdc_luu_nhom", "events.ccdc"),
+    ("ccdc_xac_nhan_doi_ma", "events.ccdc"),
     ("hoso_list", "hoso.view"),
     ("hoso_item", "hoso.view"),
     ("hoso_summary", "hoso.view"),

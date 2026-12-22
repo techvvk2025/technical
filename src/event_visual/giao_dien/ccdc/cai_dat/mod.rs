@@ -1,11 +1,12 @@
 //! GIAO DIỆN thẻ 2 "Cài đặt" (bản vẽ `CheckThietBi_CaiDat`), theo thứ tự trên bản vẽ:
-//! ô 12 nguồn dữ liệu + người được sửa (`nguon.rs`) · ô 11 Danh mục thiết bị (`danh_muc.rs`) · ô 14 Sảnh – số line
-//! (`sanh.rs`) · ô 6 Thông số tiêu chuẩn theo loại sự kiện (`tieu_chuan.rs`). Ô 13 Nhóm thiết bị: tính sau (chưa làm).
+//! ô 12 nguồn dữ liệu + người được sửa (`nguon.rs`) · ô 11 Danh mục thiết bị (`danh_muc.rs`) · ô 13 Nhóm thiết bị
+//! (`nhom.rs`) · ô 14 Sảnh – số line (`sanh.rs`) · ô 6 Thông số tiêu chuẩn theo loại sự kiện (`tieu_chuan.rs`).
 
 mod cach_tinh;
 mod danh_muc;
 mod loai_su_kien;
 mod nguon;
+mod nhom;
 mod sanh;
 mod tieu_chuan;
 mod tu_khoa;
@@ -18,6 +19,7 @@ pub fn TheCaiDat(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
     view! {
         <nguon::Nguon s=s.clone() tai_lai/>
         <danh_muc::DanhMuc s=s.clone() tai_lai/>
+        <nhom::Nhom s=s.clone() tai_lai/>
         <sanh::Sanh s=s.clone() tai_lai/>
         <loai_su_kien::LoaiSuKien s=s.clone() tai_lai/>
         <cach_tinh::CachTinh s=s.clone() tai_lai/>
@@ -33,6 +35,7 @@ pub fn TheCaiDat(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
 #[derive(Clone, Copy)]
 pub struct MoKhung {
     pub danh_muc: RwSignal<bool>,
+    pub nhom: RwSignal<bool>,
     pub sanh: RwSignal<bool>,
     pub tieu_chuan: RwSignal<bool>,
     pub loai: RwSignal<bool>,
@@ -45,7 +48,7 @@ pub struct MoKhung {
 impl MoKhung {
     pub fn moi() -> Self {
         let dong = || RwSignal::new(false);
-        MoKhung { danh_muc: dong(), sanh: dong(), tieu_chuan: dong(), loai: dong(), cach_tinh: dong(), he_so: dong(), tu_khoa_mon: dong(), tu_khoa_thuc_uong: dong() }
+        MoKhung { danh_muc: dong(), nhom: dong(), sanh: dong(), tieu_chuan: dong(), loai: dong(), cach_tinh: dong(), he_so: dong(), tu_khoa_mon: dong(), tu_khoa_thuc_uong: dong() }
     }
 }
 

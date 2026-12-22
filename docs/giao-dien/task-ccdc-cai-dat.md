@@ -112,3 +112,16 @@ Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi vi�
 - **3a:** Kiểu đếm A/B đặt theo nhóm (mỗi nhóm một kiểu).
 - **4a:** "Có trong kho" của thiết bị kiểu B tự đếm số thiết bị trong Danh sách thiết bị cùng nhóm và cùng tên, không tính cái đã ngưng sử dụng hoặc đã xóa. Kiểu A vẫn nhập tay.
 
+**Đã viết code (22/12/2026, nhánh `ccdc-o13-nhom`).** Điểm Claude tự chọn khi viết code (chờ người dùng duyệt):
+1. **Gán thiết bị vào nhóm ngay trong ô 13** (Danh mục thiết bị không thêm cột): mỗi dòng nhóm có các thẻ tên thiết bị (bấm × để bỏ) và ô chọn "+ Thêm thiết bị" (chỉ liệt kê thiết bị chưa có nhóm). Một thiết bị chỉ thuộc một nhóm.
+2. Ô 13 hiện **mọi nhóm của Danh sách thiết bị**, đọc ở database đang giữ nhóm dữ liệu Danh sách thiết bị (có thể khác database Kho CC-DC; đọc riêng rồi ghép trong app). Cài đặt của nhóm (mã, kiểu đếm) lưu ở database Kho CC-DC, bảng `ccdc_nhom`, nối bằng mã ẩn của nhóm (không khóa ngoại). Nhóm chưa lưu lần nào: mã đặt sẵn, kiểu B.
+3. **Mã nhóm đặt sẵn:** chữ cái đầu mỗi chữ (ÂM THANH → AT, ÁNH SÁNG → AS); tên một chữ lấy 2 chữ cái đầu (ĐIỆN → DI); ra đúng "CH" thì thành CH2. Sửa được: 1–8 chữ hoặc số, app tự bỏ dấu, viết hoa; "CH" để dành cho thiết bị chưa có nhóm. Mã trùng nhóm khác: ô hiện "Trùng mã", bấm Lưu bị từ chối và nêu nhóm trùng (5b).
+4. **Quyền:** mã nhóm và kiểu đếm dùng chung mọi bộ phận (như bảng Sảnh) → admin hoặc người sửa được bộ phận mình. Đưa / bỏ thiết bị khỏi nhóm: chỉ thiết bị của bộ phận người đó sửa được. Xác nhận đổi ID: chỉ admin.
+5. **Đổi nhóm hoặc mã nhóm có hiệu lực ngay** cho kiểu đếm và Có trong kho; **riêng ID chờ admin xác nhận**: khung "ID chờ admin xác nhận" ở cuối ô 13 liệt kê từng ID cũ → mới; admin tích từng ID (có nút "Chọn hết") rồi bấm "Xác nhận đổi ID"; người khác chỉ xem. Đây là chỗ duy nhất giao diện hiện ID (để xác nhận từng ID theo quy tắc đổi mã 2b).
+6. ID mới giữ bộ phận, phần tên và 5 số, chỉ thay phần nhóm (KT-CH-LF-00001 → KT-AT-LF-00001); ID đó đã có thì lấy số tiếp theo. Bỏ thiết bị khỏi nhóm thì ID chờ về `CH` (cũng cần admin xác nhận). Nhóm bị xóa khỏi Danh sách thiết bị: ID giữ nguyên.
+7. **Có trong kho tự đếm:** so tên bằng hàm bỏ dấu dùng chung của Lịch tiệc (`matching::fold`: bỏ dấu, không phân biệt hoa thường, ký tự không phải chữ/số coi như khoảng trắng, gộp khoảng trắng thừa). Không khớp thiết bị nào → 0. Ô ở Danh mục khóa, rê chuột hiện giải thích. Số nhập tay cũ vẫn giữ trong database: nhóm đổi sang kiểu A thì ô hiện lại số nhập tay cũ.
+8. Thẻ "Số lượng thiết bị dùng cho tiệc", file Excel và PDF dùng số tự đếm. Đếm bằng một câu lệnh gộp theo nhóm + tên cho mọi nhóm cần đếm (không gọi database từng dòng).
+9. Khung ô 13 đặt ngay sau Danh mục thiết bị, có nút Ẩn ▴ / Hiện ▾ (mở trang thu gọn); nút "Lưu" sáng khi có thay đổi; "Xác nhận đổi ID" sáng khi đã tích ít nhất một ID.
+10. Cột cũ `ccdc_thiet_bi.kieu_dem` không dùng nữa (kiểu đếm lấy theo nhóm), giữ cột, không xóa.
+11. Tấm sân khấu / catwalk cũng đưa vào nhóm được (không chặn).
+

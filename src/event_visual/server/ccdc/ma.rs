@@ -1,10 +1,11 @@
 //! LOGIC: ID của thiết bị trong Kho CC-DC theo quy tắc Dữ liệu chung (lich-tiec.md "Mẫu ID"):
-//! `bộ phận-nhóm-tên-5 số`, ví dụ KT-CH-LF-00001. Nhóm tạm là `CH` cho đến khi có ô 13 Nhóm thiết bị (1b).
+//! `bộ phận-nhóm-tên-5 số`, ví dụ KT-CH-LF-00001. Thiết bị mới và thiết bị chưa có nhóm mang phần nhóm `CH` (1b);
+//! đổi sang mã nhóm ở ô 13 khi admin xác nhận (`nhom.rs`).
 //! ID chỉ nằm trong code và database, giao diện không hiện.
 
 use super::super::matching::fold;
 
-/// Phần nhóm tạm (1b, 19/12/2026).
+/// Phần nhóm của thiết bị chưa có nhóm (1b, 19/12/2026).
 pub const NHOM_TAM: &str = "CH";
 
 /// Phần bộ phận: mã bộ phận (departments.code), chỉ giữ chữ in hoa và số (bỏ `_`), tối đa 12 ký tự.
@@ -41,10 +42,15 @@ pub fn tien_to(bo_phan: &str, ten: &str) -> String {
 /// ID mới: số tiếp theo sau số lớn nhất đang dùng với cùng phần chữ (`da_co` = các ID đã có trong bảng).
 /// Trùng phần chữ (Đèn moving, Đèn mặt đều ra DM) thì đánh số tiếp, ID vẫn không trùng.
 pub fn ma_moi(bo_phan: &str, ten: &str, da_co: &[String]) -> String {
-    let prefix = tien_to(bo_phan, ten);
+    so_tiep(&tien_to(bo_phan, ten), da_co)
+}
+
+/// `prefix-NNNNN` với số tiếp theo sau số lớn nhất đang dùng với cùng phần chữ `prefix`.
+pub fn so_tiep(prefix: &str, da_co: &[String]) -> String {
+    let dau = format!("{prefix}-");
     let max = da_co
         .iter()
-        .filter_map(|m| m.strip_prefix(&format!("{prefix}-")))
+        .filter_map(|m| m.strip_prefix(dau.as_str()))
         .filter_map(|n| n.parse::<u32>().ok())
         .max()
         .unwrap_or(0);

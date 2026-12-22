@@ -1,5 +1,6 @@
 //! CHECKS-CC-DC (Lịch tiệc): kiểu dữ liệu trao đổi và hàm server (`/api/events/...`, tính năng `events.ccdc`).
-//! Không kiểu nào ở đây chứa ID thiết bị theo quy tắc Dữ liệu chung, kiểu đếm hay nhóm: chỉ code máy chủ dùng.
+//! ID thiết bị theo quy tắc Dữ liệu chung chỉ có ở `DoiMaCcdc` (bước admin xác nhận đổi từng ID của ô 13); các kiểu
+//! khác không chứa ID.
 //! `id` của dòng là cột ẩn `an_id` (khóa nối, chỉ để gửi lại khi lưu; giao diện không hiện, file xuất không có).
 //! Quyền (9a) kiểm trong `server::ccdc::quyen` ở MỌI hàm, sau `require_user`.
 
@@ -111,6 +112,29 @@ pub struct ThietBiCcdc {
     /// số tấm sân khấu / catwalk app tự tính: không có cột ở Thông số tiêu chuẩn
     pub tu_tinh: bool,
     pub sua_duoc: bool,
+    /// ô 13 (4a): kiểu B đã có nhóm, "Có trong kho" tự đếm từ Danh sách thiết bị, không sửa tay
+    #[serde(default)]
+    pub tu_dem: bool,
+}
+
+/// Một nhóm ở ô 13 (Nhóm thiết bị của Danh sách thiết bị, 1a). `id` = mã ẩn của nhóm; `ma` = phần nhóm trong ID thiết
+/// bị (2b); `kieu_dem` = "A" (số lượng, nhập tay) | "B" (từng cái, tự đếm) (3a); `thiet_bi` = id (cột ẩn) thiết bị trong nhóm.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct NhomCcdc {
+    pub id: String,
+    pub ten: String,
+    pub ma: String,
+    pub kieu_dem: String,
+    pub thiet_bi: Vec<String>,
+}
+
+/// Một ID thiết bị chờ admin xác nhận đổi (quy tắc đổi mã: admin xác nhận từng ID).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DoiMaCcdc {
+    pub id: String,
+    pub ten: String,
+    pub ma_cu: String,
+    pub ma_moi: String,
 }
 
 /// Một dòng Thông số tiêu chuẩn (ô 6). `so_luong` = (id thiết bị, số), theo thứ tự `thiet_bi_cot` của `CcdcSettings`.
@@ -227,6 +251,14 @@ pub struct CcdcSettings {
     pub he_so: Vec<HeSoCcdc>,
     pub tu_khoa_mon: Vec<TuKhoaCcdc>,
     pub tu_khoa_thuc_uong: Vec<TuKhoaCcdc>,
+    /// ô 13: mọi nhóm của Danh sách thiết bị
+    pub nhom: Vec<NhomCcdc>,
+    /// sửa được mã nhóm, kiểu đếm, thiết bị trong nhóm (admin hoặc người sửa được bộ phận mình)
+    pub sua_nhom: bool,
+    /// ID chờ admin xác nhận đổi (thiết bị người này xem được)
+    pub doi_ma: Vec<DoiMaCcdc>,
+    /// là admin: xác nhận được đổi ID
+    pub xac_nhan_ma: bool,
 }
 
 /// Thẻ 1 "Số lượng thiết bị dùng cho tiệc".
@@ -312,4 +344,18 @@ pub async fn ccdc_luu_he_so(bo_phan: String, dong: Vec<HeSoCcdc>) -> Result<Stri
 pub async fn ccdc_luu_tu_khoa(bo_phan: String, thuc_uong: bool, dong: Vec<TuKhoaCcdc>) -> Result<String, ServerFnError> {
     let user = crate::api::auth::require_user().await?;
     crate::event_visual::server::ccdc::luu_tu_khoa(&user, bo_phan, thuc_uong, dong).await
+}
+
+/// Lưu khung ô 13 Nhóm thiết bị (danh sách đầy đủ các nhóm). ID thiết bị không đổi ở đây (chờ admin xác nhận).
+#[server(prefix = "/api/events")]
+pub async fn ccdc_luu_nhom(dong: Vec<NhomCcdc>) -> Result<String, ServerFnError> {
+    let user = crate::api::auth::require_user().await?;
+    crate::event_visual::server::ccdc::luu_nhom(&user, dong).await
+}
+
+/// Admin xác nhận đổi các ID thiết bị đã chọn (`ids` = cột ẩn của thiết bị) sang phần nhóm mới.
+#[server(prefix = "/api/events")]
+pub async fn ccdc_xac_nhan_doi_ma(ids: Vec<String>) -> Result<String, ServerFnError> {
+    let user = crate::api::auth::require_user().await?;
+    crate::event_visual::server::ccdc::xac_nhan_doi_ma(&user, ids).await
 }

@@ -7,7 +7,7 @@ fn u(n: u128) -> Uuid {
 }
 
 fn tb(n: u128, ten: &str, bp: &str, nguon: NguonSo, kho: i32, du_phong: bool) -> ThietBi {
-    ThietBi { an_id: u(n), ten: ten.into(), bo_phan: bp.into(), nguon_so: nguon, co_trong_kho: kho, cong_du_phong: du_phong, hien: true, cach_tinh: None }
+    ThietBi { an_id: u(n), ten: ten.into(), bo_phan: bp.into(), nguon_so: nguon, co_trong_kho: kho, cong_du_phong: du_phong, hien: true, cach_tinh: None, nhom_id: None, kieu_a: false }
 }
 
 fn dong(n: u128, bp: &str, loai: &str, line: i32, tu: i32, den: i32, dp: i32, sl: &[(u128, i32)]) -> TieuChuan {

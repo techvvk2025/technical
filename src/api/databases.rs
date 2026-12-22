@@ -45,7 +45,7 @@ pub const GROUPS: &[GroupDef] = &[
         code: "kho_cc_dc",
         app: "Lịch tiệc",
         default_name: "Kho CC-DC cho sự kiện",
-        tables: &["ccdc_thiet_bi", "ccdc_tieu_chuan", "ccdc_tieu_chuan_so_luong", "ccdc_sanh", "ccdc_loai_su_kien", "ccdc_bo_phan_cach_tinh", "ccdc_he_so", "ccdc_tu_khoa", "ccdc_tu_khoa_dung_cu"],
+        tables: &["ccdc_thiet_bi", "ccdc_tieu_chuan", "ccdc_tieu_chuan_so_luong", "ccdc_sanh", "ccdc_loai_su_kien", "ccdc_bo_phan_cach_tinh", "ccdc_he_so", "ccdc_tu_khoa", "ccdc_tu_khoa_dung_cu", "ccdc_nhom"],
     },
     GroupDef { code: "ho_so", app: "Hồ sơ", default_name: "Hồ sơ", tables: &["ho_so_log"] },
     GroupDef { code: "huong_dan_van_hanh", app: "Hồ sơ", default_name: "Hướng dẫn vận hành", tables: &[] },

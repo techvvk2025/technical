@@ -141,6 +141,17 @@ pub struct ThietBi {
     pub hien: bool,
     /// cách tính riêng của thiết bị (None = theo mặc định của bộ phận)
     pub cach_tinh: Option<CachTinh>,
+    /// ô 13: Nhóm thiết bị (equipment_groups.id của Danh sách thiết bị; None = chưa có nhóm)
+    pub nhom_id: Option<Uuid>,
+    /// ô 13 (3a): kiểu đếm theo nhóm; true = kiểu A (nhập tay số lượng), false = kiểu B (đếm từng cái; chưa có nhóm cũng là B)
+    pub kieu_a: bool,
+}
+
+impl ThietBi {
+    /// 4a: "Có trong kho" tự đếm từ Danh sách thiết bị (kiểu B và đã có nhóm); còn lại nhập tay.
+    pub fn tu_dem(&self) -> bool {
+        self.nhom_id.is_some() && !self.kieu_a
+    }
 }
 
 #[derive(Clone, Debug)]
