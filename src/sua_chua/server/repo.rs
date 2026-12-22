@@ -812,7 +812,8 @@ fn parse_eta(raw: &str) -> Result<Option<NaiveDate>, RepairError> {
     NaiveDate::parse_from_str(t, "%Y-%m-%d").map(Some).or_else(|_| invalid("Ngày dự kiến có vật tư không đúng."))
 }
 
-/// Ghi kết quả: hoạt động bình thường, thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy, hoặc tiếp tục sửa.
+/// Ghi kết quả (các lựa chọn ở `logic::OUTCOMES`). "Không nhận phiếu này" đưa phiếu về Chờ xử lý (bỏ người nhận, lý do ghi
+/// vào dòng thời gian) để người khác nhận; các kết quả khác giữ cách cũ.
 pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) -> Result<(String, String), RepairError> {
     let rid = parse_id(id)?;
     let reason = clean_text(&i.reason, logic::MAX_TEXT, "Ghi chú", false)?;
@@ -842,7 +843,7 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
     let l = lock(main, &mut tx, a, rid).await?;
     if !l.allowed(a).result {
         return invalid(match &l.claimer_name {
-            Some(who) if matches!(l.status.as_str(), "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR") => format!("Chỉ {who} hoặc Admin mới ghi kết quả được."),
+            Some(who) if logic::is_working(&l.status) => format!("Chỉ {who} hoặc Admin mới ghi kết quả được."),
             _ => "Chỉ ghi kết quả được cho yêu cầu đang sửa hoặc đang chờ.".to_string(),
         });
     }
@@ -850,25 +851,29 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
         "DONE" => ("DONE", "DONE"),
         "WAITING_PARTS" => ("WAITING_PARTS", "PARTS"),
         "WAITING_VENDOR" => ("WAITING_VENDOR", "VENDOR"),
-        "NOT_DONE" => ("NOT_DONE", "NOT_DONE"),
-        "PROPOSE_SCRAP" => ("PROPOSE_SCRAP", "SCRAP_PROPOSE"),
-        _ => ("IN_PROGRESS", "NOTE"),
+        "NOT_DONE" => ("OPEN", "NOT_DONE"),
+        _ => ("PROPOSE_SCRAP", "SCRAP_PROPOSE"),
     };
-    let closes = logic::is_closed(new_status);
-    sqlx::query(
-        "UPDATE facility_repairs SET status = $2, reason = $3, resolution = CASE WHEN $2 = 'DONE' THEN $3 ELSE resolution END, \
-                parts_eta = CASE WHEN $2 = 'WAITING_PARTS' THEN $4 ELSE parts_eta END, \
-                done_by = CASE WHEN $5 THEN $6 ELSE NULL END, done_at = CASE WHEN $5 THEN now() ELSE NULL END, sheet_dirty = true \
-         WHERE id = $1",
-    )
-    .bind(rid)
-    .bind(new_status)
-    .bind(&reason)
-    .bind(eta)
-    .bind(closes)
-    .bind(a.id)
-    .execute(&mut *tx)
-    .await?;
+    if new_status == "OPEN" {
+        // Không nhận phiếu này: như Trả lại hàng đợi, kèm lý do
+        sqlx::query("UPDATE facility_repairs SET status = 'OPEN', claimed_by = NULL, claimed_at = NULL, sheet_dirty = true WHERE id = $1").bind(rid).execute(&mut *tx).await?;
+    } else {
+        let closes = logic::is_closed(new_status);
+        sqlx::query(
+            "UPDATE facility_repairs SET status = $2, reason = $3, resolution = CASE WHEN $2 = 'DONE' THEN $3 ELSE resolution END, \
+                    parts_eta = CASE WHEN $2 = 'WAITING_PARTS' THEN $4 ELSE parts_eta END, \
+                    done_by = CASE WHEN $5 THEN $6 ELSE NULL END, done_at = CASE WHEN $5 THEN now() ELSE NULL END, sheet_dirty = true \
+             WHERE id = $1",
+        )
+        .bind(rid)
+        .bind(new_status)
+        .bind(&reason)
+        .bind(eta)
+        .bind(closes)
+        .bind(a.id)
+        .execute(&mut *tx)
+        .await?;
+    }
     if new_status == "WAITING_PARTS" {
         sqlx::query("DELETE FROM facility_repair_parts WHERE repair_id = $1").bind(rid).execute(&mut *tx).await?;
         for p in &parts {
@@ -885,18 +890,18 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
         }
         (_, r) => r.clone(),
     };
-    event(&mut tx, rid, a.id, kind, note_text.as_deref().or(if kind == "NOTE" { Some("Tiếp tục sửa") } else { None })).await?;
-    log(&mut audits, a.id, rid, "UPDATE", format!("{} {}", logic::result_label(new_status).to_string() + if new_status == "IN_PROGRESS" { "Tiếp tục sửa" } else { "" }, l.code), json!({ "status": l.status }), json!({ "status": new_status, "reason": reason }));
+    event(&mut tx, rid, a.id, kind, note_text.as_deref()).await?;
+    let label = logic::OUTCOMES.iter().find(|(k, _)| *k == i.outcome).map(|(_, l)| *l).unwrap_or("");
+    log(&mut audits, a.id, rid, "UPDATE", format!("{label} {}", l.code), json!({ "status": l.status }), json!({ "status": new_status, "reason": reason }));
     tx.commit().await?;
     flush(main, audits).await?;
     crate::server::scheduler::wake();
-    let msg = match new_status {
+    let msg = match i.outcome.as_str() {
         "DONE" => format!("Đã ghi {} hoạt động bình thường", l.code),
         "WAITING_PARTS" => format!("Đã ghi {} đang thiếu vật tư", l.code),
-        "WAITING_VENDOR" => format!("Đã ghi {} đang chờ nhà thầu ngoài", l.code),
-        "NOT_DONE" => format!("Đã ghi {} không thực hiện", l.code),
-        "PROPOSE_SCRAP" => format!("Đã đề xuất hủy {}; chờ Admin duyệt", l.code),
-        _ => format!("{} tiếp tục sửa", l.code),
+        "WAITING_VENDOR" => format!("Đã ghi {} đang chờ nhà thầu phản hồi", l.code),
+        "NOT_DONE" => format!("Đã trả {} về Chờ xử lý (không nhận phiếu này)", l.code),
+        _ => format!("Đã đề xuất hủy {}; chờ Admin duyệt", l.code),
     };
     Ok((msg, rid.to_string()))
 }

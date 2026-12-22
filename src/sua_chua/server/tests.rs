@@ -227,7 +227,7 @@ async fn workflow_confirm_claim_result_scrap() {
     assert!(d.item.claimer.is_some() && d.item.claimed_at.is_some());
 
     // Người không nhận không ghi kết quả/trả lại; Admin được
-    assert!(err(repo::record_result(p, loser, &id, &result("DONE", "")).await).contains("hoặc Admin"));
+    assert!(err(repo::record_result(p, loser, &id, &result("DONE", "Đã sửa")).await).contains("hoặc Admin"));
     assert!(err(repo::release(p, loser, &id, "").await).contains("hoặc Admin"));
     assert!(err(repo::add_note(p, loser, &id, "x").await).contains("không có quyền"));
 
@@ -246,20 +246,19 @@ async fn workflow_confirm_claim_result_scrap() {
     assert_eq!(d.parts_eta.as_deref(), Some("20/12/2026"));
     assert_eq!(repo::list(p, &w.tech_a, &tab_filter("WAITING")).await.unwrap().total, 1);
     assert!(err(repo::record_result(p, winner, &id, &ResultInput { eta: "20/12".into(), ..parts.clone() }).await).contains("Ngày"));
-    // Có vật tư rồi: tiếp tục sửa
-    repo::record_result(p, winner, &id, &result("IN_PROGRESS", "")).await.unwrap();
-    assert_eq!(status_of(p, &id).await, "IN_PROGRESS");
+    // Đã bỏ "Tiếp tục sửa" (F9)
+    assert!(err(repo::record_result(p, winner, &id, &result("IN_PROGRESS", "")).await).contains("Chọn kết quả"));
     repo::record_result(p, winner, &id, &result("WAITING_VENDOR", "Nhà thầu lạnh Bình An hẹn thứ 6")).await.unwrap();
     assert_eq!(status_of(p, &id).await, "WAITING_VENDOR");
 
-    // Không thực hiện / đề xuất hủy bắt buộc lý do
+    // Không nhận phiếu này / đề xuất hủy bắt buộc lý do
     assert!(err(repo::record_result(p, winner, &id, &result("NOT_DONE", "")).await).contains("lý do"));
     assert!(err(repo::record_result(p, winner, &id, &result("PROPOSE_SCRAP", " ")).await).contains("lý do"));
     assert!(err(repo::record_result(p, winner, &id, &result("LUNG_TUNG", "x")).await).contains("Chọn kết quả"));
     repo::record_result(p, winner, &id, &result("PROPOSE_SCRAP", "Máy nén cháy, chi phí sửa hơn giá mới")).await.unwrap();
     assert_eq!(status_of(p, &id).await, "PROPOSE_SCRAP");
     // Đang chờ duyệt: người nhận không ghi kết quả khác; Editor không duyệt; thiết bị chưa bị ngưng
-    assert!(err(repo::record_result(p, winner, &id, &result("DONE", "")).await).contains("đang sửa hoặc đang chờ"));
+    assert!(err(repo::record_result(p, winner, &id, &result("DONE", "Đã sửa")).await).contains("đang sửa hoặc đang chờ"));
     assert!(err(repo::decide_scrap(p, winner, &id, true, "").await).contains("Admin"));
     let off: bool = sqlx::query_scalar("SELECT out_of_service_at IS NOT NULL FROM equipment WHERE id = $1").bind(w.tu_dong).fetch_one(p).await.unwrap();
     assert!(!off);
@@ -299,11 +298,22 @@ async fn workflow_confirm_claim_result_scrap() {
     repo::confirm(p, &w.tech_a, &id3, "REJECTED", "Thuộc hợp đồng thuê, không sửa").await.unwrap();
     assert_eq!(status_of(p, &id3).await, "REJECTED");
     assert_eq!(repo::list(p, &w.bar, &tab_filter("CLOSED")).await.unwrap().total, 1, "người báo thấy kết quả từ chối");
-    // Hoạt động bình thường KHÔNG ghi cách xử lý (ô để trống), với yêu cầu không gắn thiết bị
+    // Hoạt động bình thường: cách xử lý bắt buộc, ảnh không bắt buộc (S7), với yêu cầu không gắn thiết bị
     let (_, id4) = repo::report(p, &w.bar, &input(w.cat_building, None, "Cửa", "cửa chính", "URGENT")).await.unwrap();
     repo::claim(p, &w.tech_a, &id4).await.unwrap();
-    repo::record_result(p, &w.tech_a, &id4, &result("DONE", "")).await.unwrap_or_else(|e| panic!("{e:?}"));
+    assert!(err(repo::record_result(p, &w.tech_a, &id4, &result("DONE", " ")).await).contains("cách xử lý"));
+    repo::record_result(p, &w.tech_a, &id4, &result("DONE", "Siết lại bản lề")).await.unwrap_or_else(|e| panic!("{e:?}"));
     assert_eq!(status_of(p, &id4).await, "DONE");
+    // Không nhận phiếu này: phiếu về Chờ xử lý (không đóng), bỏ người nhận, lý do vào dòng thời gian; người khác nhận được
+    let (_, id5) = repo::report(p, &w.bar, &input(w.cat_building, None, "Đèn", "hành lang", "WEEKLY")).await.unwrap();
+    repo::claim(p, &w.tech_a, &id5).await.unwrap();
+    let m = repo::record_result(p, &w.tech_a, &id5, &result("NOT_DONE", "Ngoài chuyên môn của tôi")).await.unwrap().0;
+    assert!(m.contains("Chờ xử lý"), "{m}");
+    let d = repo::detail(p, &w.tech_b, &id5).await.unwrap().unwrap();
+    assert_eq!((d.item.status.as_str(), d.item.claimer.is_none(), d.item.closed_at.is_none()), ("OPEN", true, true));
+    assert!(d.events.iter().any(|e| e.kind == "NOT_DONE" && e.note.as_deref() == Some("Ngoài chuyên môn của tôi")));
+    assert_eq!(event_label("NOT_DONE"), "Không nhận phiếu này");
+    repo::claim(p, &w.tech_b, &id5).await.unwrap();
     // Nhật ký thay đổi đầy đủ
     let n: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'facility_repair'").fetch_one(p).await.unwrap();
     assert!(n >= 15, "{n}");

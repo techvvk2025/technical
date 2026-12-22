@@ -352,7 +352,7 @@ pub async fn suachua_release(id: String, note: String) -> Result<Outcome, Server
     crate::sua_chua::server::service::release(&user, &id, &note).await
 }
 
-/// Ghi kết quả sửa chữa (hoạt động bình thường, thiếu vật tư, chờ nhà thầu, không thực hiện, đề xuất hủy, tiếp tục sửa).
+/// Ghi kết quả sửa chữa (các lựa chọn ở `logic::OUTCOMES`).
 #[server(prefix = "/api/suachua")]
 pub async fn suachua_result(id: String, input: ResultInput) -> Result<Outcome, ServerFnError> {
     let user = crate::sua_chua::server::auth::editor().await?;
@@ -455,8 +455,8 @@ pub fn event_label(kind: &str) -> &'static str {
         "NOTE" => "Ghi chú",
         "DONE" => "Hoạt động bình thường",
         "PARTS" => "Thiếu vật tư",
-        "VENDOR" => "Chờ nhà thầu ngoài",
-        "NOT_DONE" => "Không thực hiện",
+        "VENDOR" => "Chờ nhà thầu phản hồi",
+        "NOT_DONE" => "Không nhận phiếu này",
         "SCRAP_PROPOSE" => "Đề xuất hủy",
         "SCRAP_APPROVE" => "Admin duyệt hủy",
         "SCRAP_DENY" => "Admin từ chối hủy",

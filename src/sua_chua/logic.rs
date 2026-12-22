@@ -5,14 +5,14 @@ pub const PRIORITIES: [(&str, &str); 3] = [("URGENT", "Cấp thiết"), ("WEEKLY
 pub const ACTIVE: [&str; 5] = ["OPEN", "IN_PROGRESS", "WAITING_PARTS", "WAITING_VENDOR", "PROPOSE_SCRAP"];
 pub const CLOSED: [&str; 4] = ["DONE", "NOT_DONE", "REJECTED", "SCRAPPED"];
 
-/// Các kết quả kỹ thuật chọn khi ghi kết quả. "IN_PROGRESS" = tiếp tục sửa (từ trạng thái chờ).
-pub const OUTCOMES: [(&str, &str); 6] = [
+/// Các kết quả kỹ thuật chọn khi ghi kết quả (tên mới hiện trên app; Sheet giữ chữ cũ, xem `result_label`).
+/// Đã bỏ "Tiếp tục sửa" (F9). "NOT_DONE" = "Không nhận phiếu này": phiếu về Chờ xử lý, không đóng.
+pub const OUTCOMES: [(&str, &str); 5] = [
     ("DONE", "Hoạt động bình thường"),
     ("WAITING_PARTS", "Thiếu vật tư"),
-    ("WAITING_VENDOR", "Chờ nhà thầu ngoài"),
-    ("NOT_DONE", "Không thực hiện"),
+    ("WAITING_VENDOR", "Chờ nhà thầu phản hồi"),
+    ("NOT_DONE", "Không nhận phiếu này"),
     ("PROPOSE_SCRAP", "Hư hỏng, không sửa được, đề xuất hủy"),
-    ("IN_PROGRESS", "Tiếp tục sửa"),
 ];
 
 pub const MAX_TEXT: usize = 1000;
@@ -34,14 +34,15 @@ pub fn status_label(status: &str, confirm: Option<&str>) -> &'static str {
         ("WAITING_VENDOR", _) => "Chờ nhà thầu",
         ("PROPOSE_SCRAP", _) => "Đề xuất hủy",
         ("DONE", _) => "Hoàn thành",
-        ("NOT_DONE", _) => "Không thực hiện",
+        // Phiếu cũ đã đóng với "Không thực hiện" (kết quả mới này không đóng phiếu nữa)
+        ("NOT_DONE", _) => "Không nhận phiếu này",
         ("REJECTED", _) => "Từ chối",
         ("SCRAPPED", _) => "Đã hủy",
         _ => "Không rõ",
     }
 }
 
-/// Câu ghi vào cột KẾT QUẢ của Google Sheet (rỗng khi chưa có kết quả).
+/// Câu ghi vào cột KẾT QUẢ của Google Sheet (rỗng khi chưa có kết quả). Giữ chữ cũ (S8) dù app hiện tên mới.
 pub fn result_label(status: &str) -> &'static str {
     match status {
         "DONE" => "Hoạt động bình thường",
@@ -61,6 +62,11 @@ pub fn is_closed(status: &str) -> bool {
 
 pub fn is_active(status: &str) -> bool {
     ACTIVE.contains(&status)
+}
+
+/// Đã có người nhận và chưa xong: người nhận (hoặc Admin) ghi kết quả được.
+pub fn is_working(status: &str) -> bool {
+    matches!(status, "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR")
 }
 
 /// Màu cảnh báo theo tuổi yêu cầu: 0 = bình thường, 1 = sắp quá hạn (từ nửa thời hạn), 2 = quá hạn.
@@ -134,7 +140,23 @@ pub fn validate_report(i: &ReportInput) -> Result<(), String> {
     Ok(())
 }
 
-/// Kiểm tra khi ghi kết quả: lý do bắt buộc với "Không thực hiện" và "Đề xuất hủy"; vật tư bắt buộc với "Thiếu vật tư".
+/// Kết quả này đưa phiếu về Chờ xử lý (người ghi không còn là người nhận).
+pub fn outcome_releases(outcome: &str) -> bool {
+    matches!(outcome, "NOT_DONE")
+}
+
+/// Nhãn ô chữ đi kèm từng kết quả (bảng "Kết quả sửa chữa" ở `docs/giao-dien/sua-chua.md`); `*` = bắt buộc.
+pub fn reason_label(outcome: &str) -> &'static str {
+    match outcome {
+        "DONE" => "Cách xử lý *",
+        "NOT_DONE" => "Lý do *",
+        "PROPOSE_SCRAP" => "Lý do đề xuất hủy *",
+        _ => "Ghi chú",
+    }
+}
+
+/// Kiểm tra khi ghi kết quả: cách xử lý bắt buộc với "Hoạt động bình thường" (S7: ảnh không bắt buộc), lý do bắt buộc với
+/// "Không nhận phiếu này" và "Đề xuất hủy"; vật tư bắt buộc với "Thiếu vật tư".
 pub fn validate_result(outcome: &str, reason: &str, parts: usize) -> Result<(), String> {
     if !OUTCOMES.iter().any(|(k, _)| *k == outcome) {
         return Err("Chọn kết quả sửa chữa.".to_string());
@@ -143,7 +165,9 @@ pub fn validate_result(outcome: &str, reason: &str, parts: usize) -> Result<(), 
         return Err(format!("Ghi chú dài quá {MAX_TEXT} ký tự."));
     }
     match outcome {
-        "NOT_DONE" | "PROPOSE_SCRAP" if reason.trim().is_empty() => Err("Nhập lý do (bắt buộc với kết quả này).".to_string()),
+        "DONE" if reason.trim().is_empty() => Err("Nhập cách xử lý.".to_string()),
+        "NOT_DONE" if reason.trim().is_empty() => Err("Nhập lý do.".to_string()),
+        "PROPOSE_SCRAP" if reason.trim().is_empty() => Err("Nhập lý do đề xuất hủy.".to_string()),
         "WAITING_PARTS" if parts == 0 => Err("Nhập ít nhất một vật tư hoặc thiết bị cần mua.".to_string()),
         _ => Ok(()),
     }
@@ -184,7 +208,7 @@ pub struct Ctx<'a> {
 }
 
 pub fn allowed(c: &Ctx) -> Allowed {
-    let working = matches!(c.status, "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR");
+    let working = is_working(c.status);
     let open = c.status == "OPEN";
     let owner = c.is_claimer || c.is_done_by;
     Allowed {
@@ -335,7 +359,9 @@ mod tests {
 
     #[test]
     fn result_rules() {
-        assert!(validate_result("DONE", "", 0).is_ok());
+        assert_eq!(validate_result("DONE", " ", 0).unwrap_err(), "Nhập cách xử lý.");
+        assert!(validate_result("DONE", "Thay cầu chì", 0).is_ok());
+        assert!(validate_result("IN_PROGRESS", "x", 0).is_err(), "đã bỏ Tiếp tục sửa");
         assert!(validate_result("NOT_DONE", " ", 0).is_err());
         assert!(validate_result("NOT_DONE", "Không đủ ngân sách", 0).is_ok());
         assert!(validate_result("PROPOSE_SCRAP", "", 0).is_err());
@@ -344,6 +370,13 @@ mod tests {
         assert!(validate_result("WAITING_VENDOR", "", 0).is_ok());
         assert!(validate_result("LUNG_TUNG", "x", 0).is_err());
         assert!(validate_result("DONE", &"a".repeat(1001), 0).is_err());
+        assert_eq!(reason_label("DONE"), "Cách xử lý *");
+        assert_eq!(reason_label("WAITING_VENDOR"), "Ghi chú");
+        // S8: Sheet giữ chữ cũ, app hiện tên mới
+        assert_eq!(result_label("WAITING_VENDOR"), "Chờ nhà thầu ngoài");
+        assert_eq!(result_label("NOT_DONE"), "Không thực hiện");
+        assert!(OUTCOMES.contains(&("WAITING_VENDOR", "Chờ nhà thầu phản hồi")) && OUTCOMES.contains(&("NOT_DONE", "Không nhận phiếu này")));
+        assert_eq!(status_label("NOT_DONE", None), "Không nhận phiếu này");
     }
 
     #[test]
