@@ -38,12 +38,8 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
    - Chữ in hoa viết sẵn trong code ("XEM PHIẾU BEO ›", "◀ TUẦN TRƯỚC", "CHI TIẾT ›", "NGÀY ĐÃ QUA… BẤM ĐỂ XEM") — theo mục "Chữ" ở `lich-tiec.md` mục 1.
    - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
 2. **Hồ sơ** — nhóm D và trang Hướng dẫn vận hành xong (mục 5). Còn: các việc "Chưa làm" ở cuối `ho-so.md` mục 4.
-3. **Khung ảnh dùng chung (người dùng yêu cầu 22/12/2026: "Danh sách thiết bị và vật tư sau này cũng sẽ có hình ảnh. Nên làm trước để sau này dùng luôn")** — làm ngay sau Hướng dẫn vận hành, trước Sửa chữa:
-   - Khối giao diện chung trong `src/components/` (không nằm trong Sửa chữa): chọn ảnh + nén trên trình duyệt (tách từ `src/sua_chua/photo.rs`), dải ảnh nhỏ, xem phóng to.
-   - Phóng to theo đề xuất (anh chưa trả lời riêng, làm theo đề xuất, đổi được): máy tính rê chuột vào ảnh nhỏ → ảnh lớn vừa màn hình; rời ảnh lớn / ✕ / Esc → ẩn; bấm ảnh nhỏ → giữ tới khi bấm ✕. Điện thoại: chạm → phóng to; ✕ hoặc chạm ngoài → ẩn.
-   - Sửa chữa chuyển sang dùng khối chung (ảnh Báo sửa, Kết quả). Danh sách thiết bị, vật tư dùng sau khi có cột ảnh.
-4. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
-5. **Bảo trì** (`bao-tri.md` mục 5) + **biểu đồ Tổng quan Bảo trì** cột chồng màu (chốt 22/12/2026, `tong-quan.md` mục 4 Bảo trì): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô), `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
+3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
+4. **Bảo trì** (`bao-tri.md` mục 5) + **biểu đồ Tổng quan Bảo trì** cột chồng màu (chốt 22/12/2026, `tong-quan.md` mục 4 Bảo trì): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô), `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
 
 Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
 
@@ -56,6 +52,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 
 - Duyệt 6 điểm tự chọn Hồ sơ nhóm D (`ho-so.md` mục 4).
 - Duyệt điểm tự chọn Hướng dẫn vận hành (15 điểm, `ho-so.md` mục 2 "Hướng dẫn vận hành").
+- Duyệt điểm tự chọn khung ảnh dùng chung (12 điểm, `read.md` mục 9n "Điểm tự chọn").
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
@@ -74,6 +71,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | CHECKS-CC-DC ô 13 Nhóm thiết bị (1a 2b 3a 4a): nhóm dùng chung Danh sách thiết bị, kiểu đếm A/B theo nhóm, Có trong kho kiểu B tự đếm, đổi phần nhóm trong ID chờ admin xác nhận; migration `kho_cc_dc/0003` | `8375dfc`, `a322816`, merge `9d2d652` (655 test qua) |
 | 22/12 | Hồ sơ nhóm D: STT tự đánh, đổi tên nút "+ Thêm file / hồ sơ", bỏ chữ giải thích và dòng "tối đa … MB" (lỗi khi Lưu ghi rõ giới hạn), điện thoại ô chọn Thư mục hồ sơ; 6 điểm tự chọn ở `ho-so.md` mục 4 | `83f5eab`, merge `0bc1a41` (655 test qua) |
 | 22/12 | Hồ sơ › Hướng dẫn vận hành: trang `/ho-so/huong-dan` (tab "HUONG DAN VAN HANH", thư mục Drive "Huong dan van hanh", nhóm lọc theo Nhóm thiết bị), cửa sổ Thêm hướng dẫn / + File, xem file bằng trình xem chung, menu Hồ sơ 2 mục; build release đo RAM đỉnh cả máy 5.129 MB (nền ~775 MB, còn dư ~2,9 GB so với 8 GB); 15 điểm tự chọn ở `ho-so.md` | `5af7b97`, merge `516daad` (668 test qua) |
+| 22/12 | Khung ảnh dùng chung `src/components/anh/` (chọn + nén 1600 px, dải ảnh, phóng to: máy tính rê chuột / bấm giữ / ✕ / Esc, điện thoại chạm / chạm ngoài / ✕); Sửa chữa (Báo sửa, Kết quả, Chi tiết, Thêm ảnh) chuyển sang dùng, ảnh không còn mở tab mới; Danh sách thiết bị, vật tư gắn sau khi có cột ảnh (cách gắn: `read.md` 9n). 669 test qua; kiểm hành vi bằng Playwright máy tính 1366px + iPhone 13 | `fe9f5d2`, merge MERGE_HASH |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

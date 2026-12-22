@@ -1,4 +1,4 @@
-//! Xem ảnh phóng to (chốt cách làm: `docs/tien-do.md` mục 3 việc 3, `docs/giao-dien/sua-chua.md`).
+//! Xem ảnh phóng to (cách làm: `docs/giao-dien/sua-chua.md` dòng CHỐT ảnh phóng to; điểm tự chọn `read.md` mục 9n).
 //!
 //! - Máy tính (`(hover: hover) and (pointer: fine)`): rê chuột vào ảnh nhỏ (giữ 0,25 giây) → ảnh lớn vừa màn hình.
 //!   Rời chuột khỏi ảnh lớn, bấm ✕ hoặc Esc → ẩn. Bấm vào ảnh nhỏ (hoặc bấm khi ảnh lớn đang hiện) → ảnh lớn ở lại,
