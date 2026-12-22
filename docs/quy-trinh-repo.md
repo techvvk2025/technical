@@ -2,6 +2,8 @@
 
 Ghi ngày 19/12/2026 theo yêu cầu của người dùng. Mọi người và mọi AI làm việc với dự án phải đọc file này trước.
 
+> **📌 TIẾN ĐỘ VÀ BÀN GIAO: `docs/tien-do.md`** (người dùng yêu cầu 22/12/2026) — đọc đầu tiên để biết đã làm / đang làm / làm tiếp gì. Xong mỗi phần hoặc có câu trả lời mới của người dùng thì **cập nhật ngay**, để người khác nhận việc đọc là làm tiếp được, không làm trùng.
+
 > **YÊU CẦU MẶC ĐỊNH, BẮT BUỘC** (áp dụng cho mọi docs, `read.md`, README và mọi câu trả lời trong chat):
 > - Một khối code chép **một lần** → để chung **một ô**.
 > - Nhiều lệnh chạy **lần lượt** → **mỗi lệnh một ô riêng**, đánh số **Lệnh 1, Lệnh 2…** theo đúng thứ tự làm, ghi lệnh để làm gì và kết quả đúng trông thế nào.

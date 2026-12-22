@@ -1,0 +1,74 @@
+# TIẾN ĐỘ VÀ BÀN GIAO (đọc file này đầu tiên)
+
+> Mục đích: người mới (hoặc AI mới) đọc trong vài phút là biết **đã làm gì, đang làm gì, làm gì tiếp**, không làm trùng.
+> **Quy tắc:** xong mỗi phần (merge vào `main`) hoặc người dùng trả lời một câu hỏi → **cập nhật file này ngay** (mục 1–4), ghi ngày và commit. Không xóa dòng cũ ở mục 5; chỉ chuyển việc từ mục 2/3 xuống mục 5.
+
+**Cập nhật lần cuối:** 22/12/2026 · dev `main` = `274cac5` (sau đó có thêm commit của file này).
+
+## 0. Đọc theo thứ tự này
+
+1. File này.
+2. `docs/quy-trinh-repo.md`: quy tắc bắt buộc (phần đầu file, mục 5.1 tối ưu code, mục 7 cách làm việc với người dùng).
+3. `read.md`: kiến trúc code (mục 1–12) và **Nhật ký lỗi** (L001…; trạng thái từng lỗi).
+4. `docs/giao-dien/<ứng dụng>.md`: giao diện đã chốt của ứng dụng sắp làm (mục "Khác biệt với code" = việc còn phải làm).
+
+## 1. Trạng thái hiện tại
+
+| Mục | Trạng thái |
+|---|---|
+| Repo dev `techvvk2025/technical-dev`, nhánh `main` | Mới nhất, mọi việc đã xong đều ở đây |
+| Repo deploy `techvvk2025/technical`, nhánh `main` | `ac55a36` — **build Render lỗi hết RAM (L029)**. Bản sửa (`eabe8c4`, cờ `erase_components` trong `Dockerfile`) đã ở dev, **chờ người dùng đẩy sang deploy** (4 lệnh ở `docs/quy-trinh-repo.md` mục 3) |
+| Render | Đang chạy bản cũ `ed2fbc1` cho tới khi build mới thành công |
+
+## 2. Đang làm
+
+| Việc | Ở đâu | Trạng thái |
+|---|---|---|
+| Lịch tiệc: giao diện sáng chung (bỏ glitch, bỏ chữ in hoa, font Be Vietnam Pro) + Lịch tuần 1 cột | nhánh `lich-tiec-giao-dien-sang` | Đang viết code (22/12/2026). Xong: merge, cập nhật `lich-tiec.md` mục 4. File `public/event-visual.css` chưa xóa hẳn (làm sau) |
+| CHECKS-CC-DC: ô 13 Nhóm thiết bị + nối "Có trong kho" với Danh sách thiết bị | chưa có nhánh | **Chờ người dùng trả lời 4 câu** (22/12/2026): (1) nhóm lấy từ Danh sách thiết bị (a) hay nhóm riêng (b); (2) "từ khóa BEO, ô BEO" của nhóm: dùng để lọc (a) / để sau (b) / khác (c); (3) kiểu đếm A/B theo nhóm (a) hay theo thiết bị (b); (4) Có trong kho = tự đếm thiết bị cùng nhóm + tên, bỏ cái ngưng/xóa (a) hay chọn tay (b) |
+
+## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
+
+Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định trong docs → làm luôn, không hỏi lại). Danh sách đã kiểm bằng ảnh chụp app bản `bc76473` (21/12/2026):
+
+1. **Lịch tiệc + CHECKS-CC-DC** — đang làm (mục 2).
+2. **Hồ sơ** (`ho-so.md` mục 4): STT tự đánh (đang lấy từ Sheet) · trang Hướng dẫn vận hành (chưa có) · điện thoại: cây thư mục đang ẩn mà chưa có ô chọn thay.
+3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): bỏ ô Khu vực · đổi tên các kết quả · bỏ "Tiếp tục sửa" · bỏ bước Xác nhận thông tin · trạng thái "Đang theo dõi" · bộ lọc Tháng/Quý · nút chính.
+4. **Bảo trì** (`bao-tri.md` mục 5): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 4 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs:198,203`, `sua_chua/giao_dien/ket_qua.rs:106`) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
+
+Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
+
+## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
+
+- Đẩy dev `main` sang repo deploy và kiểm tra Render (mục 1).
+- Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L029. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
+- Năng Lượng G5: cách tính "Điều kiện kiểm tra", tên cột "Chỉ số điện tòa nhà".
+- Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
+- 4 câu CHECKS-CC-DC (mục 2).
+
+## 5. Đã xong gần đây (để không làm trùng)
+
+| Ngày | Việc | Commit (dev `main`) |
+|---|---|---|
+| 21/12 | Trình xem file trong app (PDF, ảnh, Word, Excel), L005 | merge `cb610b0` |
+| 21/12 | CHECKS-CC-DC Cài đặt: cách tính theo bộ phận, nút đồng bộ (Kiểm tra dữ liệu, Đồng bộ app, Đồng bộ Sheet), L025 | merge `bc76473` |
+| 21/12 | Bảng mã ô BEO O01–O28 (`docs/giao-dien/beo-o.md`) + kết quả chọn | `cfe7666`, `4a53d22`, `cf87079` |
+| 22/12 | BEO O13 "Cụ thể": số khách set mặn/chay cho CHECKS-CC-DC (không đổi logic quét mail) | merge `b9359f2`, CHỐT `ac55a36` |
+| 22/12 | L028: log chậm trên Render — chỉ là cảnh báo, không sửa code | `c23e845` |
+| 22/12 | L029: Render build hết RAM → `Dockerfile` thêm `RUSTFLAGS="--cfg erase_components"` (~12,5 GB → ~4,7 GB) | `eabe8c4` |
+| 22/12 | Quy tắc: tối ưu ngay khi viết code (`quy-trinh-repo.md` đầu file + mục 5.1); mục 7 cách làm việc | `0c2b0ad`, `274cac5`, `cf87079` |
+
+## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
+
+- Trả lời tiếng Việt; người dùng là **anh**, AI xưng **em**. Nội dung chưa kiểm chứng gắn nhãn [Suy luận] / [Suy đoán] / [Chưa xác minh].
+- **Đã có thông tin (docs, lựa chọn đã chốt) thì làm luôn, đọc lại file trước khi làm; không hỏi lại, không nhắc câu hỏi cũ.** Chỉ hỏi khi thật sự thiếu, gom một lần, có đề xuất.
+- Code mới: điểm tự chọn phải ghi ra cho người dùng duyệt; xong mỗi phần test qua thì merge vào dev `main`, thêm dòng `> 🔒 **CHỐT …:** … · file, commit` trong docs. **Không tự đẩy repo deploy** (người dùng làm).
+- Lỗi: ghi vào `read.md` Nhật ký lỗi (L0xx); "Đã xong" chỉ khi người dùng xác nhận; không xóa mục cũ.
+- Bảo mật: repo public — không đưa ID thật, khóa, mật khẩu, email thật, tên khách thật, PDF BEO thật vào repo/docs.
+
+## 7. Lệnh kiểm tra thường dùng (máy thử Linux)
+
+- Test đầy đủ: `cargo test --no-default-features --features ssr --lib --bins --tests -- --test-threads=1` với `TEST_DATABASE_URL`, `TEST_EXTRA_DATABASE_URL`, `TEST_TARGET_DATABASE_URL` trỏ tới 3 database Postgres thử (chi tiết `read.md` mục 10).
+- Kiểm phần giao diện: `cargo check --no-default-features --features hydrate --lib --target wasm32-unknown-unknown`.
+- Build như Render: `RUSTFLAGS="--cfg erase_components" CARGO_BUILD_JOBS=1 cargo leptos build --release` (đo RAM theo `quy-trinh-repo.md` mục 5.1).
+- Crate đọc BEO `crates/beo-parser` không thuộc workspace: chạy `cargo test` trong thư mục đó.
