@@ -12,7 +12,7 @@ const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Sửa chữa được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 20] = [
+const ALLOWED_OUTWARD: [&str; 22] = [
     "api::auth",   // người dùng của yêu cầu hiện tại (hàm server)
     "server::auth", // phiên đăng nhập và vai trò
     "server::db",   // kết nối database
@@ -21,10 +21,12 @@ const ALLOWED_OUTWARD: [&str; 20] = [
     "server::google_keys", // khóa Google của ứng dụng này (đổi khóa thì bỏ token nhớ tạm)
     "server::scheduler", // đánh thức bộ lập lịch khi có việc mới
     "server::sync_schedule", // kiểm tra chu kỳ đồng bộ, người ghi nhật ký tự động
+    "server::auto_plan", // "hôm nay" giờ Việt Nam (`today_vn`): kỳ lọc, thời hạn theo dõi
     "components::anh", // khung ảnh dùng chung: chọn, nén, gửi, dải ảnh, phóng to (read.md 9n)
     "components::equipment_table", // khung chờ và khung báo lỗi dùng chung
     "components::modal",
     "components::page",
+    "components::ui", // ô kỳ Tháng/Quý + Năm, ô ngày dd/mm/yyyy, ngày `Day` dùng chung
     "components::toast",
     "state::feature_visible",
     "state::FeaturesContext",
