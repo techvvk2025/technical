@@ -9,10 +9,10 @@ Ghi ngày 19/12/2026 theo yêu cầu của người dùng. Mọi người và m�
 > - Mỗi bước thao tác ghi rõ vào từ đâu, bấm vào đâu, chọn gì (chi tiết ở mục 6).
 > - **Thư mục:** thư mục đã có thì dùng luôn, không tạo thêm thư mục con trùng tên bên trong (ví dụ không có `E:\technical-dev\technical-dev`). Thư mục code chính trên máy là **`E:\technical-dev`**; lệnh `git clone` tải thẳng vào đó.
 
-> **⚠ LƯU Ý ĐẦU TIÊN KHI RENDER BUILD LỖI "Ran out of memory (used over 8GB)"** (người dùng yêu cầu ghi, 22/12/2026; `read.md` L001, L029):
-> 1. **Kiểm tra trước tiên:** `Dockerfile` còn dòng `ENV RUSTFLAGS="--cfg erase_components"` không. Mất dòng này là build vượt 8 GB (đo 22/12/2026: không có ~12,5 GB, có ~4,7 GB). Không xóa dòng này.
-> 2. **Đo trước, sửa sau:** đo bộ nhớ từng bước build (server, giao diện WASM, từng crate) để biết tốn ở đâu rồi mới chọn cách sửa. Không đoán nguyên nhân rồi thử lần lượt.
-> 3. Chỉ khi có cờ mà vẫn vượt mới xét cách lớn hơn: build ở GitHub Actions rồi để Render chạy bản dựng sẵn, hoặc tách code server thành nhiều crate.
+> **⚠ VIẾT CODE PHẢI TỐI ƯU NGAY TỪ ĐẦU, KHÔNG ĐỢI LỖI MỚI LÀM** (người dùng yêu cầu 22/12/2026; chi tiết mục 5):
+> - Đây là hướng viết code, không phải cách chữa lỗi: mọi code mới chọn cách tốn ít tài nguyên (RAM khi build, thời gian build, tốc độ chạy) ngay khi viết.
+> - Cờ `ENV RUSTFLAGS="--cfg erase_components"` trong `Dockerfile` là cấu hình mặc định của dự án, không xóa (đo 22/12/2026: build cần ~4,7 GB thay vì ~12,5 GB; `read.md` L029).
+> - Phần code lớn (thẻ/tính năng mới, thư viện mới trong `Cargo.toml`): đo bộ nhớ build trước khi merge, ghi số đo vào báo cáo; không đợi Render báo hết bộ nhớ mới đo.
 
 ## 1. Hai repo (cùng tài khoản GitHub `techvvk2025`)
 
@@ -194,6 +194,13 @@ Chia theo 3 dạng, mỗi dạng theo cấp bậc **chung → từng thẻ → t
 - Một số file **bắt buộc dùng chung**, không tách theo thẻ được (do cách Rust/Leptos/sqlx hoạt động): danh sách đường dẫn trang (`src/app.rs`), danh sách app/tính năng và công tắc (`src/apps.rs`), thứ tự lớp bảo mật (`src/main.rs`), thư mục `migrations/` (đánh số tăng dần, chạy chung), `Cargo.toml`. Thêm thẻ/form mới phải đăng ký ở các file này; `read.md` ghi rõ phải sửa dòng nào.
 - Áp dụng cho code mới từ ngày 19/12/2026. Code cũ chưa theo quy tắc thì chuyển dần; mỗi lần chuyển là một việc sửa code riêng, phải được người dùng đồng ý trước.
 - `read.md` có bảng "Thẻ/tính năng → thư mục" để tra nhanh.
+
+### 5.1 Tối ưu khi viết code (người dùng yêu cầu 22/12/2026)
+
+- Tối ưu là yêu cầu khi viết, không phải việc làm sau khi có lỗi. Có hai cách viết cho cùng kết quả thì chọn cách tốn ít RAM/thời gian build và chạy nhanh hơn; ghi lý do chọn trong báo cáo.
+- **Build:** giữ cờ `erase_components` (Dockerfile). Render gói free chỉ có 8 GB RAM khi build; mỗi phần code lớn đo bộ nhớ build trên máy thử như `read.md` L029 (build đầy đủ `cargo leptos build --release`, `CARGO_BUILD_JOBS=1`) và ghi số đo. Còn dư dưới 2 GB so với 8 GB thì báo người dùng trước khi merge.
+- **Thư viện mới:** chỉ thêm khi cần, bật ít tính năng nhất (`features`), chỉ cho phần dùng (`ssr` hoặc `hydrate`), và đo lại bộ nhớ build.
+- **Chạy:** truy vấn database gọn (không đọc cả bảng khi chỉ cần vài dòng, tránh gọi lặp trong vòng lặp), không tải dữ liệu người dùng không cần (cùng ý "chỉ hiện cái người dùng cần").
 
 ## 6. Cách viết hướng dẫn trong docs (bắt buộc)
 

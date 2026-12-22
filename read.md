@@ -920,4 +920,4 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa:** `Dockerfile` thêm `ENV RUSTFLAGS="--cfg erase_components"` ngay sau `CARGO_BUILD_JOBS`. Không đổi code app.
 - **Đã thử chạy bản build có cờ** (database thử): mở Trang chủ, Danh sách thiết bị, Lịch tiệc, CHECKS-CC-DC, Cài đặt — không có lỗi trên trình duyệt; nút "Hôm nay" ở Lịch tiệc bấm được (giao diện chạy bình thường). [Suy luận] Cờ đổi cách dựng giao diện bên trong (mọi thành phần thành `AnyView`), có thể chậm hơn rất ít khi chạy; chưa đo.
 - **Người dùng kiểm tra:** đồng bộ lên `technical`, Render → Events → build xong "Live"; mở vài trang xem chạy bình thường.
-- **Bài học (người dùng yêu cầu ghi, 22/12/2026):** lần sau build hết bộ nhớ, việc đầu tiên là kiểm tra dòng `erase_components` trong `Dockerfile` và đo bộ nhớ từng bước trước khi sửa. Đã ghi thành lưu ý đầu tiên ở đầu `docs/quy-trinh-repo.md`.
+- **Bài học (người dùng yêu cầu ghi, 22/12/2026):** tối ưu là hướng viết code ngay từ đầu, không đợi lỗi mới dùng: giữ cờ `erase_components`, đo bộ nhớ build mỗi phần code lớn trước khi merge. Ghi ở đầu `docs/quy-trinh-repo.md` và mục 5.1.
