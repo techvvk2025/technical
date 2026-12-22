@@ -51,6 +51,8 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Năng Lượng G5: cách tính "Điều kiện kiểm tra", tên cột "Chỉ số điện tòa nhà".
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
 
+- **Hồ sơ › Hướng dẫn vận hành (cần chốt trước khi viết code, hỏi 22/12/2026):** (1) nguồn: tab Sheet "HUONG DAN VAN HANH" trong file Sheet của Hồ sơ + thư mục Drive "Huong dan van hanh" trong thư mục Hồ sơ (đề xuất); (2) cột: Tên hướng dẫn · Nhóm · Mã thiết bị · Phiên bản · Ngày cập nhật · File · Ghi chú (đề xuất); (3) nhóm lọc: dùng Nhóm thiết bị của Danh sách thiết bị (đề xuất) hay 6 nhóm cố định của bản vẽ (Điện, Nước, PCCC, Thang máy, Điều hòa, Bếp); (4) ai được thêm: quyền như "Thêm file / hồ sơ" (đề xuất).
+
 ## 5. Đã xong gần đây (để không làm trùng)
 
 | Ngày | Việc | Commit (dev `main`) |
