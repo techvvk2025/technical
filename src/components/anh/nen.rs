@@ -1,5 +1,7 @@
-//! Chọn ảnh, nén ảnh ngay trên trình duyệt (tối đa 1600 px, JPEG) rồi gửi `POST /sua-chua/anh`.
-//! Chỉ chạy trên trình duyệt; phía server các hàm này không làm gì (giao diện chỉ gọi khi người dùng bấm).
+//! Chọn ảnh, nén ngay trên trình duyệt (cạnh dài tối đa 1600 px, JPEG chất lượng 0,8) rồi gửi lên địa chỉ do thẻ
+//! truyền vào. Chỉ chạy trên trình duyệt; phía server các hàm này không làm gì (giao diện chỉ gọi khi người dùng bấm).
+//!
+//! Server nhận thân yêu cầu là ảnh JPEG, trả JSON `{"ok": bool, "message": "..."}` (thêm trường khác tùy thẻ).
 
 /// Ảnh đã chọn và nén (giữ đối tượng Blob của trình duyệt).
 #[derive(Clone)]
@@ -56,9 +58,9 @@ async fn compress(file: &web_sys::File) -> Result<web_sys::Blob, String> {
     blob.dyn_into::<web_sys::Blob>().map_err(|_| "Không nén được ảnh.".to_string())
 }
 
-/// Lấy các ảnh vừa chọn từ sự kiện `change` của ô chọn file (tối đa `room` ảnh), nén từng ảnh.
+/// Lấy các ảnh vừa chọn từ ô chọn file (tối đa `room` ảnh), nén từng ảnh.
 #[cfg(feature = "hydrate")]
-pub async fn pick(input: web_sys::HtmlInputElement, room: usize) -> Result<Vec<Picked>, String> {
+async fn pick(input: web_sys::HtmlInputElement, room: usize) -> Result<Vec<Picked>, String> {
     let mut files = Vec::new();
     if let Some(list) = input.files() {
         for i in 0..list.length() {
@@ -81,18 +83,44 @@ pub async fn pick(input: web_sys::HtmlInputElement, room: usize) -> Result<Vec<P
     Ok(out)
 }
 
-/// Gửi một ảnh. Trả về (đã lên Google Drive?, thông báo).
+/// Dùng trong `on:change` của ô chọn file: lấy và nén tối đa `room` ảnh.
+pub async fn pick_from_event(ev: leptos::ev::Event, room: usize) -> Result<Vec<Picked>, String> {
+    #[cfg(feature = "hydrate")]
+    {
+        let input = leptos::prelude::event_target::<web_sys::HtmlInputElement>(&ev);
+        pick(input, room).await
+    }
+    #[cfg(not(feature = "hydrate"))]
+    {
+        let _ = (ev, room);
+        Err("Chỉ chọn được ảnh từ trình duyệt.".to_string())
+    }
+}
+
+/// Mã hóa một giá trị để ghép vào địa chỉ (`?ma=...`): giữ chữ, số và `-_.~`, còn lại thành `%XX`.
+pub fn tham_so(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Gửi một ảnh tới `url` (`POST`, thân là ảnh). Trả về lời nhắn của server.
 #[cfg(feature = "hydrate")]
-pub async fn upload(repair_id: &str, stage: &str, p: &Picked) -> Result<(bool, String), String> {
+pub async fn gui(url: &str, p: &Picked) -> Result<String, String> {
     use wasm_bindgen::{JsCast, JsValue};
     use wasm_bindgen_futures::JsFuture;
     use web_sys::js_sys::{self, Reflect};
 
-    let url = format!("/sua-chua/anh?repair={}&stage={}", String::from(js_sys::encode_uri_component(repair_id)), stage);
     let init = web_sys::RequestInit::new();
     init.set_method("POST");
     init.set_body(&p.blob);
-    let resp = JsFuture::from(leptos::prelude::window().fetch_with_str_and_init(&url, &init))
+    let resp = JsFuture::from(leptos::prelude::window().fetch_with_str_and_init(url, &init))
         .await
         .map_err(|_| "Không gửi được ảnh. Kiểm tra kết nối mạng.".to_string())?;
     let resp: web_sys::Response = resp.dyn_into().map_err(|_| "Phản hồi không hợp lệ.".to_string())?;
@@ -105,21 +133,20 @@ pub async fn upload(repair_id: &str, stage: &str, p: &Picked) -> Result<(bool, S
     let get = |k: &str| Reflect::get(&parsed, &JsValue::from_str(k)).ok();
     let ok = get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
     let message = get("message").and_then(|v| v.as_string()).unwrap_or_default();
-    let on_drive = get("on_drive").and_then(|v| v.as_bool()).unwrap_or(false);
-    if ok { Ok((on_drive, message)) } else { Err(message) }
+    if ok { Ok(message) } else { Err(message) }
 }
 
 #[cfg(not(feature = "hydrate"))]
-pub async fn upload(_repair_id: &str, _stage: &str, _p: &Picked) -> Result<(bool, String), String> {
+pub async fn gui(_url: &str, _p: &Picked) -> Result<String, String> {
     Err("Chỉ gửi được từ trình duyệt.".to_string())
 }
 
-/// Số ảnh gửi thất bại và lời nhắn của ảnh lỗi đầu tiên.
-pub async fn upload_all(repair_id: &str, stage: &str, picks: &[Picked]) -> (usize, Option<String>) {
+/// Gửi lần lượt các ảnh tới `url`. Trả về số ảnh gửi thất bại và lời nhắn của ảnh lỗi đầu tiên.
+pub async fn gui_het(url: &str, picks: &[Picked]) -> (usize, Option<String>) {
     let mut failed = 0;
     let mut first = None;
     for p in picks {
-        if let Err(m) = upload(repair_id, stage, p).await {
+        if let Err(m) = gui(url, p).await {
             failed += 1;
             first.get_or_insert(m);
         }
@@ -127,16 +154,13 @@ pub async fn upload_all(repair_id: &str, stage: &str, picks: &[Picked]) -> (usiz
     (failed, first)
 }
 
-/// Dùng trong `on:change` của ô chọn file.
-pub async fn pick_from_event(ev: leptos::ev::Event, room: usize) -> Result<Vec<Picked>, String> {
-    #[cfg(feature = "hydrate")]
-    {
-        let input = leptos::prelude::event_target::<web_sys::HtmlInputElement>(&ev);
-        pick(input, room).await
-    }
-    #[cfg(not(feature = "hydrate"))]
-    {
-        let _ = (ev, room);
-        Err("Chỉ chọn được ảnh từ trình duyệt.".to_string())
+#[cfg(test)]
+mod tests {
+    use super::tham_so;
+
+    #[test]
+    fn tham_so_ma_hoa_ky_tu_dac_biet() {
+        assert_eq!(tham_so("SC-2026-000001"), "SC-2026-000001");
+        assert_eq!(tham_so("a b&c/đ"), "a%20b%26c%2F%C4%91");
     }
 }

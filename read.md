@@ -564,6 +564,20 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
 - **Giấy phép:** pdf.js Apache-2.0 (`public/xem/pdfjs/LICENSE`, `wasm/LICENSE_*`), docx-preview Apache-2.0, jszip MIT (chọn MIT trong hai giấy phép MIT/GPLv3), calamine MIT.
 - **Test:** `server::doc_bang::tests` (đọc mọi trang tính, cắt bớt, file hỏng), `ho_so::logic` thêm kiểm `view_kind`, middleware `/xem/` công khai. Thử bằng trình duyệt (Chromium giả lập iPhone 13 và máy tính 1366px): PDF, Word, Excel, ảnh mở được, nút phóng và Vừa khung đúng. [Chưa xác minh] trên iPhone/Android thật.
 
+## 9n. Khung ảnh dùng chung: chọn, nén, gửi, dải ảnh, phóng to (nhánh `khung-anh-chung`, 22/12/2026, chờ người dùng duyệt điểm tự chọn)
+
+- **Ở đâu:** `src/components/anh/` — `nen.rs` (chọn, nén 1600 px JPEG 0,8, gửi), `chon.rs` (`AnhChon`), `dai.rs` (`DaiAnh`), `phong_to.rs` (`AnhNho`, `AnhPhongTo`, `PhongTo`). Chuyển từ `src/sua_chua/photo.rs` (đã xóa) và phần chung của `src/sua_chua/giao_dien/anh.rs`.
+- **Sửa chữa dùng:** Báo sửa, Kết quả (`AnhChon`), Chi tiết (`PhotoStrip` → `DaiAnh`), Thêm ảnh (`PhotoAdd` gọi `nen::pick_from_event`). Địa chỉ gửi `/sua-chua/anh?repair=…&stage=…` ghép ở `sua_chua/giao_dien/anh.rs::gui_anh`. Server, Drive, database của Sửa chữa không đổi. `tests/sua_chua_isolation.rs`: thêm `components::anh`, bỏ `sua_chua::photo`.
+- **Phóng to** (`phong_to.rs`, đầu file ghi đủ cách chạy): máy tính (`(hover: hover) and (pointer: fine)`) rê chuột 0,25 giây → ảnh lớn; rời ảnh lớn / ✕ / Esc → ẩn; bấm ảnh nhỏ (hoặc bấm khi ảnh lớn đang hiện) → giữ tới khi ✕ / Esc. Cảm ứng: chạm → hiện; chạm ✕ hoặc ngoài ảnh → ẩn. Nhiều ảnh: ‹ › và phím ← →. Esc dùng chung ngăn xếp `components::ui::close_on_escape` nên chỉ đóng ảnh, hộp thoại bên dưới giữ nguyên. Màu lớp phủ viết mã màu thẳng (bảng màu sáng ở `style/tailwind.css` đổi `white`, `slate-*`).
+- **Cách gắn vào thẻ khác (Danh sách thiết bị, vật tư… khi có cột ảnh):**
+  - Hiện ảnh đã lưu: `<DaiAnh anh=ds />`, `ds: Vec<AnhMuc>` với `AnhMuc { url, ten, nhan: Option<String> }`; ảnh nhỏ trong ô bảng thì thêm `co="size-10"`.
+  - Chọn ảnh trong form: `picks: RwSignal<Vec<Picked>, LocalStorage> = RwSignal::new_local(Vec::new())`, `<AnhChon picks max=4 label="Hình ảnh" />` (`lop_nhan` để khớp kiểu nhãn của form).
+  - Gửi: `anh::nen::gui_het(&format!("/<thẻ>/anh?ma={}", anh::nen::tham_so(&ma)), &picks.get_untracked()).await` → (số ảnh lỗi, lời nhắn đầu). Đường dẫn server của thẻ nhận thân là ảnh, trả JSON `{"ok": bool, "message": "..."}` (mẫu: `src/sua_chua/server/http.rs`).
+  - Ghép ảnh nhỏ ở chỗ khác: `let pt = PhongTo::new();` + `<AnhNho pt i src ten />` cho từng ảnh + một `<AnhPhongTo pt anh=signal_danh_sach />`.
+  - Gói có test canh ranh giới thì thêm `components::anh` vào danh sách trắng.
+- **Cargo.toml:** `web-sys` thêm tính năng `MediaQueryList` (không thêm thư viện).
+- **Test:** `components::anh::nen::tests::tham_so_ma_hoa_ky_tu_dac_biet`. Hành vi kiểm bằng Playwright (Chromium 1366×860 và giả lập iPhone 13), ảnh giả tạo bằng script.
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.

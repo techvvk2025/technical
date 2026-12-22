@@ -4,11 +4,11 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
-use crate::sua_chua::photo::{self, Picked};
+use crate::components::anh::{AnhChon, Picked};
 use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
 use super::chung::{ERROR_CLASS, FIELD, FOOTER, GHOST_BTN, LABEL, PRIMARY_BTN, READONLY, fail_text};
-use super::anh::PhotoPicker;
+use super::anh::gui_anh;
 
 #[component]
 pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: Callback<()>, on_done: Callback<()>) -> impl IntoView {
@@ -88,7 +88,7 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
                     let mut failed = 0;
                     if !list.is_empty() {
                         let _ = progress.try_set(format!("Đang gửi {} ảnh…", list.len()));
-                        failed = photo::upload_all(&o.code, "REQUEST", &list).await.0;
+                        failed = gui_anh(&o.code, "REQUEST", &list).await.0;
                     }
                     if failed == 0 {
                         toasts.push(true, o.message);
@@ -214,7 +214,7 @@ pub(super) fn ReportModal(options: Options, prefill: Option<String>, on_close: C
                     </div>
                 </div>
 
-                <PhotoPicker picks=picks max=logic::MAX_PHOTOS_PER_STAGE label="Hình ảnh tình trạng (chụp hoặc chọn ảnh)" />
+                <AnhChon lop_nhan=LABEL picks=picks max=logic::MAX_PHOTOS_PER_STAGE label="Hình ảnh tình trạng (chụp hoặc chọn ảnh)" />
 
                 {move || { let e = error.get(); (!e.is_empty()).then(|| view! { <p class=ERROR_CLASS role="alert">{e}</p> }) }}
                 <div class=FOOTER>

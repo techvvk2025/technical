@@ -4,11 +4,11 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
-use crate::sua_chua::photo::{self, Picked};
+use crate::components::anh::{AnhChon, Picked};
 use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
 use super::chung::{ERROR_CLASS, FIELD, FOOTER, GHOST_BTN, LABEL, PRIMARY_BTN, fail_text};
-use super::anh::PhotoPicker;
+use super::anh::gui_anh;
 
 #[component]
 pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done: Callback<()>) -> impl IntoView {
@@ -53,7 +53,7 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
                     let list = picks.get_untracked();
                     let mut failed = 0;
                     if !list.is_empty() {
-                        failed = photo::upload_all(&rid, "RESULT", &list).await.0;
+                        failed = gui_anh(&rid, "RESULT", &list).await.0;
                     }
                     if failed == 0 {
                         toasts.push(true, o.message);
@@ -116,7 +116,7 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
                 })}
                 {move || (outcome.get() == "PROPOSE_SCRAP").then(|| view! { <p class="text-xs text-amber-300">"Thiết bị chưa bị xóa hay ngưng ngay: Admin xem và duyệt, duyệt xong thiết bị mới chuyển sang “Ngưng sử dụng”."</p> })}
 
-                {(room > 0).then(|| view! { <PhotoPicker picks=picks max=room label="Hình ảnh kết quả (không bắt buộc)" /> })}
+                {(room > 0).then(|| view! { <AnhChon lop_nhan=LABEL picks=picks max=room label="Hình ảnh kết quả (không bắt buộc)" /> })}
 
                 {move || { let e = error.get(); (!e.is_empty()).then(|| view! { <p class=ERROR_CLASS role="alert">{e}</p> }) }}
                 <div class=FOOTER>

@@ -16,7 +16,6 @@ pub mod api;
 #[cfg_attr(not(feature = "ssr"), allow(dead_code))] // phần tính cho server không dùng trên trình duyệt
 mod logic;
 mod giao_dien;
-mod photo;
 mod settings;
 #[cfg(feature = "ssr")]
 mod server;

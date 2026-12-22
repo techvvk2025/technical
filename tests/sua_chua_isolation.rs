@@ -21,6 +21,7 @@ const ALLOWED_OUTWARD: [&str; 20] = [
     "server::google_keys", // khóa Google của ứng dụng này (đổi khóa thì bỏ token nhớ tạm)
     "server::scheduler", // đánh thức bộ lập lịch khi có việc mới
     "server::sync_schedule", // kiểm tra chu kỳ đồng bộ, người ghi nhật ký tự động
+    "components::anh", // khung ảnh dùng chung: chọn, nén, gửi, dải ảnh, phóng to (read.md 9n)
     "components::equipment_table", // khung chờ và khung báo lỗi dùng chung
     "components::modal",
     "components::page",
@@ -31,7 +32,6 @@ const ALLOWED_OUTWARD: [&str; 20] = [
     "sua_chua::api",
     "sua_chua::logic",
     "sua_chua::sheet_map",
-    "sua_chua::photo",
     "sua_chua::server",
 ];
 
