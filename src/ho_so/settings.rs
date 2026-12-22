@@ -74,7 +74,7 @@ fn Form(v: SettingsView) -> impl IntoView {
         note.set(None);
         lines.set(Vec::new());
         spawn_local(async move {
-            let r = hoso_check().await;
+            let r = hoso_check(sheet.get_untracked(), tab.get_untracked(), folder.get_untracked()).await;
             busy.set(false);
             match r {
                 Ok(l) => lines.set(l),

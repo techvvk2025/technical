@@ -1,8 +1,7 @@
-//! Lịch sử bảo trì (bảng `maintenance_log_entries`): xem danh sách, thêm tay, xóa dòng tay/file, nhập từ file CSV.
+//! Lịch sử bảo trì (bảng `maintenance_log_entries`): xem danh sách, thêm tay, xóa dòng tay/file (dòng file: nhập CSV trước đây, nay đã bỏ).
 //! Dòng từ Google Sheet do đồng bộ ghi (`sheet_sync`); ba nguồn dùng chung dấu vân tay (ngày, ID, hình thức, nội dung)
 //! nên cùng một lần bảo trì nhập từ nhiều nguồn chỉ được lưu một lần.
 
-use std::collections::HashSet;
 
 use chrono::NaiveDate;
 use sqlx::types::Uuid;
@@ -10,15 +9,14 @@ use sqlx::{PgPool, Postgres, QueryBuilder};
 
 use crate::server::databases::{lookup, routing};
 use crate::api::history::{
-    HistoryFilter, HistoryItem, HistoryRows, HistoryStats, ORIGINS, ORIGIN_FILE, ORIGIN_SHEET,
+    HistoryFilter, HistoryItem, HistoryRows, HistoryStats, ORIGINS, ORIGIN_SHEET,
 };
+use crate::api::plan::HistoryFacets;
 use crate::components::ui::DeviceChoice;
 use crate::server::auto_plan as plan;
-use crate::server::import::csv_util::{is_blank, read_rows};
-use crate::server::import::report::{count, issues_json, Issue, Severity, MAX_IMPORT_BYTES};
-use crate::server::import::text::{clean, clean_opt, key};
+use crate::server::import::text::{clean, clean_opt};
 use crate::server::sheet_sync::parse::{
-    fingerprint, parse_date, parse_maintenance, plan_maintenance, unknown_ids,
+    fingerprint, parse_date,
 };
 
 #[derive(Debug)]
@@ -203,6 +201,17 @@ pub async fn list(main: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate)
     Ok(HistoryRows { year, today: today.to_string(), items, total: stats.entries, page, page_size, stats })
 }
 
+/// Giá trị còn có dữ liệu của ô Loại, Nhóm, Tháng trong năm đang xem (mỗi ô theo hai ô kia).
+pub async fn facets(main: &PgPool, year: i32, f: &HistoryFilter) -> Result<HistoryFacets, sqlx::Error> {
+    let Some((from, to)) = period(year, 0) else { return Ok(HistoryFacets::default()) };
+    let mut qb = QueryBuilder::<Postgres>::new(
+        "SELECT DISTINCT extract(month FROM l.performed_on)::int, COALESCE(e.group_name, l.sheet_group, ''), COALESCE(e.type_label, l.sheet_type, '')",
+    );
+    qb.push(FROM_SQL).push(" WHERE l.performed_on BETWEEN ").push_bind(from).push(" AND ").push_bind(to);
+    let rows: Vec<(i32, String, String)> = qb.build_query_as().fetch_all(&data(main)).await?;
+    Ok(HistoryFacets::from_rows(&rows, f.month as u32, &clean(&f.group), &clean(&f.type_label)))
+}
+
 pub async fn device_options(main: &PgPool) -> Result<Vec<DeviceChoice>, sqlx::Error> {
     // B3 (b): chọn từ bản sao tra cứu ở database đang ghi (cùng nguồn với bước kiểm khi lưu)
     let rows: Vec<(String, String)> =
@@ -319,177 +328,6 @@ pub async fn delete_entry(main: &PgPool, actor: Uuid, id: &str) -> Result<String
     tx.commit().await?;
     audit(main, actor, uuid, "DELETE", &format!("Xóa lịch sử bảo trì {code} ngày {}", dmy(date))).await?;
     Ok(format!("Đã xóa lần bảo trì {code} ngày {}.", dmy(date)))
-}
-
-// ---------------------------------------------------------------------------
-// Nhập từ file CSV (dự phòng)
-// ---------------------------------------------------------------------------
-
-#[derive(Debug, Default)]
-pub struct ImportReport {
-    pub total_rows: usize,
-    pub blank_rows: usize,
-    /// Dòng sẽ được thêm (xem trước) hoặc đã thêm (nhập thật).
-    pub new_rows: usize,
-    /// Dòng đã có sẵn (giống hệt, kể cả từ Google Sheet) nên bỏ qua.
-    pub existing_rows: usize,
-    pub errors: usize,
-    pub warnings: usize,
-    pub issues: Vec<Issue>,
-    /// Lý do không thể nhập (nếu có).
-    pub blocked: Option<String>,
-}
-
-impl ImportReport {
-    fn blocked(message: impl Into<String>) -> Self {
-        Self { blocked: Some(message.into()), ..Default::default() }
-    }
-}
-
-/// Đọc file CSV (cùng tên cột với sheet Lịch sử bảo trì) và thêm các dòng chưa có. `commit = false`: chạy thử rồi hoàn tác.
-pub async fn import_file(
-    main: &PgPool,
-    actor: Uuid,
-    file_name: &str,
-    text: &str,
-    today: NaiveDate,
-    commit: bool,
-) -> Result<ImportReport, sqlx::Error> {
-    if text.len() > MAX_IMPORT_BYTES {
-        return Ok(ImportReport::blocked("File quá lớn. Hãy chia nhỏ file rồi nhập từng phần."));
-    }
-    let rows = match read_rows(text.as_bytes()) {
-        Ok(r) => r,
-        Err(m) => return Ok(ImportReport::blocked(m)),
-    };
-    let Some(header_index) = rows.iter().position(|r| !is_blank(r)) else {
-        return Ok(ImportReport::blocked("File trống."));
-    };
-    let mut parsed = match parse_maintenance(&rows, header_index as i32 + 1) {
-        Ok(p) => p,
-        Err(m) => return Ok(ImportReport::blocked(m)),
-    };
-
-    // Ngày sau hôm nay chưa phải là "đã bảo trì": không nhập
-    let mut issues = std::mem::take(&mut parsed.issues);
-    let mut valid = Vec::with_capacity(parsed.rows.len());
-    for r in parsed.rows {
-        if r.date > today {
-            issues.push(Issue::error(
-                r.line,
-                format!("ngày bảo trì ở tương lai ({}): dòng này không được nhập", dmy(r.date)),
-            ));
-        } else {
-            valid.push(r);
-        }
-    }
-    let mut report = ImportReport { total_rows: parsed.total_rows, blank_rows: parsed.blank_rows, ..Default::default() };
-    if valid.is_empty() {
-        report.errors = count(&issues, Severity::Error);
-        report.warnings = count(&issues, Severity::Warning);
-        report.issues = issues;
-        report.blocked = Some("Không có dòng hợp lệ nào để nhập. Xem lỗi từng dòng bên dưới.".to_string());
-        return Ok(report);
-    }
-
-    // Phần 2: dữ liệu ở database của nhóm; nhật ký nhập file, nhật ký thay đổi ở database chính sau khi lưu (E2 a)
-    let w = if commit { Some(routing::writer_with(lookup::BAO_TRI, main).map_err(|m| sqlx::Error::Protocol(m))?) } else { None };
-    let pool = &data(main);
-    let mut tx = pool.begin().await?;
-    let fps: Vec<String> = valid.iter().map(|r| r.fingerprint.clone()).collect();
-    let existing: Vec<(String,)> =
-        sqlx::query_as("SELECT fingerprint FROM maintenance_log_entries WHERE fingerprint = ANY($1)")
-            .bind(&fps)
-            .fetch_all(&mut *tx)
-            .await?;
-    let existing: HashSet<String> = existing.into_iter().map(|(f,)| f).collect();
-    let plan = plan_maintenance(&existing, &valid);
-
-    let mut inserted: u64 = 0;
-    for chunk in plan.inserts.chunks(500) {
-        let mut qb: QueryBuilder<Postgres> = QueryBuilder::new(
-            "INSERT INTO maintenance_log_entries \
-             (equipment_code, performed_on, sheet_group, sheet_type, sheet_name, sheet_location, \
-              form, content, image_ref, performed_by, helper, note, fingerprint, origin, created_by) ",
-        );
-        qb.push_values(chunk.iter().map(|&i| &valid[i]), |mut b, r| {
-            b.push_bind(r.code.clone())
-                .push_bind(r.date)
-                .push_bind(r.group.clone())
-                .push_bind(r.type_label.clone())
-                .push_bind(r.name.clone())
-                .push_bind(r.location.clone())
-                .push_bind(r.form.clone())
-                .push_bind(r.content.clone())
-                .push_bind(r.image.clone())
-                .push_bind(r.performed_by.clone())
-                .push_bind(r.helper.clone())
-                .push_bind(r.note.clone())
-                .push_bind(r.fingerprint.clone())
-                .push_bind(ORIGIN_FILE)
-                .push_bind(actor);
-        });
-        qb.push(" ON CONFLICT (fingerprint) DO NOTHING");
-        inserted += qb.build().execute(&mut *tx).await?.rows_affected();
-    }
-
-    // ID chưa có trong danh sách thiết bị: vẫn nhập, tự khớp khi thiết bị được thêm sau
-    let known: Vec<(String,)> =
-        sqlx::query_as("SELECT code FROM equipment_lookup WHERE deleted_at IS NULL").fetch_all(&mut *tx).await?;
-    let known: HashSet<String> = known.into_iter().map(|(c,)| key(&c)).collect();
-    for u in unknown_ids(&known, valid.iter().map(|r| (r.code.as_str(), r.name.as_deref(), r.location.as_deref()))) {
-        let line = valid.iter().find(|r| key(&r.code) == key(&u.code)).map(|r| r.line).unwrap_or(0);
-        issues.push(Issue::warning(
-            line,
-            format!(
-                "ID \"{}\" chưa có trong danh sách thiết bị ({} dòng). Vẫn nhập, sẽ tự khớp khi thiết bị được thêm.",
-                u.code, u.rows
-            ),
-        ));
-    }
-
-    report.new_rows = inserted as usize;
-    report.existing_rows = plan.unchanged;
-    report.errors = count(&issues, Severity::Error);
-    report.warnings = count(&issues, Severity::Warning);
-
-    if commit {
-        tx.commit().await?;
-        drop(w);
-        let mut tx = main.begin().await?;
-        let log_id: Uuid = sqlx::query_scalar(
-            "INSERT INTO import_logs \
-                 (user_id, kind, file_name, plan_year, status, total_rows, inserted_rows, updated_rows, skipped_rows, error_rows, issues) \
-             VALUES ($1, 'HISTORY', $2, NULL, 'COMMITTED', $3, $4, 0, $5, $6, $7) RETURNING id",
-        )
-        .bind(actor)
-        .bind(file_name)
-        .bind(report.total_rows as i32)
-        .bind(report.new_rows as i32)
-        .bind(report.existing_rows as i32)
-        .bind(report.errors as i32)
-        .bind(issues_json(&issues))
-        .fetch_one(&mut *tx)
-        .await?;
-        sqlx::query(
-            "INSERT INTO maintenance_history (user_id, entity_type, entity_id, action, summary, after_data) \
-             VALUES ($1, 'import_log', $2, 'IMPORT', $3, $4)",
-        )
-        .bind(actor)
-        .bind(log_id)
-        .bind(format!(
-            "Nhập lịch sử bảo trì từ file «{file_name}»: thêm {}, đã có {}, lỗi {}",
-            report.new_rows, report.existing_rows, report.errors
-        ))
-        .bind(serde_json::json!({ "inserted": report.new_rows, "existing": report.existing_rows, "errors": report.errors }))
-        .execute(&mut *tx)
-        .await?;
-        tx.commit().await?;
-    } else {
-        tx.rollback().await?;
-    }
-    report.issues = issues;
-    Ok(report)
 }
 
 /// Hoạt động gần đây (nhật ký thay đổi dữ liệu): trang chủ và Tổng quan dùng chung.

@@ -65,10 +65,9 @@ pub const ORDER: &[(&str, &[Row])] = &[
 ];
 
 /// Keys that exist in the data but are not shown in the table (still stored; only the row is hidden).
-/// The five first are also `apps::UNMANAGED_FEATURES` (the server ignores their stored switch). The last two are the
+/// The four first are also `apps::UNMANAGED_FEATURES` (the server ignores their stored switch). The last two are the
 /// merged keys of TASK-151: kept in the data, no function uses them any more.
 pub const HIDDEN: &[&str] = &[
-    "maintenance.import",
     "events.pdf",
     "events.sync",
     "hoso.settings",
@@ -234,7 +233,6 @@ mod tests {
         // Data comes in a different order and has hidden + unknown keys
         let data = vec![
             feat("maintenance.sheet_sync", "x"),
-            feat("maintenance.import", "x"),
             feat("maintenance.equipment_edit", "x"),
             feat("maintenance.history_edit", "x"),
             feat("maintenance.equipment_hide", "x"),

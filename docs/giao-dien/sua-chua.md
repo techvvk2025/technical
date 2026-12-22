@@ -220,14 +220,23 @@ Cách trình bày:
 - Bảng hạng mục: đổi ô nào lưu ngay ô đó. Bảng `repair_areas` và cột `legacy_links` giữ dữ liệu, không hiện nữa.
 - "Chưa lưu" so theo ID ở máy chủ: dán link khác dạng của cùng một Sheet thì không tính là thay đổi.
 
-**Câu hỏi chờ chốt:**
+**Câu hỏi cuối đợt (22/12/2026, người dùng: "Lm tiếp task đi. Tôi bảo tự làm cho" → làm theo đề xuất; riêng cột Sheet người dùng chọn 1c):**
 
-1. Người báo lỗi mới thuộc bộ phận khác có được xem / gửi ảnh vào phiếu cũ không? Hiện không. Đề xuất: giữ như hiện tại.
-2. Phiếu Đang theo dõi không hiện ở danh sách của người báo và bộ phận họ (theo chốt "chỉ kỹ thuật thấy"). Có muốn họ thấy phiếu đó với nhãn "Đang sửa" không? Đề xuất: có, giống trang thiết bị.
-3. Lịch sử sửa chữa của thiết bị hiện phiếu đã hoàn thành cho mọi người. Đề xuất: giữ.
-4. Quyền "Kết quả: Đang theo dõi" (E5) chưa có trong Cài đặt ứng dụng; hiện người nhận sửa và Admin ghi được. Đề xuất: làm cùng nhóm E.
-5. Người được giao có được bấm "Trả lại hàng đợi" không? Hiện được. Đề xuất: giữ.
-6. Phiếu đã đóng hoặc mở lại: dòng thời gian còn dòng "Đang theo dõi" với người ngoài kỹ thuật. Đề xuất: đổi chữ thành "Đang sửa".
-7. Bản vẽ `PhieuSuaChua` có nút Xuất Excel / CSV nhưng mục 2 không nhắc. Đề xuất: chưa làm.
+1. Người báo lỗi mới thuộc bộ phận khác không xem / gửi ảnh vào phiếu cũ: giữ.
+2. ✅ Phiếu Đang theo dõi: người báo và bộ phận họ thấy phiếu với nhãn **"Đang sửa"** (tab Đang sửa, số đếm, trang chủ, trang thiết bị khớp nhau). Máy chủ không gửi thời hạn, ghi chú theo dõi cho họ. Bộ phận khác vẫn không thấy.
+3. Lịch sử sửa chữa của thiết bị hiện phiếu đã hoàn thành cho mọi người: giữ.
+4. Quyền "Kết quả: Đang theo dõi" (E5) chưa có trong Cài đặt ứng dụng: làm cùng nhóm E.
+5. Người được giao bấm được "Trả lại hàng đợi": giữ.
+6. ✅ Dòng thời gian của người ngoài kỹ thuật: "Đang theo dõi" đổi thành "Đang sửa", "Hết thời hạn theo dõi…" thành "Hoàn thành", ẩn ghi chú.
+7. Nút Xuất Excel / CSV: chưa làm.
+
+> 🔒 **CHỐT cột Google Sheet (22/12/2026, người dùng chọn 1c):** không thêm cột nào vào Sheet 15 cột. Không có cột MÃ YÊU CẦU thì app nhận dòng theo nội dung; 7 cột MÃ YÊU CẦU, PHÂN LOẠI HẠNG MỤC, ĐỐI TƯỢNG, MÃ THIẾT BỊ, KHU VỰC, VỊ TRÍ CHI TIẾT, TRẠNG THÁI có cũng được, không có thì bỏ qua · `src/sua_chua/sheet_map.rs` (`match_rows`), `src/sua_chua/server/sync.rs`, `migrations_nhom/phieu_yeu_cau/0007`
+
+**Cách nhận dòng (điểm tự chọn, chờ người dùng duyệt):**
+
+- Mỗi phiếu nhớ "dấu" của dòng: thời điểm gửi + bộ phận + người yêu cầu + hạng mục + mô tả. Dấu lưu trong database của app, ghi trước khi ghi Sheet. Đổi thứ tự dòng, đổi hoa/thường vẫn nhận ra.
+- Dòng bị sửa tay: nhận theo thời điểm gửi (đến giây), chỉ khi đúng một dòng và một phiếu cùng thời điểm; không chắc thì không đoán.
+- **Vẫn có thể trùng khi:** sửa tay cả thời điểm gửi; hoặc sửa nội dung của dòng không có giờ (chỉ có ngày, hoặc để trống Timestamp). Khi đó app coi là dòng mới và tạo phiếu mới. Hai dòng giống hệt nhau từng chữ chỉ tính là một phiếu.
+- Nội dung sửa tay trên Sheet không cập nhật vào phiếu; lần sau phiếu đổi thì app ghi đè lại các cột đã nhận (như trước).
 
 > 🔒 **CHỐT 7 câu + form một ô (22/12/2026):** quyền theo bộ phận ở máy chủ, Thêm vật tư, Cập nhật nhà thầu, bộ phận kỹ thuật, giao và duyệt, lỗi mới mở lại phiếu cũ, một ô "Tên hạng mục / Thiết bị", không thêm cột Sheet · `src/sua_chua/server/repo.rs`, `src/sua_chua/giao_dien/`, `migrations/0036_bo_phan_ky_thuat.sql`, `migrations_nhom/phieu_yeu_cau/0005`, `0006`, commit `53b4a3b`

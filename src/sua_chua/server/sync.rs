@@ -1,7 +1,10 @@
 //! Đồng bộ Sửa chữa với Google (chạy nền trong bộ lập lịch, hoặc khi Admin bấm "Đồng bộ app" / "Đồng bộ sheet"):
 //! 1. tải ảnh đang chờ lên Drive (thư mục `năm-tháng / mã thiết bị`),
-//! 2. đọc Sheet: thêm tiêu đề còn thiếu, nhập dòng mới do người khác nhập (Google Form...), ghi mã yêu cầu vào dòng đó,
-//! 3. ghi các yêu cầu có thay đổi (`sheet_dirty`) lên Sheet: cập nhật dòng đã có (theo cột Mã yêu cầu) hoặc thêm dòng mới.
+//! 2. đọc Sheet: nhập dòng mới do người khác nhập (Google Form...), có cột MÃ YÊU CẦU thì ghi mã vào dòng đó,
+//! 3. ghi các yêu cầu có thay đổi (`sheet_dirty`) lên Sheet: cập nhật dòng đã có hoặc thêm dòng mới.
+//!
+//! Nhận dòng của phiếu: theo cột MÃ YÊU CẦU nếu Sheet có, không có thì theo nội dung (`sheet_map::match_rows`, người dùng
+//! chọn 1c 22/12/2026). App không thêm cột vào Sheet.
 //!
 //! Hai chiều tách được (người dùng chọn 2a, 21/12/2026): "Đồng bộ app" = Sheet → app (bước 2, kèm ghi mã yêu cầu vào
 //! dòng vừa nhập để lần sau không nhập lại); "Đồng bộ sheet" = app → Sheet (bước 1 và 3). Bộ lập lịch chạy cả hai.
@@ -290,6 +293,43 @@ async fn import_one(pool: &PgPool, actor: Uuid, r: &ImportRow) -> Result<String,
     Ok(code)
 }
 
+/// Phiếu trong app để dò dòng theo nội dung (Sheet không có cột MÃ YÊU CẦU).
+async fn load_known(data: &PgPool) -> Result<Vec<sheet_map::Known>, sqlx::Error> {
+    let rows: Vec<(String, String, Vec<String>)> = sqlx::query_as(&format!(
+        "SELECT code, to_char(reported_at AT TIME ZONE {TZ}, 'DD/MM/YYYY HH24:MI:SS'), sheet_keys FROM facility_repairs"
+    ))
+    .fetch_all(data)
+    .await?;
+    Ok(rows.into_iter().map(|(code, ts, keys)| sheet_map::Known { code, ts, keys }).collect())
+}
+
+/// Nhớ dấu của các dòng (mã phiếu, dấu). Gọi TRƯỚC khi ghi Sheet: ghi xong mà app dừng giữa chừng thì lần sau vẫn nhận ra dòng.
+/// Trả về (id, `updated_at` trước, sau) của phiếu vừa đổi: lệnh này tự làm `updated_at` mới đi (trigger).
+async fn save_keys(data: &PgPool, keys: &[(String, String)]) -> Result<Vec<(Uuid, DateTime<Utc>, DateTime<Utc>)>, sqlx::Error> {
+    if keys.is_empty() {
+        return Ok(Vec::new());
+    }
+    let (codes, keys): (Vec<&str>, Vec<&str>) = keys.iter().map(|(c, k)| (c.as_str(), k.as_str())).unzip();
+    sqlx::query_as(
+        "WITH old AS (SELECT id, code, updated_at, sheet_keys FROM facility_repairs WHERE code = ANY($1) FOR UPDATE), \
+              more AS (SELECT o.id, o.updated_at, array_agg(DISTINCT x.key) AS keys FROM unnest($1::text[], $2::text[]) AS x (code, key) \
+                       JOIN old o ON o.code = x.code WHERE x.key <> ALL (o.sheet_keys) GROUP BY o.id, o.updated_at) \
+         UPDATE facility_repairs r SET sheet_keys = r.sheet_keys || m.keys FROM more m WHERE r.id = m.id RETURNING r.id, m.updated_at, r.updated_at",
+    )
+    .bind(codes)
+    .bind(keys)
+    .fetch_all(data)
+    .await
+}
+
+/// Dò dòng của từng phiếu và các dòng mới: theo cột MÃ YÊU CẦU nếu có, không thì theo nội dung.
+async fn match_sheet(data: &PgPool, rows: &[Vec<String>], cols: &sheet_map::Columns) -> Result<sheet_map::Matched, sqlx::Error> {
+    if cols.index.contains_key(&Field::Code) {
+        return Ok(sheet_map::Matched { rows: sheet_map::code_rows(rows, 2, cols), new: sheet_map::find_imports(rows, 2, cols), learned: Vec::new() });
+    }
+    Ok(sheet_map::match_rows(rows, 2, cols, &load_known(data).await?))
+}
+
 /// Chiều đồng bộ: `nhap` = Sheet → app (nhập dòng mới), `ghi` = app → Sheet (ghi yêu cầu có thay đổi, tải ảnh lên Drive).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Chieu {
@@ -316,21 +356,24 @@ async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Opti
     }
     let mut writes: Vec<(String, Vec<Vec<String>>)> = Vec::new();
     let data: &[Vec<String>] = if rows.len() > 1 { &rows[1..] } else { &[] };
-    let mut code_rows = sheet_map::code_rows(data, 2, &cols);
+    let group_pool = repo::data(pool);
+    let sheet_map::Matched { rows: mut code_rows, new, learned: mut keys } = match_sheet(&group_pool, data, &cols).await.map_err(db_err)?;
 
     // 2. Nhập dòng mới do người khác nhập
-    let code_col = cols.index[&Field::Code];
+    let code_col = cols.index.get(&Field::Code).copied();
     if let Some(actor) = actor.filter(|_| chieu.nhap) {
-        for imp in sheet_map::find_imports(data, 2, &cols) {
+        for imp in new {
             let code = import_one(pool, actor, &imp).await.map_err(db_err)?;
-            writes.push((format!("{}!{}{}", sheet_map::quote_tab(tab), sheet_map::col_letter(code_col), imp.row1), vec![vec![code.clone()]]));
+            if let Some(c) = code_col {
+                writes.push((format!("{}!{}{}", sheet_map::quote_tab(tab), sheet_map::col_letter(c), imp.row1), vec![vec![code.clone()]]));
+            }
+            keys.push((code.clone(), sheet_map::row_key(&data[imp.row1 - 2], &cols)));
             code_rows.insert(code, imp.row1);
             rep.imported += 1;
         }
     }
 
     // 3. Yêu cầu có thay đổi
-    let group_pool = repo::data(pool);
     let ids_at: Vec<(Uuid, DateTime<Utc>)> = sqlx::query_as("SELECT id, updated_at FROM facility_repairs WHERE sheet_dirty AND $2 ORDER BY updated_at, id LIMIT $1")
         .bind(MAX_ROWS_PER_RUN + 1)
         .bind(chieu.ghi)
@@ -349,17 +392,25 @@ async fn sheet_stage(pool: &PgPool, g: &Google, s: &store::Settings, actor: Opti
             Some(row1) => {
                 let existing = data.get(row1 - 2).cloned().unwrap_or_default();
                 let new = sheet_map::overlay_row(&existing, row, &cols);
+                keys.push((row.code.clone(), sheet_map::row_key(&new, &cols)));
                 writes.push((sheet_map::row_range(tab, *row1, new.len().saturating_sub(1)), vec![new]));
                 rep.updated += 1;
             }
             None => {
-                appends.push(sheet_map::new_row(row, &cols));
+                let new = sheet_map::new_row(row, &cols);
+                keys.push((row.code.clone(), sheet_map::row_key(&new, &cols)));
+                appends.push(new);
                 rep.appended += 1;
             }
         }
         done.push((*id, *updated_at));
     }
 
+    for (id, before, after) in save_keys(&group_pool, &keys).await.map_err(db_err)? {
+        if let Some(d) = done.iter_mut().find(|d| d.0 == id && d.1 == before) {
+            d.1 = after;
+        }
+    }
     g.write(&s.sheet_id, &writes).await?;
     g.append(&s.sheet_id, tab, &appends).await?;
 
@@ -476,7 +527,7 @@ pub async fn kiem_tra_with(pool: &PgPool, g: &Google) -> Result<KiemTra, SyncErr
             return Err(SyncError::Msg(m));
         }
         let body: &[Vec<String>] = if rows.len() > 1 { &rows[1..] } else { &[] };
-        out.sheet_moi = sheet_map::find_imports(body, 2, &cols).len();
+        out.sheet_moi = match_sheet(&data, body, &cols).await.map_err(db_err)?.new.len();
         out.app_chua_ghi = sqlx::query_scalar("SELECT count(*) FROM facility_repairs WHERE sheet_dirty").fetch_one(&data).await.map_err(db_err)?;
     }
     if s.folder_configured() {

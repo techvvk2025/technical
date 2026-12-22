@@ -1,7 +1,7 @@
 //! Ánh xạ giữa yêu cầu sửa chữa và dòng Google Sheet (hàm thuần, có test; không gọi mạng, không đụng database).
 //!
 //! Cột được nhận theo TÊN tiêu đề (không theo vị trí), nên người dùng đổi thứ tự cột hay thêm cột riêng đều không sao.
-//! Sheet thiếu tiêu đề thì app dừng đồng bộ và báo tên cột (`missing_message`), KHÔNG tự thêm cột (người dùng: "không được thêm cột ở sheet", 22/12/2026). Ghi bằng `RAW` nên chữ bắt đầu bằng `=` không bị Sheet hiểu thành công thức.
+//! Sheet thiếu tiêu đề bắt buộc thì app dừng đồng bộ và báo tên cột (`missing_message`), KHÔNG tự thêm cột (người dùng: "không được thêm cột ở sheet", 22/12/2026). Ghi bằng `RAW` nên chữ bắt đầu bằng `=` không bị Sheet hiểu thành công thức.
 
 use std::collections::HashMap;
 
@@ -61,6 +61,10 @@ pub const SCHEMA: &[(Field, &str, &[&str])] = &[
     (Field::Status, "TRẠNG THÁI", &["trang thai"]),
 ];
 
+/// Cột có cũng được, không có thì app bỏ qua (người dùng chọn 1c, 22/12/2026: không thêm cột nào vào Sheet 15 cột).
+/// Không có MÃ YÊU CẦU thì nhận dòng theo nội dung (`match_rows`).
+pub const OPTIONAL: [Field; 7] = [Field::Code, Field::Category, Field::Target, Field::EquipmentCode, Field::Area, Field::LocationDetail, Field::Status];
+
 /// Bỏ dấu tiếng Việt, viết thường, gộp mọi ký tự không phải chữ/số thành một dấu cách.
 pub fn fold(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -91,7 +95,7 @@ pub struct Columns {
     pub width: usize,
 }
 
-/// Nhận cột theo tiêu đề. Trả về cột đã nhận và danh sách (chỉ số cột, tiêu đề) CẦN THÊM vào hàng tiêu đề.
+/// Nhận cột theo tiêu đề. Trả về cột đã nhận và danh sách (chỉ số cột, tiêu đề) bắt buộc còn THIẾU ở hàng tiêu đề.
 /// Mỗi cột Sheet chỉ gán cho một trường (trường đứng trước trong SCHEMA thắng).
 pub fn plan_headers(header: &[String]) -> (Columns, Vec<(usize, String)>) {
     let folded: Vec<String> = header.iter().map(|h| fold(h)).collect();
@@ -119,7 +123,7 @@ pub fn plan_headers(header: &[String]) -> (Columns, Vec<(usize, String)>) {
     }
     let mut add = Vec::new();
     for (field, title, _) in SCHEMA {
-        if !index.contains_key(field) {
+        if !index.contains_key(field) && !OPTIONAL.contains(field) {
             index.insert(*field, width);
             add.push((width, title.to_string()));
             width += 1;
@@ -324,6 +328,72 @@ pub fn fingerprint(ts: &str, dept: &str, requester: &str, target: &str, desc: &s
     hex::encode(Sha256::digest(joined.as_bytes()))
 }
 
+/// "Dấu" của một dòng Sheet: như `fingerprint`, thời điểm đưa về một dạng để `8:05:00` và `08:05:00` là một.
+pub fn row_key(row: &[String], cols: &Columns) -> String {
+    let ts = cell(row, cols, Field::Timestamp);
+    let ts = parse_datetime(ts).map_or_else(|| ts.to_string(), |d| d.format("%d/%m/%Y %H:%M:%S").to_string());
+    fingerprint(&ts, cell(row, cols, Field::Department), cell(row, cols, Field::Requester), cell(row, cols, Field::TargetLocation), cell(row, cols, Field::Description))
+}
+
+/// Phiếu trong app để dò dòng khi Sheet không có cột MÃ YÊU CẦU.
+#[derive(Debug, Clone, Default)]
+pub struct Known {
+    pub code: String,
+    /// Thời điểm báo, `dd/MM/yyyy HH:mm:ss`
+    pub ts: String,
+    pub keys: Vec<String>,
+}
+
+#[derive(Debug, Default, PartialEq)]
+pub struct Matched {
+    /// Mã phiếu -> dòng (1-based)
+    pub rows: HashMap<String, usize>,
+    /// Dòng chưa có trong app
+    pub new: Vec<ImportRow>,
+    /// (mã phiếu, dấu mới): dòng bị sửa tay, nhận ra theo thời điểm
+    pub learned: Vec<(String, String)>,
+}
+
+/// Nhận dòng theo nội dung: đúng dấu đã nhớ trước; không có thì theo thời điểm (đến giây), chỉ khi đúng MỘT dòng lạ và đúng
+/// MỘT phiếu chưa có dòng cùng thời điểm đó. Dòng chép lặp y hệt chỉ tính dòng đầu.
+pub fn match_rows(data: &[Vec<String>], first_row1: usize, cols: &Columns, known: &[Known]) -> Matched {
+    let by_key: HashMap<&str, &Known> = known.iter().flat_map(|k| k.keys.iter().map(move |x| (x.as_str(), k))).collect();
+    let mut out = Matched::default();
+    let mut unknown = Vec::new();
+    for imp in find_imports(data, first_row1, cols) {
+        let row = &data[imp.row1 - first_row1];
+        let key = row_key(row, cols);
+        match by_key.get(key.as_str()) {
+            Some(k) => {
+                out.rows.entry(k.code.clone()).or_insert(imp.row1);
+            }
+            None => unknown.push((imp, key)),
+        }
+    }
+    let mut lines_at: HashMap<chrono::NaiveDateTime, usize> = HashMap::new();
+    for t in unknown.iter().filter_map(|(i, _)| i.reported_at) {
+        *lines_at.entry(t).or_default() += 1;
+    }
+    let mut free_at: HashMap<chrono::NaiveDateTime, Vec<&Known>> = HashMap::new();
+    for k in known.iter().filter(|k| !out.rows.contains_key(&k.code)) {
+        if let Some(t) = parse_datetime(&k.ts) {
+            free_at.entry(t).or_default().push(k);
+        }
+    }
+    for (imp, key) in unknown {
+        // Chỉ có ngày (0 giờ) thì không đủ để nhận ra
+        let at = imp.reported_at.filter(|t| t.time() != chrono::NaiveTime::MIN && lines_at[t] == 1);
+        match at.and_then(|t| free_at.get(&t)).map(|v| v.as_slice()) {
+            Some([k]) => {
+                out.rows.insert(k.code.clone(), imp.row1);
+                out.learned.push((k.code.clone(), key));
+            }
+            _ => out.new.push(imp),
+        }
+    }
+    out
+}
+
 /// Tìm các dòng cần nhập (cột Mã yêu cầu trống và dòng có nội dung). `data` là các dòng dưới hàng tiêu đề,
 /// `first_row1` là số dòng (1-based) của dòng đầu tiên trong `data`.
 pub fn find_imports(data: &[Vec<String>], first_row1: usize, cols: &Columns) -> Vec<ImportRow> {
@@ -424,6 +494,12 @@ mod tests {
         "NẾU LÍ DO KHÔNG THỰC HIỆN",
     ];
 
+    fn with_code() -> Vec<String> {
+        let mut v = h(&USER_HEADER);
+        v.push("MÃ YÊU CẦU".into());
+        v
+    }
+
     #[test]
     fn fold_removes_vietnamese_marks() {
         assert_eq!(fold("PHẢN HỒI TỪ BP KỶ THUẬT (Mua vật tư)"), "phan hoi tu bp ky thuat mua vat tu");
@@ -432,7 +508,7 @@ mod tests {
     }
 
     #[test]
-    fn users_template_maps_every_column_and_adds_only_new_ones() {
+    fn users_template_needs_no_new_column() {
         let header = h(&USER_HEADER);
         let (cols, add) = plan_headers(&header);
         // 15 cột của người dùng nhận đủ, đúng vị trí
@@ -443,11 +519,10 @@ mod tests {
         assert_eq!(cols.index[&Field::TechReply], 13, "chấp nhận lỗi chính tả KỶ");
         assert_eq!(cols.index[&Field::NotDoneReason], 14);
         assert_eq!(cols.index[&Field::EndDate], 10);
-        // thêm đúng 7 cột còn thiếu ở cuối
-        let titles: Vec<&str> = add.iter().map(|(_, t)| t.as_str()).collect();
-        assert_eq!(titles, ["MÃ YÊU CẦU", "PHÂN LOẠI HẠNG MỤC", "ĐỐI TƯỢNG", "MÃ THIẾT BỊ", "KHU VỰC", "VỊ TRÍ CHI TIẾT", "TRẠNG THÁI"]);
-        assert_eq!(add[0].0, 15);
-        assert_eq!(cols.width, 22);
+        // đủ cột bắt buộc; 7 cột kia bỏ qua
+        assert_eq!(add, []);
+        assert_eq!(cols.width, 15);
+        assert!(OPTIONAL.iter().all(|f| !cols.index.contains_key(f)));
     }
 
     #[test]
@@ -463,10 +538,10 @@ mod tests {
     }
 
     #[test]
-    fn empty_header_gets_every_column() {
+    fn empty_header_misses_every_required_column() {
         let (cols, add) = plan_headers(&[]);
-        assert_eq!(add.len(), SCHEMA.len());
-        assert_eq!(cols.width, SCHEMA.len());
+        assert_eq!(add.len(), SCHEMA.len() - OPTIONAL.len());
+        assert_eq!(cols.width, SCHEMA.len() - OPTIONAL.len());
         assert_eq!(add[0], (0, "Timestamp".to_string()));
     }
 
@@ -500,7 +575,9 @@ mod tests {
 
     #[test]
     fn new_row_follows_user_columns() {
-        let (cols, _) = plan_headers(&h(&USER_HEADER));
+        let mut header = h(&USER_HEADER);
+        header.extend(["KHU VỰC", "MÃ YÊU CẦU"].map(String::from));
+        let (cols, _) = plan_headers(&header);
         let row = new_row(&sample(), &cols);
         assert_eq!(row.len(), cols.width);
         assert_eq!(row[0], "11/12/2026 08:30:00");
@@ -541,7 +618,7 @@ mod tests {
 
     #[test]
     fn imports_only_unmanaged_rows_and_dedupes_by_fingerprint() {
-        let (cols, _) = plan_headers(&h(&USER_HEADER));
+        let (cols, _) = plan_headers(&with_code());
         let code_col = cols.index[&Field::Code];
         let mut managed = vec![String::new(); cols.width];
         managed[code_col] = "SC-2026-000001".into();
@@ -572,6 +649,36 @@ mod tests {
         assert_eq!(fingerprint("10/12/2026 09:00:00", "BẾP", "lan", "Bàn inox - Bếp nóng", "gãy  chân"), i.fingerprint);
     }
 
+    /// Sheet 15 cột, không có MÃ YÊU CẦU (người dùng chọn 1c)
+    #[test]
+    fn rows_are_matched_by_content() {
+        let (cols, _) = plan_headers(&h(&USER_HEADER));
+        let line = |ts: &str, target: &str, desc: &str| {
+            let mut v = vec![String::new(); 15];
+            (v[0], v[1], v[2], v[3], v[4]) = (ts.into(), "Bếp".into(), "Lan".into(), target.into(), desc.into());
+            v
+        };
+        let known = |code: &str, ts: &str, row: &[String]| Known { code: code.into(), ts: ts.into(), keys: vec![row_key(row, &cols)] };
+        let a = line("10/12/2026 08:05:07", "Cửa", "Kẹt");
+        let b = line("10/12/2026 09:00:00", "Đèn", "Tắt");
+        let k = [known("A", "10/12/2026 08:05:07", &a), known("B", "10/12/2026 09:00:00", &b)];
+        let codes = |m: &Matched| (m.rows.get("A").copied(), m.rows.get("B").copied(), m.new.iter().map(|i| i.row1).collect::<Vec<_>>());
+        // Đổi thứ tự dòng, cách viết giờ, hoa/thường: vẫn nhận ra; dòng chép lặp không thành dòng mới
+        let m = match_rows(&[line("10/12/2026 09:00:00", "ĐÈN", "tắt"), line("10/12/2026 8:05:07", "Cửa", "Kẹt"), a.clone()], 2, &cols, &k);
+        assert_eq!((codes(&m), m.learned.len()), ((Some(3), Some(2), vec![]), 0));
+        // Sửa tay mô tả: nhận theo thời điểm, nhớ dấu mới; dòng thật sự mới vẫn là mới
+        let edited = line("10/12/2026 08:05:07", "Cửa kho", "Kẹt, khó mở");
+        let m = match_rows(&[edited.clone(), b.clone(), line("11/12/2026 10:00:00", "Cửa", "Kẹt")], 2, &cols, &k);
+        assert_eq!(codes(&m), (Some(2), Some(3), vec![4]));
+        assert_eq!(m.learned, [("A".to_string(), row_key(&edited, &cols))]);
+        // Không chắc thì không đoán: hai dòng lạ cùng thời điểm; chỉ có ngày; phiếu cùng thời điểm đã có dòng của nó
+        let m = match_rows(&[edited.clone(), line("10/12/2026 08:05:07", "Bàn", "Gãy")], 2, &cols, &k);
+        assert_eq!(codes(&m), (None, None, vec![2, 3]));
+        let day = line("10/12/2026", "Cửa", "Kẹt");
+        assert_eq!(codes(&match_rows(&[line("10/12/2026", "Cửa", "Hỏng")], 2, &cols, &[known("A", "10/12/2026 00:00:00", &day)])).2, [2]);
+        assert_eq!(codes(&match_rows(&[a.clone(), edited], 2, &cols, &k)), (Some(2), None, vec![3]));
+    }
+
     #[test]
     fn imported_status_rules() {
         let base = ImportRow::default();
@@ -586,7 +693,7 @@ mod tests {
 
     #[test]
     fn code_lookup() {
-        let (cols, _) = plan_headers(&h(&USER_HEADER));
+        let (cols, _) = plan_headers(&with_code());
         let mut r = vec![String::new(); cols.width];
         r[cols.index[&Field::Code]] = "SC-2026-000002".into();
         let m = code_rows(&[vec![], r], 2, &cols);

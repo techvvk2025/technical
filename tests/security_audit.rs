@@ -54,9 +54,6 @@ const EDITOR_OR_EXCEPTION: &[&str] = &["history_device_options", "add_history_en
 
 /// Chỉ Admin: người dùng, nhập dữ liệu, nhật ký.
 const ADMIN: &[&str] = &[
-    "preview_import",
-    "commit_import",
-    "list_imports",
     "list_accounts",
     "create_account",
     "update_account",

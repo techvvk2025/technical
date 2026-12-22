@@ -170,7 +170,6 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "suachua.approve", name: "Duyệt hủy thiết bị", description: "Duyệt hoặc từ chối đề xuất hủy; duyệt thì thiết bị chuyển sang Ngưng sử dụng.", min_role: "ADMIN" },
     FeatureDef { key: "suachua.settings", name: "Cài đặt Sửa chữa", description: "Google Sheet, thư mục Drive, chu kỳ đồng bộ, danh sách hạng mục và khu vực.", min_role: "ADMIN" },
     FeatureDef { key: "maintenance.export", name: "Xuất file (CSV/Excel)", description: "Tải dữ liệu thiết bị, kế hoạch, lịch tháng, lịch sử bảo trì, lịch sử sửa chữa.", min_role: "VIEWER" },
-    FeatureDef { key: "maintenance.import", name: "Nhập dữ liệu CSV", description: "Nhập lịch sử bảo trì từ file CSV (dự phòng): xem trước, lưu và xem nhật ký nhập.", min_role: "ADMIN" },
     FeatureDef { key: "maintenance.sheet_sync", name: "Đồng bộ Google Sheet", description: "Đồng bộ thiết bị, lịch sử bảo trì, sửa chữa từ Google Sheet.", min_role: "ADMIN" },
     FeatureDef { key: "events.week", name: "Lịch tháng và Lịch tuần", description: "Xem Lịch Tiệc: Lịch Tháng (từ Google Sheet) và Lịch Tuần (phiếu BEO từ mail).", min_role: "VIEWER" },
     FeatureDef { key: "events.match", name: "Ghép tiệc với phiếu BEO", description: "Xem điểm khớp và xác nhận hoặc đổi phiếu BEO thủ công cho từng tiệc.", min_role: "ADMIN" },
@@ -191,7 +190,7 @@ pub const FEATURES: &[FeatureDef] = &[
 /// edit (review TASK-150, RV-1-02). Department limits still apply (the app row can still set and clear them).
 /// A task that shows one of these rows again (189: events.pdf) must remove it from here.
 pub const UNMANAGED_FEATURES: &[&str] =
-    &["maintenance.import", "events.pdf", "events.sync", "hoso.settings", "suachua.settings", "mail.scan", "mail.refresh"];
+    &["events.pdf", "events.sync", "hoso.settings", "suachua.settings", "mail.scan", "mail.refresh"];
 
 /// Apps with no tab in "Cài đặt ứng dụng": the stored switch and roles are ignored, the code defaults apply.
 pub const UNMANAGED_APPS: &[&str] = &["mail"];
@@ -230,9 +229,6 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("repair_device_options", "maintenance.repair_add"),
     ("add_repair_entry", "maintenance.repair_add"),
     ("delete_repair_entry", "maintenance.repair_delete"),
-    ("preview_import", "maintenance.import"),
-    ("commit_import", "maintenance.import"),
-    ("list_imports", "maintenance.import"),
     ("preview_sheet_sync", "maintenance.sheet_sync"),
     ("commit_sheet_sync", "maintenance.sheet_sync"),
     ("load_week", "events.week"),
@@ -335,8 +331,7 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/maintenance/history", false, Some("maintenance.history_view")),
     ("/maintenance/repairs", false, Some("maintenance.repairs")),
     ("/export", true, Some("maintenance.export")),
-    // Trang này chứa cả nhập lẫn tải file nên chỉ chặn ở mức hàm server, không chặn cả trang.
-    ("/import-export", false, None),
+    ("/import-export", false, Some("maintenance.export")),
 ];
 
 fn pattern_matches(pattern: &str, prefix: bool, path: &str) -> bool {
@@ -492,7 +487,7 @@ mod tests {
         assert_eq!(feature_for_path("/bao-tri/tong-quan"), Some("maintenance.overview"));
         assert_eq!(feature_for_path("/dashboard"), Some("maintenance.overview"));
         assert_eq!(feature_for_path("/overview"), None);
-        assert_eq!(feature_for_path("/import-export"), None);
+        assert_eq!(feature_for_path("/import-export"), Some("maintenance.export"));
         assert_eq!(feature_for_path("/settings"), None);
         assert_eq!(feature_for_path("/api/maintenance/add_history_entry18446744073709551615"), Some("maintenance.history_add"));
         assert_eq!(feature_for_path("/api/maintenance/delete_history_entry77"), Some("maintenance.history_delete"));

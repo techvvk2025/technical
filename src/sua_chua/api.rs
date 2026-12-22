@@ -604,6 +604,9 @@ pub fn event_label(kind: &str) -> &'static str {
         "PARTS_OK" => "Đủ vật tư, chuyển sửa",
         "VENDOR_OK" => "Nhà thầu đã phản hồi, chuyển sửa",
         "REOPEN" => "Phát sinh lỗi mới, quay về Đang sửa",
+        // Chỉ gửi cho người ngoài kỹ thuật (thay MONITOR, AUTO_DONE; không lưu trong database)
+        "REPAIRING" => "Đang sửa",
+        "FINISHED" => "Hoàn thành",
         "PHOTO" => "Thêm ảnh",
         "IMPORT" => "Nhập từ Google Sheet",
         _ => "Không rõ",

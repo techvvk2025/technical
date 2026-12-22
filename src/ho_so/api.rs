@@ -240,9 +240,9 @@ pub async fn hoso_settings_save(sheet: String, tab: String, folder: String, soon
     crate::ho_so::server::service::save_settings(&user, sheet, tab, folder, soon_days).await
 }
 
-/// Kiểm tra kết nối: đọc/ghi Sheet, đọc/ghi Drive, hạng mục chưa có thư mục.
+/// Kiểm tra kết nối theo giá trị đang ghi trong ô (chưa cần Lưu): đọc/ghi Sheet, đọc/ghi Drive, hạng mục chưa có thư mục.
 #[server(prefix = "/api/hoso")]
-pub async fn hoso_check() -> Result<Vec<CheckLine>, ServerFnError> {
+pub async fn hoso_check(sheet: String, tab: String, folder: String) -> Result<Vec<CheckLine>, ServerFnError> {
     crate::ho_so::server::auth::admin().await?;
-    crate::ho_so::server::service::check_connection().await
+    crate::ho_so::server::service::check_connection(&sheet, &tab, &folder).await
 }

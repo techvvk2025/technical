@@ -39,7 +39,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
    - Dọn `public/event-visual.css`: biến màu/nền tối cũ, `.scanlines`, `.topbar`, `.theme-toggle`, nút cắt chéo `.btn` (`clip-path`), `letter-spacing`, bảng `table.week`/`table.month` không còn dùng, kiểu `label/input/select` chung (`.ccdc` đang `revert-layer`). Danh sách chi tiết: báo cáo merge `b98db22`.
 2. **Hồ sơ** — nhóm D và trang Hướng dẫn vận hành xong (mục 5). Còn: các việc "Chưa làm" ở cuối `ho-so.md` mục 4.
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Còn: quyền E5, mục con menu, xuất Excel / CSV, các câu hỏi ở cuối `sua-chua.md`.
-4. **Bảo trì** (`bao-tri.md` mục 5; biểu đồ Tổng quan đã xong, mục 5): bộ lọc có điều kiện · bỏ Nhập CSV (còn ở `/import-export`) · 3 ô `type="date"` chưa dùng ô dd/mm/yyyy chung (`event_visual/settings.rs:59`, `ho_so/giao_dien/them_file.rs` (2 ô); ô của `sua_chua/giao_dien/ket_qua.rs` đã đổi 22/12/2026) · xóa dòng trên Sheet sau khi Admin duyệt (B6, B7).
+4. **Bảo trì** (`bao-tri.md` mục 5): xong bộ lọc có điều kiện, bỏ nhập CSV, ô ngày chung (mục 5). Còn: xóa dòng trên Sheet sau khi Admin duyệt (B6, B7), cần hỏi khóa nhận dòng, làm cùng "ghi ngược lên Sheet" (nhóm C).
 
 Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
 
@@ -54,11 +54,10 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Duyệt điểm tự chọn Hướng dẫn vận hành (15 điểm, `ho-so.md` mục 2 "Hướng dẫn vận hành").
 - Duyệt điểm tự chọn biểu đồ Tổng quan Bảo trì (`tong-quan.md`, dưới "Hoàn thành theo tuần").
 - Duyệt điểm tự chọn khung ảnh dùng chung (12 điểm, `read.md` mục 9n "Điểm tự chọn").
-- **Sửa chữa, cột Sheet (L034):** Sheet mẫu 15 cột thiếu 7 cột app cần, app đã thôi tự thêm nên chưa đồng bộ được. Chọn: (a) người dùng tự thêm 7 cột; (b) chỉ thêm MÃ YÊU CẦU, 6 cột kia app bỏ qua (đề xuất); (c) không thêm cột nào, nhận dòng theo nội dung (dễ ghi trùng dòng). `quan-tri.md` mục Sửa chữa còn ghi 22 cột, sửa theo câu trả lời.
-- **Sửa chữa:** 7 câu hỏi mới và điểm tự chọn mới ở cuối `sua-chua.md` mục 4. Còn chờ:
+- **Sửa chữa:** còn chờ:
   1. Nhãn "Chờ nhà thầu" trên thẻ: đề xuất giữ.
   2. Mục con menu Sửa chữa: chờ trang Tổng quan (nhóm C).
-  3. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026).
+  3. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026 và "Cách nhận dòng").
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
@@ -83,6 +82,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Sửa chữa (`sua-chua.md` mục 4, phần đủ thông tin): bộ lọc Tháng/Quý + Năm; Báo sửa bỏ Khu vực, ô "Vị trí"; bỏ dòng "Tối đa N ảnh"; Kết quả 7 lựa chọn (đổi tên, bỏ Tiếp tục sửa, Không nhận phiếu này về Chờ xử lý, Cần bổ sung thông tin + Bổ sung thông tin, Đang theo dõi có thời hạn, hết hạn tự Hoàn thành); bỏ bước Xác nhận; nút chính trên thẻ + Duyệt hủy; Chi tiết tên hạng mục, chỉ nút Đóng. 669 test qua; ảnh Playwright máy tính 1366px + iPhone 13 | `b425f01`…`bde7b9d`, merge commit này |
 | 22/12 | L034: đồng bộ Sửa chữa không tự thêm cột vào Sheet; thiếu cột thì dừng và báo tên cột. 681 test qua | nhánh `sua-chua-khong-them-cot` (merge commit này) |
 | 22/12 | Sửa chữa: 7 câu chốt (quyền theo bộ phận, Thêm vật tư, Cập nhật nhà thầu, bộ phận kỹ thuật, giao / duyệt / trả lại, lỗi mới), form một ô, Nguồn dữ liệu + Đúng tên, L031–L033. 680 test qua; thử bằng Playwright máy tính 1366px + iPhone 13. Chưa đo RAM build release | `53b4a3b`, nhánh `sua-chua-chot-7` (merge commit này) |
+| 22/12 | Sửa chữa: Sheet 15 cột không cần thêm cột (1c), nhận dòng theo nội dung; người báo và bộ phận họ thấy phiếu Đang theo dõi là "Đang sửa". Bảo trì: lọc có điều kiện ở hai trang Lịch sử, bỏ nhập CSV; ô ngày chung ở Quét mail và Thêm hồ sơ; Hồ sơ kiểm kết nối theo ô đang nhập (L031). Test đầy đủ 680 qua, 1 lỗi ở `security_audit` (danh sách còn tên hàm nhập CSV đã xóa), sửa danh sách và chạy lại file đó: qua. Thử bằng Playwright máy tính + iPhone; chưa thử Google thật | nhánh `bao-tri-loc-dieu-kien` (merge commit này) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

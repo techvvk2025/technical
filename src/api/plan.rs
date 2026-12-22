@@ -224,16 +224,61 @@ pub struct PlanCounts {
 /// Choices of the filter boxes + the year list + today (server clock): constant for the page's life.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PlanOptions {
-    pub groups: Vec<String>,
-    pub types: Vec<String>,
     pub years: Vec<i32>,
     pub today_year: i32,
     pub today_month: u32,
 }
 
+/// Ô lọc có điều kiện của Lịch sử bảo trì, Lịch sử sửa chữa: mỗi ô chỉ còn giá trị có dữ liệu theo hai ô kia.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct HistoryFacets {
+    pub groups: Vec<String>,
+    pub types: Vec<String>,
+    /// 1..=12
+    pub months: Vec<u32>,
+}
+
+impl HistoryFacets {
+    /// `rows` = các bộ (tháng, nhóm, loại) có dữ liệu trong năm. Mỗi ô bỏ qua chính nó; nhóm, loại trống không thành lựa chọn.
+    pub fn from_rows(rows: &[(i32, String, String)], month: u32, group: &str, type_label: &str) -> Self {
+        use std::collections::BTreeSet;
+        let (mut groups, mut types, mut months) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
+        for (m, g, t) in rows {
+            let m = *m as u32;
+            let (by_month, by_group, by_type) = (month == 0 || m == month, group.is_empty() || g == group, type_label.is_empty() || t == type_label);
+            if by_month && by_type && !g.trim().is_empty() {
+                groups.insert(g.clone());
+            }
+            if by_month && by_group && !t.trim().is_empty() {
+                types.insert(t.clone());
+            }
+            if by_group && by_type {
+                months.insert(m);
+            }
+        }
+        Self { groups: groups.into_iter().collect(), types: types.into_iter().collect(), months: months.into_iter().collect() }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn history_facets_follow_the_other_two_boxes() {
+        let r = |m, g: &str, t: &str| (m, g.to_string(), t.to_string());
+        let rows = [r(1, "Điện lạnh", "Tủ mát"), r(3, "Điện lạnh", "Máy lạnh"), r(3, "Ánh sáng", "Đèn"), r(5, "", "")];
+        let f = |m, g, t| HistoryFacets::from_rows(&rows, m, g, t);
+        let all = f(0, "", "");
+        assert_eq!((all.groups.len(), all.types.len(), all.months), (2, 3, vec![1, 3, 5]), "nhóm, loại trống không thành lựa chọn");
+        let by_group = f(0, "Điện lạnh", "");
+        assert_eq!(by_group.types, ["Máy lạnh", "Tủ mát"]);
+        assert_eq!(by_group.months, [1, 3]);
+        assert_eq!(by_group.groups.len(), 2, "ô đang chọn vẫn đủ giá trị");
+        assert_eq!(f(0, "", "Đèn").groups, ["Ánh sáng"], "theo mọi chiều, không theo thứ tự ô");
+        assert_eq!(f(1, "", ""), HistoryFacets { groups: vec!["Điện lạnh".into()], types: vec!["Tủ mát".into()], months: vec![1, 3, 5] });
+        assert_eq!(f(1, "Ánh sáng", "Đèn"), HistoryFacets { groups: vec![], types: vec![], months: vec![3] });
+    }
 
     fn q(pairs: &[(&str, &str)]) -> PlanQuery {
         PlanQuery::from_params(|k| pairs.iter().find(|(key, _)| *key == k).map(|(_, v)| (*v).to_string()))

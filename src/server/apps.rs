@@ -711,7 +711,7 @@ mod tests {
         let rows = |k: &str| vec![(k.to_string(), false, Vec::<String>::new())];
         let snap = build_snapshot(
             rows("mail"),
-            [rows("events.pdf"), rows("maintenance.import"), rows("events.week")].concat(),
+            [rows("events.pdf"), rows("hoso.settings"), rows("events.week")].concat(),
             vec![("events.pdf".to_string(), vec![Uuid::from_u128(1)])],
             vec![("events.pdf".to_string(), uid, "HIDE".to_string()), ("events.week".to_string(), uid, "HIDE".to_string())],
         );
@@ -729,7 +729,7 @@ mod tests {
         assert_eq!(snap.overrides["events.week"][&uid], false);
         assert!(!can(&snap, &viewer, "events.week"));
         // admin-only unmanaged keys stay admin-only by default
-        assert!(!can(&snap, &viewer, "maintenance.import"));
+        assert!(!can(&snap, &viewer, "hoso.settings"));
     }
 
     #[test]

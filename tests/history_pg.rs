@@ -84,41 +84,18 @@ async fn history_against_postgres() {
         Err(HistoryError::Invalid(m)) if m.contains("không đọc được")
     ));
 
-    // ---- Nhập file CSV ----
-    let csv = format!(
-        "NGÀY BẢO TRÌ,ID THIẾT BỊ,HÌNH THỨC,NỘI DUNG BẢO TRÌ,NGƯỜI THỰC HIỆN\n\
-         {a},A0002,Định kỳ,Chạy thử tải,Bình\n\
-         {a},A0002,Định kỳ,Chạy thử tải,Bình\n\
-         {b},A0099,Định kỳ,Kiểm tra kho,Bình\n\
-         31/02/2026,A0001,Định kỳ,Ngày sai,Bình\n\
-         {f},A0001,Định kỳ,Ngày tương lai,Bình\n\
-         {c},,Định kỳ,Thiếu ID,Bình\n",
-        a = day(10),
-        b = day(5),
-        f = future,
-        c = day(3)
-    );
-    let preview = history::import_file(&pool, actor, "t.csv", &csv, today, false).await.unwrap();
-    assert!(preview.blocked.is_none(), "{:?}", preview.blocked);
-    assert_eq!(preview.total_rows, 6);
-    assert_eq!(preview.new_rows, 3, "hai dòng giống hệt trong file vẫn là hai dòng + 1 ID lạ");
-    assert_eq!(preview.errors, 3, "ngày sai, ngày tương lai, thiếu ID");
-    assert!(preview.issues.iter().any(|i| i.message.contains("A0099") && i.message.contains("chưa có trong danh sách")));
-    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_log_entries").fetch_one(&pool).await.unwrap();
-    assert_eq!(n, 1, "xem trước không ghi gì");
-
-    let done = history::import_file(&pool, actor, "t.csv", &csv, today, true).await.unwrap();
-    assert_eq!((done.new_rows, done.existing_rows), (3, 0));
-    let again = history::import_file(&pool, actor, "t.csv", &csv, today, true).await.unwrap();
-    assert_eq!((again.new_rows, again.existing_rows), (0, 3), "nhập lại cùng file không nhân đôi");
-    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_log_entries").fetch_one(&pool).await.unwrap();
-    assert_eq!(n, 4);
-    let logs: i64 = sqlx::query_scalar("SELECT count(*) FROM import_logs WHERE kind = 'HISTORY'").fetch_one(&pool).await.unwrap();
-    assert_eq!(logs, 2);
-
-    // File thiếu cột bắt buộc
-    let bad = history::import_file(&pool, actor, "x.csv", "A,B\n1,2\n", today, false).await.unwrap();
-    assert!(bad.blocked.is_some());
+    // Dòng nhập từ file CSV trước đây (đã bỏ chức năng nhập) vẫn giữ và hiện như cũ
+    for (code, back, content, fp) in [("A0002", 10, "Chạy thử tải", "csv-1"), ("A0002", 10, "Chạy thử tải", "csv-2"), ("A0099", 5, "Kiểm tra kho", "csv-3")] {
+        sqlx::query("INSERT INTO maintenance_log_entries (equipment_code, performed_on, content, fingerprint, origin, created_by) VALUES ($1, $2, $3, $4, 'file', $5)")
+            .bind(code)
+            .bind(today - Duration::days(back))
+            .bind(content)
+            .bind(fp)
+            .bind(actor)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
 
     // Cùng một lần bảo trì từ Google Sheet (cùng dấu vân tay) không bị nhân đôi
     let fp = format!(
@@ -157,6 +134,15 @@ async fn history_against_postgres() {
     assert_eq!(found.total, 1);
     let grp = history::list(&pool, year, &HistoryFilter { group: "Điện".into(), ..Default::default() }, today).await.unwrap();
     assert_eq!(grp.total, 3, "ID lạ không thuộc nhóm nào");
+
+    // Ô lọc có điều kiện: nhóm "Điện" chỉ còn tháng có dòng của nhóm; nhóm không có dữ liệu thì không còn tháng nào
+    let mut months: Vec<u32> = grp.items.iter().map(|i| i.date[3..5].parse().unwrap()).collect();
+    months.sort();
+    months.dedup();
+    let f = history::facets(&pool, year, &HistoryFilter { group: "Điện".into(), ..Default::default() }).await.unwrap();
+    assert_eq!((f.groups, f.months), (vec!["Điện".to_string()], months));
+    let none = history::facets(&pool, year, &HistoryFilter { group: "Nước".into(), ..Default::default() }).await.unwrap();
+    assert!(none.months.is_empty());
 
     // Kế hoạch tự tính dùng được ngay dữ liệu từ file/nhập tay
     let (from, to) = plan::year_bounds(year).unwrap();

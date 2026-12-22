@@ -88,10 +88,22 @@ pub async fn load_actor(main: &PgPool, id: Uuid, full_name: &str, department_id:
 
 impl Actor {
     /// Được xem phiếu (cùng luật với `visibility`).
-    fn sees(&self, reported_by: Option<Uuid>, claimed_by: Option<Uuid>, dept: Option<Uuid>, status: &str) -> bool {
-        self.is_tech
-            || claimed_by == Some(self.id)
-            || ((reported_by == Some(self.id) || (self.department_id.is_some() && dept == self.department_id)) && status != "MONITORING")
+    fn sees(&self, reported_by: Option<Uuid>, claimed_by: Option<Uuid>, dept: Option<Uuid>) -> bool {
+        self.is_tech || claimed_by == Some(self.id) || reported_by == Some(self.id) || (self.department_id.is_some() && dept == self.department_id)
+    }
+
+    /// Người ngoài kỹ thuật (không giữ phiếu): phiếu Đang theo dõi hiện là "Đang sửa", không lộ thời hạn và ghi chú theo dõi.
+    fn masked(&self, claimed_by: Option<Uuid>) -> bool {
+        !self.is_tech && claimed_by != Some(self.id)
+    }
+
+    /// Điều kiện SQL của tab Đang sửa và tab Đang chờ duyệt theo người xem (phiếu Đang theo dõi nằm ở tab nào).
+    fn tab_sql(&self) -> (String, String) {
+        if self.is_tech {
+            return ("r.status = 'IN_PROGRESS'".into(), WAITING_SQL.into());
+        }
+        let as_repairing = format!("(r.status = 'MONITORING' AND r.claimed_by IS DISTINCT FROM '{}'::uuid)", self.id);
+        (format!("(r.status = 'IN_PROGRESS' OR {as_repairing})"), format!("({WAITING_SQL} AND NOT {as_repairing})"))
     }
 
     fn heads(&self, dept: Option<Uuid>) -> bool {
@@ -320,7 +332,10 @@ impl ItemRow {
     }
 
     /// `a` = người đang xem: tính các nút được bấm (nút chính trên thẻ phiếu).
-    fn into_item(self, a: &Actor, x: &Extras) -> RepairItem {
+    fn into_item(mut self, a: &Actor, x: &Extras) -> RepairItem {
+        if self.status == "MONITORING" && a.masked(self.claimed_by) {
+            self.status = "IN_PROGRESS".into();
+        }
         let pending = pending_input(self.pending_result.as_ref())
             // "Đang theo dõi" chỉ kỹ thuật thấy, kể cả khi còn chờ duyệt
             .filter(|p| p.outcome != "MONITORING" || a.is_tech || self.claimed_by == Some(a.id));
@@ -386,11 +401,11 @@ const WAITING_SQL: &str = "r.status IN ('WAITING_PARTS', 'WAITING_VENDOR', 'PROP
 const ACTIVE_SQL: &str = "status IN ('OPEN', 'IN_PROGRESS', 'WAITING_PARTS', 'WAITING_VENDOR', 'PROPOSE_SCRAP', 'MONITORING', 'PENDING_APPROVAL')";
 const CLOSED_SQL: &str = "r.status IN ('DONE', 'NOT_DONE', 'REJECTED', 'SCRAPPED')";
 
-/// Admin và bộ phận kỹ thuật thấy mọi yêu cầu; người khác chỉ thấy yêu cầu do mình báo hoặc của bộ phận mình,
-/// trừ phiếu Đang theo dõi (chỉ bộ phận kỹ thuật thấy, sua-chua.md mục 4). Người đang giữ phiếu luôn thấy phiếu đó.
+/// Admin và bộ phận kỹ thuật thấy mọi yêu cầu; người khác chỉ thấy yêu cầu do mình báo hoặc của bộ phận mình
+/// (phiếu Đang theo dõi hiện là "Đang sửa", xem `Actor::masked`). Người đang giữ phiếu luôn thấy phiếu đó.
 fn visibility(qb: &mut QueryBuilder<Postgres>, a: &Actor) {
     if !a.is_tech {
-        qb.push(" AND (r.claimed_by = ").push_bind(a.id).push(" OR ((r.reported_by = ").push_bind(a.id).push(" OR r.department_id = ").push_bind(a.department_id).push(") AND r.status <> 'MONITORING'))");
+        qb.push(" AND (r.claimed_by = ").push_bind(a.id).push(" OR r.reported_by = ").push_bind(a.id).push(" OR r.department_id = ").push_bind(a.department_id).push(")");
     }
 }
 
@@ -418,16 +433,17 @@ pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
     let page_size = f.page_size.clamp(10, 100);
     let tab = f.tab.as_str();
     let bounds = period_bounds(f);
+    let (in_progress_sql, waiting_sql) = a.tab_sql();
     let where_sql = |qb: &mut QueryBuilder<Postgres>| {
         qb.push(" WHERE true");
         visibility(qb, a);
         match tab {
             "ALL" => {}
             TAB_IN_PROGRESS => {
-                qb.push(" AND r.status = 'IN_PROGRESS'");
+                qb.push(" AND ").push(&in_progress_sql);
             }
             TAB_WAITING => {
-                qb.push(format!(" AND {WAITING_SQL}"));
+                qb.push(" AND ").push(&waiting_sql);
             }
             TAB_CLOSED => {
                 qb.push(format!(" AND {CLOSED_SQL}"));
@@ -477,8 +493,8 @@ pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
     let extra = extras(main, &rows).await?;
 
     let mut cq = QueryBuilder::<Postgres>::new(format!(
-        "SELECT count(*) FILTER (WHERE r.status = 'OPEN'), count(*) FILTER (WHERE r.status = 'IN_PROGRESS'), \
-                count(*) FILTER (WHERE {WAITING_SQL}), count(*) FILTER (WHERE {CLOSED_SQL}"
+        "SELECT count(*) FILTER (WHERE r.status = 'OPEN'), count(*) FILTER (WHERE {in_progress_sql}), \
+                count(*) FILTER (WHERE {waiting_sql}), count(*) FILTER (WHERE {CLOSED_SQL}"
     ));
     period_where(&mut cq, bounds);
     cq.push(") FROM facility_repairs r WHERE true");
@@ -498,9 +514,10 @@ pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
 /// Home card numbers: the same visibility and status groups as the list tabs, plus tickets closed this month (Vietnam time).
 pub async fn summary(main: &PgPool, a: &Actor) -> Result<RepairSummary, sqlx::Error> {
     let pool = &data(main);
+    let (in_progress_sql, waiting_sql) = a.tab_sql();
     let mut qb = QueryBuilder::<Postgres>::new(format!(
-        "SELECT count(*) FILTER (WHERE r.status = 'OPEN'), count(*) FILTER (WHERE r.status = 'IN_PROGRESS'), \
-                count(*) FILTER (WHERE {WAITING_SQL}), \
+        "SELECT count(*) FILTER (WHERE r.status = 'OPEN'), count(*) FILTER (WHERE {in_progress_sql}), \
+                count(*) FILTER (WHERE {waiting_sql}), \
                 count(*) FILTER (WHERE {CLOSED_SQL} AND r.done_at >= (date_trunc('month', now() AT TIME ZONE {TZ}) AT TIME ZONE {TZ})), \
                 EXTRACT(MONTH FROM now() AT TIME ZONE {TZ})::int \
          FROM facility_repairs r WHERE true"
@@ -521,6 +538,8 @@ pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairD
     let one = [row];
     let extra = extras(main, &one).await?;
     let [row] = one;
+    let masked = a.masked(row.claimed_by);
+    let monitoring = row.status == "MONITORING";
     let item = row.into_item(a, &extra);
 
     type Extra = (Option<Uuid>, Option<String>, Option<String>, Option<String>, Option<String>, String, String, Option<Uuid>, Option<String>, Option<String>, Option<String>);
@@ -556,14 +575,21 @@ pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairD
             None => photos.push(item),
         }
     }
+    // Người ngoài kỹ thuật không thấy ghi chú, thời hạn theo dõi
+    let (reason, follow_until) = if masked && monitoring { (None, None) } else { (reason, follow_until) };
     let follow_label = logic::outcome_label("MONITORING");
     let events: Vec<EventItem> = raw_events
         .into_iter()
         .map(|(eid, kind, user, note, at)| {
             // Người ngoài kỹ thuật không thấy kết quả "Đang theo dõi" còn chờ duyệt
-            let hidden = kind == "PENDING" && !a.is_tech && user != Some(a.id) && note.as_deref().is_some_and(|n| n.starts_with(follow_label));
+            let hidden = masked
+                && (matches!(kind.as_str(), "MONITOR" | "AUTO_DONE") || (matches!(kind.as_str(), "PENDING" | "APPROVE") && user != Some(a.id) && note.as_deref().is_some_and(|n| n.starts_with(follow_label))));
             EventItem {
-                kind,
+                kind: match kind.as_str() {
+                    "MONITOR" if masked => "REPAIRING".into(),
+                    "AUTO_DONE" if masked => "FINISHED".into(),
+                    _ => kind,
+                },
                 user: lookup::user_label(&names, user).unwrap_or_else(|| "Hệ thống".to_string()),
                 note: note.filter(|_| !hidden),
                 at,
@@ -727,7 +753,7 @@ async fn active_repairs(pool: &PgPool, a: &Actor, ids: &[Uuid]) -> Result<Vec<Ac
             code,
             // Người ngoài kỹ thuật thấy "Đang sửa" thay cho "Đang theo dõi" (người dùng chốt 22/12/2026)
             label: if a.is_tech { logic::status_label(&status, confirm.as_deref()) } else { logic::outsider_label(&status, confirm.as_deref()) },
-            visible: a.sees(reported_by, claimed_by, dept, &status),
+            visible: a.sees(reported_by, claimed_by, dept),
             status,
         })
         .collect())
@@ -872,7 +898,7 @@ async fn reopen_monitoring(main: &PgPool, w: &routing::Writer, a: &Actor, p: &Pr
     flush(main, audits).await?;
     crate::server::scheduler::wake();
     let eq = p.eq_code.clone().unwrap_or_default();
-    Ok(Some(if a.sees(reported_by, claimed_by, dept, "IN_PROGRESS") {
+    Ok(Some(if a.sees(reported_by, claimed_by, dept) {
         (format!("Đã ghi lỗi mới của {eq} vào {code}; yêu cầu quay về Đang sửa"), rid.to_string())
     } else {
         (format!("Đã ghi nhận lỗi mới của {eq}"), String::new())
@@ -1035,7 +1061,7 @@ async fn lock(main: &PgPool, conn: &mut PgConnection, a: &Actor, rid: Uuid) -> R
     .fetch_optional(conn)
     .await?;
     // Không được xem thì trả lời như không có phiếu
-    let Some(r) = row.filter(|r| a.sees(r.reported_by, r.claimed_by, r.department_id, &r.status)) else { return invalid("Không tìm thấy yêu cầu sửa.") };
+    let Some(r) = row.filter(|r| a.sees(r.reported_by, r.claimed_by, r.department_id)) else { return invalid("Không tìm thấy yêu cầu sửa.") };
     // Phần 2 (C6 a): tên người nhận đọc ở database chính
     let names = lookup::user_names(main, &r.claimed_by.into_iter().collect::<Vec<_>>()).await?;
     Ok(Locked {
@@ -1611,7 +1637,7 @@ pub async fn photo_target(main: &PgPool, a: &Actor, repair_id: &str, stage: &str
         .fetch_optional(&mut *conn)
         .await?;
         let Some((status, reported_by, claimed_by, done_by, code, eq_code, month, dept)) = row else { return invalid("Không tìm thấy yêu cầu sửa.") };
-        if !a.sees(reported_by, claimed_by, dept, &status) {
+        if !a.sees(reported_by, claimed_by, dept) {
             return invalid("Không tìm thấy yêu cầu sửa.");
         }
         (status, reported_by, claimed_by, done_by, code, eq_code, month)

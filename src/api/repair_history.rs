@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::api::equipment::MutationResult;
-use crate::api::plan::{PlanOptions, PlanQuery};
+use crate::api::plan::{HistoryFacets, PlanOptions, PlanQuery};
 
 /// Rows per page of the repair history page.
 pub const REPAIR_PAGE_SIZE: i64 = 30;
@@ -108,6 +108,9 @@ pub struct RepairPageData {
     /// "Xóa lần sửa chữa" is on for this user (Người quản trị trở lên): shows the Delete column.
     #[serde(default)]
     pub can_delete: bool,
+    /// Values of the Loại, Nhóm, Tháng boxes that still have rows.
+    #[serde(default)]
+    pub facets: HistoryFacets,
 }
 
 impl RepairPageData {
@@ -147,7 +150,8 @@ pub async fn repair_page(q: PlanQuery) -> Result<Option<RepairPageData>, ServerF
         page: q.page,
         page_size: REPAIR_PAGE_SIZE,
     };
-    let rows = repair_history::list(db::pool(), year, &filter).await.map_err(db_error)?;
+    let (rows, facets) = tokio::join!(repair_history::list(db::pool(), year, &filter), repair_history::facets(db::pool(), year, &filter));
+    let rows = rows.map_err(db_error)?;
     // 1b: Thêm theo đúng dòng "Sửa chữa thiết bị" (không cần ngoại lệ trên vai trò); 3a: Xóa từ Người quản trị trở lên.
     let can_add = feature_allowed(&user, "maintenance.repair_add").await?;
     let can_delete = user.role.can_edit() && feature_allowed(&user, "maintenance.repair_delete").await?;
@@ -163,6 +167,7 @@ pub async fn repair_page(q: PlanQuery) -> Result<Option<RepairPageData>, ServerF
         today: today.to_string(),
         can_add,
         can_delete,
+        facets,
     }))
 }
 

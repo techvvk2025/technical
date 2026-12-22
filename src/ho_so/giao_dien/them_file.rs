@@ -2,6 +2,7 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use crate::components::ui::DateInput;
 use crate::ho_so::api::*;
 use crate::ho_so::logic::{suggested_end, too_large_text, Ymd};
 use crate::ho_so::upload;
@@ -59,6 +60,8 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
     let start = RwSignal::new(today_iso);
     let end = RwSignal::new(String::new());
     let end_touched = RwSignal::new(false);
+    // Ngày kết thúc app vừa gợi ý: ô khác giá trị này nghĩa là người dùng đã tự sửa
+    let suggested = StoredValue::new(String::new());
     let price = RwSignal::new(String::new());
     let new_name = RwSignal::new(String::new());
     let new_kind = RwSignal::new(o.kinds.first().cloned().unwrap_or_default());
@@ -80,7 +83,13 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
         }
         let freq = if t == "renew" { items.with_value(|it| it.iter().find(|i| i.key == key).map(|i| i.freq.clone()).unwrap_or_default()) } else { nf };
         if let Some(e) = Ymd::parse(&s).and_then(|d| suggested_end(d, &freq)) {
+            suggested.set_value(e.iso());
             end.set(e.iso());
+        }
+    });
+    Effect::new(move |_| {
+        if end.get() != suggested.get_value() {
+            end_touched.set(true);
         }
     });
 
@@ -173,17 +182,9 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
     };
     let dates = view! {
         <label>"Ngày bắt đầu *"</label>
-        <input class="hs-in short" type="date" prop:value=move || start.get() on:input=move |ev| start.set(event_target_value(&ev)) />
+        <div class="hs-ngay"><DateInput value=start id="hs-bat-dau" /></div>
         <label>"Ngày kết thúc *"</label>
-        <input
-            class="hs-in short"
-            type="date"
-            prop:value=move || end.get()
-            on:input=move |ev| {
-                end_touched.set(true);
-                end.set(event_target_value(&ev));
-            }
-        />
+        <div class="hs-ngay"><DateInput value=end id="hs-ket-thuc" /></div>
         <label>"Đơn giá"</label>
         <input class="hs-in short" type="text" inputmode="numeric" placeholder="3.200.000" prop:value=move || price.get() on:input=move |ev| price.set(event_target_value(&ev)) />
     };
