@@ -51,7 +51,7 @@ async fn mk_user(pool: &PgPool, name: &str, role: &str, dept: Option<Uuid>) -> A
         .fetch_one(pool)
         .await
         .unwrap();
-    Actor { id, full_name: format!("Tên {name}"), department_id: dept, is_admin: role == "ADMIN", is_head: false, is_tech: role != "VIEWER", can_handle: role != "VIEWER", can_report: true }
+    Actor { id, full_name: format!("Tên {name}"), department_id: dept, is_admin: role == "ADMIN", is_head: false, is_tech: role != "VIEWER", can_handle: role != "VIEWER", can_report: true, tech_editor: role != "VIEWER", outcomes: crate::sua_chua::logic::OUTCOMES.iter().map(|o| o.0).collect(), can_detail: true }
 }
 
 async fn world() -> Option<World> {
@@ -625,8 +625,10 @@ async fn giao_phieu_va_duyet_ket_qua() {
     assert_eq!(repo::detail(p, &tech, &id).await.unwrap().unwrap().item.pending.as_deref(), Some("MONITORING"));
     repo::decide_result(p, &tech, &id, true, "").await.unwrap();
     assert_eq!(status_of(p, &id).await, "MONITORING");
-    // Người quản trị ghi thay (không phải người được giao, trừ Admin): không được; Admin ghi có hiệu lực ngay
-    assert!(repo::record_result(p, &tech, &id, &result("DONE", "x")).await.is_err());
+    // Người quản trị không có quyền "Kết quả: Đang theo dõi" thì không ghi thay được (có quyền: test `quyen_tung_ket_qua`);
+    // Admin ghi có hiệu lực ngay
+    let no_mon = tech.clone().limit(&["suachua.claim".to_string(), "suachua.result_done".to_string()]);
+    assert!(repo::record_result(p, &no_mon, &id, &result("DONE", "x")).await.is_err());
     repo::record_result(p, &w.boss, &id, &result("DONE", "Ổn")).await.unwrap();
     assert_eq!(status_of(p, &id).await, "DONE");
 }
@@ -1213,4 +1215,46 @@ async fn xuat_file_theo_quyen_xem_va_bo_loc() {
     assert!(!own.rows[0].join("|").to_lowercase().contains("theo dõi") && !own.rows[0].join("|").contains("Nghe tiếng kêu"), "{:?}", own.rows[0]);
     let closed = table(p, &w.tech_a, &RepairFilter { ky: Some("q4".into()), nam: Some(2026), ..tab_filter("CLOSED") }).await.unwrap();
     assert_eq!(closed.preamble[0][0], "MAINTENANCE REQUIRED · Đã đóng · Quý 4/2026");
+}
+
+/// QT14, E5: mỗi kết quả một quyền; phiếu Đang theo dõi do người có quyền "Kết quả: Đang theo dõi" ghi tiếp.
+#[tokio::test]
+async fn quyen_tung_ket_qua() {
+    let Some(w) = world().await else { return };
+    let p = &w.pool;
+    let without = |a: &Actor, off: &[&str]| {
+        let keys: Vec<String> = crate::apps::FEATURES.iter().map(|f| f.key.to_string()).filter(|k| !off.contains(&k.as_str())).collect();
+        a.clone().limit(&keys)
+    };
+    let until = (crate::server::auto_plan::today_vn() + chrono::Days::new(7)).format("%Y-%m-%d").to_string();
+    let monitor = ResultInput { follow_until: until, ..result("MONITORING", "Theo dõi") };
+    let (_, id) = repo::report(p, &w.bep, &input(w.cat_equipment, Some(w.tu_dong), "", "", "WEEKLY")).await.unwrap();
+    // Tắt Nhận sửa: không còn nút, máy chủ cũng chặn
+    let no_claim = without(&w.tech_a, &["suachua.claim"]);
+    assert!(!repo::detail(p, &no_claim, &id).await.unwrap().unwrap().allowed.claim);
+    assert!(repo::claim(p, &no_claim, &id).await.is_err());
+    repo::claim(p, &w.tech_a, &id).await.unwrap();
+    // Tắt một kết quả: chỉ kết quả đó bị chặn, lựa chọn không gửi về trình duyệt
+    let no_mon = without(&w.tech_a, &["suachua.result_monitoring"]);
+    let d = repo::detail(p, &no_mon, &id).await.unwrap().unwrap();
+    assert!(d.allowed.result && d.outcomes.len() == 6 && !d.outcomes.iter().any(|o| o == "MONITORING"));
+    assert!(err(repo::record_result(p, &no_mon, &id, &monitor).await).contains("không được ghi kết quả"));
+    assert_eq!(status_of(p, &id).await, "IN_PROGRESS");
+    // Người quản trị khác không ghi được phiếu Đang sửa, nhưng ghi được khi Đang theo dõi
+    assert!(repo::record_result(p, &w.tech_b, &id, &monitor).await.is_err());
+    repo::record_result(p, &w.tech_a, &id, &monitor).await.unwrap();
+    assert!(!repo::detail(p, &no_mon, &id).await.unwrap().unwrap().allowed.result, "người nhận sửa mất quyền Đang theo dõi");
+    assert!(repo::record_result(p, &no_mon, &id, &result("DONE", "")).await.is_err());
+    assert!(repo::detail(p, &w.tech_b, &id).await.unwrap().unwrap().allowed.result);
+    let t = repo::photo_target(p, &w.tech_b, &id, "RESULT").await.unwrap();
+    repo::photo_insert(p, &w.tech_b, &t, "RESULT", "k.jpg", "image/jpeg", &JPG).await.unwrap();
+    assert!(repo::record_result(p, &w.bep, &id, &result("DONE", "")).await.is_err(), "người báo không ghi được");
+    assert!(repo::detail(p, &w.bep, &id).await.unwrap().unwrap().outcomes.is_empty());
+    repo::record_result(p, &w.tech_b, &id, &result("DONE", "Hết kêu")).await.unwrap();
+    assert_eq!(status_of(p, &id).await, "DONE");
+    // Không còn quyền Kết quả nào: không có nút
+    let (_, id2) = repo::report(p, &w.bep, &input(w.cat_equipment, Some(w.may_xay), "", "", "WEEKLY")).await.unwrap();
+    repo::claim(p, &w.tech_a, &id2).await.unwrap();
+    let none: Vec<&str> = crate::sua_chua::logic::OUTCOME_FEATURES.iter().map(|f| f.1).collect();
+    assert!(!repo::detail(p, &without(&w.tech_a, &none), &id2).await.unwrap().unwrap().allowed.result);
 }

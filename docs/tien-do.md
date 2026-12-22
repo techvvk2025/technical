@@ -36,7 +36,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
 
 1. **Lịch tiệc + CHECKS-CC-DC** — giao diện theo bản vẽ xong (mục 5). Còn: CHECKS-CC-DC bản điện thoại; từ khóa BEO, ô BEO của nhóm (2b, để sau); trang Tổng quan (nhóm C).
 2. **Hồ sơ** — nhóm D, trang Hướng dẫn vận hành và phần giao diện còn lại xong (mục 5). Còn: trang Tổng quan (nhóm C).
-3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Xuất Excel / CSV xong (mục 5). Còn: quyền E5, mục con menu, các câu hỏi ở cuối `sua-chua.md`.
+3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Xuất Excel / CSV xong (mục 5). Quyền tách riêng QT14, E5 xong (mục 5). Còn: mục con menu, các câu hỏi ở cuối `sua-chua.md`.
 4. **Bảo trì** (`bao-tri.md` mục 5): xong bộ lọc có điều kiện, bỏ nhập CSV, ô ngày chung (mục 5). Còn: xóa dòng trên Sheet sau khi Admin duyệt (B6, B7), cần hỏi khóa nhận dòng, làm cùng "ghi ngược lên Sheet" (nhóm C).
 
 Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
@@ -58,6 +58,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
   2. Mục con menu Sửa chữa: chờ trang Tổng quan (nhóm C).
   3. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026 và "Cách nhận dòng").
 - Duyệt 3 điểm tự chọn nút Xuất của Sửa chữa (`sua-chua.md`, câu 7).
+- Duyệt 3 điểm tự chọn tách quyền Sửa chữa (`sua-chua.md`, câu 4).
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
@@ -85,6 +86,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Sửa chữa: Sheet 15 cột không cần thêm cột (1c), nhận dòng theo nội dung; người báo và bộ phận họ thấy phiếu Đang theo dõi là "Đang sửa". Bảo trì: lọc có điều kiện ở hai trang Lịch sử, bỏ nhập CSV; ô ngày chung ở Quét mail và Thêm hồ sơ; Hồ sơ kiểm kết nối theo ô đang nhập (L031). Test đầy đủ 680 qua, 1 lỗi ở `security_audit` (danh sách còn tên hàm nhập CSV đã xóa), sửa danh sách và chạy lại file đó: qua. Thử bằng Playwright máy tính + iPhone; chưa thử Google thật | nhánh `bao-tri-loc-dieu-kien` (merge commit này) |
 | 22/12 | Lịch tiệc: Lịch tuần theo bản vẽ (một hàng tiêu đề, xếp theo ngày, chỉ Hôm nay mở sẵn), Mô phỏng 2 cột, Khớp BEO, chữ thường, dọn `event-visual.css`. Hồ sơ: hàng tiêu đề gộp, bỏ chip và dòng đường dẫn, form điện thoại 2 cột, font chung. Thử bằng Playwright máy tính 1366px + iPhone 13 (Hồ sơ dùng dữ liệu giả ở trình duyệt). 681 test qua | nhánh `giao-dien-lt-hoso` (merge commit này) |
 | 22/12 | Sửa chữa: nút Xuất Excel / CSV theo tab và bộ lọc, quyền `suachua.export`. 682 test qua; tải thử bằng Admin, bộ phận Bếp, Bar ở máy tính và iPhone 13 (dữ liệu giả) | nhánh `sua-chua-xuat` (merge commit này) |
+| 22/12 | Sửa chữa: tách quyền Nhận sửa, Chi tiết, 7 dòng Kết quả (QT14, E5), chép quyền cũ (`0037`). Thử tắt từng quyền bằng tài khoản Người quản trị kỹ thuật (dữ liệu giả) | nhánh `sua-chua-tach-quyen` (merge commit này) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

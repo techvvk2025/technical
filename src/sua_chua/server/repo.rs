@@ -64,6 +64,12 @@ pub struct Actor {
     pub can_handle: bool,
     /// Người theo dõi thuộc bộ phận kỹ thuật không tạo yêu cầu sửa chữa
     pub can_report: bool,
+    /// Admin, Người quản trị thuộc bộ phận kỹ thuật (chưa xét quyền Nhận sửa): kết quả có hiệu lực ngay, không cần duyệt
+    pub tech_editor: bool,
+    /// Các kết quả được ghi (quyền "Kết quả: …", `logic::OUTCOME_FEATURES`)
+    pub outcomes: Vec<&'static str>,
+    /// Quyền "Chi tiết yêu cầu sửa chữa"
+    pub can_detail: bool,
 }
 
 /// Quyền của một người theo bộ phận kỹ thuật đang chọn ở Cài đặt ứng dụng › MAINTENANCE REQUIRED. Chưa chọn thì giữ cách
@@ -83,10 +89,27 @@ pub async fn load_actor(main: &PgPool, id: Uuid, full_name: &str, department_id:
         is_tech,
         can_handle: is_admin || (is_tech && can_edit),
         can_report: can_edit || !in_tech,
+        tech_editor: is_admin || (is_tech && can_edit),
+        outcomes: logic::OUTCOMES.iter().map(|o| o.0).collect(),
+        can_detail: true,
     })
 }
 
 impl Actor {
+    /// Bỏ những việc không có quyền trong Cài đặt ứng dụng. `keys` = các tính năng người này được dùng (Admin: tất cả).
+    pub fn limit(mut self, keys: &[String]) -> Self {
+        let has = |k: &str| keys.iter().any(|x| x == k);
+        self.can_handle &= has("suachua.claim");
+        self.can_detail &= has("suachua.detail");
+        self.outcomes.retain(|o| logic::OUTCOME_FEATURES.iter().any(|(k, f)| k == o && has(f)));
+        self
+    }
+
+    /// Ghi kết quả cho phiếu Đang theo dõi (E5): cần quyền "Kết quả: Đang theo dõi"; Người theo dõi chỉ phiếu mình giữ.
+    fn can_monitor(&self, claimed_by: Option<Uuid>) -> bool {
+        self.outcomes.contains(&"MONITORING") && (self.tech_editor || claimed_by == Some(self.id))
+    }
+
     /// Được xem phiếu (cùng luật với `visibility`).
     fn sees(&self, reported_by: Option<Uuid>, claimed_by: Option<Uuid>, dept: Option<Uuid>) -> bool {
         self.is_tech || claimed_by == Some(self.id) || reported_by == Some(self.id) || (self.department_id.is_some() && dept == self.department_id)
@@ -351,8 +374,11 @@ impl ItemRow {
             is_admin: a.is_admin,
             is_head: a.heads(self.department_id),
             can_handle: a.can_handle,
+            any_result: !a.outcomes.is_empty(),
+            can_monitor: a.can_monitor(self.claimed_by),
         });
         RepairItem {
+            can_detail: a.can_detail,
             pending: pending.map(|p| p.outcome),
             assigner: name(self.assigned_by),
             reply,
@@ -648,6 +674,8 @@ pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairD
         photos,
         device,
         allowed,
+        // Chỉ gửi cho người ghi được kết quả: người ngoài kỹ thuật không được biết có "Đang theo dõi"
+        outcomes: if allowed.result { a.outcomes.iter().map(|o| o.to_string()).collect() } else { Vec::new() },
     }))
 }
 
@@ -1059,6 +1087,8 @@ impl Locked {
             is_admin: a.is_admin,
             is_head: a.heads(self.department_id),
             can_handle: a.can_handle,
+            any_result: !a.outcomes.is_empty(),
+            can_monitor: a.can_monitor(self.claimed_by),
         })
     }
 }
@@ -1325,12 +1355,16 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
     let l = lock(main, &mut tx, a, rid).await?;
     if !l.allowed(a).result {
         return invalid(match &l.claimer_name {
+            _ if a.outcomes.is_empty() || (l.status == "MONITORING" && !a.outcomes.contains(&"MONITORING")) => "Bạn không được dùng tính năng này.".to_string(),
             Some(who) if logic::is_working(&l.status) => format!("Chỉ {who} hoặc Admin mới ghi kết quả được."),
             _ => "Chỉ ghi kết quả được cho yêu cầu đang sửa hoặc đang chờ.".to_string(),
         });
     }
     let label = logic::outcome_label(&input.outcome);
-    if l.assigned_by.is_some() && !a.can_handle {
+    if !a.outcomes.contains(&input.outcome.as_str()) {
+        return invalid(format!("Bạn không được ghi kết quả \"{label}\"."));
+    }
+    if l.assigned_by.is_some() && !a.tech_editor {
         sqlx::query("UPDATE facility_repairs SET status = 'PENDING_APPROVAL', pending_result = $2, pending_by = $3, follow_until = NULL, sheet_dirty = true WHERE id = $1")
             .bind(rid)
             .bind(serde_json::to_value(&input).map_err(|e| sqlx::Error::Encode(e.into()))?)
@@ -1685,7 +1719,7 @@ pub async fn photo_target(main: &PgPool, a: &Actor, repair_id: &str, stage: &str
             Some((event_id, _)) => Ok(PhotoTarget { repair_id: rid, folder_label: eq_code.unwrap_or_else(|| code.clone()), code, month, event_id: Some(event_id) }),
         };
     }
-    if !logic::can_attach(stage, &status, reported_by == Some(a.id), claimed_by == Some(a.id) || done_by == Some(a.id), a.is_admin) {
+    if !logic::can_attach(stage, &status, reported_by == Some(a.id), claimed_by == Some(a.id) || done_by == Some(a.id) || (status == "MONITORING" && a.can_monitor(claimed_by)), a.is_admin) {
         return invalid("Bạn không thêm được ảnh cho yêu cầu này ở bước này.");
     }
     let n: i64 = sqlx::query_scalar("SELECT count(*) FROM facility_repair_photos WHERE repair_id = $1 AND stage = $2").bind(rid).bind(stage).fetch_one(&mut *conn).await?;

@@ -12,7 +12,8 @@ const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Sửa chữa được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 25] = [
+const ALLOWED_OUTWARD: [&str; 26] = [
+    "apps::FEATURES", // chỉ trong test: mỗi kết quả phải có một quyền trong danh mục
     "apps::SUACHUA_NAME", // tên ứng dụng "MAINTENANCE REQUIRED" chỉ khai một chỗ: menu, trang chủ, tiêu đề trang dùng chung
     "api::export", // tham số đường dẫn và nhật ký của nút Xuất Excel / CSV
     "server::export", // ghi file Excel / CSV và nhật ký tải dữ liệu dùng chung
@@ -177,10 +178,10 @@ fn the_package_only_depends_on_allowed_modules() {
 /// (Viewer: ai đăng nhập cũng gọi được, người xem thường bị giới hạn ở tầng dữ liệu; Editor: kỹ thuật; Worker: người đang giữ phiếu; Admin: quản trị).
 #[test]
 fn every_server_function_checks_its_role() {
-    const VIEWER: &[&str] = &["suachua_list", "suachua_summary", "suachua_detail", "suachua_options", "suachua_search_devices", "suachua_badges", "suachua_report", "suachua_supplement", "suachua_parts_ready", "suachua_vendor_ready"];
+    const VIEWER: &[&str] = &["suachua_list", "suachua_summary", "suachua_detail", "suachua_options", "suachua_search_devices", "suachua_badges", "suachua_report", "suachua_supplement", "suachua_parts_ready", "suachua_vendor_ready", "suachua_result"];
     const EDITOR: &[&str] = &["suachua_claim", "suachua_assignees", "suachua_assign", "suachua_result_decide"];
-    // Người đang giữ phiếu, kể cả Người theo dõi được giao: `repo.rs` kiểm tiếp ai giữ phiếu (test `giao_phieu_va_duyet_ket_qua`)
-    const WORKER: &[&str] = &["suachua_release", "suachua_result"];
+    // `suachua_result`: `repo.rs` kiểm ai giữ phiếu và quyền của từng kết quả (test `giao_phieu_va_duyet_ket_qua`, `quyen_tung_ket_qua`)
+    const WORKER: &[&str] = &["suachua_release"];
     const ADMIN: &[&str] = &[
         "suachua_scrap_decide", "suachua_settings_get", "suachua_settings_save", "suachua_settings_check", "suachua_check_data", "suachua_sync_app", "suachua_sync_sheet", "suachua_category_save", "suachua_tech_department_get", "suachua_tech_department_save",
     ];

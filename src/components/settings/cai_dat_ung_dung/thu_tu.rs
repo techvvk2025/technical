@@ -48,7 +48,15 @@ pub const ORDER: &[(&str, &[Row])] = &[
         &[
             page("suachua.view", "MAINTENANCE REQUIRED"),
             sub("suachua.report", "Tạo yêu cầu sửa chữa"),
-            sub("suachua.handle", "Nhận sửa và ghi kết quả"),
+            sub("suachua.detail", "Chi tiết yêu cầu sửa chữa"),
+            sub("suachua.claim", "Nhận sửa"),
+            sub("suachua.result_done", "Kết quả: Hoạt động bình thường"),
+            sub("suachua.result_monitoring", "Kết quả: Đang theo dõi"),
+            sub("suachua.result_vendor", "Kết quả: Chờ nhà thầu phản hồi"),
+            sub("suachua.result_parts", "Kết quả: Thiếu vật tư"),
+            sub("suachua.result_need_info", "Kết quả: Cần bổ sung thông tin"),
+            sub("suachua.result_not_done", "Kết quả: Không nhận phiếu này"),
+            sub("suachua.result_scrap", "Kết quả: Đề xuất hủy"),
             sub("suachua.approve", "Duyệt hủy thiết bị"),
             page("suachua.export", "Xuất file (CSV/Excel)"),
         ],
@@ -66,8 +74,8 @@ pub const ORDER: &[(&str, &[Row])] = &[
 ];
 
 /// Keys that exist in the data but are not shown in the table (still stored; only the row is hidden).
-/// The four first are also `apps::UNMANAGED_FEATURES` (the server ignores their stored switch). The last two are the
-/// merged keys of TASK-151: kept in the data, no function uses them any more.
+/// The four first are also `apps::UNMANAGED_FEATURES` (the server ignores their stored switch). The last three are
+/// merged keys that were split (TASK-151, QT14): kept in the data, no function uses them any more.
 pub const HIDDEN: &[&str] = &[
     "events.pdf",
     "events.sync",
@@ -75,6 +83,7 @@ pub const HIDDEN: &[&str] = &[
     "suachua.settings",
     "maintenance.equipment_edit",
     "maintenance.history_edit",
+    "suachua.handle",
 ];
 
 /// Apps that never appear (mail scanning lives under Nguồn dữ liệu).

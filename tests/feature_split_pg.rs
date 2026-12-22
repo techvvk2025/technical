@@ -313,3 +313,40 @@ async fn hidden_keys_ignore_stored_switch_roles_and_exceptions() {
     // mail stays Admin-only by the code default (min role of its app), whatever is stored
     assert_eq!(c.status("GET", "/events/admin", &editor_tok).await, 303, "stored EDITOR role on mail is ignored");
 }
+
+/// QT14: quyền Sửa chữa cũ được chép sang Nhận sửa, Chi tiết và 7 dòng Kết quả (0037); 7 dòng Kết quả thêm Người theo dõi.
+#[tokio::test]
+async fn tach_quyen_sua_chua_chep_cai_dat_cu() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("Bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    const SQL: &str = include_str!("../migrations/0037_tach_quyen_sua_chua.sql");
+    let pool = fresh(&url).await;
+    let (admin, _) = user(&pool, "boss", "ADMIN").await;
+    let (ed, _) = user(&pool, "edit1", "EDITOR").await;
+    let kt = Uuid::from_u128(0xA1);
+    sqlx::query("INSERT INTO departments (id, name, code) VALUES ($1, 'KT', 'KT')").bind(kt).execute(&pool).await.unwrap();
+    sqlx::query("DELETE FROM feature_settings").execute(&pool).await.unwrap();
+    sqlx::query("INSERT INTO feature_settings (feature_key, enabled, allowed_roles, allowed_departments, updated_by) VALUES ('suachua.handle', true, '{ADMIN,EDITOR}', $1, $2), ('suachua.view', true, '{ADMIN,EDITOR}', NULL, $2)")
+        .bind(vec![kt])
+        .bind(admin)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO feature_user_overrides (feature_key, user_id, mode, reason, updated_by) VALUES ('suachua.handle', $1, 'HIDE', 'Tạm dừng', $2)").bind(ed).bind(admin).execute(&pool).await.unwrap();
+    for _ in 0..2 {
+        sqlx::raw_sql(SQL).execute(&pool).await.unwrap();
+    }
+    assert_eq!(setting(&pool, "suachua.detail").await, setting(&pool, "suachua.view").await);
+    assert_eq!(setting(&pool, "suachua.claim").await, setting(&pool, "suachua.handle").await);
+    let results: Vec<&str> = FEATURES.iter().map(|f| f.key).filter(|k| k.starts_with("suachua.result_")).collect();
+    assert_eq!(results.len(), 7);
+    let roles = ["ADMIN", "EDITOR", "VIEWER"].map(String::from).to_vec();
+    for k in results.iter().chain(&["suachua.claim"]) {
+        if *k != "suachua.claim" {
+            assert_eq!(setting(&pool, k).await, Some((true, roles.clone(), Some(vec![kt]))), "{k}");
+        }
+        assert_eq!(overrides(&pool, k).await, overrides(&pool, "suachua.handle").await, "{k}");
+    }
+}

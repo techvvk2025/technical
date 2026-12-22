@@ -22,6 +22,7 @@ pub(super) fn RepairRow(
 ) -> impl IntoView {
     let id = item.id.clone();
     let a = item.allowed;
+    let can_detail = item.can_detail;
     let title = item.category.clone();
     let open_detail = { let id = id.clone(); let title = title.clone(); move || detail.set(Some((id.clone(), title.clone()))) };
     let open_detail2 = open_detail.clone();
@@ -94,7 +95,7 @@ pub(super) fn RepairRow(
                         {(!item.category.is_empty()).then(|| view! { <span class="text-xs text-slate-500">{item.category.clone()}</span> })}
                         {age_label(item.age_level).map(|(text, class)| view! { <span class=class>{text}</span> })}
                     </div>
-                    <button type="button" class="mt-1.5 block max-w-full truncate text-left text-base font-medium text-white hover:text-cyan-300" on:click=move |_| open_detail()>
+                    <button type="button" disabled=!can_detail class="mt-1.5 block max-w-full truncate text-left text-base font-medium text-white enabled:hover:text-cyan-300" on:click=move |_| open_detail()>
                         {item.target.clone()}
                         {item.equipment_code.clone().map(|c| view! { <span class="ml-2 font-mono text-xs text-slate-400">{c}</span> })}
                     </button>
@@ -111,7 +112,7 @@ pub(super) fn RepairRow(
                 <div class="flex w-full gap-2 sm:w-auto sm:shrink-0">
                     {main_btn}
                     {release}
-                    <button type="button" class=format!("{GHOST_BTN} flex-1 sm:flex-none") on:click=move |_| open_detail2()>"Chi tiết"</button>
+                    {can_detail.then(|| view! { <button type="button" class=format!("{GHOST_BTN} flex-1 sm:flex-none") on:click=move |_| open_detail2()>"Chi tiết"</button> })}
                 </div>
             </div>
         </div>

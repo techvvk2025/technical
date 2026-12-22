@@ -225,7 +225,10 @@ Cách trình bày:
 1. Người báo lỗi mới thuộc bộ phận khác không xem / gửi ảnh vào phiếu cũ: giữ.
 2. ✅ Phiếu Đang theo dõi: người báo và bộ phận họ thấy phiếu với nhãn **"Đang sửa"** (tab Đang sửa, số đếm, trang chủ, trang thiết bị khớp nhau). Máy chủ không gửi thời hạn, ghi chú theo dõi cho họ. Bộ phận khác vẫn không thấy.
 3. Lịch sử sửa chữa của thiết bị hiện phiếu đã hoàn thành cho mọi người: giữ.
-4. Quyền "Kết quả: Đang theo dõi" (E5) chưa có trong Cài đặt ứng dụng: làm cùng nhóm E.
+4. ✅ Quyền "Kết quả: Đang theo dõi" (E5) và cả QT14: xong 22/12/2026. Cài đặt ứng dụng › MAINTENANCE REQUIRED có thêm Chi tiết yêu cầu sửa chữa, Nhận sửa và 7 dòng "Kết quả: …"; quyền cũ được chép sang. Cửa sổ Kết quả sửa chữa chỉ hiện lựa chọn người đó được ghi. Phiếu Đang theo dõi: Người quản trị kỹ thuật có quyền này ghi tiếp được dù không phải người nhận sửa; Người theo dõi chỉ ghi phiếu mình giữ. **Điểm tự chọn (chờ duyệt):** (a) khi chép, 7 dòng Kết quả tick thêm Người theo dõi, vì người được giao phiếu đang ghi được mọi kết quả; (b) Duyệt / Trả lại kết quả và Trả lại hàng đợi đi theo quyền Nhận sửa; (c) tắt Chi tiết thì ẩn nút Chi tiết, các nút xử lý trên thẻ vẫn dùng được.
+
+> 🔒 **CHỐT quyền từng kết quả (22/12/2026, QT14, E5):** `suachua.detail`, `suachua.claim`, `suachua.result_*` · `migrations/0037_tach_quyen_sua_chua.sql`, `src/apps.rs`, `src/sua_chua/logic.rs` (`OUTCOME_FEATURES`), `src/sua_chua/server/repo.rs` (`Actor::limit`), nhánh `sua-chua-tach-quyen`
+
 5. Người được giao bấm được "Trả lại hàng đợi": giữ.
 6. ✅ Dòng thời gian của người ngoài kỹ thuật: "Đang theo dõi" đổi thành "Đang sửa", "Hết thời hạn theo dõi…" thành "Hoàn thành", ẩn ghi chú.
 7. ✅ Nút Xuất Excel / CSV: xong 22/12/2026. Theo đúng tab và bộ lọc đang xem, chỉ có phiếu người tải được xem; quyền riêng "Xuất file (CSV/Excel)" (E1), phải có cả quyền xem; mỗi lần tải ghi nhật ký. **Điểm tự chọn (chờ duyệt):** (a) quyền mặc định bật cho mọi vai trò như Bảo trì; (b) 17 cột: mã phiếu, ngày báo, mức độ, trạng thái, đối tượng, ID thiết bị, hạng mục, vị trí, mô tả, số lượng, đơn vị, bộ phận, người báo, người sửa, ngày nhận sửa, ngày đóng, phản hồi kỹ thuật; (c) màn hình dưới 1536px đặt nút ở hàng tab để tiêu đề và bộ lọc còn đủ một dòng.

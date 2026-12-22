@@ -23,6 +23,17 @@ pub const OUTCOMES: [(&str, &str); 7] = [
     ("PROPOSE_SCRAP", "Hư hỏng, không sửa được, đề xuất hủy"),
 ];
 
+/// Kết quả -> quyền trong Cài đặt ứng dụng (QT14: mỗi kết quả một dòng "Kết quả: …").
+pub const OUTCOME_FEATURES: [(&str, &str); 7] = [
+    ("DONE", "suachua.result_done"),
+    ("MONITORING", "suachua.result_monitoring"),
+    ("WAITING_VENDOR", "suachua.result_vendor"),
+    ("WAITING_PARTS", "suachua.result_parts"),
+    ("NEED_INFO", "suachua.result_need_info"),
+    ("NOT_DONE", "suachua.result_not_done"),
+    ("PROPOSE_SCRAP", "suachua.result_scrap"),
+];
+
 pub const MAX_TEXT: usize = 1000;
 pub const MAX_PHOTOS_PER_STAGE: usize = 4;
 pub const MAX_PHOTO_BYTES: usize = 10 * 1024 * 1024;
@@ -275,6 +286,13 @@ pub struct Allowed {
     pub attach_result: bool,
 }
 
+impl Allowed {
+    /// Có nút chính trên thẻ phiếu.
+    pub fn any_action(&self) -> bool {
+        self.claim || self.result || self.supplement || self.scrap_decide || self.parts || self.vendor || self.approve
+    }
+}
+
 pub struct Ctx<'a> {
     pub status: &'a str,
     pub confirm: Option<&'a str>,
@@ -286,6 +304,10 @@ pub struct Ctx<'a> {
     pub is_head: bool,
     /// Được nhận sửa và duyệt kết quả: Admin, Người quản trị thuộc bộ phận kỹ thuật
     pub can_handle: bool,
+    /// Được ghi ít nhất một kết quả (7 quyền "Kết quả: …")
+    pub any_result: bool,
+    /// Ghi kết quả cho phiếu Đang theo dõi (quyền "Kết quả: Đang theo dõi", E5): Người quản trị kỹ thuật, hoặc người giữ phiếu
+    pub can_monitor: bool,
 }
 
 pub fn allowed(c: &Ctx) -> Allowed {
@@ -299,14 +321,14 @@ pub fn allowed(c: &Ctx) -> Allowed {
         claim: c.can_handle && open && !need_info,
         // "Trả lại hàng đợi" giữ như trước (đang sửa / đang chờ), không áp cho Đang theo dõi
         release: (c.is_claimer || c.is_admin) && matches!(c.status, "IN_PROGRESS" | "WAITING_PARTS" | "WAITING_VENDOR"),
-        result: (c.is_claimer || c.is_admin) && working,
+        result: c.any_result && working && (c.is_admin || if c.status == "MONITORING" { c.can_monitor } else { c.is_claimer }),
         supplement: c.is_reporter && need_info,
         scrap_decide: c.is_admin && c.status == "PROPOSE_SCRAP",
         parts: updater && c.status == "WAITING_PARTS",
         vendor: updater && c.status == "WAITING_VENDOR",
         approve: c.can_handle && c.status == "PENDING_APPROVAL",
         attach_request: can_attach("REQUEST", c.status, c.is_reporter, owner, c.is_admin),
-        attach_result: can_attach("RESULT", c.status, c.is_reporter, owner, c.is_admin),
+        attach_result: can_attach("RESULT", c.status, c.is_reporter, owner || (c.status == "MONITORING" && c.can_monitor), c.is_admin),
     }
 }
 
@@ -553,7 +575,7 @@ mod tests {
 
     #[test]
     fn permissions_by_role_and_state() {
-        let base = Ctx { status: "OPEN", confirm: None, is_reporter: false, is_claimer: false, is_done_by: false, is_admin: false, is_head: false, can_handle: false };
+        let base = Ctx { status: "OPEN", confirm: None, is_reporter: false, is_claimer: false, is_done_by: false, is_admin: false, is_head: false, can_handle: false, any_result: true, can_monitor: false };
         // người xem thường: không làm gì với yêu cầu của người khác
         assert_eq!(allowed(&base), Allowed::default());
         // người báo thêm ảnh lúc báo; không nhận, không ghi kết quả
@@ -599,7 +621,15 @@ mod tests {
         assert_eq!(outsider_label("MONITORING", None), "Đang sửa");
         // đang theo dõi: người nhận ghi kết quả; không trả lại hàng đợi
         let mon = Ctx { status: "MONITORING", can_handle: true, is_claimer: true, ..base_ctx() };
+        assert!(!allowed(&mon).result, "người nhận sửa không có quyền Kết quả: Đang theo dõi");
+        let mon = Ctx { can_monitor: true, ..mon };
         assert!(allowed(&mon).result && !allowed(&mon).release);
+        // E5: Người quản trị kỹ thuật có quyền này ghi được phiếu Đang theo dõi của người khác, kèm ảnh
+        let other = allowed(&Ctx { status: "MONITORING", can_monitor: true, ..base_ctx() });
+        assert!(other.result && other.attach_result && !other.release);
+        assert!(!allowed(&Ctx { status: "IN_PROGRESS", can_monitor: true, ..base_ctx() }).result);
+        // mất cả 7 quyền Kết quả thì không còn nút
+        assert!(!allowed(&Ctx { status: "IN_PROGRESS", is_claimer: true, any_result: false, ..base_ctx() }).result);
         // đề xuất hủy: chỉ Admin duyệt; người nhận không ghi kết quả nữa
         let prop = Ctx { status: "PROPOSE_SCRAP", can_handle: true, is_claimer: true, ..base_ctx() };
         assert!(!allowed(&prop).scrap_decide && !allowed(&prop).result);
@@ -613,7 +643,15 @@ mod tests {
         assert_eq!(allowed(&rejected), Allowed::default());
     }
 
+    #[test]
+    fn moi_ket_qua_co_mot_quyen_rieng() {
+        for (o, _) in OUTCOMES {
+            let key = OUTCOME_FEATURES.iter().find(|(k, _)| *k == o).expect(o).1;
+            assert!(crate::apps::FEATURES.iter().any(|f| f.key == key), "{key}");
+        }
+    }
+
     fn base_ctx() -> Ctx<'static> {
-        Ctx { status: "OPEN", confirm: None, is_reporter: false, is_claimer: false, is_done_by: false, is_admin: false, is_head: false, can_handle: false }
+        Ctx { status: "OPEN", confirm: None, is_reporter: false, is_claimer: false, is_done_by: false, is_admin: false, is_head: false, can_handle: false, any_result: true, can_monitor: false }
     }
 }

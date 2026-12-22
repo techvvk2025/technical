@@ -32,6 +32,10 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
     let n_have = detail.photos.iter().filter(|p| p.stage == "RESULT").count();
     let room = logic::MAX_PHOTOS_PER_STAGE.saturating_sub(n_have);
 
+    let choices: Vec<_> = logic::OUTCOMES.iter().filter(|(k, _)| detail.outcomes.iter().any(|o| o == k)).collect();
+    // Phiếu Đang theo dõi có thể do người không giữ phiếu ghi kết quả: gửi ảnh trước khi lưu như các kết quả trả phiếu
+    let monitoring = detail.item.status == "MONITORING";
+
     let submit = move |_| {
         error.set(String::new());
         if eta_bad.get_untracked() {
@@ -62,7 +66,7 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
         spawn_local(async move {
             let photos = picks.get_untracked();
             // Kết quả đưa phiếu về Chờ xử lý thì người ghi không còn là người nhận: gửi ảnh trước khi lưu kết quả
-            let photos_first = logic::outcome_releases(&out);
+            let photos_first = monitoring || logic::outcome_releases(&out);
             let mut failed = 0;
             if photos_first && !photos.is_empty() {
                 failed = gui_anh(&rid, "RESULT", &photos).await.0;
@@ -93,7 +97,7 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
                 <div>
                     <span class=LABEL>"Kết quả *"</span>
                     <div class="grid gap-1.5 sm:grid-cols-2">
-                        {logic::OUTCOMES.iter().map(|(k, l)| {
+                        {choices.into_iter().map(|(k, l)| {
                             let k = *k;
                             view! {
                                 <button type="button"
