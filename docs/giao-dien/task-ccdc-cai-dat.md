@@ -124,4 +124,7 @@ Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi vi�
 9. Khung ô 13 đặt ngay sau Danh mục thiết bị, có nút Ẩn ▴ / Hiện ▾ (mở trang thu gọn); nút "Lưu" sáng khi có thay đổi; "Xác nhận đổi ID" sáng khi đã tích ít nhất một ID.
 10. Cột cũ `ccdc_thiet_bi.kieu_dem` không dùng nữa (kiểu đếm lấy theo nhóm), giữ cột, không xóa.
 11. Tấm sân khấu / catwalk cũng đưa vào nhóm được (không chặn).
+12. Điện thoại: mỗi nhóm xếp 2 hàng (tên · mã · kiểu đếm, rồi thiết bị trong nhóm), không có hàng tiêu đề cột. (Bản điện thoại chung của CHECKS-CC-DC vẫn chưa làm.)
+
+> 🔒 **CHỐT ô 13 + Có trong kho (1a 2b 3a 4a, 22/12/2026):** nhóm = Nhóm thiết bị của Danh sách thiết bị, kiểu đếm A/B theo nhóm, Có trong kho kiểu B tự đếm (cùng nhóm + tên, bỏ ngưng/xóa), đổi phần nhóm trong ID chỉ khi admin xác nhận; 12 điểm tự chọn ở trên chờ người dùng duyệt · `migrations_nhom/kho_cc_dc/0003_nhom_thiet_bi.sql`, `src/event_visual/server/ccdc/nhom.rs`, `src/event_visual/giao_dien/ccdc/cai_dat/nhom.rs`, commit 8375dfc, a322816
 
