@@ -59,6 +59,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Duyệt 3 điểm tự chọn nút Xuất của Sửa chữa (`sua-chua.md`, câu 7).
 - Duyệt 3 điểm tự chọn tách quyền Sửa chữa (`sua-chua.md`, câu 4).
 - Duyệt 3 điểm tự chọn CHECKS-CC-DC bản điện thoại (`lich-tiec.md`).
+- Ô "Cần xử lý hôm nay" (việc kế tiếp): đã hỏi 3 câu ngày 23/12/2026: (1) loại việc bật sẵn, (2) Lịch tiệc nhìn trước mấy ngày, (3) việc bảo trì có hạn đúng hôm nay ghi nhãn gì. Trả lời xong thì viết code.
 - Duyệt 5 điểm tự chọn Tổng quan 3 ứng dụng (`tong-quan.md`, dưới "1a 2a 3a").
 
 ## 5. Đã xong gần đây (để không làm trùng)

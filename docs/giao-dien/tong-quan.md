@@ -2,7 +2,7 @@
 
 Trạng thái: **đã chốt giao diện** (14/12/2026). Đối chiếu code ngày 19/12/2026 (chi tiết: `docs/bao-cao-so-sanh-code.md`):
 - Đã có code: giao diện sáng chung, menu dọc trái, thanh trên/dưới điện thoại (TASK-116); menu và đường dẫn (TASK-117); trang chủ 4 thẻ Bảo trì, MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ (TASK-118, 119); ô chọn kỳ Tháng/Quý + Năm, ô ngày dd/mm/yyyy (TASK-121); Tổng quan Bảo trì (TASK-122, 162).
-- Chưa có code: ô "Cần xử lý hôm nay" và màn hình cài đặt (TASK-120; `src/home/mod.rs` chỉ có ghi chú), thẻ Năng Lượng, Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ, Năng Lượng.
+- Chưa có code: ô "Cần xử lý hôm nay" và màn hình cài đặt (TASK-120; `src/home/mod.rs` chỉ có ghi chú), thẻ Năng Lượng, Tổng quan của Năng Lượng (Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ đã làm 23/12/2026).
 
 Bản vẽ (canvas, chỉ chủ sở hữu xem được): https://claude.ai/artifact/3wfoUUui27VDhFaiFF4QTs
 
