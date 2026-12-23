@@ -143,17 +143,22 @@ pub fn add_days(day: Day, n: u32) -> Day {
     d
 }
 
+/// Thời hạn xử lý theo mức độ (ngày).
+pub fn limit_days(priority: &str) -> i64 {
+    match priority {
+        "URGENT" => 1,
+        "MONTHLY" => 30,
+        _ => 7,
+    }
+}
+
 /// Màu cảnh báo theo tuổi yêu cầu: 0 = bình thường, 1 = sắp quá hạn (từ nửa thời hạn), 2 = quá hạn.
 /// Thời hạn mong muốn: Cấp thiết 24 giờ, Kế hoạch tuần 7 ngày, Kế hoạch tháng 30 ngày. Yêu cầu đã đóng thì luôn 0.
 pub fn age_level(priority: &str, status: &str, age_hours: f64) -> u8 {
     if !is_active(status) {
         return 0;
     }
-    let limit = match priority {
-        "URGENT" => 24.0,
-        "MONTHLY" => 30.0 * 24.0,
-        _ => 7.0 * 24.0,
-    };
+    let limit = limit_days(priority) as f64 * 24.0;
     if age_hours >= limit {
         2
     } else if age_hours >= limit / 2.0 {

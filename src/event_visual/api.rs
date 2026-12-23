@@ -547,6 +547,10 @@ pub async fn events_summary() -> Result<Option<EventsSummary>, ServerFnError> {
     crate::event_visual::server::summary::summary().await.map(Some)
 }
 
+/// Việc cho ô "Cần xử lý hôm nay" ở Trang chủ (chỉ gọi trong server).
+#[cfg(feature = "ssr")]
+pub use crate::event_visual::server::tong_quan::viec_hom_nay;
+
 /// Trang Tổng quan Lịch tiệc: số hiện tại giống thẻ ở Trang chủ, chỉ ô "Tháng này" theo kỳ.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct EventsOverview {

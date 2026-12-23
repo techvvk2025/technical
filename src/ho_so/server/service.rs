@@ -749,6 +749,16 @@ pub async fn list_view(user: &AuthUser) -> Result<ListView, ServerFnError> {
     }
 }
 
+/// Danh sách cho ô "Cần xử lý hôm nay" ở Trang chủ: đọc bảng nhớ tạm, chờ Google tối đa `HOME_TIMEOUT`. Chưa khai báo Sheet = `None`.
+pub async fn home_list() -> Result<Option<ListView>, ServerFnError> {
+    let s = settings().await?;
+    if !s.has_sheet() {
+        return Ok(None);
+    }
+    let t = TABLES.get_or_load_within(table_key(&s), TABLE_TTL, Some(HOME_TIMEOUT), || load_from_google(s.clone())).await.map_err(ServerFnError::new)?;
+    Ok(Some(build_list(&t, today_vn(), s.soon_days, false)))
+}
+
 /// The 3 numbers of the home card from `table` and the threshold; "today" is taken now (never frozen in the cache).
 pub fn records_counts(table: &Table, today: Ymd, soon: i64) -> RecordsSummary {
     RecordsSummary::counts(&counts_of(&sorted_rows(table, today, soon)), soon)

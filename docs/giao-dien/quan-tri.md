@@ -313,4 +313,4 @@ Mỗi khung là trang nền + cửa sổ. Bỏ chữ giải thích dài; chỉ g
 Cập nhật 16/12/2026 (F10):
 - **Đã vẽ đủ** các màn hình Quản trị trên máy tính, gồm ô Năng Lượng của Cài đặt ứng dụng (A8) và Nguồn dữ liệu, Chờ duyệt ghi Sheet, cài đặt ô "Cần xử lý hôm nay" (G1, xem `tong-quan.md`).
 - Bản điện thoại ô Năng Lượng của Cài đặt ứng dụng: đã vẽ và chốt (`MUngDung_NangLuong`, kiểu như `MUngDung`: 7 khối Tổng quan, 5 trang dữ liệu, Xuất file). Nguồn dữ liệu không vẽ bản điện thoại (đã chốt). Hiện không còn màn hình Quản trị nào chưa vẽ.
-- **Chưa làm code:** Cài đặt ứng dụng tách quyền theo form phụ, quyền Xuất file, Dữ liệu chung, Chờ duyệt ghi Sheet, ô Nguồn dữ liệu của MAINTENANCE REQUIRED / Lịch tiệc / Hồ sơ / Năng Lượng theo bản vẽ, tab Cài đặt (khóa, nhiều database, server mail), cài đặt ô "Cần xử lý hôm nay".
+- **Chưa làm code:** Cài đặt ứng dụng tách quyền theo form phụ, quyền Xuất file, Dữ liệu chung, Chờ duyệt ghi Sheet, ô Nguồn dữ liệu của MAINTENANCE REQUIRED / Lịch tiệc / Hồ sơ / Năng Lượng theo bản vẽ, tab Cài đặt (khóa, nhiều database, server mail). (Cài đặt ô "Cần xử lý hôm nay" đã làm 23/12/2026.)

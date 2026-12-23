@@ -6,7 +6,7 @@ use super::stage_info::{self, StageInfo};
 use super::summary::{needs_check, stage_check_count, windows};
 use super::{internal, pool};
 use crate::components::ui::day::Day;
-use crate::components::ui::{OverviewRow, Period, PeriodQuery, Tone};
+use crate::components::ui::{OverviewRow, Period, PeriodQuery, TodoItem, Tone};
 use crate::event_visual::api::{EventsOverview, Party};
 use chrono::{Datelike, Duration, NaiveDate};
 use leptos::prelude::ServerFnError;
@@ -30,6 +30,38 @@ pub async fn load(query: PeriodQuery) -> Result<EventsOverview, ServerFnError> {
     let ids: Vec<i64> = parties.iter().filter_map(|p| p.beo.as_ref().map(|b| b.id)).collect();
     let infos = stage_info::load(&ids).await?;
     Ok(EventsOverview { ky: period.ky.label(), in_period, ..build(&parties, &infos, today) })
+}
+
+/// Ô "Cần xử lý hôm nay": tiệc hôm nay và ngày mai (người dùng chọn 2a, 23/12/2026).
+pub async fn viec_hom_nay(kinds: &[&str]) -> Result<Vec<TodoItem>, ServerFnError> {
+    let today = today_vn();
+    let (bq, beos, links) = load_range(today, today + Duration::days(1)).await?;
+    let parties = build_parties(&bq, &beos, &links);
+    let ids: Vec<i64> = parties.iter().filter_map(|p| p.beo.as_ref().map(|b| b.id)).collect();
+    let infos = stage_info::load(&ids).await?;
+    Ok(parties.iter().filter_map(|p| todo(p, &infos, kinds, today)).collect())
+}
+
+fn todo(p: &Party, infos: &HashMap<i64, StageInfo>, kinds: &[&str], today: NaiveDate) -> Option<TodoItem> {
+    let r = row(p, infos, "");
+    let (kind, suffix) = match (&p.beo, r.tone) {
+        (None, _) => ("events.no_beo", ""),
+        (Some(_), Tone::Warn) => ("events.stage", " – kiểm tra sân khấu"),
+        _ => return None,
+    };
+    if !kinds.contains(&kind) {
+        return None;
+    }
+    let start = &r.cells[0];
+    let day = if p.date == today.to_string() { "Hôm nay" } else { "Ngày mai" };
+    Some(TodoItem {
+        at: format!("{} {start:0>5}", p.date),
+        work: format!("{} · {}{suffix}", p.name, p.hall_label),
+        due: format!("{day} {start}").trim().to_string(),
+        status: r.cells[3].clone(),
+        tone: r.tone,
+        href: r.href.or(Some("/events/week".into())),
+    })
 }
 
 /// Kỳ hiện tại đếm từ hôm nay (cùng phạm vi với thẻ ở Trang chủ); kỳ khác đếm cả kỳ.
@@ -114,6 +146,17 @@ mod tests {
         assert_eq!(o.near[1].href, None);
         assert_eq!(o.days.len(), 7);
         assert_eq!((o.days[0].clone(), o.days[4].clone()), (("T5 31".to_string(), 2), ("T2 4".to_string(), 1)));
+    }
+
+    #[test]
+    fn viec_can_xu_ly_hom_nay_ngay_mai() {
+        let infos: HashMap<i64, StageInfo> = [(1, StageInfo { skew: Some(Skew::Left), ..Default::default() }), (2, StageInfo::default())].into_iter().collect();
+        let today = d(2026, 12, 31);
+        let run = |p: Party, k: &[&str]| todo(&p, &infos, k, today).map(|t| (t.at, t.due, t.status));
+        assert_eq!(run(party("2026-12-31", Some(1)), &["events.stage"]), Some(("2026-12-31 11:00".into(), "Hôm nay 11:00".into(), "Cần kiểm tra".into())));
+        assert_eq!(run(party("2027-01-01", None), &["events.no_beo"]), Some(("2027-01-01 11:00".into(), "Ngày mai 11:00".into(), "Chưa có BEO".into())));
+        assert_eq!(run(party("2027-01-01", None), &["events.stage"]), None);
+        assert_eq!(run(party("2026-12-31", Some(2)), &["events.stage", "events.no_beo"]), None);
     }
 
     #[test]
