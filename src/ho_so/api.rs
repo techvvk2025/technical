@@ -196,6 +196,10 @@ impl RecordsSummary {
     }
 }
 
+/// Việc cho ô "Cần xử lý hôm nay" ở Trang chủ (chỉ gọi trong server).
+#[cfg(feature = "ssr")]
+pub use crate::ho_so::server::tong_quan::viec_hom_nay;
+
 /// Trang Tổng quan Hồ sơ: 4 số hiện tại (giống Trang chủ), Cần gia hạn theo kỳ, Theo loại.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RecordsOverview {

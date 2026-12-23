@@ -58,7 +58,7 @@ pub const GROUPS: &[GroupDef] = &[
         tables: &[
             "users", "sessions", "login_attempts", "departments", "feature_settings", "feature_user_overrides", "app_settings",
             "google_keys", "app_google_keys", "server_settings", "data_databases", "data_groups", "data_group_locations",
-            "data_transfers", "_nhom_migrations", "maintenance_history", "ccdc_nguoi_sua",
+            "data_transfers", "_nhom_migrations", "maintenance_history", "ccdc_nguoi_sua", "home_todo_settings",
             "import_logs", "export_logs", "sheet_sources", "sheet_source_issues", "facility_repair_settings", "ho_so_settings",
             "_sqlx_migrations",
         ],

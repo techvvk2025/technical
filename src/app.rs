@@ -102,6 +102,8 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/sua-chua") view=crate::sua_chua::pages::SuaChuaPage/>
                     <Route path=path!("/import-export") view=ImportExportPage/>
                     <Route path=path!("/settings") view=SettingsPage/>
+                    // Mở từ nút ⚙ ở Trang chủ, không có mục trên menu
+                    <Route path=path!("/settings/can-xu-ly") view=crate::home::CanXuLyCaiDatPage/>
                     <Route path=path!("/my-department") view=crate::pages::my_department::MyDepartmentPage/>
                     // Admin-only preview of the shared UI building blocks (not on the menu)
                     <Route path=path!("/mau-giao-dien") view=crate::pages::mau_giao_dien::MauGiaoDienPage/>

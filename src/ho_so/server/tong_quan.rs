@@ -1,8 +1,10 @@
 //! Số liệu trang Tổng quan Hồ sơ, tính từ đúng danh sách của trang Danh sách hồ sơ (bảng nhớ tạm 1 giờ).
 
 use crate::components::ui::day::{parse_dmy, Day};
-use crate::components::ui::{OverviewRow, PeriodQuery, Tone};
+use crate::components::ui::tong_quan::due_label;
+use crate::components::ui::{OverviewRow, PeriodQuery, TodoItem, Tone};
 use crate::ho_so::api::{ItemRow, ListView, RecordsOverview};
+use leptos::prelude::ServerFnError;
 
 /// Kỳ chứa hôm nay: mọi hồ sơ hết hạn + sắp hết hạn (khớp hai ô số). Kỳ khác: hồ sơ có ngày hết hạn trong kỳ đó.
 pub fn build(list: &ListView, query: PeriodQuery) -> RecordsOverview {
@@ -42,6 +44,34 @@ pub fn build(list: &ListView, query: PeriodQuery) -> RecordsOverview {
     }
 }
 
+/// Ô "Cần xử lý hôm nay": hồ sơ hết hạn, sắp hết hạn.
+pub async fn viec_hom_nay(kinds: &[&str]) -> Result<Vec<TodoItem>, ServerFnError> {
+    Ok(super::service::home_list().await?.map(|l| todo(&l, kinds)).unwrap_or_default())
+}
+
+fn todo(list: &ListView, kinds: &[&str]) -> Vec<TodoItem> {
+    let Some(today) = parse_dmy(&list.today) else { return Vec::new() };
+    list.rows
+        .iter()
+        .filter_map(|r| {
+            let (kind, status) = match r.status.as_str() {
+                "r" => ("hoso.expired", "Hết hạn"),
+                "a" => ("hoso.soon", "Sắp hết hạn"),
+                _ => return None,
+            };
+            let end = parse_dmy(&r.end)?;
+            kinds.contains(&kind).then(|| TodoItem {
+                at: end.iso(),
+                work: r.name.clone(),
+                due: due_label(end, today),
+                status: status.to_string(),
+                tone: tone(&r.status),
+                href: Some(format!("/ho-so/{}", r.key)),
+            })
+        })
+        .collect()
+}
+
 fn needs_renewal(r: &ItemRow) -> bool {
     matches!(r.status.as_str(), "r" | "a")
 }
@@ -75,5 +105,8 @@ mod tests {
         assert!(build(&list, PeriodQuery::from_raw(Some("t3"), Some(2027))).renew.is_empty());
         assert_eq!(now.kinds, [("Kiểm định".to_string(), 2, 2), ("Giấy phép".to_string(), 0, 1), ("Chưa ghi loại".to_string(), 0, 1)]);
         assert_eq!(now.counts.total, 4);
+        let t = |k: &[&str]| todo(&list, k).into_iter().map(|t| (t.work, t.due, t.status)).collect::<Vec<_>>();
+        assert_eq!(t(&["hoso.expired"]), [("b".to_string(), "28/11".to_string(), "Hết hạn".to_string())]);
+        assert_eq!(t(&["hoso.soon"]), [("a".to_string(), "05/01/2027".to_string(), "Sắp hết hạn".to_string())]);
     }
 }

@@ -39,7 +39,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Xuất Excel / CSV xong (mục 5). Quyền tách riêng QT14, E5 xong (mục 5). Mục con menu xong. Còn: các câu hỏi ở cuối `sua-chua.md`.
 4. **Bảo trì** (`bao-tri.md` mục 5): xong bộ lọc có điều kiện, bỏ nhập CSV, ô ngày chung (mục 5). Còn: xóa dòng trên Sheet sau khi Admin duyệt (B6, B7), cần hỏi khóa nhận dòng, làm cùng "ghi ngược lên Sheet" (nhóm C).
 
-Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
+Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
 
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
@@ -59,8 +59,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Duyệt 3 điểm tự chọn nút Xuất của Sửa chữa (`sua-chua.md`, câu 7).
 - Duyệt 3 điểm tự chọn tách quyền Sửa chữa (`sua-chua.md`, câu 4).
 - Duyệt 3 điểm tự chọn CHECKS-CC-DC bản điện thoại (`lich-tiec.md`).
-- Ô "Cần xử lý hôm nay" (việc kế tiếp): đã hỏi 3 câu ngày 23/12/2026: (1) loại việc bật sẵn, (2) Lịch tiệc nhìn trước mấy ngày, (3) việc bảo trì có hạn đúng hôm nay ghi nhãn gì. Trả lời xong thì viết code.
-- Duyệt 5 điểm tự chọn Tổng quan 3 ứng dụng (`tong-quan.md`, dưới "1a 2a 3a").
+- Duyệt 6 điểm tự chọn ô "Cần xử lý hôm nay" (`tong-quan.md`).
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
@@ -91,6 +90,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Sửa chữa: tách quyền Nhận sửa, Chi tiết, 7 dòng Kết quả (QT14, E5), chép quyền cũ (`0037`). Thử tắt từng quyền bằng tài khoản Người quản trị kỹ thuật (dữ liệu giả) | nhánh `sua-chua-tach-quyen` (merge commit này) |
 | 23/12 | CHECKS-CC-DC bản điện thoại (cả 2 thẻ), thanh dưới tự cuộn tới tab đang mở. Chụp thử iPhone 13 giả lập, dữ liệu giả | nhánh `ccdc-dien-thoai` |
 | 23/12 | Trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ + mục menu; bảng 5 dòng ghi tổng số thật. 691 test qua; thử 4 tài khoản, máy tính 1366px + iPhone 13 giả lập, dữ liệu giả (Hồ sơ: số giả ở trình duyệt). Chưa thử Google thật, Render | nhánh `tong-quan-3-ung-dung` (merge commit này) |
+| 23/12 | Trang chủ: ô "Cần xử lý hôm nay" + trang cài đặt `/settings/can-xu-ly` (chỉ Admin), migration `0038`. 697 test qua; thử 4 tài khoản, máy tính 1366px + iPhone 13 giả lập, dữ liệu giả: lưu, đọc lại, bỏ hết ô tick. Chưa thử Google thật, Render | nhánh `can-xu-ly-hom-nay` (merge commit này) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

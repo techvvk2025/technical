@@ -47,6 +47,20 @@ pub async fn summary(u: &AuthUser) -> Result<RepairSummary, ServerFnError> {
     repo::summary(pool(), &who(u).await?).await.map_err(db_error)
 }
 
+/// Phiếu đang mở người này được xem (mọi tab trừ Đã đóng), tối đa `limit` phiếu mỗi tab: [Chờ xử lý, Đang sửa, Đang chờ duyệt].
+pub async fn open_items(u: &AuthUser, limit: i64) -> Result<[Vec<RepairItem>; 3], ServerFnError> {
+    let a = who(u).await?;
+    let tab = |t: &str| RepairFilter { tab: t.to_string(), ..Default::default() };
+    let (open, doing, waiting) = (tab(TAB_OPEN), tab(TAB_IN_PROGRESS), tab(TAB_WAITING));
+    let (x, y, z) = tokio::try_join!(
+        repo::export_items(pool(), &a, &open, limit),
+        repo::export_items(pool(), &a, &doing, limit),
+        repo::export_items(pool(), &a, &waiting, limit),
+    )
+    .map_err(db_error)?;
+    Ok([x, y, z])
+}
+
 pub async fn overview(u: &AuthUser, ky: Option<String>, nam: Option<i32>) -> Result<crate::sua_chua::api::RepairOverview, ServerFnError> {
     let f = RepairFilter { ky, nam, ..Default::default() };
     super::tong_quan::load(pool(), &who(u).await?, &f, crate::server::auto_plan::today_vn()).await.map_err(db_error)

@@ -5,6 +5,7 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 use serde::{Deserialize, Serialize};
 
+use super::day::Day;
 use super::{errors_visible, LoadError, PeriodSelect, SectionCard};
 use crate::components::format::fmt_int;
 use crate::state::UserContext;
@@ -20,6 +21,30 @@ pub struct OverviewRow {
     pub cells: Vec<String>,
     pub tone: Tone,
     pub href: Option<String>,
+}
+
+/// Một việc của ô "Cần xử lý hôm nay" ở Trang chủ, do từng ứng dụng tính.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TodoItem {
+    /// Hạn để sắp xếp: "yyyy-mm-dd" hoặc "yyyy-mm-dd hh:mm"
+    pub at: String,
+    pub work: String,
+    /// Hạn để hiện: "Hôm nay", "12/12"
+    pub due: String,
+    pub status: String,
+    pub tone: Tone,
+    pub href: Option<String>,
+}
+
+/// "Hôm nay", "dd/mm" (năm nay) hoặc "dd/mm/yyyy".
+pub fn due_label(day: Day, today: Day) -> String {
+    if day == today {
+        "Hôm nay".to_string()
+    } else if day.year == today.year {
+        format!("{:02}/{:02}", day.day, day.month)
+    } else {
+        day.dmy()
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,13 +135,17 @@ pub fn OverviewList(
     chip: usize,
     rows: Vec<OverviewRow>,
     #[prop(optional)] link: Option<(&'static str, &'static str)>,
+    /// Số dòng hiện trước khi bấm "Xem cả N"
+    #[prop(default = SHOWN)] shown: usize,
+    /// Nút ở góc phải tiêu đề
+    #[prop(optional_no_strip)] action: Option<AnyView>,
 ) -> impl IntoView {
     let expanded = RwSignal::new(false);
     let count = format!("{} {noun}", fmt_int(total));
     let scope = if note.is_empty() { count.clone() } else { format!("{count} · {note}") };
     let sent = rows.len() as i64;
     let rows = StoredValue::new(rows);
-    let visible = move || rows.with_value(|r| r.iter().take(if expanded.get() { usize::MAX } else { SHOWN }).cloned().collect::<Vec<_>>());
+    let visible = move || rows.with_value(|r| r.iter().take(if expanded.get() { usize::MAX } else { shown }).cloned().collect::<Vec<_>>());
     let table = move || {
         let list = visible();
         let last = list.len().saturating_sub(1);
@@ -162,7 +191,7 @@ pub fn OverviewList(
             })
             .collect_view()
     };
-    let more = (total > SHOWN as i64).then(|| {
+    let more = (total > shown as i64).then(|| {
         let label = format!("Xem cả {count} ›");
         view! {
             <button
@@ -178,7 +207,7 @@ pub fn OverviewList(
         view! { <A href=href attr:class="ml-auto flex min-h-11 items-center px-4 text-sm font-semibold text-ui-accent no-underline md:min-h-7 md:px-5 md:pb-4">{label}</A> }
     });
     view! {
-        <SectionCard title=title scope=scope>
+        <SectionCard title=title scope=scope action=action.unwrap_or_else(|| ().into_any())>
             {(sent > 0).then(|| view! {
                 <div class="hidden overflow-x-auto px-1.5 pb-1.5 md:block">
                     <table class="w-full min-w-[460px] border-collapse text-sm">

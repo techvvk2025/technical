@@ -2,6 +2,7 @@
 //! Each card lives in its own file (`card_*.rs`) and loads its own numbers; this file only assembles them.
 pub mod config;
 
+mod can_xu_ly;
 mod card_bao_tri;
 mod card_ho_so;
 mod card_lich_tiec;
@@ -13,6 +14,7 @@ use crate::browser::hard_navigate;
 use crate::components::app_header::AppShell;
 use crate::components::ui::errors_visible;
 use crate::state::{FeaturesContext, UserContext};
+pub use can_xu_ly::CanXuLyCaiDatPage;
 use card_bao_tri::MaintenanceCard;
 use card_ho_so::RecordsCard;
 use card_lich_tiec::EventsCard;
@@ -36,6 +38,7 @@ pub fn HomePage() -> impl IntoView {
     let repairs = card_sua_chua::resource(features);
     let events = card_lich_tiec::resource(features);
     let records = card_ho_so::resource(features);
+    let todo = can_xu_ly::resource();
 
     view! {
         <AppShell>
@@ -68,7 +71,7 @@ pub fn HomePage() -> impl IntoView {
                         }
                     })}
                 </Suspense>
-                // TASK-120: "Cần xử lý hôm nay" goes below the cards
+                <can_xu_ly::CanXuLy data=todo />
             </main>
         </AppShell>
     }

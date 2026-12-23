@@ -117,7 +117,7 @@ pub fn sub_item_exact(it: &SubItem) -> bool {
 /// Mục con có đang được chọn không. Mục dạng `/settings?tab=...` so cả khóa tab; mục thường chỉ so đường dẫn.
 pub fn sub_item_active(path: &str, tab: Option<&str>, it: &SubItem) -> bool {
     match it.href.split_once("?tab=") {
-        Some((base, key)) => is_active(path, base) && settings_tab_key(tab) == key,
+        Some((base, key)) => path.trim_end_matches('/') == base && settings_tab_key(tab) == key,
         None if EXACT_SUB_HREFS.contains(&it.href) => path.trim_end_matches('/') == it.href,
         None if it.href == "/ho-so" => is_active(path, it.href) && !is_active(path, HOSO_GUIDE_HREF) && !is_active(path, HOSO_OVERVIEW_HREF),
         None => is_active(path, it.href),
@@ -216,6 +216,8 @@ mod tests {
         assert!(!sub_item_active("/settings", None, sources));
         assert!(sub_item_active("/settings", None, &SETTINGS_TABS[1]));
         assert!(!sub_item_active("/bao-tri/tong-quan", Some("sources"), sources));
+        assert!(SETTINGS_TABS.iter().all(|t| !sub_item_active("/settings/can-xu-ly", None, t)), "trang cài đặt ô Cần xử lý không tô mục con nào");
+        assert_eq!(active_section("/settings/can-xu-ly"), Some(SETTINGS_SECTION));
         assert!(sub_item_active("/bao-tri/tong-quan", None, &MAINTENANCE_SUB[0]));
     }
 

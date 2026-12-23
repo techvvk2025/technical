@@ -29,6 +29,7 @@ const USER: &[&str] = &[
     "my_features",
     "home_recent_activity",
     "period_years",
+    "can_xu_ly",
 ];
 
 /// Editor và Admin: GHI dữ liệu bảo trì.
@@ -78,6 +79,8 @@ const ADMIN: &[&str] = &[
     "preview_sheet_sync",
     "commit_sheet_sync",
     "list_apps_admin",
+    "can_xu_ly_cai_dat",
+    "can_xu_ly_luu",
     "set_app_enabled",
     "set_app_roles", "set_feature_enabled", "set_feature_roles",
     "list_departments",

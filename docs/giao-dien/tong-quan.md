@@ -2,7 +2,7 @@
 
 Trạng thái: **đã chốt giao diện** (14/12/2026). Đối chiếu code ngày 19/12/2026 (chi tiết: `docs/bao-cao-so-sanh-code.md`):
 - Đã có code: giao diện sáng chung, menu dọc trái, thanh trên/dưới điện thoại (TASK-116); menu và đường dẫn (TASK-117); trang chủ 4 thẻ Bảo trì, MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ (TASK-118, 119); ô chọn kỳ Tháng/Quý + Năm, ô ngày dd/mm/yyyy (TASK-121); Tổng quan Bảo trì (TASK-122, 162).
-- Chưa có code: ô "Cần xử lý hôm nay" và màn hình cài đặt (TASK-120; `src/home/mod.rs` chỉ có ghi chú), thẻ Năng Lượng, Tổng quan của Năng Lượng (Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ đã làm 23/12/2026).
+- Chưa có code: thẻ Năng Lượng, Tổng quan của Năng Lượng (Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ đã làm 23/12/2026).
 
 Bản vẽ (canvas, chỉ chủ sở hữu xem được): https://claude.ai/artifact/3wfoUUui27VDhFaiFF4QTs
 
@@ -93,6 +93,19 @@ Quy tắc:
       - Năng Lượng: Số liệu bất thường (chỉ đưa vào khi có lỗi)
     - Điện thoại: mỗi ứng dụng một thẻ (tên · công tắc · ô tick); nút Hủy / Lưu ở cuối trang; thanh QUẢN TRỊ dưới cùng không tô mục con nào.
   - **Ngay từ đầu** ô chỉ hiện việc mà tài khoản đó được xem (theo ứng dụng và bộ phận được phép); Admin cài đặt nội dung chung, rồi mỗi người chỉ thấy phần trong quyền của mình (T11 trong bản đánh giá: giữ ⚙ cho Admin).
+  - **Người dùng chốt 23/12/2026: 1a 2a 3a** (trả lời "Ok" cho đề xuất).
+    - 1a: chưa cài đặt thì bật sẵn việc gấp: Trễ hạn, Đến hạn hôm nay, Quá hạn (phiếu sửa chữa), Cần kiểm tra sân khấu, Hết hạn (hồ sơ).
+    - 2a: Cần kiểm tra sân khấu và Chưa có BEO tính tiệc hôm nay và ngày mai.
+    - 3a: việc bảo trì có hạn đúng hôm nay ghi "Đến hạn hôm nay"; số đếm Trễ hạn ở nơi khác giữ nguyên.
+  - ✅ Đã làm 23/12/2026. Điểm tự chọn, chờ duyệt:
+    1. Quá số dòng đã cài thì có nút "Xem cả N việc ›", góc tiêu đề ghi tổng số thật (như các trang Tổng quan).
+    2. Hạn của phiếu sửa chữa = lúc báo + thời hạn theo mức độ (Cấp thiết 1 ngày, Kế hoạch tuần 7 ngày, Kế hoạch tháng 30 ngày).
+    3. Mỗi phiếu chỉ hiện một dòng: đã quá hạn thì ghi "Quá hạn N ngày" thay cho trạng thái.
+    4. Việc bảo trì chỉ lấy của tháng này (đúng các việc của số Trễ hạn ở thẻ Bảo trì). Cột Việc ghi "tên thiết bị · mã".
+    5. Chưa có dòng Năng Lượng trong trang cài đặt vì ứng dụng này chưa có.
+    6. Số dòng hiển thị từ 1 đến 50. Nút Lưu chỉ sáng khi có thay đổi. Mỗi lần lưu ghi Nhật ký thay đổi.
+
+> 🔒 **CHỐT ô "Cần xử lý hôm nay" và trang cài đặt (23/12/2026):** bật sẵn việc gấp; tiệc tính hôm nay + ngày mai; hạn đúng hôm nay ghi "Đến hạn hôm nay"; chỉ Admin cài đặt · `src/home/can_xu_ly/`, `src/server/can_xu_ly.rs`, `src/api/can_xu_ly.rs`, `migrations/0038_can_xu_ly_hom_nay.sql`, nhánh `can-xu-ly-hom-nay`
 
 ### Điện thoại
 
@@ -123,7 +136,7 @@ Quy tắc:
   - 1a: số hiện tại (Chờ xử lý, Đang sửa, Đang chờ duyệt, Hôm nay, 7 ngày tới, Hết hạn…) giữ nguyên khi đổi kỳ; chỉ Đã đóng trong tháng, Tháng này, bảng Mới báo và Cần gia hạn đổi theo kỳ.
   - 2a: bảng hiện 5 dòng + nút xem tất cả. **Phải ghi tổng số thật**, nguyên văn: "phải có số báo là bao nhiêu. Ví dụ thưc tế 10 nhưng hiển thị 5 thì phải có số 10 để người dùng biết mà xem".
   - 3a: ai dùng được ứng dụng thì xem được Tổng quan, số tính theo phạm vi người đó được xem; không thêm dòng quyền.
-  - ✅ Đã làm 23/12/2026. Điểm tự chọn, chờ duyệt:
+  - ✅ Đã làm 23/12/2026. Điểm tự chọn, người dùng duyệt 23/12/2026 ("Ok"):
     1. Lịch tiệc, ô "Tháng N": kỳ hiện tại đếm từ hôm nay đến hết kỳ (cùng phạm vi với thẻ ở Trang chủ); chọn kỳ khác thì đếm cả kỳ.
     2. Hồ sơ, bảng Cần gia hạn: kỳ hiện tại hiện mọi hồ sơ hết hạn + sắp hết hạn (khớp 2 ô số); chọn kỳ khác thì hiện hồ sơ có ngày hết hạn trong kỳ đó.
     3. Bấm "Xem cả N …" thì mở rộng tại chỗ, tối đa 300 dòng; nhiều hơn thì ghi "Còn N … khác".
@@ -190,7 +203,7 @@ Quy tắc:
   - Hồ sơ: Tổng quan · Danh sách hồ sơ · Hướng dẫn vận hành (đổi từ "Thêm hồ sơ") → đã chốt các màn hình, xem `ho-so.md`
 - Tab nhóm phiếu mới trong code đã là "Chờ xử lý" (`src/sua_chua/page.rs`), khớp bản vẽ. Nhãn trạng thái từng phiếu giữ Mới / Cần bổ sung (đã bỏ "Đã xác nhận" vì bỏ bước Xác nhận, F6).
 - Một số ô số chưa kiểm tra được code có đủ dữ liệu để tính hay không: "Đang chờ vật tư, nhà thầu", "Cần kiểm tra sân khấu", "Theo loại" (Hồ sơ).
-- Phần cài đặt ô "Cần xử lý hôm nay" chưa có trong code (bản vẽ đã chốt: `CaiDat_CanXuLy`, `MCaiDat_CanXuLy`).
+- ~~Phần cài đặt ô "Cần xử lý hôm nay" chưa có trong code~~: đã làm 23/12/2026.
 
 ## 6. Việc tiếp theo
 
