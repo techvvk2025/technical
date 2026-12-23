@@ -23,8 +23,11 @@ TRANG CHỦ (/)                = dashboard tổng của tất cả ứng dụng 
  └─ Năng Lượng › Tổng quan    (cấp 2, xem `nang-luong.md`)
 ```
 
+> 🔒 **CHỐT tên app, thứ tự thẻ, mất kết nối (23/12/2026):** tên app và tên hiển thị là **Quản Lý Vận Hành** (sửa ở MỘT chỗ: `src/home/config.rs`, `APP_NAME`); người dùng tự đổi thứ tự thẻ trong Quản trị; mất kết nối thì giữ menu, báo tiếng Việt, có nút Thử lại, tự nối lại · `src/components/nav.rs`, `src/components/settings/tai_khoan/thu_tu_the.rs`, `public/xem/ket-noi.js`, nhánh `ket-noi-ten-thu-tu`
+
 Quy tắc:
 
+- **Thứ tự thẻ:** mỗi người tự xếp (Quản trị › Tài khoản của tôi › Thứ tự thẻ), áp dụng cho thẻ Trang chủ và các mục trên menu; TRANG CHỦ luôn đầu, QUẢN TRỊ luôn cuối. *Điểm tự chọn, chờ người dùng duyệt:* lưu riêng từng tài khoản (không phải Admin đặt chung); đặt ở Tài khoản của tôi vì tài khoản thường chỉ mở được mục đó.
 - Trang chủ chỉ tóm tắt. Danh sách dài nằm trong trang Tổng quan của từng ứng dụng.
 - Cùng một con số thì phải cùng **tên**, cùng **phạm vi** (tháng, đang mở…), cùng **đơn vị** ở trang chủ và ở trang Tổng quan.
 - Mỗi ứng dụng có mục con đầu tiên là **"Tổng quan"**.

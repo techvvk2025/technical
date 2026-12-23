@@ -1030,3 +1030,11 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa:** thiếu cột thì dừng, báo tên cột (`sheet_map::missing_message`), không đọc nhập, không ghi gì; yêu cầu vẫn trong app, chờ ghi. Kiểm tra kết nối / Kiểm tra dữ liệu báo cùng câu. Test: `thieu_cot_thi_khong_dung_vao_sheet`.
 - **Người dùng chọn 1c (22/12/2026):** không thêm cột nào. 15 cột mẫu là đủ; không có MÃ YÊU CẦU thì app nhận dòng theo nội dung (`sheet_map::match_rows`, `docs/giao-dien/sua-chua.md` mục 4). Test: `sheet_khong_co_cot_ma_nhan_dong_theo_noi_dung`, `rows_are_matched_by_content`.
 - **Bài học khi viết:** thêm bảng mới vào một nhóm dữ liệu làm `group_migrations` báo "thiếu bảng" và app không khởi động trên database đang chạy. Cần lưu thêm thì thêm **cột** trong `migrations_nhom/<nhóm>/`.
+
+### L035. Mất mạng khi mở Lịch tiệc thì cả trang trắng, hiện câu tiếng Anh "error reaching server to call server function…" — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 23/12/2026 (người dùng gửi ảnh: điện thoại, 4G, `/events/week`).
+- **Nguyên nhân (đọc code, dựng lại được trên app thử):** mỗi lần mở trang Lịch tiệc, khung trang hỏi lại máy chủ "ai đang đăng nhập" rồi mới vẽ menu; câu hỏi đó hỏng thì cả trang chỉ còn câu lỗi gốc của Leptos. Hồ sơ và MAINTENANCE REQUIRED giữ được menu nhưng cũng hiện câu tiếng Anh. Lúc 11:27 do rớt 4G hay do máy chủ khởi động lại thì **không xác minh được** (không có log).
+- **Cách sửa:** Lịch tiệc dùng thông tin đăng nhập đã tải sẵn (`UserContext`), menu nằm ngoài phần chờ dữ liệu; mọi câu lỗi hiện qua `components::ui::err_text` (tiếng Việt); `public/xem/ket-noi.js` hiện thanh "Mất kết nối với máy chủ. Kiểm tra mạng rồi bấm Thử lại", 3 giây thử lại một lần, có mạng thì tự tải lại trang (tối đa 2 lần / phút; đang nhập dở hoặc đang mở hộp thoại thì không tự tải, chỉ nhắc).
+- **Không tự gửi lại yêu cầu bị rớt:** lệnh lưu có thể đã tới máy chủ, gửi lại sẽ ghi hai lần.
+- **Kiểm:** test `err_text`; cắt mạng ở 7 trang trên iPhone 13 giả lập (Lịch tuần, Lịch tháng, CHECKS-CC-DC, Hồ sơ, MAINTENANCE REQUIRED, Danh sách thiết bị, Điện).

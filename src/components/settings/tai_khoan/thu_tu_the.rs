@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 
 use crate::api::auth::{save_card_order, CurrentUser};
-use crate::components::nav::{card_order, CARD_KEYS};
+use crate::components::nav::{card_name, card_order, CARD_KEYS};
 use crate::components::toast::Toasts;
 use crate::components::ui::err_text;
 use crate::state::{app_has_feature, app_visible, AppsContext, FeaturesContext, UserContext};
@@ -64,7 +64,7 @@ pub fn ThuTuThe(user: CurrentUser) -> impl IntoView {
                             .copied()
                             .enumerate()
                             .map(|(i, key)| {
-                                let name = crate::apps::find(key).map(|a| a.name).unwrap_or(key);
+                                let name = card_name(key);
                                 let go = move |up: bool| {
                                     let now = untrack(shown);
                                     order.update(|o| swap(o, &now, key, up));

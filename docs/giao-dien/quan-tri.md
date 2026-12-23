@@ -318,6 +318,7 @@ Khi viết code (cần hỏi kỹ từng phần):
 2 khung: `TaiKhoan` (bình thường), `TaiKhoan_DoiMatKhau` (đang đổi mật khẩu).
 
 - **Thẻ tài khoản:** ảnh chữ cái đầu tên · họ tên · @tên đăng nhập · Vai trò (nhãn) · Bộ phận (★ Trưởng bộ phận nếu có) · "Bộ phận của tôi ▸" · nút "Đổi mật khẩu".
+- **Thứ tự thẻ** (người dùng yêu cầu 23/12/2026): danh sách các thẻ với nút ▲ ▼, Lưu (chỉ sáng khi có thay đổi), Về mặc định. Chỉ hiện ứng dụng người đó dùng được. Cột `users.thu_tu_the` (`0042`).
 - **Đổi mật khẩu mở ngay trong thẻ** (code đang chuyển sang trang riêng `/change-password`): Mật khẩu hiện tại · Mật khẩu mới · Nhập lại mật khẩu mới · báo lỗi (ví dụ "Mật khẩu xác nhận không khớp.") · Hủy / Lưu mật khẩu mới.
 - **Nút hiện mật khẩu (con mắt) ở cuối từng ô**, bật/tắt riêng từng ô để người dùng kiểm tra gõ sai ở đâu.
 - **Bỏ chữ giải thích:** bỏ dòng "Quên mật khẩu hoặc cần đổi vai trò? Liên hệ quản trị viên." và dòng quy tắc mật khẩu; quy tắc chỉ hiện dưới dạng báo lỗi khi nhập sai.

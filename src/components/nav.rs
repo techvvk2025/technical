@@ -29,6 +29,15 @@ pub const SECTIONS: [Section; 7] = [
 /// Khóa các ứng dụng có thẻ, theo thứ tự mặc định. Mỗi người đổi được thứ tự của mình (Tài khoản của tôi › Thứ tự thẻ).
 pub const CARD_KEYS: [&str; 5] = ["maintenance", "suachua", "events", "hoso", "nangluong"];
 
+/// Tên thẻ như trên Trang chủ và menu (tên trong `apps.rs` dài hơn: "Bảo trì thiết bị", "Hồ sơ kỹ thuật").
+pub fn card_name(key: &'static str) -> &'static str {
+    match key {
+        "maintenance" => "Bảo trì",
+        "hoso" => "Hồ sơ",
+        _ => crate::apps::find(key).map(|a| a.name).unwrap_or(key),
+    }
+}
+
 /// Thứ tự thẻ của một người: các khóa đã lưu còn dùng, rồi đến các khóa chưa có trong bản lưu (ứng dụng mới thêm).
 pub fn card_order(saved: &[String]) -> Vec<&'static str> {
     let mut out: Vec<&'static str> = Vec::with_capacity(CARD_KEYS.len());
