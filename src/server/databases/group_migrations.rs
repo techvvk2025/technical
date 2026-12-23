@@ -312,7 +312,7 @@ mod tests {
 
     /// Every folder is a movable group, numbers run 1, 2, 3… with no gap. Update 1 holds only comments for the groups
     /// whose tables `migrations/` made (tiec, ho_so); for a new group (`NEW_GROUPS`) the update files together create every table of the group.
-    const NEW_GROUPS: [&str; 2] = ["kho_cc_dc", "so_lieu_nang_luong"];
+    const NEW_GROUPS: [&str; 3] = ["kho_cc_dc", "so_lieu_nang_luong", "bang_dung_chung"];
 
     #[test]
     fn bundled_files_are_well_formed() {

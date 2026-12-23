@@ -6,6 +6,7 @@ use leptos::prelude::*;
 
 use super::modal::Modal;
 use super::toast::Toasts;
+use crate::api::du_lieu_chung::{commit_common_sync, preview_common_sync, KIND as DU_LIEU_CHUNG};
 use crate::api::import::IssueDto;
 use crate::api::sheet_sync::{commit_sheet_sync, preview_sheet_sync, SyncPreview};
 use crate::event_visual::api::{commit_banquet_sync, preview_banquet_sync};
@@ -23,6 +24,7 @@ fn kind_noun(kind: &str) -> &'static str {
         "repair_log" => "dòng sửa chữa",
         "banquet" => "dòng lịch tiệc",
         k if la_nang_luong(k) => "ngày",
+        DU_LIEU_CHUNG => "mục",
         _ => "dòng",
     }
 }
@@ -48,11 +50,12 @@ pub fn SheetSyncModal(
 
     let is_banquet = kind == "banquet";
     let is_energy = la_nang_luong(&kind);
+    let is_common = kind == DU_LIEU_CHUNG;
     let id_for_preview = source_id.clone();
     let preview = Action::new(move |_: &()| {
         let id = id_for_preview.clone();
         async move {
-            if is_banquet { preview_banquet_sync(id).await } else if is_energy { preview_energy_sync(id).await } else { preview_sheet_sync(id).await }
+            if is_banquet { preview_banquet_sync(id).await } else if is_energy { preview_energy_sync(id).await } else if is_common { preview_common_sync(id).await } else { preview_sheet_sync(id).await }
         }
     });
     // Tự xem trước ngay khi mở hộp thoại
@@ -64,7 +67,7 @@ pub fn SheetSyncModal(
         let id = id_for_commit.clone();
         let (confirm, hash) = (*confirm, hash.clone());
         async move {
-            if is_banquet { commit_banquet_sync(id).await } else if is_energy { commit_energy_sync(id, confirm).await } else { commit_sheet_sync(id, confirm, hash).await }
+            if is_banquet { commit_banquet_sync(id).await } else if is_energy { commit_energy_sync(id, confirm).await } else if is_common { commit_common_sync(id, confirm).await } else { commit_sheet_sync(id, confirm, hash).await }
         }
     });
     // Tick of the large-change confirmation; reset whenever a new preview arrives.
@@ -276,6 +279,7 @@ fn PreviewBody(p: SyncPreview) -> impl IntoView {
     });
 
     let removes = p.removes_missing();
+    let stops = p.stops_missing();
     let changes = (!p.changes.is_empty()).then(|| {
         let rows = p
             .changes
@@ -348,7 +352,9 @@ fn PreviewBody(p: SyncPreview) -> impl IntoView {
 
     let not_in_sheet = (!p.not_in_sheet.is_empty()).then(|| {
         let text = p.not_in_sheet.join(", ");
-        let title = if removes {
+        let title = if stops {
+            format!("Không còn trong Sheet ({}): chuyển sang \"Ngừng\", không xóa", p.not_in_sheet_total)
+        } else if removes {
             format!("Có trong ứng dụng nhưng không còn trong sheet ({}): SẼ BỊ XÓA khi đồng bộ", p.not_in_sheet_total)
         } else {
             format!("Có trong ứng dụng nhưng không có trong sheet ({}): giữ nguyên", p.not_in_sheet_total)

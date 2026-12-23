@@ -47,15 +47,11 @@ pub(super) const APPS: &[(&str, &str)] = &[
     ("common_data", "Dữ liệu chung"),
 ];
 
-/// TASK-199 (Dữ liệu chung) sets this to `true` when the app exists in main.
-const COMMON_DATA_READY: bool = false;
-
-/// Is the app part of the product now? The first four always; Năng Lượng when `apps.rs` has it; Dữ liệu chung with TASK-199.
+/// Is the app part of the product now? Năng Lượng when `apps.rs` has it; the others always.
 pub(super) fn app_present(code: &str) -> bool {
     match code {
-        "maintenance" | "suachua" | "events" | "hoso" => true,
+        "maintenance" | "suachua" | "events" | "hoso" | "common_data" => true,
         "nangluong" => crate::apps::find("nangluong").is_some(),
-        "common_data" => COMMON_DATA_READY,
         _ => false,
     }
 }
@@ -165,12 +161,12 @@ mod tests {
     fn apps_present_and_labels() {
         assert!(app_present("maintenance") && app_present("suachua") && app_present("events") && app_present("hoso"));
         assert_eq!(app_present("nangluong"), crate::apps::find("nangluong").is_some());
-        assert!(!app_present("common_data"));
+        assert!(app_present("common_data"));
         assert!(!app_present("khac"));
         assert_eq!(app_label("suachua"), "MAINTENANCE REQUIRED");
         assert_eq!(app_label("khac"), "Ứng dụng khác");
         let codes = vec!["hoso".to_string(), "maintenance".to_string(), "common_data".to_string()];
-        assert_eq!(app_labels(&codes), vec!["Bảo trì", "Hồ sơ"]);
+        assert_eq!(app_labels(&codes), vec!["Bảo trì", "Hồ sơ", "Dữ liệu chung"]);
     }
 
     #[test]

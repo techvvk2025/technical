@@ -45,6 +45,7 @@ pub(super) fn HangNutApp(
                                 AppTab::LichTiec => list.await.ok().map(|i| dot_for_sheets(&i, &["banquet"], Some("banquet"))),
                                 // Chưa khai nguồn nào thì vàng (thiếu nguồn Điện)
                                 AppTab::NangLuong => list.await.ok().map(|i| dot_for_sheets(&i, &crate::nang_luong::cot::KINDS, Some("energy_dien"))),
+                                AppTab::DuLieuChung => list.await.ok().map(|i| dot_for_sheets(&i, &[crate::api::du_lieu_chung::KIND], None)),
                                 AppTab::Mr => mr.await.ok().map(|s| dot_for_mr(&s)),
                                 AppTab::HoSo => hoso.await.ok().map(|s| dot_for_hoso(&s)),
                                 AppTab::CaiDat => {

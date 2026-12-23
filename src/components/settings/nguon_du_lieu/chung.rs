@@ -33,6 +33,7 @@ pub(super) fn kind_label(kind: &str) -> &'static str {
         "maintenance_log" => "Lịch sử bảo trì",
         "repair_log" => "Lịch sử sửa chữa",
         "banquet" => "Lịch Banquet",
+        crate::api::du_lieu_chung::KIND => "Dữ liệu chung",
         k => crate::nang_luong::cot::theo_kind(k).map_or("Khác", |f| f.ten),
     }
 }
@@ -168,11 +169,12 @@ pub(super) enum AppTab {
     LichTiec,
     HoSo,
     NangLuong,
+    DuLieuChung,
     CaiDat,
 }
 
 impl AppTab {
-    pub(super) const ALL: [AppTab; 6] = [AppTab::BaoTri, AppTab::Mr, AppTab::LichTiec, AppTab::HoSo, AppTab::NangLuong, AppTab::CaiDat];
+    pub(super) const ALL: [AppTab; 7] = [AppTab::BaoTri, AppTab::Mr, AppTab::LichTiec, AppTab::HoSo, AppTab::NangLuong, AppTab::DuLieuChung, AppTab::CaiDat];
 
     pub(super) fn key(self) -> &'static str {
         match self {
@@ -181,6 +183,7 @@ impl AppTab {
             AppTab::LichTiec => "lich-tiec",
             AppTab::HoSo => "ho-so",
             AppTab::NangLuong => "nang-luong",
+            AppTab::DuLieuChung => "du-lieu-chung",
             AppTab::CaiDat => "cai-dat",
         }
     }
@@ -192,6 +195,7 @@ impl AppTab {
             AppTab::LichTiec => "Lịch tiệc",
             AppTab::HoSo => "Hồ sơ",
             AppTab::NangLuong => "Năng Lượng",
+            AppTab::DuLieuChung => "Dữ liệu chung",
             AppTab::CaiDat => "Cài đặt",
         }
     }
@@ -446,6 +450,7 @@ mod tests {
         assert_eq!(o_from_search("tab=sources&o=lich-tiec"), AppTab::LichTiec);
         assert_eq!(o_from_search("?o=ho-so&tab=sources"), AppTab::HoSo);
         assert_eq!(o_from_search("?tab=sources&o=nang-luong"), AppTab::NangLuong);
+        assert_eq!(o_from_search("?tab=sources&o=du-lieu-chung&ds=x"), AppTab::DuLieuChung);
         assert_eq!(o_from_search("?o=la"), AppTab::BaoTri);
         assert_eq!(o_from_search("?foo=o=mr"), AppTab::BaoTri);
     }

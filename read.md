@@ -476,7 +476,7 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 | `ho_so` | Hồ sơ | Hồ sơ | ho_so_log | `src/ho_so/` |
 | `huong_dan_van_hanh` | Hướng dẫn vận hành | Hồ sơ | (chưa có bảng) | (chưa có code) |
 | `so_lieu_nang_luong` | Số liệu năng lượng | Năng Lượng | nang_luong_ngay | `src/nang_luong/` |
-| `bang_dung_chung` | Bảng dùng chung | Dữ liệu chung | (chưa có bảng) | (chưa có code) |
+| `bang_dung_chung` | Bảng dùng chung | Dữ liệu chung | dlc_muc | `src/server/du_lieu_chung/`, `src/api/du_lieu_chung.rs`, `src/components/settings/nguon_du_lieu/o_du_lieu_chung/` |
 | `he_thong` | Tài khoản, nhật ký, khóa (không đổi tên, luôn ở database chính) | Hệ thống | users, sessions, login_attempts, departments, feature_settings, feature_user_overrides, app_settings, google_keys, app_google_keys, server_settings, data_databases, data_groups, maintenance_history, import_logs, export_logs, sheet_sources, sheet_source_issues, facility_repair_settings, ho_so_settings, _sqlx_migrations | `src/server/auth/`, `src/server/google_keys.rs`, `src/server/databases/`, `src/api/settings.rs` |
 
 "Thư mục code chính" là nơi đọc/ghi bảng nhiều nhất, không phải mọi file có nhắc tên bảng (tìm đủ: `grep -rnw "tên_bảng" src`).
@@ -628,6 +628,15 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
 - Mọi lượt ghi và lượt lưu đồng bộ của hai nguồn này giữ chung một khóa (`ghi_sheet::khoa()`), nên không chạy chồng nhau. Mất câu trả lời của Google giữa chừng thì lượt sau đọc Sheet thấy đã có, không ghi trùng.
 - Chỉ ghi từng ô của cột app quản lý; **không bao giờ gửi lệnh thêm cột** (test `ghi_sheet_pg` kiểm).
 - Khóa Google phải có quyền **Người chỉnh sửa** ở hai Sheet này.
+
+## 9p. Dữ liệu chung đợt 1 (migration 0043, `migrations_nhom/bang_dung_chung`, 23/12/2026)
+
+- **Bảng:** `dlc_danh_sach` (tên, cột thêm dạng JSON, cột gốc bật "Dùng để tìm") và `dlc_nguon` (nguồn thuộc danh sách nào, ghép cột) ở database chính; `dlc_muc` (các mục) thuộc nhóm dữ liệu `bang_dung_chung`, có thể nằm ở database khác nên **không JOIN** hai phần.
+- **Nguồn** là một dòng `sheet_sources` có `kind = 'common_data'`, dùng lại hàng nguồn, lịch tự đồng bộ, "Chi tiết lỗi", khóa Google (ứng dụng `common_data`). Khóa chống chạy song song: `SyncTarget::DuLieuChung`.
+- **Đọc Sheet** (`doc_sheet.rs`): đọc hàng tiêu đề, rồi 5.000 dòng mỗi lượt, chỉ tới cột xa nhất đã ghép. Cột Ngày, Số đọc giá trị gốc để không phụ thuộc cách Sheet hiển thị. Mất cột đã ghép thì dừng, không ghi.
+- **Đồng bộ** (`dong_bo.rs`): đưa nội dung Sheet vào bảng tạm rồi so bằng SQL; ghi một giao dịch. Mục không còn trên Sheet → `ngung = true`, không xóa.
+- **Tìm** (`muc.rs`): cột `tim` là các cột "Dùng để tìm" nối lại, bỏ dấu, chữ thường, có chỉ mục `pg_trgm` (database không cho cài `pg_trgm` thì vẫn tìm được, chậm hơn).
+- Khóa cột thêm `c1`, `c2`… không dùng lại; xóa cột chỉ đánh dấu `bo`, dữ liệu cũ còn trong `them`.
 
 ## 10. Chạy test
 

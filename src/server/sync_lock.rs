@@ -20,6 +20,7 @@ pub enum SyncTarget {
     RepairLog = 3,
     Banquet = 5,
     NangLuong = 6,
+    DuLieuChung = 7,
 }
 
 /// Try (never wait) to take the lock inside `tx`. `Ok(false)` = someone else is syncing the same target.

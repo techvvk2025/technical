@@ -6,6 +6,7 @@ pub mod can_xu_ly;
 pub mod databases;
 pub mod db;
 pub mod doc_bang;
+pub mod du_lieu_chung;
 pub mod equipment;
 pub mod equipment_changes;
 pub mod export;

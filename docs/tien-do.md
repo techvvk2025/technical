@@ -28,7 +28,7 @@
 
 | Việc | Ở đâu | Trạng thái |
 |---|---|---|
-| **Dữ liệu chung đợt 1**: tạo danh sách, thêm nguồn Sheet (chỉ đọc), đồng bộ vào app, xem / tìm mục | nhánh `du-lieu-chung` | Đang viết. Đợt 2: xử lý mã trùng, so sánh, lịch sử và khôi phục. Đợt 3: thêm / sửa mục, ghi ngược qua Chờ duyệt |
+| **Dữ liệu chung đợt 2, đợt 3** | chưa viết | Đợt 1 đã merge (mục 5). Đợt 2: xử lý mã trùng, so sánh, lịch sử và khôi phục. Đợt 3: thêm / sửa mục, ghi ngược qua Chờ duyệt |
 
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
 
@@ -39,7 +39,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Xuất Excel / CSV xong (mục 5). Quyền tách riêng QT14, E5 xong (mục 5). Mục con menu xong. Còn: các câu hỏi ở cuối `sua-chua.md`.
 4. **Bảo trì** (`bao-tri.md` mục 5): xong bộ lọc có điều kiện, bỏ nhập CSV, ô ngày chung (mục 5). Xóa dòng trên Sheet sau khi Admin duyệt (B6, B7) xong (mục 5).
 
-Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · Tool hỗ trợ QR (dự án sau).
+Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung đợt 2, 3 · Tool hỗ trợ QR (dự án sau).
 
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
@@ -101,6 +101,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 23/12 | Cài đặt ứng dụng: tách quyền theo form phụ, quyền Xuất file (Lịch tiệc, Hồ sơ, MAINTENANCE REQUIRED); Xuất Excel · CSV ở Lịch tháng, Lịch tuần, Danh sách hồ sơ; Người theo dõi xem và tải được phiếu BEO, Admin cấm từng người xem hoặc tải bằng Ngoại lệ; migration `0041`. 727 test qua, 0 hỏng, 4 bỏ qua; thử app thật bằng dữ liệu giả: 19 kiểm tra quyền và xuất file đều đúng, máy tính + khung iPhone, không lỗi trình duyệt; build release giới hạn 7 GB: tiến trình cao nhất 4.823 MB, gồm cache 6.484 MB, không chạm trần. Chưa thử Google thật, Render, điện thoại thật | nhánh `quyen-form-phu` (merge commit này) |
 | 23/12 | Mất kết nối: giữ menu, báo tiếng Việt, tự nối lại (L035); tên app Quản Lý Vận Hành; mỗi người tự xếp thứ tự thẻ, migration `0042`. 730 test qua, 0 hỏng, 4 bỏ qua; cắt mạng thử 7 trang trên iPhone 13 giả lập, dữ liệu giả; build release đo RAM: cao nhất 4.847 MB (tính cả cache 6.402 MB), dưới 7 GB | nhánh `ket-noi-ten-thu-tu` (merge commit này) |
 | 23/12 | Tổng quan Năng Lượng: so tổng với tổng, tên kỳ có năm (L036). Tổng quan Lịch tiệc theo kỳ, đếm phiếu BEO; Lịch tuần xem mọi tuần (L037). Xoá file BEO, layout của tiệc đã qua hơn 30 ngày, giữ thông tin. 730 test qua, kiểm trên app máy tính + iPhone giả lập; RAM build 4.834 MB | `42716de`, `ae8b891` + merge |
+| 23/12 | Dữ liệu chung đợt 1: tạo danh sách, nguồn Sheet chỉ đọc, đồng bộ, xem / tìm mục (746 test qua; build bản phát hành đỉnh 5.016 MB trong trần 7 GB). Đã biết: 1.000.000 dòng thì trang cuối mở mất khoảng 6 giây | nhánh `du-lieu-chung` |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

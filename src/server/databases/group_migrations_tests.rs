@@ -38,7 +38,7 @@ async fn world() -> Option<World> {
     .unwrap();
     store::add(&main, Some(me), "Database đích", &turl).await.expect("thêm database đích");
     let target_id: Uuid = sqlx::query_scalar("SELECT id FROM data_databases").fetch_one(&main).await.unwrap();
-    for code in ["tiec", "ho_so", "kho_cc_dc", "so_lieu_nang_luong"] {
+    for code in ["tiec", "ho_so", "kho_cc_dc", "so_lieu_nang_luong", "bang_dung_chung"] {
         routing::set(code, None);
         routing::unblock(code);
     }
@@ -105,7 +105,7 @@ const ADD_COLUMN: &str = "ALTER TABLE events ADD COLUMN ghi_chu_thu TEXT;";
 async fn version_one_is_recorded_once() {
     let Some(w) = world().await else { return };
     assert_eq!(run_all(&w.main).await, 0);
-    for code in ["tiec", "ho_so", "kho_cc_dc", "so_lieu_nang_luong"] {
+    for code in ["tiec", "ho_so", "kho_cc_dc", "so_lieu_nang_luong", "bang_dung_chung"] {
         assert_eq!(versions(&w.main, code).await, base(code), "{code}");
         let sum: String =
             sqlx::query_scalar("SELECT checksum FROM _nhom_migrations WHERE nhom = $1 AND version = 1").bind(code).fetch_one(&w.main).await.unwrap();

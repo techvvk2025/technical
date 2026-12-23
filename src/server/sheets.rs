@@ -387,8 +387,7 @@ pub async fn tab_gid(app: GoogleApp, sheet_id: &str, range: &str) -> Result<Opti
     Ok(tab_with(&client, &token, sheet_id, range).await?.map(|(gid, _)| gid))
 }
 
-/// (gid, number of rows of the tab) behind `range`; `None` when the tab is unknown.
-pub(crate) async fn tab_with(client: &reqwest::Client, token: &str, sheet_id: &str, range: &str) -> Result<Option<(i64, usize)>, SheetError> {
+async fn tab_props(client: &reqwest::Client, token: &str, sheet_id: &str) -> Result<Vec<MetaProps>, SheetError> {
     let mut url = api_url(&[sheet_id])?;
     url.query_pairs_mut().append_pair("fields", "sheets.properties(sheetId,title,gridProperties(rowCount))");
     let resp = client.get(url).bearer_auth(token).send().await.map_err(|e| {
@@ -402,7 +401,20 @@ pub(crate) async fn tab_with(client: &reqwest::Client, token: &str, sheet_id: &s
         return Err(classify(status.as_u16(), &body));
     }
     let meta: MetaResp = resp.json().await.map_err(|_| SheetError::Other(200))?;
-    let props: Vec<MetaProps> = meta.sheets.unwrap_or_default().into_iter().filter_map(|s| s.properties).collect();
+    Ok(meta.sheets.unwrap_or_default().into_iter().filter_map(|s| s.properties).collect())
+}
+
+/// Every tab of the file: (title, number of rows), in the order of the file.
+pub async fn tabs(app: GoogleApp, sheet_id: &str) -> Result<Vec<(String, usize)>, SheetError> {
+    let client = http_client()?;
+    let token = access_token(&client, app).await?;
+    let props = tab_props(&client, &token, sheet_id).await?;
+    Ok(props.into_iter().filter_map(|p| Some((p.title?, p.grid.and_then(|g| g.row_count).unwrap_or(0)))).collect())
+}
+
+/// (gid, number of rows of the tab) behind `range`; `None` when the tab is unknown.
+pub(crate) async fn tab_with(client: &reqwest::Client, token: &str, sheet_id: &str, range: &str) -> Result<Option<(i64, usize)>, SheetError> {
+    let props = tab_props(client, token, sheet_id).await?;
     let list: Vec<(Option<i64>, Option<String>)> = props.iter().map(|p| (p.sheet_id, p.title.clone())).collect();
     Ok(pick_gid(&list, range).map(|gid| {
         let rows = props.iter().find(|p| p.sheet_id == Some(gid)).and_then(|p| p.grid.as_ref()).and_then(|g| g.row_count);

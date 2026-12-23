@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::equipment::MutationResult;
 
-pub const KINDS: [&str; 8] = [
+pub const KINDS: [&str; 9] = [
     "equipment",
     "maintenance_log",
     "repair_log",
@@ -14,6 +14,7 @@ pub const KINDS: [&str; 8] = [
     "energy_nuoc_cap",
     "energy_w_cafe",
     "energy_nuoc_thai",
+    crate::api::du_lieu_chung::KIND,
 ];
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -341,6 +342,15 @@ pub async fn delete_sheet_source(id: String) -> Result<MutationResult, ServerFnE
         Ok(v) => v,
         Err(m) => return Ok(MutationResult::failure(m)),
     };
+    // Nguồn Dữ liệu chung: mục của nguồn chuyển sang "Ngừng" trước khi mất khai báo
+    if sheet_sources::get(db::pool(), id).await.map_err(db_error)?.is_some_and(|s| s.kind == crate::api::du_lieu_chung::KIND) {
+        use crate::server::sheet_sync::db::SyncError;
+        match crate::server::du_lieu_chung::dong_bo::nguon_sap_go(db::pool(), id).await {
+            Ok(()) => {}
+            Err(SyncError::Db(e)) => return Err(db_error(e)),
+            Err(e) => return Ok(MutationResult::failure(e.to_string())),
+        }
+    }
     match sheet_sources::delete(db::pool(), me.id, id).await {
         Ok(label) => Ok(ok_result(format!("Đã xóa nguồn {label}"))),
         Err(SourceError::Db(e)) => Err(db_error(e)),
@@ -395,8 +405,16 @@ pub async fn test_sheet_source(
         }
         Ok(rows) => {
             use crate::server::import::report::IssueCode;
+            let khai_bao = match saved_id.filter(|_| saved_kind == crate::api::du_lieu_chung::KIND) {
+                Some(id) => crate::server::du_lieu_chung::dong_bo::khai_bao(pool, id).await.map_err(db_error)?,
+                None => None,
+            };
             let found = match crate::server::sheet_sync::parse::Kind::parse(&saved_kind) {
                 Some(kind) => Some(crate::server::sheet_sync::parse::classify_refusal(kind, &rows, header_row)),
+                None if khai_bao.is_some() => khai_bao.map(|(ds, ghep)| {
+                    let tieu_de: Vec<String> = rows.get(header_row.max(1) as usize - 1).map(|r| r.iter().map(|h| crate::server::import::text::clean(h)).collect()).unwrap_or_default();
+                    (IssueCode::MissingColumn, Some(crate::server::du_lieu_chung::doc_sheet::bao_cao(&ds.cot(), &ghep, &tieu_de)))
+                }),
                 None => crate::nang_luong::cot::theo_kind(&saved_kind)
                     .map(|f| (IssueCode::MissingColumn, crate::nang_luong::sync::bao_cao_cot(f, &rows, header_row))),
             };

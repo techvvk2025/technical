@@ -190,6 +190,7 @@ async fn main() {
         .route("/events/xuat", get(maintenance_dashboard::event_visual::http::export_handler))
         .route("/ho-so/xuat", get(maintenance_dashboard::ho_so::http::export_handler))
         .route("/nang-luong/xuat", get(maintenance_dashboard::nang_luong::http::export_handler))
+        .route("/settings/du-lieu-chung/xuat", get(maintenance_dashboard::server::du_lieu_chung::xuat_file::export_handler))
         .route("/sua-chua/xuat", get(maintenance_dashboard::sua_chua::http::export_handler))
         .route("/sua-chua/anh/{id}", get(maintenance_dashboard::sua_chua::http::photo_handler))
         .leptos_routes(&leptos_options, routes, {

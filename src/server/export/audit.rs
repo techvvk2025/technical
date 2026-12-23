@@ -62,6 +62,9 @@ pub const DATASET_ENERGY: &str = "nangluong";
 pub const DATASET_EVENTS: &str = "lichtiec";
 pub const DATASET_RECORDS: &str = "hoso";
 
+/// Mục của một danh sách Dữ liệu chung (tên danh sách nằm ở bộ lọc nhóm).
+pub const DATASET_COMMON: &str = "dulieuchung";
+
 /// Tên hiển thị của bộ dữ liệu.
 pub fn dataset_label(code: &str) -> String {
     // Bộ dữ liệu của Sửa chữa: xuất ở trang của ứng dụng đó, không có trong trang Xuất dữ liệu (`DATASETS`)
@@ -76,6 +79,9 @@ pub fn dataset_label(code: &str) -> String {
     }
     if code == DATASET_RECORDS {
         return "Danh sách hồ sơ".to_string();
+    }
+    if code == DATASET_COMMON {
+        return "Dữ liệu chung".to_string();
     }
     DATASETS
         .iter()

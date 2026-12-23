@@ -16,6 +16,7 @@ mod menu_nguon;
 mod nhan_khop_cot;
 mod nhom_nguon;
 mod o_bao_tri;
+mod o_du_lieu_chung;
 mod o_lich_tiec;
 mod o_nang_luong;
 mod xoa_nguon;
@@ -42,6 +43,7 @@ use self::chung::{AppTab, CheckResults, OpenDetails, OpenGuides, o_from_search, 
 use self::form_nguon::{FormTarget, SourceFormModal};
 use self::hang_nut::HangNutApp;
 use self::o_bao_tri::OBaoTri;
+use self::o_du_lieu_chung::{xem_muc::XemMucPanel, CuaSoDlc, DlcCtx, ODuLieuChung};
 use self::o_lich_tiec::{KhungMail, OLichTiec};
 use self::o_nang_luong::ONangLuong;
 use self::xoa_nguon::DeleteSourceModal;
@@ -105,14 +107,17 @@ pub fn DataSourcesPanel() -> impl IntoView {
         |(_, on)| async move { if on { mail_settings_get().await } else { Err(ServerFnError::new("Không ở ô Cài đặt")) } },
     );
     provide_context(MailCtx { mail, rev: mail_rev });
+    // Ô Dữ liệu chung: danh sách và trang mục đang xem
+    let dlc = DlcCtx::new(search, current, refresh);
 
     view! {
-        <div class:hidden=move || xem_cho_duyet.get()>
+        <div class:hidden=move || xem_cho_duyet.get() || dlc.dang_xem.with(|d| d.is_some())>
             <HangNutApp current=current list=list mr=mr hoso=hoso keys=keys root=root />
         </div>
 
         {reactive_view(move || match current.get() {
             _ if xem_cho_duyet.get() => view! { <ChoDuyetPanel ds=ghi rev=ghi_rev /> }.into_any(),
+            AppTab::DuLieuChung if dlc.dang_xem.with(|d| d.is_some()) => view! { <XemMucPanel ctx=dlc /> }.into_any(),
             // Panel của gói đóng kín có Transition riêng (Resource tạo ở trên): dựng thẳng, không bọc trong Transition của trang này
             AppTab::Mr => view! { <SuaChuaSourcePanel loaded=mr reload=mr_rev /> }.into_any(),
             AppTab::HoSo => view! { <HoSoSourcePanel loaded=hoso /> }.into_any(),
@@ -129,6 +134,7 @@ pub fn DataSourcesPanel() -> impl IntoView {
                                 let app = match tab {
                                     AppTab::LichTiec => "events",
                                     AppTab::NangLuong => "nangluong",
+                                    AppTab::DuLieuChung => "common_data",
                                     _ => "maintenance",
                                 };
                                 let (share, keys_failed) = match (&key_list, &app_key_list) {
@@ -161,6 +167,20 @@ pub fn DataSourcesPanel() -> impl IntoView {
                                         />
                                     }
                                     .into_any()
+                                } else if tab == AppTab::DuLieuChung {
+                                    view! {
+                                        <ODuLieuChung
+                                            danh_sach=dlc.danh_sach.await
+                                            items=items
+                                            share=share
+                                            keys_failed=keys_failed
+                                            cua_so=dlc.cua_so
+                                            delete_target=delete_target
+                                            sync_target=sync_target
+                                            on_changed=on_changed
+                                        />
+                                    }
+                                    .into_any()
                                 } else {
                                     view! {
                                         <NutChoDuyet ds=ghi.await />
@@ -186,6 +206,7 @@ pub fn DataSourcesPanel() -> impl IntoView {
             .into_any(),
         })}
 
+        <CuaSoDlc cua_so=dlc.cua_so on_changed=on_changed />
         {move || {
             form_open.get().map(|target| view! {
                 <SourceFormModal

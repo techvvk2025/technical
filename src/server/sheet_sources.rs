@@ -144,8 +144,15 @@ async fn log(
 }
 
 pub async fn create(pool: &PgPool, actor: Uuid, input: &SheetSourceInput) -> Result<Uuid, SourceError> {
-    let c = clean_input(input).map_err(SourceError::Invalid)?;
     let mut tx = pool.begin().await?;
+    let id = create_in(&mut tx, actor, input).await?;
+    tx.commit().await?;
+    Ok(id)
+}
+
+/// `create` inside the caller's transaction (the caller commits).
+pub async fn create_in(tx: &mut sqlx::PgConnection, actor: Uuid, input: &SheetSourceInput) -> Result<Uuid, SourceError> {
+    let c = clean_input(input).map_err(SourceError::Invalid)?;
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO sheet_sources (kind, label, sheet_id, sheet_range, header_row) \
          VALUES ($1, $2, $3, $4, $5) RETURNING id",
@@ -162,14 +169,20 @@ pub async fn create(pool: &PgPool, actor: Uuid, input: &SheetSourceInput) -> Res
         "kind": c.kind, "label": c.label, "sheet_id": c.sheet_id,
         "sheet_range": c.sheet_range, "header_row": c.header_row, "is_active": true
     });
-    log(&mut tx, actor, id, "CREATE", format!("Thêm nguồn Google Sheet {}", c.label), None, Some(after)).await?;
-    tx.commit().await?;
+    log(tx, actor, id, "CREATE", format!("Thêm nguồn Google Sheet {}", c.label), None, Some(after)).await?;
     Ok(id)
 }
 
 pub async fn update(pool: &PgPool, actor: Uuid, id: Uuid, input: &SheetSourceInput) -> Result<(), SourceError> {
-    let c = clean_input(input).map_err(SourceError::Invalid)?;
     let mut tx = pool.begin().await?;
+    update_in(&mut tx, actor, id, input).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// `update` inside the caller's transaction (the caller commits).
+pub async fn update_in(tx: &mut sqlx::PgConnection, actor: Uuid, id: Uuid, input: &SheetSourceInput) -> Result<(), SourceError> {
+    let c = clean_input(input).map_err(SourceError::Invalid)?;
     let before = sqlx::query_as::<_, SheetSourceRow>(&format!("{SELECT} WHERE id = $1 FOR UPDATE"))
         .bind(id)
         .fetch_optional(&mut *tx)
@@ -194,8 +207,7 @@ pub async fn update(pool: &PgPool, actor: Uuid, id: Uuid, input: &SheetSourceInp
         "kind": c.kind, "label": c.label, "sheet_id": c.sheet_id,
         "sheet_range": c.sheet_range, "header_row": c.header_row, "is_active": before.is_active
     });
-    log(&mut tx, actor, id, "UPDATE", format!("Sửa nguồn Google Sheet {}", c.label), Some(snapshot(&before)), Some(after)).await?;
-    tx.commit().await?;
+    log(tx, actor, id, "UPDATE", format!("Sửa nguồn Google Sheet {}", c.label), Some(snapshot(&before)), Some(after)).await?;
     Ok(())
 }
 

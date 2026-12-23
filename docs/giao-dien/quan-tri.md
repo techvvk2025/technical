@@ -168,7 +168,21 @@ Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh d�
   12. `NguonDuLieu_DLC_ChoDuyet`: **Chờ duyệt ghi Sheet dùng chung** cho Bảo trì và Dữ liệu chung (E4, J7, J8): tab Tất cả / Sửa / Xóa / Xung đột, lọc theo nhóm (Bảo trì · Dữ liệu chung), ô tích từng dòng, Duyệt ghi lên Sheet / Bỏ thay đổi. Dòng Bảo trì gồm sửa thiết bị, sửa lần bảo trì, **xóa lần bảo trì** (J7). Mở từ nút "Chờ duyệt" ở ô Dữ liệu chung và nút "Chờ duyệt ghi Sheet" ở ô Bảo trì.
 - **Nút "Dữ liệu chung"** có ở hàng nút số 4 của mọi khung Nguồn dữ liệu.
 - **Điện thoại:** không vẽ, theo quy định chung của Nguồn dữ liệu (mục Điện thoại bên dưới).
-- **Code:** hiện chưa có. `sheet_sources` (`migrations/0009_sheet_sources.sql`) chỉ nhận 3 loại `equipment`, `maintenance_log`, `repair_log`; đã có `column_map` và chế độ xem trước đồng bộ (`SyncPreview`, `src/server/sheet_sync/db.rs`) để dùng lại.
+- **Code, chia 3 đợt:**
+  - **Đợt 1 (23/12/2026, đã có):** Tạo danh sách / Cột · Thêm nguồn, Sửa nguồn 3 bước · đồng bộ Sheet → app (bấm hoặc tự động) · Xem mục (tìm, lọc, tình trạng, 50 mục một trang) · Xuất Excel / CSV · đếm mã trùng. Kiến trúc: `read.md` mục 9p.
+  - **Đợt 2 (chưa làm):** Xử lý mã trùng · So sánh nguồn · Lịch sử và khôi phục.
+  - **Đợt 3 (chưa làm):** Hai chiều, Thêm / sửa mục, ghi ngược Sheet qua Chờ duyệt (tình trạng "Chờ ghi").
+- **Điểm tự chọn đợt 1 (chờ người dùng duyệt):**
+  1. Nút giữ như các ô khác: Kiểm tra dữ liệu, Đồng bộ app, ⋯ (bản vẽ ghi "Đồng bộ ngay"). "Hai chiều" hiện mờ, ghi "chưa có". Nút của đợt 2, 3 chưa hiện.
+  2. Cả ô Dữ liệu chung chỉ Admin thấy và dùng.
+  3. Thiếu ID Hạng mục hoặc Tên hạng mục: bỏ qua dòng đó. Trùng mã trong cùng một Sheet: giữ dòng đầu, dòng sau báo lỗi. Sai ngày / số: vẫn ghi dòng, để trống ô đó.
+  4. Cột đã ghép mà Sheet không còn: dừng đồng bộ, giữ dữ liệu cũ.
+  5. Nguồn có từ 20 mục đang dùng mà lượt đồng bộ sẽ ngừng hơn một nửa: phải tick xác nhận (lượt tự động thì dừng lại).
+  6. Xóa nguồn: các mục của nguồn đó chuyển sang "Ngừng", không xóa.
+  7. Tối đa 200.000 dòng một nguồn, 20 cột thêm một danh sách; xuất file tối đa 20.000 mục.
+  8. Cột đã tạo thì không đổi kiểu được (xóa rồi thêm cột mới). Cột mới thêm chỉ có dữ liệu sau khi ghép cột và đồng bộ lại.
+  9. "Kiểm tra kết nối" ở bước 1 không ghi số dòng (bản vẽ có): số dòng đúng hiện ở bước 3, sau khi đọc cả tab.
+  10. Bảng ở Xem mục thu gọn khi mở trang (nút Hiện ▾), theo quy định chung.
 
 #### Tab Cài đặt (chốt 17/12/2026)
 

@@ -50,7 +50,7 @@ pub const GROUPS: &[GroupDef] = &[
     GroupDef { code: "ho_so", app: "Hồ sơ", default_name: "Hồ sơ", tables: &["ho_so_log"] },
     GroupDef { code: "huong_dan_van_hanh", app: "Hồ sơ", default_name: "Hướng dẫn vận hành", tables: &[] },
     GroupDef { code: "so_lieu_nang_luong", app: "Năng Lượng", default_name: "Số liệu năng lượng", tables: &["nang_luong_ngay"] },
-    GroupDef { code: "bang_dung_chung", app: "Dữ liệu chung", default_name: "Bảng dùng chung", tables: &[] },
+    GroupDef { code: "bang_dung_chung", app: "Dữ liệu chung", default_name: "Bảng dùng chung", tables: &["dlc_muc"] },
     GroupDef {
         code: SYSTEM_GROUP,
         app: "Hệ thống",
@@ -60,6 +60,7 @@ pub const GROUPS: &[GroupDef] = &[
             "google_keys", "app_google_keys", "server_settings", "data_databases", "data_groups", "data_group_locations",
             "data_transfers", "_nhom_migrations", "maintenance_history", "ccdc_nguoi_sua", "home_todo_settings",
             "import_logs", "export_logs", "sheet_sources", "sheet_source_issues", "sheet_cho_ghi", "facility_repair_settings", "ho_so_settings",
+            "dlc_danh_sach", "dlc_nguon",
             "_sqlx_migrations",
         ],
     },
@@ -74,7 +75,7 @@ pub fn group(code: &str) -> Option<&'static GroupDef> {
 pub fn move_block(code: &str) -> Option<&'static str> {
     match code {
         SYSTEM_GROUP => Some("Luôn ở database chính"),
-        "tiec" | "ho_so" | "kho_cc_dc" | "so_lieu_nang_luong" | "thiet_bi" | "lich_su_bao_tri" | "lich_su_sua_chua" | "phieu_yeu_cau" => None,
+        "tiec" | "ho_so" | "kho_cc_dc" | "so_lieu_nang_luong" | "bang_dung_chung" | "thiet_bi" | "lich_su_bao_tri" | "lich_su_sua_chua" | "phieu_yeu_cau" => None,
         c if group(c).is_some_and(|g| !g.tables.is_empty()) => Some(NOT_MOVABLE_YET),
         _ => Some("Chưa có bảng để chuyển."),
     }

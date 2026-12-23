@@ -56,6 +56,15 @@ const EDITOR_OR_EXCEPTION: &[&str] = &["history_device_options", "add_history_en
 
 /// Chỉ Admin: người dùng, nhập dữ liệu, nhật ký.
 const ADMIN: &[&str] = &[
+    "dlc_danh_sach",
+    "dlc_luu_danh_sach",
+    "dlc_doc_thu",
+    "dlc_xem_truoc",
+    "dlc_luu_nguon",
+    "dlc_nguon",
+    "dlc_muc",
+    "preview_common_sync",
+    "commit_common_sync",
     "list_accounts",
     "create_account",
     "update_account",

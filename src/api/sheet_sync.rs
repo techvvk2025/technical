@@ -99,15 +99,25 @@ impl SyncPreview {
         s
     }
 
+    /// Dữ liệu chung: mục không còn trong Sheet chuyển sang "Ngừng" khi đồng bộ (không xóa).
+    pub fn stops_missing(&self) -> bool {
+        self.kind == crate::api::du_lieu_chung::KIND
+    }
+
     /// Dòng không còn trong Sheet bị xóa khỏi app khi đồng bộ (lịch Banquet, Năng Lượng); loại khác giữ nguyên.
     pub fn removes_missing(&self) -> bool {
         self.kind == "banquet" || crate::nang_luong::cot::la_nang_luong(&self.kind)
     }
 
+    /// Có dòng không còn trong Sheet mà lượt đồng bộ sẽ xóa hoặc ngừng.
+    fn missing_counts(&self) -> bool {
+        (self.removes_missing() || self.stops_missing()) && self.not_in_sheet_total > 0
+    }
+
     /// Sheet có dữ liệu mới / khác app (nút "Kiểm tra dữ liệu" → "Đồng bộ app" sáng): dòng mới, dòng cập nhật, hoặc
     /// (lịch Banquet, Năng Lượng) dòng trong app không còn trong Sheet sẽ bị xóa khi đồng bộ.
     pub fn has_changes(&self) -> bool {
-        self.ok && !self.committed && (self.new_rows > 0 || self.updated_rows > 0 || (self.removes_missing() && self.not_in_sheet_total > 0))
+        self.ok && !self.committed && (self.new_rows > 0 || self.updated_rows > 0 || self.missing_counts())
     }
 
     /// Câu ngắn sau "Kiểm tra dữ liệu".
@@ -125,7 +135,7 @@ impl SyncPreview {
         if self.updated_rows > 0 {
             parts.push(format!("{} cập nhật", self.updated_rows));
         }
-        if self.removes_missing() && self.not_in_sheet_total > 0 {
+        if self.missing_counts() {
             parts.push(format!("{} không còn trong Sheet", self.not_in_sheet_total));
         }
         format!("Sheet có dữ liệu mới: {}.", parts.join(", "))

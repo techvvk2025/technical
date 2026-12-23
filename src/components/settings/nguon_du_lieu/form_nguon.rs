@@ -108,8 +108,10 @@ pub(super) fn SourceFormModal(
         Err(m) => error.set(Some(m)),
     };
 
+    // Nguồn Dữ liệu chung có cửa sổ riêng (o_du_lieu_chung/them_nguon.rs)
     let kind_options = KINDS
         .iter()
+        .filter(|k| **k != crate::api::du_lieu_chung::KIND)
         .map(|k| {
             let k = *k;
             view! { <option value=k selected=move || kind.get() == k>{kind_label(k)}</option> }

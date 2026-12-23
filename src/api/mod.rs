@@ -5,6 +5,7 @@ pub mod can_xu_ly;
 pub mod dashboard;
 pub mod databases;
 pub mod departments;
+pub mod du_lieu_chung;
 pub mod equipment;
 pub mod export;
 pub mod ghi_sheet;
