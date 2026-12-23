@@ -352,7 +352,7 @@ fn ccdc_functions_check_login_and_department_rights() {
     assert!(xe.contains("so_luong(user, q).await?"), "xuat_excel phải đi qua so_luong (đã kiểm quyền)");
 }
 
-/// Hồ sơ › Hướng dẫn vận hành (`src/ho_so/huong_dan/`): xem như "Xem hồ sơ", thêm như "Thêm file / hồ sơ".
+/// Hồ sơ › Hướng dẫn vận hành (`src/ho_so/huong_dan/`): quyền "Hướng dẫn vận hành" và "Thêm hướng dẫn".
 /// Mỗi hàm server tự kiểm đăng nhập/vai trò rồi tính năng; đường tải file lên kiểm phiên, vai trò và tính năng.
 #[test]
 fn ho_so_guide_functions_check_login_role_and_feature() {
@@ -364,9 +364,9 @@ fn ho_so_guide_functions_check_login_role_and_feature() {
         let name = part.split("pub async fn ").nth(1).and_then(|r| r.split('(').next()).unwrap_or("?").to_string();
         let b = body(&api, &name);
         let (guard, inner, key) = match name.as_str() {
-            "hoso_hd_list" => ("auth::viewer().await?", "list", "hoso.view"),
-            "hoso_hd_file" => ("auth::viewer().await?", "file", "hoso.view"),
-            "hoso_hd_options" => ("auth::editor().await?", "options", "hoso.add"),
+            "hoso_hd_list" => ("auth::viewer().await?", "list", "hoso.guide"),
+            "hoso_hd_file" => ("auth::viewer().await?", "file", "hoso.guide"),
+            "hoso_hd_options" => ("auth::editor().await?", "options", "hoso.guide_add"),
             other => panic!("hàm server mới chưa được kiểm quyền: {other}"),
         };
         assert!(part.starts_with("prefix = \"/api/hoso\")"), "{name}: phải có prefix /api/hoso");
@@ -378,8 +378,30 @@ fn ho_so_guide_functions_check_login_role_and_feature() {
     assert_eq!(n, 3, "số hàm server Hướng dẫn vận hành");
     let h = body(&srv, "add_handler");
     assert!(h.contains("http_user(&headers).await"), "add_handler phải kiểm phiên");
-    assert!(h.contains("user.role.can_edit()") && h.contains("feature_allowed(&user, \"hoso.add\")"), "add_handler phải kiểm vai trò và tính năng hoso.add");
-    assert_eq!(maintenance_dashboard::apps::feature_for_path("/ho-so/huong-dan/them"), Some("hoso.add"));
+    assert!(h.contains("user.role.can_edit()") && h.contains("feature_allowed(&user, \"hoso.guide_add\")"), "add_handler phải kiểm vai trò và tính năng hoso.guide_add");
+    assert_eq!(maintenance_dashboard::apps::feature_for_path("/ho-so/huong-dan/them"), Some("hoso.guide_add"));
+}
+
+/// Hai đường dẫn Hồ sơ không gắn tính năng ở `apps.rs` (hai quyền dùng chung) phải tự kiểm trước khi đụng tới Google;
+/// xuất file ở mọi ứng dụng tự kiểm quyền XEM của đúng trang (E1: xuất đi kèm quyền xem).
+#[test]
+fn shared_paths_and_exports_check_rights_themselves() {
+    let read = |p: &str| fs::read_to_string(manifest_dir().join(p)).unwrap_or_else(|_| panic!("đọc {p}"));
+    let body = |text: &str, f: &str| text.split(&format!("async fn {f}(")).nth(1).unwrap_or_else(|| panic!("thiếu {f}")).split("\n}\n").next().unwrap().to_string();
+    let before = |b: &str, a: &str, z: &str| {
+        let (i, j) = (b.find(a).unwrap_or_else(|| panic!("thiếu {a}")), b.find(z).unwrap_or_else(|| panic!("thiếu {z}")));
+        assert!(i < j, "{a} phải đứng trước {z}");
+    };
+    let h = read("src/ho_so/server/http.rs");
+    before(&body(&h, "file_handler"), "can_open_file(&user)", "Google::connect()");
+    before(&body(&h, "add_handler"), "add_rights(&user)", "Google::connect()");
+    before(&body(&read("src/ho_so/api.rs"), "hoso_add_options"), "add_rights(&user)", "service::add_options()");
+    before(&body(&read("src/ho_so/server/xuat_file.rs"), "export_handler"), "\"hoso.view\"", "list_view(&user)");
+    let e = body(&read("src/event_visual/server/xuat_file.rs"), "export_handler");
+    assert!(e.contains("\"thang\" => \"events.month\"") && e.contains("\"tuan\" => \"events.week\""));
+    before(&e, "feature_allowed(&user, feature)", "party_month(");
+    before(&body(&read("src/server/export/http.rs"), "respond"), "dataset.view_feature()", "build(pool");
+    before(&body(&read("src/event_visual/server/ccdc/mod.rs"), "xuat_excel"), "\"events.export\"", "so_luong(user, q)");
 }
 
 /// L019: ngoại lệ chỉ vượt mức Người quản trị ở đúng "Thêm lần bảo trì"; Xóa vẫn `require_editor`, không bao giờ vượt Admin.

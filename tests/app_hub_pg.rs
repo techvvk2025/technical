@@ -137,15 +137,25 @@ async fn app_hub_toggles_apps_independently() {
     }
     assert_eq!(c.status("POST", "/ho-so/them", &editor_tok).await.0, 200);
     assert_eq!(c.status("POST", "/ho-so/them", &admin_tok).await.0, 200);
-    // (Vai trò tối thiểu EDITOR do chính hàm xử lý kiểm; lớp chặn chỉ lo công tắc bật/tắt và vai trò đã đổi.)
-    // Tắt riêng "Thêm file": xem vẫn chạy, thêm file bị chặn với EDITOR, quản trị viên vẫn dùng được
+    // Quyền thêm file (Gia hạn / Hạng mục mới) do chính hàm xử lý kiểm theo việc đang làm; lớp chặn chỉ xét ở mức app.
+    // Tắt riêng "Gia hạn": EDITOR mất đúng quyền đó, còn Hạng mục mới; quản trị viên vẫn đủ; xem vẫn chạy
+    let rights = |tok: String| {
+        let pool = pool.clone();
+        async move {
+            let u = maintenance_dashboard::server::auth::session::lookup(&pool, &tok).await.unwrap().unwrap();
+            use maintenance_dashboard::api::auth::feature_allowed;
+            (feature_allowed(&u, "hoso.add").await.unwrap(), feature_allowed(&u, "hoso.add_new").await.unwrap())
+        }
+    };
+    assert_eq!(rights(editor_tok.clone()).await, (true, true));
+    assert_eq!(rights(viewer_tok.clone()).await, (false, false));
     apps::set_feature_enabled(&pool, admin_id, "hoso.add", false).await.unwrap();
-    assert_eq!(c.status("POST", "/ho-so/them", &editor_tok).await.0, 303);
-    assert_eq!(c.status("POST", "/ho-so/them", &admin_tok).await.0, 200);
+    assert_eq!(rights(editor_tok.clone()).await, (false, true));
+    assert_eq!(rights(admin_tok.clone()).await, (true, true));
     assert_eq!(c.status("GET", "/ho-so", &editor_tok).await.0, 200);
     assert_eq!(c.status("GET", "/ho-so/tep/abcDEF_123-xyz", &viewer_tok).await.0, 200);
     apps::set_feature_enabled(&pool, admin_id, "hoso.add", true).await.unwrap();
-    assert_eq!(c.status("POST", "/ho-so/them", &editor_tok).await.0, 200);
+    assert_eq!(rights(editor_tok.clone()).await, (true, true));
 
     // 1c. Sửa chữa là app riêng: ai cũng xem/báo sửa được; công tắc "Báo sửa" chỉ chặn gửi yêu cầu và ảnh, không chặn xem
     for tok in [&admin_tok, &editor_tok, &viewer_tok] {

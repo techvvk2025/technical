@@ -49,7 +49,11 @@ fn loi(s: String) -> ServerFnError {
 
 async fn quyen_cua(user: &AuthUser) -> Result<(Quyen, Vec<BoPhan>), ServerFnError> {
     let main = main_pool();
-    let q = quyen::doc(&main, user).await.map_err(loi)?;
+    let mut q = quyen::doc(&main, user).await.map_err(loi)?;
+    // "Nhập thông số tiêu chuẩn" (Cài đặt ứng dụng): không có quyền này thì chỉ xem, dù là trưởng bộ phận hay người được sửa.
+    if (q.truong || q.duoc_sua) && !crate::api::auth::feature_allowed(user, "events.ccdc_edit").await? {
+        q.chi_xem();
+    }
     let all = quyen::bo_phan_tat_ca(&main).await.map_err(internal)?;
     Ok((q, all))
 }
@@ -149,6 +153,9 @@ pub async fn so_luong(user: &AuthUser, q: CcdcQuery) -> Result<CcdcView, ServerF
 }
 
 pub async fn xuat_excel(user: &AuthUser, q: CcdcQuery) -> Result<CcdcFile, ServerFnError> {
+    if !crate::api::auth::feature_allowed(user, "events.export").await? {
+        return Err(ServerFnError::new("Bạn không được xuất file."));
+    }
     let v = so_luong(user, q).await?;
     let bytes = xuat::excel(&v).map_err(internal)?;
     let ten = format!("CHECKS-CC-DC_{}.xlsx", v.ngay);

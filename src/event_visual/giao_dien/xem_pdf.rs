@@ -26,8 +26,8 @@ pub fn LayoutViewerPage() -> impl IntoView {
     view! { <PdfViewer kind=PdfKindView::Layout/> }
 }
 
-/// Trang xem PDF bằng trình xem riêng của app (pdf.js), TOÀN MÀN HÌNH: thanh trên chỉ có "✕ Đóng" (về chi tiết tiệc)
-/// và tên file; phóng to/thu nhỏ bằng chụm 2 ngón hoặc nút − / Vừa khung / +. Nút quay lại của điện thoại cũng về chi tiết tiệc.
+/// Trang xem PDF bằng trình xem riêng của app (pdf.js), TOÀN MÀN HÌNH: thanh trên có "✕ Đóng" (về chi tiết tiệc),
+/// tên file và nút "Tải file ⬇" (chỉ người có quyền Tải phiếu BEO / layout); phóng to/thu nhỏ bằng chụm 2 ngón hoặc nút − / Vừa khung / +. Nút quay lại của điện thoại cũng về chi tiết tiệc.
 #[component]
 fn PdfViewer(kind: PdfKindView) -> impl IntoView {
     let params = use_params_map();
@@ -59,7 +59,7 @@ fn PdfViewer(kind: PdfKindView) -> impl IntoView {
                             };
                             let back = format!("/events/{}{}", e.id, carry);
                             if available {
-                                view! { <TrinhXem loai="pdf" url=src.clone() ten=format!("{label} · {title} · {}", e.date) dong=back tai=src/> }.into_any()
+                                view! { <TrinhXem loai="pdf" url=src.clone() ten=format!("{label} · {title} · {}", e.date) dong=back nut_tai=format!("{src}?dl=1") quyen_tai="events.beo_download"/> }.into_any()
                             } else {
                                 view! {
                                     <p class="error">"Chưa có file này cho tiệc này."</p>

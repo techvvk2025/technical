@@ -6,7 +6,7 @@ use crate::ho_so::api::*;
 use crate::ho_so::logic::kind_class;
 
 /// `stt`: số thứ tự trong danh sách đang hiển thị (1, 2, 3…), không phải STT của Sheet.
-pub(super) fn row_view(stt: usize, r: ItemRow, can_add: bool, add: RwSignal<Option<String>>) -> impl IntoView {
+pub(super) fn row_view(stt: usize, r: ItemRow, can_view: bool, can_add: bool, add: RwSignal<Option<String>>) -> impl IntoView {
     let href = format!("/ho-so/{}", r.key);
     let key = r.key.clone();
     let note = r.note.clone();
@@ -23,7 +23,7 @@ pub(super) fn row_view(stt: usize, r: ItemRow, can_add: bool, add: RwSignal<Opti
             <div class="hs-end">{if r.end.is_empty() { "—".to_string() } else { r.end.clone() }}</div>
             <div class="hs-st"><span class=format!("hs-pill {}", r.status)>{r.label.clone()}</span></div>
             <div class="hs-act">
-                <A href=href attr:class="hs-btn fill">"Xem hồ sơ ▸"</A>
+                {can_view.then(|| view! { <A href=href attr:class="hs-btn fill">"Xem hồ sơ ▸"</A> })}
                 {can_add.then(|| view! {
                     <button type="button" class="hs-btn" on:click=move |_| add.set(Some(key.clone()))>"+ File"</button>
                 })}

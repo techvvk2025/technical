@@ -1,5 +1,5 @@
 //! Kiểu dữ liệu và hàm server (`/api/hoso/...`) của trang Hướng dẫn vận hành. Lộ ra ngoài qua `crate::ho_so::api`.
-//! Quyền: xem như "Xem hồ sơ" (`hoso.view`), thêm như "Thêm file / hồ sơ" (`hoso.add`); mỗi hàm tự kiểm.
+//! Quyền: xem = "Hướng dẫn vận hành" (`hoso.guide`), thêm = "Thêm hướng dẫn" (`hoso.guide_add`); mỗi hàm tự kiểm.
 
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};

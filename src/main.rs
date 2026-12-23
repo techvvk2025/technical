@@ -185,6 +185,8 @@ async fn main() {
             axum::routing::post(maintenance_dashboard::sua_chua::http::upload_handler)
                 .layer(axum::extract::DefaultBodyLimit::max(11 * 1024 * 1024)),
         )
+        .route("/events/xuat", get(maintenance_dashboard::event_visual::http::export_handler))
+        .route("/ho-so/xuat", get(maintenance_dashboard::ho_so::http::export_handler))
         .route("/nang-luong/xuat", get(maintenance_dashboard::nang_luong::http::export_handler))
         .route("/sua-chua/xuat", get(maintenance_dashboard::sua_chua::http::export_handler))
         .route("/sua-chua/anh/{id}", get(maintenance_dashboard::sua_chua::http::photo_handler))

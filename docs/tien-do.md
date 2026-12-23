@@ -39,7 +39,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Xuất Excel / CSV xong (mục 5). Quyền tách riêng QT14, E5 xong (mục 5). Mục con menu xong. Còn: các câu hỏi ở cuối `sua-chua.md`.
 4. **Bảo trì** (`bao-tri.md` mục 5): xong bộ lọc có điều kiện, bỏ nhập CSV, ô ngày chung (mục 5). Xóa dòng trên Sheet sau khi Admin duyệt (B6, B7) xong (mục 5).
 
-Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
+Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · Tool hỗ trợ QR (dự án sau).
 
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
@@ -97,6 +97,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 23/12 | Trang chủ: ô "Cần xử lý hôm nay" + trang cài đặt `/settings/can-xu-ly` (chỉ Admin), migration `0038`. 697 test qua; thử 4 tài khoản, máy tính 1366px + iPhone 13 giả lập, dữ liệu giả: lưu, đọc lại, bỏ hết ô tick. Chưa thử Google thật, Render | nhánh `can-xu-ly-hom-nay` (merge commit này) |
 | 23/12 | Ứng dụng Năng Lượng: đồng bộ 4 Sheet (chỉ đọc), Tổng quan, 4 trang số liệu, thẻ Trang chủ, Xuất Excel / CSV, Nguồn dữ liệu, Cài đặt ứng dụng, migration `0039` + `so_lieu_nang_luong/0001`. 717 test qua, 0 hỏng, 4 bỏ qua; thử app thật với Sheet giả, máy tính + khung iPhone, không lỗi trình duyệt; build release giới hạn 7 GB: tiến trình cao nhất 4.677 MB, gồm cache 6.450 MB, không chạm trần. Chưa thử Google thật, Render, điện thoại thật | nhánh `nang-luong` (merge commit này) |
 | 23/12 | Nút Ẩn ▴ / Hiện ▾ cho biểu đồ và bảng số liệu Năng Lượng (anh nhắc: thiếu); ghi ngược lên Sheet + Chờ duyệt ghi Sheet (Bảo trì), xóa dòng Sheet B6 B7, trùng ID 3a, migration `0040`. 723 test qua, 0 hỏng, 4 bỏ qua; thử app thật với Sheet giả có nhận ghi (thêm, sửa, xóa, xung đột, thiếu quyền, Ghi lại), máy tính + khung iPhone, không lỗi trình duyệt; build release giới hạn 7 GB: tiến trình cao nhất 4.812 MB, gồm cache 6.643 MB, không chạm trần. Chưa thử Google thật, Render, điện thoại thật | nhánh `ghi-nguoc-sheet` (merge commit này) |
+| 23/12 | Cài đặt ứng dụng: tách quyền theo form phụ, quyền Xuất file (Lịch tiệc, Hồ sơ, MAINTENANCE REQUIRED); Xuất Excel · CSV ở Lịch tháng, Lịch tuần, Danh sách hồ sơ; Người theo dõi xem và tải được phiếu BEO, Admin cấm từng người xem hoặc tải bằng Ngoại lệ; migration `0041`. 727 test qua, 0 hỏng, 4 bỏ qua; thử app thật bằng dữ liệu giả: 19 kiểm tra quyền và xuất file đều đúng, máy tính + khung iPhone, không lỗi trình duyệt; build release giới hạn 7 GB: tiến trình cao nhất 4.823 MB, gồm cache 6.484 MB, không chạm trần. Chưa thử Google thật, Render, điện thoại thật | nhánh `quyen-form-phu` (merge commit này) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

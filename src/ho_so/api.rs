@@ -31,6 +31,24 @@ pub struct ItemRow {
     pub note: String,
 }
 
+impl ItemRow {
+    /// Bộ lọc của trang danh sách, dùng chung cho màn hình và file xuất. `status` = "all" là mọi tình trạng.
+    pub fn matches(&self, status: &str, kind: &str, search: &str) -> bool {
+        use crate::ho_so::logic::fold;
+        let needle = fold(search);
+        (status == "all" || self.status == status)
+            && (kind.is_empty() || fold(&self.kind) == fold(kind))
+            // tìm theo tên, loại, ghi chú; không tìm theo STT (H2)
+            && (needle.is_empty() || fold(&format!("{} {} {}", self.name, self.kind, self.note)).contains(&needle))
+    }
+}
+
+/// Tham số của nút Xuất: đúng bộ lọc đang xem (máy chủ đọc lại ở `server/xuat_file.rs`).
+pub fn export_query(status: &str, kind: &str, search: &str) -> String {
+    let status = if status == "all" { "" } else { status };
+    crate::api::export::build(&[("tinh_trang", status.to_string()), ("loai", kind.to_string()), ("tim", search.to_string())])
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Counts {
     pub expired: usize,
@@ -139,6 +157,9 @@ pub struct AddOptions {
     pub max_mb: usize,
     /// Hôm nay, dd/mm/yyyy (giờ Việt Nam).
     pub today: String,
+    /// Được dùng tab "Gia hạn" (`hoso.add`) / "Hạng mục mới" (`hoso.add_new`)
+    pub can_renew: bool,
+    pub can_new: bool,
 }
 
 /// Form cài đặt nguồn (chỉ ADMIN).
@@ -216,23 +237,23 @@ pub struct RecordsOverview {
     pub kinds: Vec<(String, i64, i64)>,
 }
 
-/// `None` = không được dùng `hoso.view`. `ky`, `nam` lấy nguyên từ địa chỉ trang.
+/// `None` = không được dùng `hoso.overview`. `ky`, `nam` lấy nguyên từ địa chỉ trang.
 #[server(name = GetHosoOverview, prefix = "/api/hoso")]
 pub async fn hoso_overview(ky: Option<String>, nam: Option<i32>) -> Result<Option<RecordsOverview>, ServerFnError> {
     let user = crate::ho_so::server::auth::viewer().await?;
-    if !crate::api::auth::feature_allowed(&user, "hoso.view").await? {
+    if !crate::api::auth::feature_allowed(&user, "hoso.overview").await? {
         return Ok(None);
     }
     let list = crate::ho_so::server::service::list_view(&user).await?;
     Ok(Some(crate::ho_so::server::tong_quan::build(&list, crate::components::ui::PeriodQuery::from_raw(ky.as_deref(), nam))))
 }
 
-/// Home card "Hồ sơ". `None` = the user may not use `hoso.view` (card hidden). Never fails because of Google.
+/// Home card "Hồ sơ". `None` = the user may not use `hoso.overview` (card hidden). Never fails because of Google.
 #[server(prefix = "/api/hoso")]
 pub async fn hoso_summary() -> Result<Option<RecordsSummary>, ServerFnError> {
     let user = crate::ho_so::server::auth::viewer().await?;
     // Called during SSR the HTTP guard does not run: check the feature here too.
-    if !crate::api::auth::feature_allowed(&user, "hoso.view").await? {
+    if !crate::api::auth::feature_allowed(&user, "hoso.overview").await? {
         return Ok(None);
     }
     crate::ho_so::server::service::summary().await.map(Some)
@@ -255,8 +276,13 @@ pub async fn hoso_item(key: String) -> Result<ItemDetail, ServerFnError> {
 /// Dữ liệu cho cửa sổ "Thêm file / hồ sơ".
 #[server(prefix = "/api/hoso")]
 pub async fn hoso_add_options() -> Result<AddOptions, ServerFnError> {
-    crate::ho_so::server::auth::editor().await?;
-    crate::ho_so::server::service::add_options().await
+    let user = crate::ho_so::server::auth::editor().await?;
+    let (renew, new) = crate::ho_so::server::auth::add_rights(&user).await?;
+    if !renew && !new {
+        return Err(ServerFnError::new(crate::ho_so::server::auth::NO_ADD));
+    }
+    let o = crate::ho_so::server::service::add_options().await?;
+    Ok(AddOptions { can_renew: renew, can_new: new, ..o })
 }
 
 #[server(prefix = "/api/hoso")]

@@ -290,17 +290,27 @@ Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ b�
 - **Đủ trang và form phụ:** trang chính in đậm, form phụ thụt vào có "└" ngay dưới trang chứa nó:
   - Bảo trì: Tổng quan · Danh sách thiết bị (└ Thêm thiết bị, Chi tiết thiết bị, Sửa thiết bị, Ẩn thiết bị) · Kế hoạch năm · Lịch bảo trì tháng · Lịch sử bảo trì (└ Thêm lần bảo trì, Xóa lần bảo trì) · Lịch sử sửa chữa (└ Sửa chữa thiết bị) · Xuất file (CSV/Excel) · Đồng bộ Google Sheet (chỉ Admin).
   - MAINTENANCE REQUIRED: Tổng quan · MAINTENANCE REQUIRED (└ Tạo yêu cầu sửa chữa, Chi tiết yêu cầu sửa chữa, Nhận sửa, 7 dòng Kết quả: Hoạt động bình thường / Đang theo dõi / Chờ nhà thầu phản hồi / Thiếu vật tư / Cần bổ sung thông tin / Không nhận phiếu này / Đề xuất hủy, Duyệt hủy thiết bị (chỉ Admin)) · Xuất file (CSV/Excel).
-  - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng (└ Chi tiết tiệc, Xem phiếu BEO / layout, Mô phỏng sân khấu, Khớp BEO và Chọn phiếu BEO (chỉ Admin)) · Check thiết bị (└ Nhập thông số tiêu chuẩn) · Xuất file (CSV/Excel). Đã bỏ "Xuất PDF" (A6).
+  - Lịch tiệc: Tổng quan · Lịch tuần · Lịch tháng (└ Chi tiết tiệc, Xem phiếu BEO / layout, Tải phiếu BEO / layout (người dùng 23/12/2026), Mô phỏng sân khấu, Khớp BEO và Chọn phiếu BEO (chỉ Admin)) · Check thiết bị (└ Nhập thông số tiêu chuẩn) · Xuất file (CSV/Excel). Đã bỏ "Xuất PDF" (A6).
   - Hồ sơ: Tổng quan · Danh sách hồ sơ (└ Chi tiết hồ sơ, Thêm file / hồ sơ: Gia hạn, Thêm file / hồ sơ: Hạng mục mới) · Hướng dẫn vận hành (└ Thêm hướng dẫn, E2) · Xuất file (CSV/Excel).
   - Năng Lượng: Tổng quan · Điện · Nước thủy cục · Điện W Cafe · Nước thải · Chỉ số điện tòa nhà · Xuất file (CSV/Excel).
 - **Quyền Xuất file (E1, đã chốt):** mỗi ứng dụng (mỗi thẻ) có **một dòng quyền "Xuất file (CSV/Excel)" chung** cho mọi trang của ứng dụng đó. Quyền xuất đi kèm quyền xem: trang nào người dùng không được xem thì không hiện nút xuất ở trang đó. Nút **Xuất (Excel · CSV)** có ở mọi trang danh sách / dữ liệu (đã vẽ 16/12/2026): Bảo trì (5 trang), danh sách MAINTENANCE REQUIRED, Lịch tiệc tháng, Lịch tiệc tuần, Check thiết bị, Danh sách hồ sơ, 5 trang dữ liệu Năng Lượng; cả bản điện thoại. Trang Tổng quan, cửa sổ và form không có nút Xuất.
 - **Quét mail không nằm ở đây:** thuộc Nguồn dữ liệu (ô Lịch tiệc), không hiện cho tài khoản nào khác. Code đang có ứng dụng riêng "Quét mail" (`mail.scan`, `mail.refresh`): bỏ ứng dụng này khỏi danh sách ứng dụng và khỏi trang Tất cả ứng dụng; quét mail chỉ Admin dùng, ở Nguồn dữ liệu.
 - **Ngoại lệ:** cửa sổ Luôn hiện / Luôn ẩn cho từng người, bắt buộc ghi lý do (giống `settings_scope.rs`).
   - Ngoại lệ "Luôn hiện" không vượt mức quyền tối thiểu trong code, **trừ "Thêm lần bảo trì"** (người dùng chọn 20/12/2026, read.md L019 cách c): Người theo dõi có ngoại lệ Luôn hiện thì thêm được lần bảo trì; "Xóa lần bảo trì" vẫn chỉ Người quản trị trở lên. Code: `EXCEPTION_ABOVE_ROLE` (`src/server/apps.rs`), `require_editor_or_exception` (`src/api/auth.rs`).
+- **Xem và tải phiếu BEO (người dùng 23/12/2026):** "người theo dõi cũng có quyền xem và tải, nhưng cũng có nút cấm người nào xem hoặc tải". Hai dòng riêng "Xem phiếu BEO / layout" và "Tải phiếu BEO / layout", mặc định Người theo dõi được cả hai. Cấm một người: nút **Ngoại lệ** ở dòng đó → chọn người → **Luôn ẩn** → lý do. Cấm xem thì cũng không tải được; cấm tải thì vẫn xem được. Giới hạn: xem trong app thì file vẫn phải gửi về trình duyệt, nên cấm tải là bỏ nút và chặn đường tải, không ngăn được chụp màn hình hoặc người rành kỹ thuật lấy file.
 - **Xem thử như…:** chọn một người, hiện danh sách tính năng người đó dùng được theo từng ứng dụng.
 
 Khi viết code (cần hỏi kỹ từng phần):
-- [Chưa xác minh] Code (`src/apps.rs`) đang phân quyền theo nhóm, ví dụ một quyền "Thêm, sửa, ẩn thiết bị". Tách ra từng form phụ là phần phải viết thêm.
+> 🔒 **CHỐT code Cài đặt ứng dụng tách quyền theo form phụ + quyền Xuất file (23/12/2026):** đủ dòng như trên cho MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ; chép quyền cũ sang dòng mới (chỉ thêm, không xóa); Xuất Excel · CSV ở Lịch tiệc tháng, tuần, Danh sách hồ sơ; máy chủ kiểm cả quyền xuất và quyền xem trang; bỏ Quét mail khỏi trang Tất cả ứng dụng · `src/apps.rs`, `cai_dat_ung_dung/thu_tu.rs`, `migrations/0041_tach_quyen_tiec_ho_so.sql`, `event_visual/server/xuat_file.rs`, `ho_so/server/xuat_file.rs`, nhánh `quyen-form-phu`
+
+**Điểm tự chọn (chờ duyệt):**
+1. Tên dòng "CHECKS-CC-DC" theo tên đang dùng trên menu (bản vẽ ghi "Check thiết bị").
+2. "Nhập thông số tiêu chuẩn" cho cả Người theo dõi (bản vẽ để "—"), vì quy tắc 9a cho trưởng bộ phận và người được chọn sửa dù vai trò nào. Dòng này gồm mọi mục ở tab Cài đặt của CHECKS-CC-DC. Tắt thì chỉ xem.
+3. Nút "Tải file ⬇" đặt trên thanh của trình xem phiếu BEO / layout, bên phải tên file.
+4. Tải file PDF, Word… ở Chi tiết hồ sơ và Hướng dẫn vận hành vẫn đi kèm quyền xem, chưa có dòng cấm tải riêng.
+5. Thẻ Trang chủ đi theo quyền Tổng quan của ứng dụng; ô "Cần xử lý hôm nay" đi theo quyền xem danh sách (Lịch tiệc: Lịch tháng).
+6. CHECKS-CC-DC giữ Excel · PDF, không thêm CSV. Người theo quyền Xuất file mới thấy hai nút này.
+7. Bấm tên ứng dụng trên menu mà trang mặc định bị cấm thì mở trang đầu tiên còn được dùng.
 - Tên tự đặt cần xác nhận lại khi viết code: "Duyệt hủy thiết bị", "Nhập thông số tiêu chuẩn". ("Xác nhận thông tin, nhận sửa" đã đổi thành "Nhận sửa", A5.)
 
 ### Tài khoản của tôi (`/settings?tab=account`) — đã chốt
@@ -333,4 +343,4 @@ Mỗi khung là trang nền + cửa sổ. Bỏ chữ giải thích dài; chỉ g
 Cập nhật 16/12/2026 (F10):
 - **Đã vẽ đủ** các màn hình Quản trị trên máy tính, gồm ô Năng Lượng của Cài đặt ứng dụng (A8) và Nguồn dữ liệu, Chờ duyệt ghi Sheet, cài đặt ô "Cần xử lý hôm nay" (G1, xem `tong-quan.md`).
 - Bản điện thoại ô Năng Lượng của Cài đặt ứng dụng: đã vẽ và chốt (`MUngDung_NangLuong`, kiểu như `MUngDung`: 7 khối Tổng quan, 5 trang dữ liệu, Xuất file). Nguồn dữ liệu không vẽ bản điện thoại (đã chốt). Hiện không còn màn hình Quản trị nào chưa vẽ.
-- **Chưa làm code:** Cài đặt ứng dụng tách quyền theo form phụ, quyền Xuất file, Dữ liệu chung, Chờ duyệt ghi Sheet, ô Nguồn dữ liệu của MAINTENANCE REQUIRED / Lịch tiệc / Hồ sơ / Năng Lượng theo bản vẽ, tab Cài đặt (khóa, nhiều database, server mail). (Cài đặt ô "Cần xử lý hôm nay" đã làm 23/12/2026.)
+- **Chưa làm code:** Dữ liệu chung, ô Nguồn dữ liệu của MAINTENANCE REQUIRED / Lịch tiệc / Hồ sơ / Năng Lượng theo bản vẽ, tab Cài đặt (khóa, nhiều database, server mail). (Cài đặt ô "Cần xử lý hôm nay" đã làm 23/12/2026.)

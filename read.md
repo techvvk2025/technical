@@ -93,7 +93,7 @@ Trang chủ `/` là **Tổng quan KPI** (`src/home`), như trước khi có hub.
 Nguồn duy nhất: `src/apps.rs` (`FEATURES`, `FEATURE_FNS`, `FEATURE_ROUTES`). Bảng dưới sinh từ code lúc viết tài liệu.
 "Mức tối thiểu" là `min_role`. Khi mới tạo, vai trò được dùng = mọi vai trò từ mức tối thiểu trở lên.
 
-App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ lịch tiệc 7 ngày ở trang chủ (`upcoming_banquet`) thuộc `events.week`; đồng bộ Google Sheet lịch tiệc thuộc `events.sync`. Các dòng `banquet` / `banquet.*` còn trong `app_settings` / `feature_settings` trên database cũ bị bỏ qua khi nạp cấu hình (`snapshot` chỉ lấy khóa có trong code), không cần xóa. Bảng dưới (27 tính năng) được sinh từ `FEATURES`, `FEATURE_FNS`, `FEATURE_ROUTES` ngày 15/12/2026; nếu lệch thì **code là đúng**.
+App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ lịch tiệc 7 ngày ở trang chủ (`upcoming_banquet`) thuộc `events.month`; đồng bộ Google Sheet lịch tiệc thuộc `events.sync`. Các dòng `banquet` / `banquet.*` còn trong `app_settings` / `feature_settings` trên database cũ bị bỏ qua khi nạp cấu hình (`snapshot` chỉ lấy khóa có trong code), không cần xóa. Bảng dưới (27 tính năng) được sinh từ `FEATURES`, `FEATURE_FNS`, `FEATURE_ROUTES` ngày 15/12/2026; nếu lệch thì **code là đúng**.
 
 #### Bảo trì thiết bị (`maintenance`)
 
@@ -121,7 +121,8 @@ App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ l
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `suachua.view` | Xem yêu cầu sửa chữa | Người theo dõi trở lên | `/sua-chua/anh/:id`, `/sua-chua/*` | `suachua_overview`, `suachua_list`, `suachua_detail`, `suachua_badges` |
+| `suachua.overview` | Tổng quan | Người theo dõi trở lên | `/sua-chua/tong-quan` | `suachua_overview`, `suachua_summary` |
+| `suachua.view` | Xem yêu cầu sửa chữa | Người theo dõi trở lên | `/sua-chua/anh/:id`, `/sua-chua/*` | `suachua_list`, `suachua_detail`, `suachua_badges` |
 | `suachua.report` | Báo sửa chữa | Người theo dõi trở lên | `/sua-chua/anh` | `suachua_options`, `suachua_search_devices`, `suachua_report`, `suachua_note` |
 | `suachua.claim` | Nhận sửa | Người quản trị trở lên | — | `suachua_claim`, `suachua_assign`, `suachua_assignees`, `suachua_result_decide`, `suachua_release` |
 | `suachua.detail` | Chi tiết yêu cầu sửa chữa | Mọi vai trò | — | `suachua_detail` tự kiểm (phiếu có việc phải làm thì vẫn mở được cửa sổ xử lý) |
@@ -134,19 +135,33 @@ App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ l
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `events.week` | Lịch tháng và Lịch tuần | Người theo dõi trở lên | `/events/tong-quan`, `/events/week`, `/events` | `events_overview`, `load_week`, `load_banquet_month`, `load_party_month`, `load_beo_week`, `upcoming_banquet` |
-| `events.match` | Ghép tiệc với phiếu BEO | Chỉ quản trị viên | — | `match_detail`, `confirm_party_match`, `set_party_match`, `clear_party_match`, `match_overview` |
-| `events.detail` | Chi tiết sự kiện | Người theo dõi trở lên | `/events/:id` | `get_event` |
-| `events.stage` | Màn hình sân khấu | Người theo dõi trở lên | `/events/:id/stage` | `get_stage` |
-| `events.pdf` | Xuất PDF | Người theo dõi trở lên | `/events/:id/pdf`, `/events/:id/layout-pdf`, `/events/:id/xem-beo`, `/events/:id/xem-layout` | — |
+| `events.overview` | Tổng quan | Người theo dõi trở lên | `/events/tong-quan` | `events_overview`, `events_summary` |
+| `events.week` | Lịch tuần | Người theo dõi trở lên | `/events/week` | `load_week`, `load_beo_week` |
+| `events.month` | Lịch tháng | Người theo dõi trở lên | `/events` | `load_party_month`, `load_banquet_month`, `upcoming_banquet` |
+| `events.match` | Khớp BEO | Chỉ quản trị viên | — | `match_detail`, `confirm_party_match`, `match_overview` |
+| `events.match_pick` | Chọn phiếu BEO | Chỉ quản trị viên | — | `set_party_match`, `clear_party_match` |
+| `events.detail` | Chi tiết tiệc | Người theo dõi trở lên | `/events/:id` | `get_event` |
+| `events.stage` | Mô phỏng sân khấu | Người theo dõi trở lên | `/events/:id/stage` | `get_stage` |
+| `events.beo` | Xem phiếu BEO / layout | Người theo dõi trở lên | `/events/:id/pdf`, `/events/:id/layout-pdf`, `/events/:id/xem-beo`, `/events/:id/xem-layout` | — |
+| `events.beo_download` | Tải phiếu BEO / layout | Người theo dõi trở lên | hai đường dẫn PDF với `?dl=1` (hàm tự kiểm) | — |
+| `events.ccdc` | CHECKS-CC-DC | Người theo dõi trở lên | `/events/checks-cc-dc` | `ccdc_so_luong`, `ccdc_cai_dat` |
+| `events.ccdc_edit` | Nhập thông số tiêu chuẩn | Người theo dõi trở lên (và quy tắc 9a) | — | `ccdc_luu_*`, `ccdc_xoa_thiet_bi`, `ccdc_nguoi_sua`, `ccdc_xac_nhan_doi_ma` |
+| `events.export` | Xuất file (CSV/Excel) | Người theo dõi trở lên | `/events/xuat` (tự kiểm thêm quyền xem lịch đó) | `ccdc_xuat_excel` |
+| `events.pdf` | (đã thay, 0041) | — | — | Không còn hàm nào dùng, giữ dữ liệu cũ |
 | `events.sync` | Đồng bộ lịch tiệc | Chỉ quản trị viên | — | `preview_banquet_sync`, `commit_banquet_sync` |
 
 #### Hồ sơ kỹ thuật (`hoso`)
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `hoso.view` | Xem hồ sơ | Người theo dõi trở lên | `/ho-so/tep/:id`, `/ho-so/*` | `hoso_overview`, `hoso_list`, `hoso_item` |
-| `hoso.add` | Thêm / gia hạn file hồ sơ | Người quản trị trở lên | `/ho-so/them` | `hoso_add_options` |
+| `hoso.overview` | Tổng quan | Người theo dõi trở lên | `/ho-so/tong-quan` | `hoso_overview`, `hoso_summary` |
+| `hoso.view` | Danh sách hồ sơ | Người theo dõi trở lên | `/ho-so` | `hoso_list`, `hoso_add_options` (tự kiểm quyền thêm) |
+| `hoso.detail` | Chi tiết hồ sơ | Người theo dõi trở lên | `/ho-so/:key…`; `/ho-so/tep/:id` tự kiểm: Chi tiết hồ sơ hoặc Hướng dẫn | `hoso_item` |
+| `hoso.add` | Thêm file / hồ sơ: Gia hạn | Người quản trị trở lên | `/ho-so/them` tự kiểm theo việc đang làm | — |
+| `hoso.add_new` | Thêm file / hồ sơ: Hạng mục mới | Người quản trị trở lên | `/ho-so/them` (như trên) | — |
+| `hoso.guide` | Hướng dẫn vận hành | Người theo dõi trở lên | `/ho-so/huong-dan…` | `hoso_hd_list`, `hoso_hd_file` |
+| `hoso.guide_add` | Thêm hướng dẫn | Người quản trị trở lên | `/ho-so/huong-dan/them` | `hoso_hd_options` |
+| `hoso.export` | Xuất file (CSV/Excel) | Người theo dõi trở lên | `/ho-so/xuat` (tự kiểm thêm Danh sách hồ sơ) | — |
 | `hoso.settings` | Nguồn dữ liệu Hồ sơ | Chỉ quản trị viên | — | `hoso_settings_get`, `hoso_settings_save`, `hoso_check` |
 
 #### Quét mail (`mail`)
@@ -369,7 +384,7 @@ Toàn bộ Lịch tiệc nằm trong `src/event_visual/` và chỉ lộ ra ngoà
 
 App `hoso`: danh mục hồ sơ đọc từ Google Sheet (tab "DANH MỤC HỒ SƠ"), file lưu ở Google Drive, thêm/gia hạn file ngay trong app rồi ghi ngược vào Sheet.
 Mã nằm hết trong `src/ho_so/`, lộ ra qua 4 cửa ở `src/ho_so/mod.rs`: `api` (hàm server `/api/hoso/...`), `pages` (`/ho-so`, `/ho-so/:key`), `ui` (panel Cài đặt → Nguồn dữ liệu → Hồ sơ kỹ thuật), `http` (`GET /ho-so/tep/{id}` xem/tải file, `POST /ho-so/them?meta=…` thêm/gia hạn, thân yêu cầu là chính file, tối đa 20 MB).
-- Tính năng: `hoso.view` (VIEWER), `hoso.add` (EDITOR), `hoso.settings` (ADMIN). Vai trò tối thiểu của từng hàm do chính hàm kiểm (`server/auth.rs`).
+- Tính năng: xem bảng tính năng, mục Hồ sơ kỹ thuật (tách theo trang và form phụ, 23/12/2026). Vai trò tối thiểu của từng hàm do chính hàm kiểm (`server/auth.rs`).
 - Thiết lập (ADMIN, Cài đặt → Nguồn dữ liệu): dán link/ID Sheet, tên tab, link/ID thư mục Drive gốc, ngưỡng "sắp hết hạn" (mặc định 60 ngày). Lưu trong bảng `ho_so_settings` (một dòng) — KHÔNG đưa ID thật vào code/test/git. Chia sẻ cả Sheet và thư mục gốc cho email Service Account (hiện ngay trong panel) với quyền Người chỉnh sửa; bật Google Drive API cho dự án chứa Service Account. Nút KIỂM TRA KẾT NỐI báo từng bước.
 - Cấu trúc Drive: thư mục gốc → thư mục theo Loại hồ sơ → thư mục theo tên Danh mục (so tên không phân biệt hoa thường và dấu). File ở ô "File" của Sheet = HIỆN HÀNH, các file khác trong thư mục = BẢN CŨ.
 - Ghi ngược Sheet: chỉ ghi các ô cần (Ngày bắt đầu, Ngày kết thúc, Đơn giá nếu nhập, File dạng chip Drive; dòng mới: STT, Danh mục, Loại, Mức độ, Tần suất, ngày, đơn giá, File, Ghi chú). **Không bao giờ ghi cột Tình trạng** (công thức mảng đầu cột của Sheet). Ghi nhật ký ở bảng `ho_so_log` (chỉ thêm, có trigger chặn sửa/xóa).
@@ -693,7 +708,7 @@ Cập nhật theo lần chạy gần nhất; xem lịch sử commit để biết
 - Bảng nhiều dòng: cố định dòng tiêu đề khi cuộn (lớp `sticky-head` trong `style/tailwind.css`, khung cuộn cao tối đa theo màn hình từ cỡ `md` trở lên). Trên điện thoại chưa cố định theo chiều dọc vì bảng đã cuộn ngang (chưa kiểm tra trên điện thoại thật).
 - Lịch Tuần: `BeoWeek.today` (giờ Việt Nam) cho biết ngày nào đã qua; ngày nhỏ hơn hôm nay thu gọn, tuần đã qua hoàn toàn thì mọi ngày là dòng thu gọn.
 
-> **TASK-151 (khoá đã tách):** `equipment_edit` và `history_edit` giữ trong danh mục (luật migration chỉ-THÊM) nhưng không còn hàm/route nào dùng; migration `0028_feature_split_maintenance.sql` chép cài đặt + ngoại lệ của khoá cũ sang khoá mới một lần. Khoá không có dòng trong "Cài đặt ứng dụng" (`UNMANAGED_FEATURES`/`UNMANAGED_APPS` trong `src/apps.rs`: Nhập CSV, Xuất PDF, Đồng bộ lịch tiệc, cài đặt Hồ sơ/MR, app Quét mail) dùng mặc định của code: công tắc/vai trò/ngoại lệ lưu trong database bị bỏ qua, giới hạn bộ phận vẫn áp. Task nào đưa dòng đó trở lại giao diện (189: Xuất PDF) phải gỡ khoá khỏi danh sách này.
+> **TASK-151 (khoá đã tách):** `equipment_edit` và `history_edit` giữ trong danh mục (luật migration chỉ-THÊM) nhưng không còn hàm/route nào dùng; migration `0028_feature_split_maintenance.sql` chép cài đặt + ngoại lệ của khoá cũ sang khoá mới một lần. Khoá không có dòng trong "Cài đặt ứng dụng" (`UNMANAGED_FEATURES`/`UNMANAGED_APPS` trong `src/apps.rs`: Nhập CSV, Xuất PDF, Đồng bộ lịch tiệc, cài đặt Hồ sơ/MR, app Quét mail) dùng mặc định của code: công tắc/vai trò/ngoại lệ lưu trong database bị bỏ qua, giới hạn bộ phận vẫn áp. Phiếu BEO có lại dòng trên giao diện bằng khoá mới `events.beo` (0041), `events.pdf` giữ nguyên trong danh sách này.
 
 
 ---

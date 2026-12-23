@@ -92,7 +92,7 @@ fn ItemBody(d: ItemDetail, add: RwSignal<Option<String>>) -> impl IntoView {
     let sel = RwSignal::new(d.files.first().map(|f| f.id.clone()));
     let key = d.row.key.clone();
     let can_add = d.can_add;
-    let show_add = move || can_add && feature_visible(features, Some("hoso.add"));
+    let show_add = move || can_add && (feature_visible(features, Some("hoso.add")) || feature_visible(features, Some("hoso.add_new")));
     let r = d.row.clone();
     let current = StoredValue::new(
         move || sel.get().and_then(|id| files.with_value(|fs| fs.iter().find(|f| f.id == id).cloned())),

@@ -466,7 +466,7 @@ pub async fn get_stage(id: i64) -> Result<StageView, ServerFnError> {
 }
 
 /// Lịch tháng của trang Lịch và trang chủ, dựng từ bảng tiệc Banquet (số tiệc, khách, sáng/chiều, sảnh theo ngày).
-/// Thuộc tính năng "Lịch" (`events.week`), không phải tính năng Banquet.
+/// Thuộc tính năng "Lịch tháng" (`events.month`).
 #[server(prefix = "/api/events")]
 pub async fn load_banquet_month(year: Option<i32>, month: Option<u32>) -> Result<MonthView, ServerFnError> {
     crate::event_visual::server::auth::require_user().await?;
@@ -536,12 +536,12 @@ pub struct EventsSummary {
     pub stage_check: i64,
 }
 
-/// Home card "Lịch tiệc". `None` = the user may not use `events.week` (card hidden).
+/// Home card "Lịch tiệc". `None` = the user may not use `events.overview` (card hidden).
 #[server(name = GetEventsSummary, prefix = "/api/events")]
 pub async fn events_summary() -> Result<Option<EventsSummary>, ServerFnError> {
     // AuthUser is needed for the feature check; SSR calls do not pass through the HTTP guard.
     let user = crate::api::auth::require_user().await?;
-    if !crate::api::auth::feature_allowed(&user, "events.week").await? {
+    if !crate::api::auth::feature_allowed(&user, "events.overview").await? {
         return Ok(None);
     }
     crate::event_visual::server::summary::summary().await.map(Some)
@@ -568,11 +568,11 @@ pub struct EventsOverview {
     pub near_total: i64,
 }
 
-/// `None` = không được dùng `events.week`. `ky`, `nam` lấy nguyên từ địa chỉ trang.
+/// `None` = không được dùng `events.overview`. `ky`, `nam` lấy nguyên từ địa chỉ trang.
 #[server(name = GetEventsOverview, prefix = "/api/events")]
 pub async fn events_overview(ky: Option<String>, nam: Option<i32>) -> Result<Option<EventsOverview>, ServerFnError> {
     let user = crate::api::auth::require_user().await?;
-    if !crate::api::auth::feature_allowed(&user, "events.week").await? {
+    if !crate::api::auth::feature_allowed(&user, "events.overview").await? {
         return Ok(None);
     }
     crate::event_visual::server::tong_quan::load(crate::components::ui::PeriodQuery::from_raw(ky.as_deref(), nam)).await.map(Some)

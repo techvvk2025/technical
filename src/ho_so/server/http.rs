@@ -51,8 +51,13 @@ pub struct FileQuery {
 }
 
 pub async fn file_handler(Path(id): Path<String>, Query(q): Query<FileQuery>, headers: HeaderMap) -> Response {
-    if super::auth::http_user(&headers).await.is_none() {
+    let Some(user) = super::auth::http_user(&headers).await else {
         return StatusCode::UNAUTHORIZED.into_response();
+    };
+    match super::auth::can_open_file(&user).await {
+        Ok(true) => {}
+        Ok(false) => return text(StatusCode::FORBIDDEN, "Bạn không được xem file này."),
+        Err(_) => return text(StatusCode::INTERNAL_SERVER_ERROR, "Lỗi hệ thống."),
     }
     if !(10..=100).contains(&id.len()) || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
         return StatusCode::NOT_FOUND.into_response();
@@ -127,6 +132,14 @@ pub async fn add_handler(Query(q): Query<AddQuery>, headers: HeaderMap, body: By
         Ok(r) => r,
         Err(_) => return outcome(StatusCode::BAD_REQUEST, false, "Yêu cầu không hợp lệ.".into(), None),
     };
+    // Quyền theo việc đang làm: gia hạn hồ sơ có sẵn hay tạo hạng mục mới
+    let allowed = match super::auth::add_rights(&user).await {
+        Ok((renew, new)) => if req.mode == "new" { new } else { renew },
+        Err(_) => return outcome(StatusCode::INTERNAL_SERVER_ERROR, false, "Lỗi hệ thống, vui lòng thử lại.".into(), None),
+    };
+    if !allowed {
+        return outcome(StatusCode::FORBIDDEN, false, super::auth::NO_ADD.into(), None);
+    }
     let s = match store::load(&pool()).await {
         Ok(s) => s,
         Err(e) => {

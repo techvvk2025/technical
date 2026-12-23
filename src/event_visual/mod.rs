@@ -39,6 +39,7 @@ pub mod ui {
 /// Đường dẫn thuần HTTP (ngoài Leptos), chỉ có trên server.
 #[cfg(feature = "ssr")]
 pub mod http {
+    pub use super::server::xuat_file::export_handler;
     pub use super::server::events::{layout_pdf_handler, pdf_handler, read_layout_pdf, read_pdf};
 }
 

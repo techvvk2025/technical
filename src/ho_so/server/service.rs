@@ -833,6 +833,9 @@ pub fn options_from(loaded: &Loaded, today: Ymd, soon: i64) -> AddOptions {
         freqs: distinct(t.rows.iter().map(|r| r.freq.as_str()).collect()),
         max_mb: MAX_UPLOAD_BYTES / 1_048_576,
         today: today.vn(),
+        // hàm server điền theo quyền của người đang mở
+        can_renew: true,
+        can_new: true,
     }
 }
 
