@@ -93,7 +93,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 23/12 | CHECKS-CC-DC bản điện thoại (cả 2 thẻ), thanh dưới tự cuộn tới tab đang mở. Chụp thử iPhone 13 giả lập, dữ liệu giả | nhánh `ccdc-dien-thoai` |
 | 23/12 | Trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ + mục menu; bảng 5 dòng ghi tổng số thật. 691 test qua; thử 4 tài khoản, máy tính 1366px + iPhone 13 giả lập, dữ liệu giả (Hồ sơ: số giả ở trình duyệt). Chưa thử Google thật, Render | nhánh `tong-quan-3-ung-dung` (merge commit này) |
 | 23/12 | Trang chủ: ô "Cần xử lý hôm nay" + trang cài đặt `/settings/can-xu-ly` (chỉ Admin), migration `0038`. 697 test qua; thử 4 tài khoản, máy tính 1366px + iPhone 13 giả lập, dữ liệu giả: lưu, đọc lại, bỏ hết ô tick. Chưa thử Google thật, Render | nhánh `can-xu-ly-hom-nay` (merge commit này) |
-| 23/12 | Ứng dụng Năng Lượng: đồng bộ 4 Sheet (chỉ đọc), Tổng quan, 4 trang số liệu, thẻ Trang chủ, Xuất Excel / CSV, Nguồn dữ liệu, Cài đặt ứng dụng, migration `0039` + `so_lieu_nang_luong/0001`. KET_QUA_TEST | nhánh `nang-luong` (merge commit này) |
+| 23/12 | Ứng dụng Năng Lượng: đồng bộ 4 Sheet (chỉ đọc), Tổng quan, 4 trang số liệu, thẻ Trang chủ, Xuất Excel / CSV, Nguồn dữ liệu, Cài đặt ứng dụng, migration `0039` + `so_lieu_nang_luong/0001`. 717 test qua, 0 hỏng, 4 bỏ qua; thử app thật với Sheet giả, máy tính + khung iPhone, không lỗi trình duyệt; build release giới hạn 7 GB: tiến trình cao nhất 4.677 MB, gồm cache 6.450 MB, không chạm trần. Chưa thử Google thật, Render, điện thoại thật | nhánh `nang-luong` (merge commit này) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 
