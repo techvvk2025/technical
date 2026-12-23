@@ -92,7 +92,7 @@ pub async fn dung_tong_quan(pool: &PgPool, p: Period, today: Day) -> Result<Tong
         ve("Nước thủy cục · Tổng/m3", NUOC_CAP),
         ve("Nước thải · Tổng/m3", NUOC_THAI),
     ];
-    Ok(TongQuan { co_nguon: co_nguon(pool, None).await?, o_so, bieu_do, dang_chay: p.contains(today) })
+    Ok(TongQuan { co_nguon: co_nguon(pool, None).await?, o_so, bieu_do })
 }
 
 pub async fn dung_the(pool: &PgPool, today: Day) -> Result<TheTrangChu, sqlx::Error> {

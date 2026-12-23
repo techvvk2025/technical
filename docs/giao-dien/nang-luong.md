@@ -13,7 +13,7 @@ Trạng thái: **đã chốt giao diện (người dùng xác nhận 16/12/2026,
 
 **Điểm tự chọn (chờ duyệt, 23/12/2026):**
 
-1. ~~Kỳ đang chạy chỉ so với cùng số ngày của kỳ kia~~ → **người dùng bỏ 23/12/2026**: so **tổng kỳ này với tổng cả kỳ kia**, tên kỳ luôn ghi năm ("tháng 11/2026"). Kỳ chưa hết thì dưới 6 ô số có dòng "Kỳ này chưa hết: đang so tổng tới nay với tổng cả kỳ kia." (dòng này là điểm tự chọn).
+1. ~~Kỳ đang chạy chỉ so với cùng số ngày của kỳ kia~~ → **người dùng bỏ 23/12/2026**: so **tổng kỳ này với tổng cả kỳ kia**, tên kỳ luôn ghi năm ("tháng 11/2026"). Không ghi chú gì khi kỳ chưa hết (người dùng bỏ dòng ghi chú 23/12/2026).
 2. App lấy tổng có sẵn trong Sheet, không tự tính lại. Thiếu ô tổng thì cảnh báo, ngày đó không vào Tổng quan.
 3. Dòng có ngày nhưng chưa gõ chỉ số đồng hồ: bỏ qua, không báo lỗi. Ngày sau hôm nay: báo lỗi, không lấy.
 4. Một ngày có 2 dòng trong Sheet: lấy dòng dưới, có cảnh báo. Có ở 2 nguồn cùng loại: lấy dòng đồng bộ sau.

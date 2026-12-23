@@ -53,8 +53,6 @@ pub struct TongQuan {
     pub co_nguon: bool,
     pub o_so: Vec<OSo>,
     pub bieu_do: Vec<BieuDo>,
-    /// Kỳ đang chạy (chưa hết): tổng tới nay so với tổng cả kỳ kia, trang ghi chú điều này
-    pub dang_chay: bool,
 }
 
 /// Thẻ Năng Lượng ở Trang chủ (tháng này).

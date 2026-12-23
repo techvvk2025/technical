@@ -44,7 +44,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
 - Đẩy dev `main` sang repo deploy và kiểm tra Render (mục 1).
-- Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L034. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
+- Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L037. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
 - Duyệt 11 điểm tự chọn Năng Lượng (`nang-luong.md`, đầu file).
 - Duyệt 7 điểm tự chọn và bổ sung 5 phần để trống của ghi ngược Sheet (`quan-tri.md` mục 1).
 - Ghi ngược Sheet cần Service Account có quyền **Người chỉnh sửa** ở Sheet Danh sách thiết bị và Lịch sử bảo trì.
@@ -52,6 +52,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
 - So các nhánh cũ chưa merge với `main` (23/12/2026): `check-thiet-bi` đã có đủ trong `main`; `fix-segmented-wrap` bỏ; `fix-plan-filters-clone` không cần nữa; `task-104-sheet-sources-ui` còn đoạn README hướng dẫn khóa JSON và mẫu `.env.example` chưa có trong `main` (lỗi HTML 400 trùng ý (6)); `banquet-source-in-settings` còn 3 ý (6)–(8) ở trên.
 
+- Duyệt 5 điểm tự chọn Tổng quan Lịch tiệc (`tong-quan.md` mục 4, 23/12/2026).
 - Duyệt 9 điểm tự chọn Hồ sơ (`ho-so.md` mục 4).
 - Duyệt 3 điểm tự chọn Lịch tuần, Mô phỏng (`lich-tiec.md` mục 4, ngày 22/12/2026).
 - Duyệt điểm tự chọn Hướng dẫn vận hành (15 điểm, `ho-so.md` mục 2 "Hướng dẫn vận hành").
@@ -99,6 +100,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 23/12 | Nút Ẩn ▴ / Hiện ▾ cho biểu đồ và bảng số liệu Năng Lượng (anh nhắc: thiếu); ghi ngược lên Sheet + Chờ duyệt ghi Sheet (Bảo trì), xóa dòng Sheet B6 B7, trùng ID 3a, migration `0040`. 723 test qua, 0 hỏng, 4 bỏ qua; thử app thật với Sheet giả có nhận ghi (thêm, sửa, xóa, xung đột, thiếu quyền, Ghi lại), máy tính + khung iPhone, không lỗi trình duyệt; build release giới hạn 7 GB: tiến trình cao nhất 4.812 MB, gồm cache 6.643 MB, không chạm trần. Chưa thử Google thật, Render, điện thoại thật | nhánh `ghi-nguoc-sheet` (merge commit này) |
 | 23/12 | Cài đặt ứng dụng: tách quyền theo form phụ, quyền Xuất file (Lịch tiệc, Hồ sơ, MAINTENANCE REQUIRED); Xuất Excel · CSV ở Lịch tháng, Lịch tuần, Danh sách hồ sơ; Người theo dõi xem và tải được phiếu BEO, Admin cấm từng người xem hoặc tải bằng Ngoại lệ; migration `0041`. 727 test qua, 0 hỏng, 4 bỏ qua; thử app thật bằng dữ liệu giả: 19 kiểm tra quyền và xuất file đều đúng, máy tính + khung iPhone, không lỗi trình duyệt; build release giới hạn 7 GB: tiến trình cao nhất 4.823 MB, gồm cache 6.484 MB, không chạm trần. Chưa thử Google thật, Render, điện thoại thật | nhánh `quyen-form-phu` (merge commit này) |
 | 23/12 | Mất kết nối: giữ menu, báo tiếng Việt, tự nối lại (L035); tên app Quản Lý Vận Hành; mỗi người tự xếp thứ tự thẻ, migration `0042`. 730 test qua, 0 hỏng, 4 bỏ qua; cắt mạng thử 7 trang trên iPhone 13 giả lập, dữ liệu giả; build release đo RAM: cao nhất 4.847 MB (tính cả cache 6.402 MB), dưới 7 GB | nhánh `ket-noi-ten-thu-tu` (merge commit này) |
+| 23/12 | Tổng quan Năng Lượng: so tổng với tổng, tên kỳ có năm (L036). Tổng quan Lịch tiệc theo kỳ, đếm phiếu BEO; Lịch tuần xem mọi tuần (L037). Xoá file BEO, layout của tiệc đã qua hơn 30 ngày, giữ thông tin. 730 test qua, kiểm trên app máy tính + iPhone giả lập; RAM build RAMRAM | nhánh `tong-quan-theo-ky` |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

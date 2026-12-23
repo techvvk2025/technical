@@ -102,7 +102,7 @@ async fn dong_bo_them_sua_xoa_va_doc_lai() {
     assert_eq!(ngay[2].so[1], Some(99.0));
 
     let tq = doc::dung_tong_quan(&p, ky, Day { year: 2026, month: 12, day: 23 }).await.unwrap();
-    assert!(tq.co_nguon && !tq.dang_chay);
+    assert!(tq.co_nguon);
     assert_eq!((tq.o_so.len(), tq.bieu_do.len()), (6, 4));
     assert_eq!((tq.o_so[2].ten.as_str(), tq.o_so[2].gia_tri), ("Nước thủy cục · Tổng/m3", Some(200.0)));
     assert_eq!(tq.o_so[0].gia_tri, None);
