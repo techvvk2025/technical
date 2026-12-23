@@ -112,7 +112,7 @@ fn Form(saved: TodoSettings) -> impl IntoView {
                     />
                     {move || row_count().is_none().then(|| view! { <span class="text-xs text-ui-danger">{format!("Từ 1 đến {ROW_COUNT_MAX}")}</span> })}
                 </label>
-                <label class="flex min-w-0 flex-1 flex-col gap-1 text-[13px] text-ui-ink-3 md:flex-none">
+                <label class="flex w-full min-w-0 flex-col gap-1 text-[13px] text-ui-ink-3 md:w-auto">
                     "Thứ tự"
                     <select class=format!("{FIELD} w-full md:w-[280px]") on:change=move |ev| by_app.set(event_target_value(&ev) == "app")>
                         <option value="due" selected=move || !by_app.get()>"Theo hạn – trễ lâu nhất lên đầu"</option>
