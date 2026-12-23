@@ -6,13 +6,13 @@ use crate::api::google_keys::GoogleKeyItem;
 use super::super::chung::app_labels;
 
 // `minmax(0,1fr)` in the one-column phone layout too: a long Google error wraps instead of widening the grid
-const ROW: &str = "grid grid-cols-[minmax(0,1fr)] gap-0.5 py-1 md:grid-cols-[150px_minmax(0,1fr)] md:gap-3";
-const ROW_LABEL: &str = "text-[11px] font-semibold text-ui-muted md:text-xs md:font-normal";
+const ROW: &str = "grid grid-cols-[minmax(0,1fr)] gap-0.5 py-1 md:grid-cols-[9.375rem_minmax(0,1fr)] md:gap-3";
+const ROW_LABEL: &str = "text-[0.6875rem] font-semibold text-ui-muted md:text-xs md:font-normal";
 
 fn step(n: u8, bold: &'static str, rest: &'static str) -> impl IntoView {
     view! {
         <li class="flex items-start gap-2">
-            <span class="inline-flex size-5 flex-none items-center justify-center rounded-full bg-ui-accent-2 text-[11px] font-bold text-ui-surface">{n}</span>
+            <span class="inline-flex size-5 flex-none items-center justify-center rounded-full bg-ui-accent-2 text-[0.6875rem] font-bold text-ui-surface">{n}</span>
             <span><b>{bold}</b>{rest}</span>
         </li>
     }
@@ -39,10 +39,10 @@ pub(super) fn KhoiLoi(
     };
     view! {
         <div class=if flat { "" } else { "rounded-[10px] border border-[#f2c9bb] bg-[#fff8f5] px-3 py-2.5" } data-testid="khoi-loi">
-            <p class="m-0 mb-1.5 text-[13px] font-bold text-ui-late-ink">
+            <p class="m-0 mb-1.5 text-[0.8125rem] font-bold text-ui-late-ink">
                 {format!("✖ Google từ chối \"{}\" — các ứng dụng dùng khóa này không đọc, ghi được", item.name)}
             </p>
-            <div class="text-[13px]">
+            <div class="text-[0.8125rem]">
                 {(!since.is_empty()).then(|| view! {
                     <div class=ROW><span class=ROW_LABEL>"Lần xảy ra"</span><span>{since.clone()}</span></div>
                 })}

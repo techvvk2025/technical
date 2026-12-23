@@ -99,12 +99,12 @@ pub(in super::super) fn ThemDb(on_close: Callback<()>) -> impl IntoView {
         };
         match tried.get() {
             Try::Idle => None,
-            Try::Checking => Some(view! { <p class="m-0 text-[13px] text-ui-muted">"Đang kiểm tra kết nối…"</p> }.into_any()),
+            Try::Checking => Some(view! { <p class="m-0 text-[0.8125rem] text-ui-muted">"Đang kiểm tra kết nối…"</p> }.into_any()),
             Try::Failed(reason) => Some(view! {
                 <p class=ERROR_BOX role="alert">{reason}</p>
             }.into_any()),
             Try::Ok(p) => Some(view! {
-                <div class="flex flex-col gap-1 rounded-[10px] border border-ui-line bg-ui-chip-soft px-3 py-2.5 text-[13px]" data-testid="ket-qua-kiem-tra">
+                <div class="flex flex-col gap-1 rounded-[10px] border border-ui-line bg-ui-chip-soft px-3 py-2.5 text-[0.8125rem]" data-testid="ket-qua-kiem-tra">
                     <b class="mb-0.5">"Kết quả kiểm tra"</b>
                     <div class="flex justify-between gap-3"><span class="text-ui-muted">"Kết nối"</span><span class="font-semibold text-[#1d5e37]">"✔ Kết nối được"</span></div>
                     {row("Máy chủ", p.host.clone())}
@@ -136,7 +136,7 @@ pub(in super::super) fn ThemDb(on_close: Callback<()>) -> impl IntoView {
                     </span>
                 </label>
                 {result_box}
-                <div class="flex items-start gap-2 rounded-[10px] bg-ui-accent-bg-soft px-3 py-2.5 text-[13px] text-ui-accent">
+                <div class="flex items-start gap-2 rounded-[10px] bg-ui-accent-bg-soft px-3 py-2.5 text-[0.8125rem] text-ui-accent">
                     <span>
                         "🔒 Sau khi lưu, địa chỉ kết nối (gồm mật khẩu) được cất trong database chính và không hiển thị lại. Database mới chưa có nhóm dữ liệu nào; đưa nhóm sang bằng nút \"Chuyển dữ liệu\"."
                     </span>

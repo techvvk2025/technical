@@ -7,10 +7,10 @@ use super::super::chung::{ERROR_BOX, NETWORK_ERROR, SMALL_BTN};
 use crate::components::toast::Toasts;
 use crate::event_visual::api::{mail_settings_check, MailActionResult, MailSettingsView};
 
-const PILL: &str = "inline-flex min-h-[22px] items-center rounded-full px-2 py-0.5 text-[11px] font-semibold";
-const PHONE_CHECK_BTN: &str = "min-h-10 flex-1 whitespace-nowrap rounded-[10px] border border-ui-line-strong bg-ui-surface px-3 text-[13px] text-ui-ink transition hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:opacity-60";
-const PHONE_EDIT_BTN: &str = "min-h-10 flex-1 whitespace-nowrap rounded-[10px] border border-[#0f5f63] bg-ui-surface px-3 text-[13px] font-semibold text-ui-accent transition hover:bg-ui-accent-bg-soft";
-const EDIT_BTN: &str = "min-h-[30px] whitespace-nowrap rounded-lg border border-[#0f5f63] bg-ui-surface px-2.5 text-xs font-semibold text-ui-accent transition hover:bg-ui-accent-bg-soft";
+const PILL: &str = "inline-flex min-h-[1.375rem] items-center rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold";
+const PHONE_CHECK_BTN: &str = "min-h-10 flex-1 whitespace-nowrap rounded-[10px] border border-ui-line-strong bg-ui-surface px-3 text-[0.8125rem] text-ui-ink transition hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:opacity-60";
+const PHONE_EDIT_BTN: &str = "min-h-10 flex-1 whitespace-nowrap rounded-[10px] border border-[#0f5f63] bg-ui-surface px-3 text-[0.8125rem] font-semibold text-ui-accent transition hover:bg-ui-accent-bg-soft";
+const EDIT_BTN: &str = "min-h-[1.875rem] whitespace-nowrap rounded-lg border border-[#0f5f63] bg-ui-surface px-2.5 text-xs font-semibold text-ui-accent transition hover:bg-ui-accent-bg-soft";
 
 /// Pill class, pill text for the mailbox status.
 pub(super) fn status_pill(v: &MailSettingsView) -> (&'static str, String) {
@@ -83,7 +83,7 @@ pub(super) fn KhoiMail(
     });
 
     view! {
-        <Transition fallback=|| view! { <p class="m-0 py-2 text-[13px] text-ui-muted">"Đang tải…"</p> }>
+        <Transition fallback=|| view! { <p class="m-0 py-2 text-[0.8125rem] text-ui-muted">"Đang tải…"</p> }>
             {move || Suspend::new(async move {
                 match mail.await {
                     Err(e) => view! { <p class=ERROR_BOX role="alert">{format!("Không tải được cấu hình mail. {}", crate::components::ui::err_text(&e))}</p> }.into_any(),
@@ -122,11 +122,11 @@ pub(super) fn KhoiMail(
                                         >
                                             {move || if pending.get() { "Đang kiểm tra…".to_string() } else { pill_text.clone() }}
                                         </span>
-                                        {show_time.then(|| view! { <span class="hidden text-[11px] text-ui-muted md:inline">{label.clone()}</span> })}
+                                        {show_time.then(|| view! { <span class="hidden text-[0.6875rem] text-ui-muted md:inline">{label.clone()}</span> })}
                                     </span>
                                     <span class="hidden items-center gap-1 md:flex">{desktop_buttons}</span>
                                 </div>
-                                {show_time.then(|| view! { <div class="-mt-1.5 text-[11px] text-ui-muted md:hidden">{format!("Kiểm tra {label}")}</div> })}
+                                {show_time.then(|| view! { <div class="-mt-1.5 text-[0.6875rem] text-ui-muted md:hidden">{format!("Kiểm tra {label}")}</div> })}
                                 <div class="flex flex-col md:grid md:grid-cols-4 md:gap-x-4 md:gap-y-3 md:py-1" data-testid="mail-thong-tin">
                                     {rows
                                         .into_iter()
@@ -135,7 +135,7 @@ pub(super) fn KhoiMail(
                                             let password_note = (name == "Mật khẩu" && value == "••••••••")
                                                 .then(|| view! { <span class="text-xs text-ui-muted">" (không hiển thị lại)"</span> });
                                             view! {
-                                                <div class="flex justify-between gap-2.5 border-t border-ui-line-soft py-1.5 text-[13px] first:border-t-0 md:flex-col md:justify-start md:gap-0.5 md:border-0 md:py-0">
+                                                <div class="flex justify-between gap-2.5 border-t border-ui-line-soft py-1.5 text-[0.8125rem] first:border-t-0 md:flex-col md:justify-start md:gap-0.5 md:border-0 md:py-0">
                                                     <span class="shrink-0 text-ui-muted md:text-xs">{name}</span>
                                                     <span class="min-w-0 text-right md:text-left">
                                                         <span class=mono_class>{value}</span>

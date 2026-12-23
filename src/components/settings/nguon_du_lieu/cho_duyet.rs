@@ -12,10 +12,10 @@ use super::chung::{kind_label, NETWORK_ERROR};
 pub(super) const HREF: &str = "/settings?tab=sources&o=bao-tri&xem=cho-duyet";
 const VE: &str = "/settings?tab=sources&o=bao-tri";
 const TH: &str = "whitespace-nowrap border-b border-ui-line px-2 py-1.5 text-left text-xs font-semibold text-ui-muted";
-const TD: &str = "border-b border-ui-line-soft px-2 py-1.5 align-middle text-[13px]";
+const TD: &str = "border-b border-ui-line-soft px-2 py-1.5 align-middle text-[0.8125rem]";
 const NUT: &str = "h-8 whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:opacity-60";
-const NUT_CHINH: &str = "h-9 whitespace-nowrap rounded-lg bg-ui-accent-2 px-4 text-[13px] font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60";
-const NUT_BO: &str = "h-9 whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-4 text-[13px] text-ui-late-ink hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:opacity-60";
+const NUT_CHINH: &str = "h-9 whitespace-nowrap rounded-lg bg-ui-accent-2 px-4 text-[0.8125rem] font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60";
+const NUT_BO: &str = "h-9 whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-4 text-[0.8125rem] text-ui-late-ink hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:opacity-60";
 
 /// `?xem=cho-duyet` trên URL.
 pub(super) fn dang_xem(search: &str) -> bool {
@@ -81,7 +81,7 @@ pub(super) fn ChoDuyetPanel(ds: Resource<Result<ChoDuyetData, ServerFnError>>, r
     view! {
         <div class="flex flex-col gap-2.5" data-testid="cho-duyet-ghi-sheet">
             <div>
-                <a href=VE class="text-[13px] text-ui-accent no-underline hover:underline">"← Nguồn dữ liệu"</a>
+                <a href=VE class="text-[0.8125rem] text-ui-accent no-underline hover:underline">"← Nguồn dữ liệu"</a>
                 <h2 class="m-0 mt-0.5 text-2xl font-bold text-ui-ink">"Chờ duyệt ghi Sheet"</h2>
             </div>
             <Transition fallback=|| view! { <TableSkeleton /> }>
@@ -112,7 +112,7 @@ fn DongChoGhi(cho_ghi: Vec<ChoGhi>, busy: Signal<bool>, on_ghi_lai: Callback<()>
             })
             .collect_view();
         view! {
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-ui-warn-bg px-3 py-2 text-[13px] text-ui-warn-ink" data-testid="cho-ghi">
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-ui-warn-bg px-3 py-2 text-[0.8125rem] text-ui-warn-ink" data-testid="cho-ghi">
                 <div class="min-w-0">{dong}</div>
                 <button type="button" class=NUT disabled=move || busy.get() on:click=move |_| on_ghi_lai.run(())>
                     "Ghi lại"
@@ -143,7 +143,7 @@ fn BangCho(
                     aria-pressed=move || (loc.get() == l).to_string()
                     class=move || {
                         let c = if loc.get() == l { "border-ui-accent-2 font-semibold text-ui-accent" } else { "border-transparent font-medium text-ui-muted" };
-                        format!("h-9 border-0 border-b-2 border-solid bg-transparent px-3 text-[13px] {c}")
+                        format!("h-9 border-0 border-b-2 border-solid bg-transparent px-3 text-[0.8125rem] {c}")
                     }
                     on:click=move |_| { loc.set(l); chon.set(Vec::new()); }
                 >
@@ -164,7 +164,7 @@ fn BangCho(
                     {tab}
                     <select
                         aria-label="Nhóm"
-                        class="h-8 rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-[13px] text-ui-ink"
+                        class="h-8 rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-[0.8125rem] text-ui-ink"
                         on:change=move |ev| { nhom_dlc.set(event_target_value(&ev) == "dlc"); chon.set(Vec::new()); }
                     >
                         <option value="" selected=move || !nhom_dlc.get()>"Mọi nhóm"</option>
@@ -183,7 +183,7 @@ fn BangCho(
                 </div>
             </div>
             <div class="bang-cuon overflow-x-auto">
-                <table class="w-full border-separate md:min-w-[820px] border-spacing-0">
+                <table class="w-full border-separate md:min-w-[51.25rem] border-spacing-0">
                     <thead>
                         <tr>
                             <th class=format!("{TH} w-8")><span class="sr-only">"Chọn"</span></th>
@@ -198,7 +198,7 @@ fn BangCho(
                         {move || {
                             let ds = hien();
                             if ds.is_empty() {
-                                view! { <tr><td colspan="6" class="px-2 py-6 text-center text-[13px] text-ui-muted">"Không có dòng nào chờ duyệt."</td></tr> }.into_any()
+                                view! { <tr><td colspan="6" class="px-2 py-6 text-center text-[0.8125rem] text-ui-muted">"Không có dòng nào chờ duyệt."</td></tr> }.into_any()
                             } else {
                                 ds.into_iter().map(|i| view! { <Dong i=i chon=chon busy=busy on_lam=on_lam /> }).collect_view().into_any()
                             }
@@ -266,7 +266,7 @@ fn Dong(i: ChoDuyetItem, chon: RwSignal<Vec<String>>, busy: Signal<bool>, on_lam
                     />
                 })}
             </td>
-            <td class=TD><span class=format!("inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2 text-[11px] font-semibold {mau}")>{nhan}</span></td>
+            <td class=TD><span class=format!("inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full px-2 text-[0.6875rem] font-semibold {mau}")>{nhan}</span></td>
             <td class=format!("{TD} whitespace-nowrap font-mono")>{i.ma.clone()}</td>
             <td class=format!("{TD} text-xs max-md:hidden")>{format!("Bảo trì · {}", i.nguon)}</td>
             <td class=format!("{TD} text-xs [overflow-wrap:anywhere]")>

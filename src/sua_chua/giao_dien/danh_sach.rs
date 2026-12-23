@@ -105,7 +105,7 @@ pub fn SuaChuaPage() -> impl IntoView {
         // Khối trên cố định khi cuộn (máy tính): tiêu đề và bộ lọc trên một dòng (sua-chua.md mục 2).
         <div class="dau-co-dinh">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 class="m-0 text-xl font-bold text-white md:text-[28px]">{crate::apps::SUACHUA_NAME}</h1>
+        <h1 class="m-0 text-xl font-bold text-white md:text-[1.75rem]">{crate::apps::SUACHUA_NAME}</h1>
         // Màn hình rộng: cạnh tiêu đề; máy tính hẹp hơn: ở hàng tab để tiêu đề và bộ lọc còn đủ một dòng;
         // điện thoại: dưới danh sách (khung PhieuSuaChua, MPhieuSuaChua)
         <div class="hidden 2xl:block"><ExportButtons query=export feature="suachua.export" path="/sua-chua/xuat" /></div>

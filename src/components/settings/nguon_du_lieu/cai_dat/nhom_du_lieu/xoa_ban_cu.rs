@@ -10,7 +10,7 @@ use super::super::chung::{CANCEL_BTN, DANGER_BTN, ERROR_BOX, NETWORK_ERROR};
 use super::super::database::DbCtx;
 use super::GroupsCtx;
 
-const ROW: &str = "grid grid-cols-1 gap-0.5 border-b border-ui-line-soft py-2 last:border-b-0 md:grid-cols-[130px_minmax(0,1fr)] md:gap-3";
+const ROW: &str = "grid grid-cols-1 gap-0.5 border-b border-ui-line-soft py-2 last:border-b-0 md:grid-cols-[8.125rem_minmax(0,1fr)] md:gap-3";
 
 #[component]
 pub(in super::super) fn XoaBanCu(item: DataGroupItem, on_close: Callback<()>) -> impl IntoView {
@@ -49,7 +49,7 @@ pub(in super::super) fn XoaBanCu(item: DataGroupItem, on_close: Callback<()>) ->
         <Dialog title=format!("Xóa bản cũ của \"{}\"?", item.name) on_close=on_close narrow=true>
             <div class="flex flex-col gap-3 px-5 pb-5 pt-4 text-sm" data-testid="hop-xoa-ban-cu">
                 {move || match info.value().get() {
-                    None => view! { <p class="m-0 text-[13px] text-ui-muted">"Đang đếm dữ liệu hai bên…"</p> }.into_any(),
+                    None => view! { <p class="m-0 text-[0.8125rem] text-ui-muted">"Đang đếm dữ liệu hai bên…"</p> }.into_any(),
                     Some(Err(_)) => view! { <p class=ERROR_BOX role="alert">{NETWORK_ERROR}</p> }.into_any(),
                     Some(Ok(Err(m))) => view! { <p class=ERROR_BOX role="alert">{m}</p> }.into_any(),
                     Some(Ok(Ok(o))) => {
@@ -62,24 +62,24 @@ pub(in super::super) fn XoaBanCu(item: DataGroupItem, on_close: Callback<()>) ->
                         view! {
                             <div class="flex flex-col" data-testid="so-lieu-ban-cu">
                                 <div class=ROW>
-                                    <span class="text-[13px] text-ui-muted">"Bản cũ sẽ xóa"</span>
+                                    <span class="text-[0.8125rem] text-ui-muted">"Bản cũ sẽ xóa"</span>
                                     <span><b>{o.old_name.clone()}</b>{format!(" · {} · {} dòng", size_text(o.old_bytes), count_text(o.old_rows))}</span>
                                 </div>
                                 <div class=ROW>
-                                    <span class="text-[13px] text-ui-muted">"Đang dùng"</span>
+                                    <span class="text-[0.8125rem] text-ui-muted">"Đang dùng"</span>
                                     <span><b>{o.new_name.clone()}</b>{format!(" · {} dòng · chuyển lúc {}", count_text(o.new_rows), o.moved_at)}</span>
                                 </div>
                                 <div class=ROW>
-                                    <span class="text-[13px] text-ui-muted">"Sau khi xóa"</span>
+                                    <span class="text-[0.8125rem] text-ui-muted">"Sau khi xóa"</span>
                                     <span>{after}</span>
                                 </div>
                             </div>
-                            <label class="flex cursor-pointer items-start gap-2 text-[13px]">
+                            <label class="flex cursor-pointer items-start gap-2 text-[0.8125rem]">
                                 <input type="checkbox" class="mt-0.5 size-4" data-testid="da-kiem-tra"
                                     prop:checked=move || checked.get() on:change=move |ev| checked.set(event_target_checked(&ev)) />
                                 <span>{label}</span>
                             </label>
-                            <div class="rounded-[10px] bg-ui-late-bg px-3 py-2.5 text-[13px] text-ui-late-ink">
+                            <div class="rounded-[10px] bg-ui-late-bg px-3 py-2.5 text-[0.8125rem] text-ui-late-ink">
                                 {format!("Bản cũ bị xóa khỏi {}, ", o.old_name)} <b>"không lấy lại được"</b> ". Việc xóa được ghi vào Nhật ký thay đổi."
                             </div>
                         }.into_any()

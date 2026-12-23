@@ -51,7 +51,7 @@ pub(super) fn size_cell(used: Option<i64>, limit: Option<i64>) -> AnyView {
         _ => view! {
             <div class="flex flex-col">
                 <b class="whitespace-nowrap">{size_text(used)}</b>
-                <span class="text-[11px] text-ui-muted">"Không rõ giới hạn"</span>
+                <span class="text-[0.6875rem] text-ui-muted">"Không rõ giới hạn"</span>
             </div>
         }
         .into_any(),
@@ -64,7 +64,7 @@ pub(super) fn group_chips(groups: &[String]) -> AnyView {
         return view! { <span class="text-xs text-ui-muted">"Chưa có dữ liệu"</span> }.into_any();
     }
     let chips = groups.iter().map(|g| view! { <span class=super::super::chung::APP_CHIP>{g.clone()}</span> }).collect_view();
-    view! { <div class="flex max-w-[260px] flex-wrap gap-1">{chips}</div> }.into_any()
+    view! { <div class="flex max-w-[16.25rem] flex-wrap gap-1">{chips}</div> }.into_any()
 }
 
 #[cfg(test)]

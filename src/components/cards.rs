@@ -12,7 +12,7 @@ pub fn StatCard(
     children: Children,
 ) -> impl IntoView {
     view! {
-        <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-slate-900/80">
+        <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-5 the-noi">
             <div class="flex items-center gap-3">
                 <div class=format!("flex size-9 shrink-0 items-center justify-center rounded-xl {tile_class}")>
                     <Icon kind=icon class="size-4" />
@@ -57,7 +57,7 @@ pub fn SourceLine(
 /// Dòng ghi chú nhỏ dưới các số liệu.
 #[component]
 pub fn CardNote(#[prop(into)] text: String) -> impl IntoView {
-    view! { <p class="pt-1 text-[11px] leading-snug text-slate-500">{text}</p> }
+    view! { <p class="pt-1 text-[0.6875rem] leading-snug text-slate-500">{text}</p> }
 }
 
 /// Danh sách số thiết bị theo nhóm bên dưới một thẻ số (tối đa `limit` nhóm, còn lại gộp thành một dòng "và N nhóm khác").

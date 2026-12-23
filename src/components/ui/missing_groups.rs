@@ -7,7 +7,7 @@ use leptos::prelude::*;
 pub fn MissingGroups(missing: Vec<String>) -> impl IntoView {
     (!missing.is_empty()).then(|| {
         view! {
-            <div class="mb-2 flex flex-wrap items-center gap-2 rounded-[10px] bg-[#fdf3dc] px-3 py-2 text-[13px] text-ui-warn-ink" data-testid="chua-tai-duoc">
+            <div class="mb-2 flex flex-wrap items-center gap-2 rounded-[10px] bg-[#fdf3dc] px-3 py-2 text-[0.8125rem] text-ui-warn-ink" data-testid="chua-tai-duoc">
                 <span>{format!("Chưa tải được: {}", missing.join(", "))}</span>
                 <span>"·"</span>
                 <button type="button" class="font-semibold underline" on:click=move |_| {

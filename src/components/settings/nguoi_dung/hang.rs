@@ -36,7 +36,7 @@ pub(super) fn AccountRow(
 
     view! {
         <tr class="group border-t border-ui-line-soft transition hover:bg-ui-chip-soft">
-            <td class="whitespace-nowrap px-2 py-1.5 text-[13px]">
+            <td class="whitespace-nowrap px-2 py-1.5 text-[0.8125rem]">
                 <span class="inline-flex items-center gap-1">
                     <b>{full_name}</b>
                     {is_me.then(me_pill)}
@@ -61,11 +61,12 @@ pub(super) fn AccountRow(
                     }}
                 </span>
             </td>
-            <td class="sticky right-0 whitespace-nowrap bg-ui-surface px-2 transition group-hover:bg-ui-chip-soft py-1.5 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]">
+            // Menu "⋯" đang mở: ô này phải nằm trên ô cùng cột của các dòng dưới, không thì menu bị che (L044)
+            <td class="sticky right-0 has-[[role=menu]]:z-30 whitespace-nowrap bg-ui-surface px-2 transition group-hover:bg-ui-chip-soft py-1.5 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]">
                 <div class="flex justify-end gap-1">
                     <button
                         type="button"
-                        class="min-h-[30px] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink hover:bg-ui-chip-soft"
+                        class="min-h-[1.875rem] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink hover:bg-ui-chip-soft"
                         on:click=move |_| on_edit.run(for_edit.clone())
                     >
                         "Sửa"

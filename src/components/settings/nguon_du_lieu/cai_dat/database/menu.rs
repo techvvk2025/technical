@@ -5,7 +5,7 @@ use leptos::prelude::*;
 
 use crate::api::databases::DatabaseItem;
 
-const ITEM: &str = "block w-full px-3.5 py-2 text-left text-[13px] text-ui-ink transition hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:bg-transparent";
+const ITEM: &str = "block w-full px-3.5 py-2 text-left text-[0.8125rem] text-ui-ink transition hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:bg-transparent";
 
 #[component]
 pub(super) fn MenuDb(
@@ -26,9 +26,9 @@ pub(super) fn MenuDb(
     let has_groups = !item.groups.is_empty();
     let is_main = item.is_main;
     let btn_class = if card {
-        "h-10 w-11 rounded-[10px] border border-ui-line-strong bg-ui-surface p-0 text-[13px] text-ui-ink transition hover:bg-ui-chip-soft"
+        "h-10 w-11 rounded-[10px] border border-ui-line-strong bg-ui-surface p-0 text-[0.8125rem] text-ui-ink transition hover:bg-ui-chip-soft"
     } else {
-        "min-h-[30px] w-8 rounded-lg border border-ui-line-strong bg-ui-surface p-0 text-xs text-ui-ink transition hover:bg-ui-chip-soft"
+        "min-h-[1.875rem] w-8 rounded-lg border border-ui-line-strong bg-ui-surface p-0 text-xs text-ui-ink transition hover:bg-ui-chip-soft"
     };
     view! {
         <div class="relative">
@@ -57,7 +57,7 @@ pub(super) fn MenuDb(
                                 view! {
                                     <button type="button" role="menuitem" class=ITEM disabled=true aria-disabled="true">
                                         "Xóa database"
-                                        <span class="block text-[11px] font-normal">"Chuyển hết nhóm dữ liệu đi trước"</span>
+                                        <span class="block text-[0.6875rem] font-normal">"Chuyển hết nhóm dữ liệu đi trước"</span>
                                     </button>
                                 }.into_any()
                             } else {

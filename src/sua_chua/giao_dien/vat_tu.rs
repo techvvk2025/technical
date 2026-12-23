@@ -20,9 +20,9 @@ pub(super) fn PartsRows(parts: RwSignal<Vec<PartInput>>, #[prop(into)] title: St
     let set = move |i: usize, f: Box<dyn FnOnce(&mut PartInput)>| parts.update(|v| if let Some(x) = v.get_mut(i) { f(x) });
     // Điện thoại: Loại 88px · Tên co giãn · Số lượng 52px · ×; có ô "Đã có" thì ô này xuống dòng dưới tên
     let grid = if with_have {
-        "grid grid-cols-[88px_minmax(0,1fr)_52px_2rem] items-center gap-1.5 sm:grid-cols-[110px_minmax(0,1fr)_80px_5rem_2rem] sm:gap-2"
+        "grid grid-cols-[5.5rem_minmax(0,1fr)_3.25rem_2rem] items-center gap-1.5 sm:grid-cols-[6.875rem_minmax(0,1fr)_5rem_5rem_2rem] sm:gap-2"
     } else {
-        "grid grid-cols-[88px_minmax(0,1fr)_52px_2rem] items-center gap-1.5 sm:grid-cols-[110px_minmax(0,1fr)_80px_2rem] sm:gap-2"
+        "grid grid-cols-[5.5rem_minmax(0,1fr)_3.25rem_2rem] items-center gap-1.5 sm:grid-cols-[6.875rem_minmax(0,1fr)_5rem_2rem] sm:gap-2"
     };
     view! {
         <div class="space-y-2 rounded-xl border border-white/10 bg-slate-950/40 p-3">

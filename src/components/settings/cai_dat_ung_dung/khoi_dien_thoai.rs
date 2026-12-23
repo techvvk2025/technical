@@ -31,11 +31,11 @@ fn Khoi(line: Line, scope: ScopeData, actions: Actions) -> impl IntoView {
     };
     let pad = if sub { " pl-4" } else { "" };
     let controls = if ctl.admin_only() {
-        view! { <span class="text-[13px] text-ui-muted">"Chỉ Admin"</span> }.into_any()
+        view! { <span class="text-[0.8125rem] text-ui-muted">"Chỉ Admin"</span> }.into_any()
     } else {
         let dept_label = dept_summary(&[item.departments.clone()], &scope.departments);
         view! {
-            <div class="flex flex-wrap items-center gap-2 text-[13px]">
+            <div class="flex flex-wrap items-center gap-2 text-[0.8125rem]">
                 <label class="flex items-center gap-1">
                     <RoleCell allowed=true checked=ctl.has_role("EDITOR") busy=busy on_change=ctl.on_role("EDITOR") aria=format!("Quản trị: {label}") />
                     "Quản trị"

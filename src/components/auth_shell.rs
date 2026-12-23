@@ -1,7 +1,10 @@
 use leptos::prelude::*;
 
 use super::icons::{Icon, IconKind};
+use super::mua::LoiChuc;
 
+/// Khung của trang đăng nhập và đổi mật khẩu: nền sáng, thẻ nổi khối có dải tên màu của app
+/// (`docs/giao-dien/tieu-chuan-thiet-ke.md` mục 9).
 #[component]
 pub fn AuthShell(
     title: &'static str,
@@ -9,20 +12,20 @@ pub fn AuthShell(
     children: Children,
 ) -> impl IntoView {
     view! {
-        <div class="relative flex min-h-screen [color-scheme:dark] items-center justify-center overflow-hidden bg-[#0a0f1c] px-4 py-10 text-slate-100">
-            <div class="pointer-events-none fixed -top-40 left-1/3 size-[40rem] rounded-full bg-cyan-500/10 blur-3xl"></div>
-            <div class="pointer-events-none fixed -bottom-40 right-0 size-[36rem] rounded-full bg-blue-600/10 blur-3xl"></div>
-
-            <div class="relative w-full max-w-md animate-fade-up rounded-[2rem] border border-white/10 bg-white/[0.03] p-8 shadow-[0_20px_80px_rgba(0,0,0,0.45)] backdrop-blur-sm">
-                <div class="mb-6 flex items-center gap-3">
-                    <div class="flex size-11 items-center justify-center rounded-2xl bg-cyan-400 text-slate-950">
+        <div class="nen-dang-nhap flex min-h-dvh flex-col items-center justify-center gap-5 px-4 py-8 text-ui-ink">
+            <LoiChuc />
+            <div class="the-dang-nhap w-full max-w-md animate-fade-up overflow-hidden rounded-2xl bg-ui-surface">
+                <div class="dai-dang-nhap flex items-center gap-3 px-6 py-4 text-ui-surface">
+                    <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ui-surface text-ui-accent shadow-md">
                         <Icon kind=IconKind::Equipment />
                     </div>
-                    <p class="text-base font-semibold text-white">{crate::home::config::APP_NAME}</p>
+                    <p class="m-0 text-lg font-bold">{crate::home::config::APP_NAME}</p>
                 </div>
-                <h1 class="text-2xl font-semibold tracking-tight text-white">{title}</h1>
-                <p class="mb-6 mt-1 text-sm text-slate-400">{subtitle}</p>
-                {children()}
+                <div class="px-6 pb-7 pt-5">
+                    <h1 class="m-0 text-2xl font-bold">{title}</h1>
+                    <p class="mb-5 mt-1 text-sm text-ui-muted">{subtitle}</p>
+                    {children()}
+                </div>
             </div>
         </div>
     }

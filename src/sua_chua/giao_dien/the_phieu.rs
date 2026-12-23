@@ -85,7 +85,7 @@ pub(super) fn RepairRow(
         None => format!("Báo {}", item.reported_at),
     };
     view! {
-        <div class=format!("rounded-2xl border border-white/10 bg-slate-900/60 p-3.5 sm:p-4 {}", age_border(item.age_level))>
+        <div class=format!("the-noi rounded-2xl border border-white/10 bg-slate-900/60 p-3.5 sm:p-4 {}", age_border(item.age_level))>
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">

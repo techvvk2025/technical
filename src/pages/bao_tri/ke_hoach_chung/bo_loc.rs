@@ -10,7 +10,7 @@ use crate::components::ui::{FilterBox, FilterBoxPlaceholder};
 
 // Phone: grid [Loại | Nhóm | Xóa bộ lọc] with 38px boxes. Desktop: one flexible wrapping row.
 const BLOCK_CLASS: &str = "order-4 col-span-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1.5 md:order-2 md:col-auto md:flex md:min-w-0 md:flex-auto md:flex-wrap md:gap-x-3 md:gap-y-2";
-const CLEAR_CLASS: &str = "h-9 whitespace-nowrap bg-transparent px-1 text-[13px] text-ui-ink-3 underline md:h-[34px] md:px-3 md:text-sm";
+const CLEAR_CLASS: &str = "h-9 whitespace-nowrap bg-transparent px-1 text-[0.8125rem] text-ui-ink-3 underline md:h-[2.125rem] md:px-3 md:text-sm";
 
 /// Same size as the real block while the options load.
 #[component]

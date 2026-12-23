@@ -23,10 +23,10 @@ fn body(d: RecordsOverview) -> AnyView {
         .into_iter()
         .map(|(name, need, total)| {
             view! {
-                <div class="grid grid-cols-[110px_minmax(0,1fr)_64px] items-center gap-2 text-[13px] md:grid-cols-[130px_minmax(0,1fr)_72px] md:gap-2.5">
+                <div class="noi-3d nen -mx-2 px-2 py-1 grid grid-cols-[6.875rem_minmax(0,1fr)_4rem] items-center gap-2 text-[0.8125rem] md:grid-cols-[8.125rem_minmax(0,1fr)_4.5rem] md:gap-2.5">
                     <span class="[overflow-wrap:anywhere]">{name}</span>
                     <div class="h-2.5 overflow-hidden rounded-[5px] bg-ui-line-soft">
-                        <div class="h-full bg-[var(--app,#0f5f63)]" style=format!("width: {}%", need * 100 / max)></div>
+                        <div class="thanh-3d h-full rounded-[5px] bg-[var(--app,#0f5f63)]" style=format!("width: {}%", need * 100 / max)></div>
                     </div>
                     <span class="text-right text-ui-ink-3">{format!("{need} / {total}")}</span>
                 </div>

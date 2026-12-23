@@ -54,7 +54,7 @@ fn PreviewBody() -> impl IntoView {
     view! {
         <div class="flex flex-col gap-6">
             <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <h1 class="m-0 text-2xl font-bold md:text-[28px]">"Mẫu giao diện"</h1>
+                <h1 class="m-0 text-2xl font-bold md:text-[1.75rem]">"Mẫu giao diện"</h1>
                 <PeriodSelect app="maintenance" />
             </div>
             <Suspense fallback=|| view! { <p class="text-sm text-ui-muted">"Đang tải…"</p> }>
@@ -82,7 +82,7 @@ fn PreviewBody() -> impl IntoView {
 
             <section class="flex max-w-sm flex-col gap-2">
                 <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Ô ngày"</h2>
-                <label class="flex flex-col gap-1 text-[13px] text-ui-ink-3">
+                <label class="flex flex-col gap-1 text-[0.8125rem] text-ui-ink-3">
                     <span>"Ngày thử"</span>
                     <DateInput value=date_value invalid=date_invalid id="mau-ngay" />
                 </label>
@@ -100,7 +100,7 @@ fn PreviewBody() -> impl IntoView {
 
             <section class="flex max-w-sm flex-col gap-2">
                 <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Ô ngày có giá trị sẵn"</h2>
-                <label class="flex flex-col gap-1 text-[13px] text-ui-ink-3">
+                <label class="flex flex-col gap-1 text-[0.8125rem] text-ui-ink-3">
                     <span>"Ngày có sẵn"</span>
                     <DateInput value=preset_date id="mau-ngay-san" name="ngay-mau" />
                 </label>
@@ -108,7 +108,7 @@ fn PreviewBody() -> impl IntoView {
 
             <section class="flex max-w-sm flex-col gap-2">
                 <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Ô chọn thiết bị (60 thiết bị giả)"</h2>
-                <label class="flex flex-col gap-1 text-[13px] text-ui-ink-3" for="mau-thiet-bi">
+                <label class="flex flex-col gap-1 text-[0.8125rem] text-ui-ink-3" for="mau-thiet-bi">
                     <span>"Thiết bị (ID)"</span>
                 </label>
                 <DevicePicker devices=sample_devices chosen=picked invalid=picker_invalid id="mau-thiet-bi" />
@@ -126,7 +126,7 @@ fn PreviewBody() -> impl IntoView {
             <section class="flex max-w-sm flex-col gap-2">
                 <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Cửa sổ (Esc đóng cửa sổ trên cùng)"</h2>
                 <div>
-                    <button type="button" id="mau-mo-cua-so" class="rounded-lg border border-ui-line-strong bg-ui-surface px-3 py-2 text-[13px]" on:click=move |_| dlg_a.set(true)>
+                    <button type="button" id="mau-mo-cua-so" class="rounded-lg border border-ui-line-strong bg-ui-surface px-3 py-2 text-[0.8125rem]" on:click=move |_| dlg_a.set(true)>
                         "Mở cửa sổ"
                     </button>
                 </div>
@@ -134,7 +134,7 @@ fn PreviewBody() -> impl IntoView {
                     <Dialog title="Cửa sổ A" on_close=Callback::new(move |_| { dlg_b.set(false); dlg_a.set(false); })>
                         <div class="flex flex-col gap-3 p-4">
                             <p class="m-0 text-sm">"Cửa sổ ngoài."</p>
-                            <button type="button" id="mau-mo-cua-so-con" class="rounded-lg border border-ui-line-strong px-3 py-2 text-[13px]" on:click=move |_| dlg_b.set(true)>
+                            <button type="button" id="mau-mo-cua-so-con" class="rounded-lg border border-ui-line-strong px-3 py-2 text-[0.8125rem]" on:click=move |_| dlg_b.set(true)>
                                 "Mở cửa sổ con"
                             </button>
                         </div>
@@ -149,7 +149,7 @@ fn PreviewBody() -> impl IntoView {
 
             <section class="flex flex-col gap-2">
                 <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Khung thẻ"</h2>
-                <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(13.75rem,1fr))] gap-4">
                     <CardFrame title="Bảo trì" scope=scope href="/bao-tri/tong-quan">
                         <Suspense fallback=|| view! { <CardLoading /> }>
                             <CardStats stats=vec![
@@ -216,7 +216,7 @@ fn PreviewBody() -> impl IntoView {
             </section>
             <section class="flex flex-col gap-2">
                 <h2 class="m-0 text-sm font-bold text-ui-ink-3">"Ô số và khung khối (Tổng quan)"</h2>
-                <div class="grid grid-cols-2 gap-2 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] md:gap-3" data-testid="stat-tiles">
+                <div class="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:[&>*]:flex-[1_1_11.25rem] md:gap-3" data-testid="stat-tiles">
                     <StatTile label="Kế hoạch" value=240 />
                     <StatTile label="Đã hoàn thành" value=1500 />
                     <StatTile label="Sắp đến hạn" value=1234567 />

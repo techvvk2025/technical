@@ -5,14 +5,14 @@ use leptos::prelude::*;
 
 use crate::api::plan::PlanCell;
 
-const BASE: &str = "inline-flex h-[22px] min-w-9 items-center justify-center rounded-[5px]";
+const BASE: &str = "inline-flex h-[1.375rem] min-w-9 items-center justify-center rounded-[5px]";
 
 #[component]
 pub fn PlanCellView(cell: PlanCell) -> impl IntoView {
     match cell {
         PlanCell::Empty => view! { <span class=format!("{BASE} text-[#a3a8ad]")>"·"</span> }.into_any(),
         PlanCell::Done { label, tip } => view! {
-            <span title=tip class=format!("{BASE} bg-[#e5f2ea] text-[11px] font-semibold text-[#1d5e37]")>{label}</span>
+            <span title=tip class=format!("{BASE} bg-[#e5f2ea] text-[0.6875rem] font-semibold text-[#1d5e37]")>{label}</span>
         }
         .into_any(),
         PlanCell::Due { overdue, tip } => {

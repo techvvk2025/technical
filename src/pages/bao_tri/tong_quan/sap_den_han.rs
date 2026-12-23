@@ -22,9 +22,9 @@ pub fn UpcomingList(total: i64, rows: Vec<DueRow>) -> impl IntoView {
                 let border = if i == last { "" } else { "border-b border-ui-line-soft" };
                 view! {
                     <tr>
-                        <td class=format!("px-3.5 py-[11px] {border}")>{r.code.clone()}</td>
-                        <td class=format!("px-3.5 py-[11px] [overflow-wrap:anywhere] {border}")>{r.name.clone()}</td>
-                        <td class=format!("px-3.5 py-[11px] {border}")>
+                        <td class=format!("px-3.5 py-[0.6875rem] {border}")>{r.code.clone()}</td>
+                        <td class=format!("px-3.5 py-[0.6875rem] [overflow-wrap:anywhere] {border}")>{r.name.clone()}</td>
+                        <td class=format!("px-3.5 py-[0.6875rem] {border}")>
                             <span class="whitespace-nowrap rounded-full bg-ui-due-bg px-2 py-[3px] text-xs text-ui-ink-3">{r.due.clone()}</span>
                         </td>
                     </tr>
@@ -47,12 +47,12 @@ pub fn UpcomingList(total: i64, rows: Vec<DueRow>) -> impl IntoView {
             .collect_view();
         view! {
             <div class="hidden overflow-x-auto px-1.5 pb-1.5 md:block">
-                <table class="w-full min-w-[320px] border-collapse text-sm">
+                <table class="w-full min-w-[20rem] border-collapse text-sm">
                     <thead>
                         <tr class="text-left text-xs font-semibold text-ui-muted">
-                            <th class="w-[14%] border-b border-ui-line-soft px-3.5 py-[11px] font-semibold">"Mã"</th>
-                            <th class="w-[56%] border-b border-ui-line-soft px-3.5 py-[11px] font-semibold">"Thiết bị"</th>
-                            <th class="w-[24%] border-b border-ui-line-soft px-3.5 py-[11px] font-semibold">"Hạn"</th>
+                            <th class="w-[14%] border-b border-ui-line-soft px-3.5 py-[0.6875rem] font-semibold">"Mã"</th>
+                            <th class="w-[56%] border-b border-ui-line-soft px-3.5 py-[0.6875rem] font-semibold">"Thiết bị"</th>
+                            <th class="w-[24%] border-b border-ui-line-soft px-3.5 py-[0.6875rem] font-semibold">"Hạn"</th>
                         </tr>
                     </thead>
                     <tbody>{table_rows}</tbody>

@@ -12,6 +12,7 @@ mod hang_ung_dung;
 mod khoi_dien_thoai;
 mod ngoai_le;
 mod o_ung_dung;
+mod theo_mua;
 mod thu_tu;
 mod xem_thu;
 
@@ -79,6 +80,7 @@ pub fn AppsPanel() -> impl IntoView {
                     view! { <DauTrang accounts=data.accounts person=person /> }
                 })}
             </Transition>
+            <theo_mua::TheoMua />
             <Transition fallback=|| ()>
                 {move || Suspend::new(async move {
                     let keys = preview.await;

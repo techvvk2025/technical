@@ -180,7 +180,7 @@ pub fn scroll_into_view(selector: &str) {
     }
 }
 
-/// Bottom edge (px from the viewport top) of the phone top bar `header.mobile-top-bar`; 0 when it is hidden (>= 768px),
+/// Bottom edge (px from the viewport top) of the phone top bar `header.mobile-top-bar`; 0 when it is hidden (>= 1024px),
 /// missing, or scrolled out of view. Browser only; on the server it is always 0.
 pub fn top_bar_bottom() -> f64 {
     #[cfg(feature = "hydrate")]
@@ -244,4 +244,9 @@ pub fn select_text(selector: &str) {
     {
         let _ = selector;
     }
+}
+
+/// Chữ to gấp mấy lần cỡ 16px theo bề ngang màn hình: cùng công thức `html { font-size }` ở `style/tailwind.css`.
+pub fn he_so_chu(view_w: f64) -> f64 {
+    if view_w < 1600.0 { 1.0 } else { ((6.0 + 0.00625 * view_w) / 16.0).clamp(1.0, 1.625) }
 }

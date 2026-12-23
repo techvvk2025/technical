@@ -5,7 +5,7 @@ use crate::api::settings::{AuditFilter, AuditPage};
 use super::hang::AuditRow;
 use super::the::TheNhatKy;
 
-const PAGER_BTN: &str = "whitespace-nowrap rounded-md px-2 py-1 text-[13px] text-ui-ink-3 enabled:hover:bg-ui-bg disabled:opacity-40";
+const PAGER_BTN: &str = "whitespace-nowrap rounded-md px-2 py-1 text-[0.8125rem] text-ui-ink-3 enabled:hover:bg-ui-bg disabled:opacity-40";
 const TH: &str = "border-b border-ui-line px-2 py-1.5 text-left text-xs font-semibold text-ui-muted";
 
 #[component]
@@ -38,7 +38,7 @@ pub(super) fn AuditTable(data: AuditPage, filter: RwSignal<AuditFilter>) -> impl
         </section>
         <div class="flex flex-col gap-2 md:hidden">{cards}</div>
         {(!empty).then(|| view! {
-            <div class="flex items-center justify-between gap-2 px-2.5 py-2 text-[13px] text-ui-ink-3">
+            <div class="flex items-center justify-between gap-2 px-2.5 py-2 text-[0.8125rem] text-ui-ink-3">
                 <span>{format!("{first}–{last} / {total}")}</span>
                 <div class="flex items-center gap-2">
                     <button

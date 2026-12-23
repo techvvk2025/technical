@@ -8,6 +8,7 @@ use leptos_router::{
 use crate::api::apps::{my_apps, my_features};
 use crate::api::auth::current_user;
 use crate::components::layout::AppLayout;
+use crate::components::mua::{HinhRoi, SeasonContext};
 use crate::components::slow_hint::{RoutingMarker, SlowSpinner};
 use crate::pages::{
     change_password::ChangePasswordPage,
@@ -67,6 +68,9 @@ pub fn App() -> impl IntoView {
     let features = Resource::new(|| (), |_| my_features());
     provide_context(FeaturesContext(features));
 
+    // Mùa đang hiện (Giáng Sinh, Tết…): cả trang đăng nhập
+    provide_context(SeasonContext { now: Resource::new(|| (), |_| crate::api::mua::mua_hien_tai()), preview: RwSignal::new(None) });
+
     // Cờ "đang chuyển trang": Router bật khi bắt đầu điều hướng, tắt khi trang mới đã tải xong
     let (is_routing, set_is_routing) = signal(false);
 
@@ -81,6 +85,7 @@ pub fn App() -> impl IntoView {
             {move || is_routing.get().then(|| view! { <RoutingMarker /> })}
             // Vòng xoay duy nhất của cả ứng dụng: hiện khi có khung xương/dấu chuyển trang (data-slow-hint) nằm trên trang >= 2 giây
             <SlowSpinner />
+            <HinhRoi is_routing />
             // Đường dẫn không khớp route nào (và không phải file tĩnh) -> trang 404 trong khung giao diện
             <Routes fallback=|| view! { <crate::pages::not_found::NotFoundFrame /> }>
                 // Hai trang này không có sidebar/header

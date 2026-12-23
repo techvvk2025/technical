@@ -17,7 +17,7 @@ pub enum FormMode {
 
 pub const FREQUENCIES: [&str; 4] = ["1 tháng", "3 tháng", "6 tháng", "1 năm"];
 
-const LABEL: &str = "mb-1 block text-[13px] text-ui-ink-3";
+const LABEL: &str = "mb-1 block text-[0.8125rem] text-ui-ink-3";
 const FIELD: &str = "h-10 w-full rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink focus:border-ui-accent-2 focus:outline-none";
 
 /// One `<select>` option list: the chosen value is kept even when it is not in `values`.
@@ -136,7 +136,7 @@ pub fn FormThietBi(
                 {editing
                     .then(|| {
                         view! {
-                            <p class="m-0 text-[13px] text-ui-muted">
+                            <p class="m-0 text-[0.8125rem] text-ui-muted">
                                 "Thiết bị " <b class="font-mono text-ui-accent">{fixed_code}</b>
                             </p>
                         }

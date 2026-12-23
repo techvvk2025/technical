@@ -11,7 +11,7 @@ use super::thu_tu::{dept_summary, Line};
 
 // Header cells may wrap and padding shrinks below 1024px so the table fits the 516px content at 768px
 const TH_CLASS: &str = "border-b border-ui-line px-1.5 py-1.5 text-xs font-semibold leading-tight text-ui-muted lg:px-2";
-const TD_CLASS: &str = "border-b border-ui-line-soft px-1.5 py-1.5 align-middle text-[13px] lg:px-2";
+const TD_CLASS: &str = "border-b border-ui-line-soft px-1.5 py-1.5 align-middle text-[0.8125rem] lg:px-2";
 
 #[component]
 pub(super) fn BangTinhNang(lines: Vec<Line>, scope: ScopeData, app_on: bool, actions: Actions) -> impl IntoView {

@@ -12,7 +12,7 @@ use crate::components::format::fmt_int;
 use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
 
-const CHON: &str = "h-9 w-full min-w-[150px] rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-[13px] text-ui-ink";
+const CHON: &str = "h-9 w-full min-w-[9.375rem] rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-[0.8125rem] text-ui-ink";
 
 fn so(n: usize) -> String {
     fmt_int(n as i64)
@@ -403,7 +403,7 @@ fn Buoc3(cot: StoredValue<Vec<crate::api::du_lieu_chung::Cot>>, xem: RwSignal<Op
                 </p>
                 <h3 class="mb-1 mt-4 text-sm font-semibold text-ui-ink">"5 dòng đầu sau khi ghép"</h3>
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[860px] border-separate border-spacing-0"><thead><tr>{dau}</tr></thead><tbody>{dong}</tbody></table>
+                    <table class="w-full min-w-[53.75rem] border-separate border-spacing-0"><thead><tr>{dau}</tr></thead><tbody>{dong}</tbody></table>
                 </div>
                 {(so_loi > 0).then(|| view! {
                     <h3 class="mb-1 mt-4 text-sm font-semibold text-ui-ink">"Dòng lỗi"</h3>

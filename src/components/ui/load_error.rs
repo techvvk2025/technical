@@ -49,7 +49,7 @@ mod tests {
             username: "u".into(),
             full_name: "U".into(),
             role: role.into(),
-            must_change_password: false, card_order: Vec::new(),
+            must_change_password: false, card_order: Vec::new(), season_off: false,
         }))
     }
 

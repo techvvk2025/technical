@@ -8,8 +8,8 @@ use super::chung::{group_chips, size_cell, status_text};
 use super::kiem_tra::use_check;
 use super::menu::MenuDb;
 
-const TD: &str = "border-b border-ui-line-soft p-2 align-middle text-[13px]";
-pub(super) const MAIN_BADGE: &str = "inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full bg-ui-accent-2 px-[7px] text-[11px] font-semibold text-ui-surface";
+const TD: &str = "border-b border-ui-line-soft p-2 align-middle text-[0.8125rem]";
+pub(super) const MAIN_BADGE: &str = "inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full bg-ui-accent-2 px-[7px] text-[0.6875rem] font-semibold text-ui-surface";
 
 #[component]
 pub(super) fn HangDb(
@@ -31,13 +31,13 @@ pub(super) fn HangDb(
                 </span>
             </td>
             <td class=TD>
-                <div class="max-w-[240px] break-all font-mono text-[11px]">{item.host.clone()}</div>
-                <div class="text-[11px] text-ui-muted">{item.provider.clone()}</div>
+                <div class="max-w-[15rem] break-all font-mono text-[0.6875rem]">{item.host.clone()}</div>
+                <div class="text-[0.6875rem] text-ui-muted">{item.provider.clone()}</div>
             </td>
             <td class=TD>
-                <span class=format!("inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2 text-[11px] font-bold {pill}")>{text}</span>
+                <span class=format!("inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full px-2 text-[0.6875rem] font-bold {pill}")>{text}</span>
                 {(!sub.is_empty()).then(|| view! {
-                    <div class=format!("mt-0.5 text-[11px] {}", if failing { "text-ui-late-ink" } else { "text-ui-muted" })>{sub.clone()}</div>
+                    <div class=format!("mt-0.5 text-[0.6875rem] {}", if failing { "text-ui-late-ink" } else { "text-ui-muted" })>{sub.clone()}</div>
                 })}
             </td>
             <td class=TD>{size_cell(item.used_bytes, item.limit_bytes)}</td>
@@ -54,7 +54,7 @@ pub(super) fn HangDb(
         {failing.then(|| view! {
             <tr>
                 <td colspan="6" class="border-b border-ui-line-soft px-2 pb-2.5">
-                    <p class="m-0 rounded-lg bg-ui-late-bg px-3 py-2 text-[13px] text-ui-late-ink">{item.last_error.clone()}</p>
+                    <p class="m-0 rounded-lg bg-ui-late-bg px-3 py-2 text-[0.8125rem] text-ui-late-ink">{item.last_error.clone()}</p>
                 </td>
             </tr>
         })}

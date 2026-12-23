@@ -37,7 +37,7 @@ pub fn KeHoachNamPage() -> impl IntoView {
             // Phone: [title | Năm] / filter grid / Export on the right. Desktop: one wrapping row, `order-*` keeps
             // title, filters, [Năm + Export].
             <header class="dau-co-dinh grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:flex md:flex-wrap md:justify-between md:gap-x-3">
-                <h1 class="m-0 whitespace-nowrap text-xl font-bold md:order-1 md:text-[28px]">"Kế hoạch bảo trì năm"</h1>
+                <h1 class="m-0 whitespace-nowrap text-xl font-bold md:order-1 md:text-[1.75rem]">"Kế hoạch bảo trì năm"</h1>
                 <Transition fallback=|| view! { <BoLocPlaceholder /> }>
                     {move || Suspend::new(async move {
                         match data.await {

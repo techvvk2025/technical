@@ -4,13 +4,13 @@ use leptos::prelude::*;
 use crate::api::departments::DepartmentItem;
 
 pub(super) const INPUT: &str = "h-10 w-full rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-sm text-ui-ink";
-pub(super) const LABEL: &str = "flex flex-col gap-1 text-[13px] text-ui-ink-3";
-pub(super) const ERROR: &str = "m-0 rounded-lg bg-ui-late-bg px-2.5 py-2 text-[13px] text-ui-late-ink";
+pub(super) const LABEL: &str = "flex flex-col gap-1 text-[0.8125rem] text-ui-ink-3";
+pub(super) const ERROR: &str = "m-0 rounded-lg bg-ui-late-bg px-2.5 py-2 text-[0.8125rem] text-ui-late-ink";
 pub(super) const CANCEL: &str = "h-10 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink whitespace-nowrap";
 pub(super) const SUBMIT: &str = "h-10 rounded-[10px] bg-ui-accent-2 px-4 text-sm font-semibold text-ui-surface whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60";
 pub(super) const DANGER: &str = "h-10 rounded-[10px] bg-[#b42318] px-4 text-sm font-semibold text-ui-surface whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60";
 pub(super) const BODY: &str = "flex flex-col gap-3 px-4 pb-4 pt-3.5";
-pub(super) const SMALL_BTN: &str = "min-h-[30px] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink";
+pub(super) const SMALL_BTN: &str = "min-h-[1.875rem] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink";
 pub(super) const NETWORK_ERROR: &str = "Không kết nối được máy chủ. Vui lòng thử lại.";
 
 /// Colours of the colour picker (7 dots); the first one is the default of a new department.

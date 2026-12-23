@@ -1,6 +1,7 @@
 //! Thẻ "Tài khoản của tôi" (mọi vai trò): thông tin tài khoản + đổi mật khẩu ngay trong thẻ + thứ tự thẻ.
 
 pub mod doi_mat_khau;
+mod theo_mua;
 mod thu_tu_the;
 
 use leptos::prelude::*;
@@ -24,20 +25,20 @@ pub fn TaiKhoanCuaToi(user: CurrentUser) -> impl IntoView {
     });
     let on_cancel = Callback::new(move |_| editing.set(false));
     view! {
-        <h1 class="m-0 mb-4 text-xl font-bold md:text-[28px]">"Tài khoản của tôi"</h1>
-        <div class="flex max-w-[560px] flex-col rounded-[14px] border border-ui-line bg-ui-surface px-4 py-4 md:px-[18px]">
+        <h1 class="m-0 mb-4 text-xl font-bold md:text-[1.75rem]">"Tài khoản của tôi"</h1>
+        <div class="flex max-w-[35rem] flex-col rounded-[14px] border border-ui-line bg-ui-surface px-4 py-4 md:px-[1.125rem]">
             <div class="flex items-center gap-3 pb-3">
-                <div class="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-ui-accent-2 text-lg font-bold text-ui-surface">
+                <div class="flex size-[3.25rem] shrink-0 items-center justify-center rounded-full bg-ui-accent-2 text-lg font-bold text-ui-surface">
                     {user.initials()}
                 </div>
                 <div class="flex min-w-0 flex-col gap-0.5">
-                    <b class="break-words text-[17px]">{user.full_name.clone()}</b>
-                    <span class="font-mono text-[13px] text-ui-muted">{format!("@{}", user.username)}</span>
+                    <b class="break-words text-[1.0625rem]">{user.full_name.clone()}</b>
+                    <span class="font-mono text-[0.8125rem] text-ui-muted">{format!("@{}", user.username)}</span>
                 </div>
             </div>
             <div class="flex items-center justify-between gap-3 border-t border-ui-line-soft py-2.5 text-sm">
                 <span class="shrink-0 whitespace-nowrap text-ui-muted">"Vai trò"</span>
-                <span class="inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-ui-accent-bg px-2 text-[13px] font-semibold text-ui-accent">
+                <span class="inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full bg-ui-accent-bg px-2 text-[0.8125rem] font-semibold text-ui-accent">
                     {role_text}
                 </span>
             </div>
@@ -73,10 +74,11 @@ pub fn TaiKhoanCuaToi(user: CurrentUser) -> impl IntoView {
                 </button>
             </div>
             <div class="flex flex-col gap-2.5 border-t border-ui-line-soft pt-3" class:hidden=move || !editing.get()>
-                <b class="text-[15px]">"Đổi mật khẩu"</b>
-                {move || editing.get().then(|| view! { <DoiMatKhauForm on_done=on_done on_cancel=on_cancel light=true /> })}
+                <b class="text-[0.9375rem]">"Đổi mật khẩu"</b>
+                {move || editing.get().then(|| view! { <DoiMatKhauForm on_done=on_done on_cancel=on_cancel /> })}
             </div>
         </div>
+        <theo_mua::TheoMua off=me.season_off />
         <thu_tu_the::ThuTuThe user=me />
     }
 }

@@ -18,8 +18,8 @@ pub fn DeviceRepairLinks(equipment_id: String) -> impl IntoView {
                 })}
             </Suspense>
             <div class="flex w-full gap-2 md:ml-auto md:w-auto">
-                <a href=report class="inline-flex h-[38px] flex-1 items-center justify-center rounded-[10px] bg-ui-accent-2 px-4 text-sm font-semibold text-ui-surface no-underline md:h-9 md:flex-none md:text-[13px]">"Báo hỏng"</a>
-                <a href=history class="inline-flex h-[38px] flex-1 items-center justify-center rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink no-underline md:h-9 md:flex-none md:text-[13px]">"Lịch sử sửa chữa"</a>
+                <a href=report class="inline-flex h-[2.375rem] flex-1 items-center justify-center rounded-[10px] bg-ui-accent-2 px-4 text-sm font-semibold text-ui-surface no-underline md:h-9 md:flex-none md:text-[0.8125rem]">"Báo hỏng"</a>
+                <a href=history class="inline-flex h-[2.375rem] flex-1 items-center justify-center rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink no-underline md:h-9 md:flex-none md:text-[0.8125rem]">"Lịch sử sửa chữa"</a>
             </div>
         </div>
     }

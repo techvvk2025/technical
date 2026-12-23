@@ -7,8 +7,8 @@ use leptos_router::hooks::use_navigate;
 use crate::components::ui::period::year_options;
 use super::{go_to, PlanQueryHandle};
 
-const LABEL_CLASS: &str = "flex items-center gap-1.5 text-[13px] text-ui-ink-3";
-const SELECT_CLASS: &str = "h-[38px] min-w-[84px] rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink md:h-10 md:min-w-24";
+const LABEL_CLASS: &str = "flex items-center gap-1.5 text-[0.8125rem] text-ui-ink-3";
+const SELECT_CLASS: &str = "h-[2.375rem] min-w-[5.25rem] rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink md:h-10 md:min-w-24";
 
 /// Same size as the real box while the year list loads.
 #[component]

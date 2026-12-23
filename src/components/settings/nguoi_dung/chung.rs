@@ -9,9 +9,9 @@ pub(super) const INPUT_CLASS: &str = "h-10 w-full rounded-lg border border-ui-li
 /// Read-only input (shown as text, grey background).
 pub(super) const INPUT_RO_CLASS: &str = "h-10 w-full rounded-lg border border-ui-line-strong bg-ui-bg px-2.5 text-sm text-ui-ink-2";
 
-pub(super) const LABEL_CLASS: &str = "flex flex-col gap-1 text-[13px] text-ui-ink-3";
+pub(super) const LABEL_CLASS: &str = "flex flex-col gap-1 text-[0.8125rem] text-ui-ink-3";
 
-pub(super) const ERROR_CLASS: &str = "m-0 rounded-lg bg-ui-late-bg px-2.5 py-2 text-[13px] text-ui-late-ink";
+pub(super) const ERROR_CLASS: &str = "m-0 rounded-lg bg-ui-late-bg px-2.5 py-2 text-[0.8125rem] text-ui-late-ink";
 
 pub(super) const CANCEL_CLASS: &str = "h-10 whitespace-nowrap rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink hover:bg-ui-chip-soft";
 
@@ -73,7 +73,7 @@ pub(super) fn ThePerson(full_name: String, username: String) -> impl IntoView {
     view! {
         <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg bg-ui-bg px-2.5 py-2 text-sm">
             <b>{full_name}</b>
-            <span class="font-mono text-[13px] text-ui-ink-3">{username}</span>
+            <span class="font-mono text-[0.8125rem] text-ui-ink-3">{username}</span>
         </div>
     }
 }

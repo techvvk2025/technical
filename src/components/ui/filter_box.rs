@@ -5,8 +5,8 @@
 use leptos::prelude::*;
 
 /// Shared with pages that draw one more box of the same size (the month box of the history page).
-pub const SELECT_CLASS: &str = "h-[38px] w-full min-w-0 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink md:h-[34px] md:w-auto md:max-w-[260px]";
-pub const LABEL_CLASS: &str = "flex min-w-0 items-center gap-1.5 text-[13px] text-ui-ink-3 md:whitespace-nowrap";
+pub const SELECT_CLASS: &str = "h-[2.375rem] w-full min-w-0 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink md:h-[2.125rem] md:w-auto md:max-w-[16.25rem]";
+pub const LABEL_CLASS: &str = "flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-ui-ink-3 md:whitespace-nowrap";
 
 /// First option `value=""` is `all_label`. A chosen value that is not in `options` (a link to a type that no longer
 /// exists) is appended so the box still shows it.

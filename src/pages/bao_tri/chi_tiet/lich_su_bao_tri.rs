@@ -29,7 +29,7 @@ fn who(i: &MaintenanceLogItem) -> String {
 fn Frame(children: Children) -> impl IntoView {
     view! {
         <section class="min-w-0 md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
-            <h2 class="m-0 pb-1.5 pt-1 text-base font-bold md:px-[18px] md:pt-3.5">"Lịch sử bảo trì"</h2>
+            <h2 class="m-0 pb-1.5 pt-1 text-base font-bold md:px-[1.125rem] md:pt-3.5">"Lịch sử bảo trì"</h2>
             {children()}
         </section>
     }
@@ -63,7 +63,7 @@ fn Entries(items: Vec<MaintenanceLogItem>) -> impl IntoView {
             view! {
                 <li class="flex flex-col gap-[3px] border-t border-ui-line-soft px-3 py-2.5 first:border-t-0">
                     <span class="text-xs text-ui-muted">{i.date.clone()}</span>
-                    <span class="break-words text-[13px]">
+                    <span class="break-words text-[0.8125rem]">
                         <b>{format!("{}: ", or_dash(&i.form))}</b>
                         {or_dash(&i.content)}
                     </span>
@@ -94,7 +94,7 @@ fn Entries(items: Vec<MaintenanceLogItem>) -> impl IntoView {
         .collect_view();
     view! {
         <div class="hidden overflow-x-auto px-1.5 pb-3 md:block">
-            <table class="w-full min-w-[600px] border-collapse text-[13px]">
+            <table class="w-full min-w-[37.5rem] border-collapse text-[0.8125rem]">
                 <thead>
                     <tr>
                         <th class=format!("{TH} w-[14%]")>"Ngày"</th>

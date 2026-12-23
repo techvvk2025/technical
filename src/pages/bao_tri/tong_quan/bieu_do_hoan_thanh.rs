@@ -74,7 +74,7 @@ pub fn CompletionChart(#[prop(into)] label: String, quarter: bool, future: bool,
                     .map(|(_, colour, n)| {
                         view! {
                             <div
-                                class=format!("flex items-center justify-center text-xs font-semibold leading-none {colour}")
+                                class=format!("thanh-3d doc flex items-center justify-center text-xs font-semibold leading-none {colour}")
                                 style=format!("flex: {n} 1 0px; min-height: {SEGMENT_MIN}px")
                             >
                                 {fmt_int(n)}
@@ -83,8 +83,8 @@ pub fn CompletionChart(#[prop(into)] label: String, quarter: bool, future: bool,
                     })
                     .collect_view();
                 view! {
-                    <div class="flex min-w-0 flex-1 flex-col items-center gap-1 md:gap-1.5" title=tip>
-                        <div class="flex h-[150px] w-full items-end justify-center border-b border-ui-line md:h-[190px]">
+                    <div class="noi-3d nen flex min-w-0 flex-1 flex-col items-center gap-1 md:gap-1.5" title=tip>
+                        <div class="flex h-[9.375rem] w-full items-end justify-center border-b border-ui-line md:h-[11.875rem]">
                             <div class="flex w-9 flex-col gap-0.5 overflow-hidden rounded-t md:w-12" style=style>{stack}</div>
                         </div>
                         <div class="text-sm font-semibold">{fmt_int(b.plan())}</div>

@@ -9,7 +9,7 @@ use crate::components::plan_cell::PlanCellView;
 fn Dong(label: &'static str, value: String, #[prop(optional)] late: bool) -> impl IntoView {
     let color = if late { "text-ui-warn-ink" } else { "" };
     view! {
-        <div class="flex items-start justify-between gap-4 border-t border-ui-line-soft py-1.5 text-sm md:py-[9px]">
+        <div class="flex items-start justify-between gap-4 border-t border-ui-line-soft py-1.5 text-sm md:py-[0.5625rem]">
             <dt class="shrink-0 whitespace-nowrap text-ui-muted">{label}</dt>
             <dd class=format!("m-0 break-words text-right font-semibold {color}")>{value}</dd>
         </div>
@@ -39,7 +39,7 @@ pub fn KeHoach(plan: DevicePlan) -> impl IntoView {
             .map(|(i, cell)| {
                 view! {
                     <div class="flex flex-col items-center gap-1">
-                        <span class="text-[9px] text-[#8a9098] md:text-[10px]">{format!("T{}", i + 1)}</span>
+                        <span class="text-[0.5625rem] text-[#8a9098] md:text-[0.625rem]">{format!("T{}", i + 1)}</span>
                         <PlanCellView cell=cell />
                     </div>
                 }
@@ -60,8 +60,8 @@ pub fn KeHoach(plan: DevicePlan) -> impl IntoView {
     };
     view! {
         <section class="min-w-0 rounded-xl border border-ui-line bg-ui-surface">
-            <h2 class="m-0 px-3 pb-1.5 pt-2.5 text-base font-bold md:px-[18px] md:pt-3.5">"Kế hoạch bảo trì"</h2>
-            <div class="px-3 pb-2.5 pt-1 md:px-[18px] md:pb-4">{body}</div>
+            <h2 class="m-0 px-3 pb-1.5 pt-2.5 text-base font-bold md:px-[1.125rem] md:pt-3.5">"Kế hoạch bảo trì"</h2>
+            <div class="px-3 pb-2.5 pt-1 md:px-[1.125rem] md:pb-4">{body}</div>
         </section>
     }
 }

@@ -71,8 +71,8 @@ pub(super) fn BoLocNhatKy(
 
     view! {
         <div class="dau-co-dinh flex flex-wrap items-center justify-between gap-2.5">
-            <h1 class="w-full text-xl font-bold text-ui-ink md:w-auto md:text-[28px]">"Nhật ký thay đổi"</h1>
-            <div class="flex w-full flex-1 items-center justify-end gap-2 md:max-w-[520px]">
+            <h1 class="w-full text-xl font-bold text-ui-ink md:w-auto md:text-[1.75rem]">"Nhật ký thay đổi"</h1>
+            <div class="flex w-full flex-1 items-center justify-end gap-2 md:max-w-[32.5rem]">
                 <form class="flex-1" on:submit=on_search>
                     <input
                         type="search"
@@ -186,11 +186,11 @@ pub(super) fn BoLocNhatKy(
             <button type="button" class=format!("md:hidden justify-self-start text-left {CLEAR_CLASS}") on:click=clear>
                 "Xóa bộ lọc"
             </button>
-            <span class="flex min-w-0 items-center gap-1 text-[13px] text-ui-ink-3">
-                <span class="min-w-0 flex-1 md:w-[148px] md:flex-none"><DateInput value=from id="nk-tu" /></span>
+            <span class="flex min-w-0 items-center gap-1 text-[0.8125rem] text-ui-ink-3">
+                <span class="min-w-0 flex-1 md:w-[9.25rem] md:flex-none"><DateInput value=from id="nk-tu" /></span>
                 <span class="hidden md:inline">"–"</span>
             </span>
-            <span class="min-w-0 md:w-[148px]"><DateInput value=to id="nk-den" /></span>
+            <span class="min-w-0 md:w-[9.25rem]"><DateInput value=to id="nk-den" /></span>
         </div>
     }
 }

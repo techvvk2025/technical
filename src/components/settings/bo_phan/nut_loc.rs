@@ -40,7 +40,7 @@ pub(super) fn NutLocBoPhan(counts: Counts, filter: RwSignal<DeptFilter>, unassig
                         "border-ui-line-strong"
                     };
                     format!(
-                        "flex min-h-9 shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[13px] md:min-h-10 md:rounded-[10px] md:px-3.5 {} {}{}",
+                        "flex min-h-9 shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[0.8125rem] md:min-h-10 md:rounded-[10px] md:px-3.5 {} {}{}",
                         colors(f), edge, order
                     )
                 }
@@ -48,7 +48,7 @@ pub(super) fn NutLocBoPhan(counts: Counts, filter: RwSignal<DeptFilter>, unassig
                 on:click=move |_| filter.set(f)
             >
                 <span class="self-center md:self-auto">{label(f)}</span>
-                <b class="self-center text-[13px] md:self-auto md:text-[18px]">{n.to_string()}</b>
+                <b class="self-center text-[0.8125rem] md:self-auto md:text-[1.125rem]">{n.to_string()}</b>
             </button>
         }
     })
@@ -66,7 +66,7 @@ pub(super) fn NutLocBoPhan(counts: Counts, filter: RwSignal<DeptFilter>, unassig
             {(unassigned > 0).then(|| view! {
                 <a
                     href="/settings?tab=users&bo_phan=chua-phan"
-                    class="flex min-h-9 items-center self-start whitespace-nowrap rounded-full bg-[#fff1d6] px-3 text-[13px] font-semibold text-ui-warn-ink no-underline md:min-h-10 md:self-auto md:rounded-[10px]"
+                    class="flex min-h-9 items-center self-start whitespace-nowrap rounded-full bg-[#fff1d6] px-3 text-[0.8125rem] font-semibold text-ui-warn-ink no-underline md:min-h-10 md:self-auto md:rounded-[10px]"
                 >
                     {format!("{unassigned} người chưa phân bộ phận ›")}
                 </a>

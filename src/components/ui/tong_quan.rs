@@ -75,9 +75,10 @@ where
 {
     let user = expect_context::<UserContext>();
     view! {
-        <div class=format!("mau-{app} flex flex-col gap-3 px-1 pt-2 text-ui-ink md:gap-5 md:px-0 md:pt-3.5")>
+        <div class=format!("tong-quan-rong mau-{app} flex flex-col gap-3 px-1 pt-2 text-ui-ink md:gap-5 md:px-0 md:pt-3.5")>
             <header class="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3">
-                <h1 class="m-0 text-2xl font-bold md:text-[28px]">"Tổng quan"</h1>
+                <h1 class="m-0 text-2xl font-bold md:text-[1.75rem]">"Tổng quan"</h1>
+                <crate::components::mua::LoiChuc />
                 <PeriodSelect app=app />
             </header>
             <Transition fallback=|| view! { <Skeleton /> }>
@@ -100,8 +101,8 @@ where
 fn Skeleton() -> impl IntoView {
     view! {
         <div class="flex flex-col gap-3 md:gap-5" aria-busy="true">
-            <StatGrid>{(0..4).map(|_| view! { <div class="h-[74px] rounded-xl bg-ui-line-soft md:h-[88px]"></div> }).collect_view()}</StatGrid>
-            <BlockGrid>{(0..2).map(|_| view! { <div class="h-[260px] rounded-xl border border-ui-line bg-ui-surface"></div> }).collect_view()}</BlockGrid>
+            <StatGrid>{(0..4).map(|_| view! { <div class="h-[4.625rem] rounded-xl bg-ui-line-soft md:h-[5.5rem]"></div> }).collect_view()}</StatGrid>
+            <BlockGrid>{(0..2).map(|_| view! { <div class="h-[16.25rem] rounded-xl border border-ui-line bg-ui-surface"></div> }).collect_view()}</BlockGrid>
         </div>
     }
 }
@@ -109,13 +110,13 @@ fn Skeleton() -> impl IntoView {
 /// Hàng ô số: điện thoại 2 cột, ô lẻ cuối cùng rộng cả hàng.
 #[component]
 pub fn StatGrid(children: Children) -> impl IntoView {
-    view! { <div class="grid grid-cols-2 gap-2 max-md:[&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] md:gap-3">{children()}</div> }
+    view! { <div class="grid grid-cols-2 gap-2 max-md:[&>*:last-child:nth-child(odd)]:col-span-2 md:flex md:flex-wrap md:[&>*]:flex-[1_1_11.25rem] md:gap-3">{children()}</div> }
 }
 
 /// Lưới các khối: máy tính 2 cột, điện thoại 1 cột.
 #[component]
 pub fn BlockGrid(children: Children) -> impl IntoView {
-    view! { <div class="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] md:items-start md:gap-4">{children()}</div> }
+    view! { <div class="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(max(min(100%,27.5rem),calc(50%_-_0.5rem)),1fr))] md:items-start md:gap-4">{children()}</div> }
 }
 
 /// Danh sách: bảng trên máy tính, danh sách trên điện thoại. Góc phải tiêu đề luôn ghi tổng số thật ("10 phiếu"); quá 5 dòng thì
@@ -165,7 +166,7 @@ pub fn OverviewList(
                         } else {
                             main_text(c == main, text, r.href.clone())
                         };
-                        view! { <td class=format!("px-2.5 py-[11px] {wrap} {border}")>{inner}</td> }
+                        view! { <td class=format!("px-2.5 py-[0.6875rem] {wrap} {border}")>{inner}</td> }
                     })
                     .collect_view();
                 view! { <tr>{cells}</tr> }
@@ -210,10 +211,10 @@ pub fn OverviewList(
         <SectionCard title=title scope=scope action=action.unwrap_or_else(|| ().into_any())>
             {(sent > 0).then(|| view! {
                 <div class="hidden overflow-x-auto px-1.5 pb-1.5 md:block">
-                    <table class="w-full min-w-[460px] border-collapse text-sm">
+                    <table class="w-full min-w-[28.75rem] border-collapse text-sm">
                         <thead>
                             <tr class="text-left text-xs font-semibold text-ui-muted">
-                                {heads.iter().map(|(h, w)| view! { <th class=format!("border-b border-ui-line-soft px-2.5 py-[11px] font-semibold {w}")>{*h}</th> }).collect_view()}
+                                {heads.iter().map(|(h, w)| view! { <th class=format!("border-b border-ui-line-soft px-2.5 py-[0.6875rem] font-semibold {w}")>{*h}</th> }).collect_view()}
                             </tr>
                         </thead>
                         <tbody>{table}</tbody>

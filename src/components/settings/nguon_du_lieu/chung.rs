@@ -23,7 +23,7 @@ pub(super) const DANGER_CLASS: &str = "h-10 rounded-xl bg-rose-300 px-5 text-sm 
 pub(super) const SMALL_BTN_CLASS: &str = "h-9 rounded-lg border border-white/10 px-3 text-xs text-slate-200 transition hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-60";
 
 /// Lưới 5 cột của hàng nguồn và hàng tiêu đề cột (Nguồn · Trạng thái · Tự đồng bộ · Lần gần nhất · nút).
-pub(super) const ROW_GRID: &str = "grid grid-cols-[minmax(170px,2fr)_90px_minmax(170px,1.2fr)_minmax(220px,2.2fr)_270px] items-start gap-x-4";
+pub(super) const ROW_GRID: &str = "grid grid-cols-[minmax(10.625rem,2fr)_5.625rem_minmax(10.625rem,1.2fr)_minmax(13.75rem,2.2fr)_16.875rem] items-start gap-x-4";
 
 pub(super) const NETWORK_ERROR: &str = "Không kết nối được máy chủ. Vui lòng thử lại.";
 

@@ -5,7 +5,7 @@ use crate::api::departments::DepartmentItem;
 use super::chung::SMALL_BTN;
 
 const TH: &str = "border-b border-ui-line px-2 py-1.5 text-left text-xs font-semibold text-ui-muted";
-const TD: &str = "border-b border-ui-line-soft px-2 py-1.5 text-[13px]";
+const TD: &str = "border-b border-ui-line-soft px-2 py-1.5 text-[0.8125rem]";
 
 #[component]
 pub(super) fn BangBoPhan(
@@ -23,7 +23,7 @@ pub(super) fn BangBoPhan(
             let heads = if !d.heads.is_empty() {
                 view! { <span>{d.heads.iter().map(|h| format!("★ {h}")).collect::<Vec<_>>().join(", ")}</span> }.into_any()
             } else if d.is_active {
-                view! { <span class="rounded-full bg-[#fff1d6] px-2 py-0.5 text-[11px] text-ui-warn-ink">"Chưa có trưởng"</span> }.into_any()
+                view! { <span class="rounded-full bg-[#fff1d6] px-2 py-0.5 text-[0.6875rem] text-ui-warn-ink">"Chưa có trưởng"</span> }.into_any()
             } else {
                 view! { <span class="text-[#8a9098]">"—"</span> }.into_any()
             };
@@ -34,7 +34,7 @@ pub(super) fn BangBoPhan(
                             <span class="inline-block size-2.5 shrink-0 rounded-full" style=dot></span>
                             <span class=name_class>{d.name.clone()}</span>
                             {(!d.is_active).then(|| view! {
-                                <span class="rounded-full bg-ui-chip px-2 py-0.5 text-[11px] text-ui-ink-3">"Ngừng dùng"</span>
+                                <span class="rounded-full bg-ui-chip px-2 py-0.5 text-[0.6875rem] text-ui-ink-3">"Ngừng dùng"</span>
                             })}
                         </span>
                     </td>

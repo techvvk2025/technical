@@ -8,7 +8,7 @@ use leptos_router::hooks::use_navigate;
 use leptos_router::NavigateOptions;
 
 // Plain `<a>` (the router still handles the click): `<A>` would set aria-current="page" because only the path is compared.
-const NAV_BTN: &str = "flex size-10 items-center justify-center rounded-lg border border-ui-line-strong bg-ui-surface text-sm text-ui-ink! no-underline hover:bg-ui-chip-soft max-md:size-[38px]";
+const NAV_BTN: &str = "flex size-10 items-center justify-center rounded-lg border border-ui-line-strong bg-ui-surface text-sm text-ui-ink! no-underline hover:bg-ui-chip-soft max-md:size-[2.375rem]";
 
 #[component]
 pub(super) fn DauTrang(month: MonthView, sel: RwSignal<u32>, today_day: Option<u32>) -> impl IntoView {
@@ -35,19 +35,19 @@ pub(super) fn DauTrang(month: MonthView, sel: RwSignal<u32>, today_day: Option<u
     };
     view! {
         <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <h1 class="m-0 whitespace-nowrap text-[28px] font-bold max-md:order-1 max-md:text-xl">"Lịch tiệc tháng"</h1>
+            <h1 class="m-0 whitespace-nowrap text-[1.75rem] font-bold max-md:order-1 max-md:text-xl">"Lịch tiệc tháng"</h1>
             <div class="contents md:flex md:flex-wrap md:items-center md:gap-2">
                 <span class="flex items-center gap-1.5 whitespace-nowrap text-sm max-md:order-2 max-md:ml-auto max-md:text-xs md:order-2">
                     <b>{format!("{} tiệc", thousands(month.total_events))}</b>
                     " · "
                     <b>{format!("{} khách", thousands(month.total_guests))}</b>
                 </span>
-                <div class="max-md:order-3 max-md:grid max-md:w-full max-md:grid-cols-[38px_minmax(0,1fr)_38px_auto] max-md:items-center max-md:gap-1.5 md:contents">
+                <div class="max-md:order-3 max-md:grid max-md:w-full max-md:grid-cols-[2.375rem_minmax(0,1fr)_2.375rem_auto] max-md:items-center max-md:gap-1.5 md:contents">
                     <div role="group" aria-label="Chọn tháng" class="max-md:contents md:order-1 md:flex md:items-center md:gap-1">
                         <a href=format!("/events?y={}&m={}", month.prev.0, month.prev.1) class=NAV_BTN aria-label="Tháng trước">
                             "‹"
                         </a>
-                        <span class="relative flex min-h-10 items-center justify-center rounded-lg border border-ui-line-strong bg-ui-surface px-3.5 text-sm font-semibold max-md:min-h-[38px]">
+                        <span class="relative flex min-h-10 items-center justify-center rounded-lg border border-ui-line-strong bg-ui-surface px-3.5 text-sm font-semibold max-md:min-h-[2.375rem]">
                             {format!("Tháng {mon}/{year} ▾")}
                             <input
                                 type="month"
@@ -63,7 +63,7 @@ pub(super) fn DauTrang(month: MonthView, sel: RwSignal<u32>, today_day: Option<u
                     </div>
                     <button
                         type="button"
-                        class="flex min-h-10 cursor-pointer items-center rounded-[10px] border border-ui-line-strong bg-ui-surface px-3.5 text-sm text-ui-ink hover:bg-ui-chip-soft max-md:min-h-[38px] max-md:rounded-lg md:order-3"
+                        class="flex min-h-10 cursor-pointer items-center rounded-[10px] border border-ui-line-strong bg-ui-surface px-3.5 text-sm text-ui-ink hover:bg-ui-chip-soft max-md:min-h-[2.375rem] max-md:rounded-lg md:order-3"
                         on:click=go_today
                     >
                         "Hôm nay"

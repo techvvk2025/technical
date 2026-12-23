@@ -53,12 +53,12 @@ pub fn LateList(late: i64, rows: Vec<LateRow>) -> impl IntoView {
     view! {
         <SectionCard title="Trễ hạn" scope=scope scope_phone=scope_phone>
             <div class="hidden overflow-x-auto px-1.5 pb-1.5 md:block">
-                <table class="w-full min-w-[320px] border-collapse text-sm">
+                <table class="w-full min-w-[20rem] border-collapse text-sm">
                     <thead>
                         <tr class="text-left text-xs font-semibold text-ui-muted">
-                            <th class="w-[14%] border-b border-ui-line-soft px-3.5 py-[11px] font-semibold">"Mã"</th>
-                            <th class="w-[56%] border-b border-ui-line-soft px-3.5 py-[11px] font-semibold">"Thiết bị"</th>
-                            <th class="w-[24%] border-b border-ui-line-soft px-3.5 py-[11px] font-semibold">"Trễ"</th>
+                            <th class="w-[14%] border-b border-ui-line-soft px-3.5 py-[0.6875rem] font-semibold">"Mã"</th>
+                            <th class="w-[56%] border-b border-ui-line-soft px-3.5 py-[0.6875rem] font-semibold">"Thiết bị"</th>
+                            <th class="w-[24%] border-b border-ui-line-soft px-3.5 py-[0.6875rem] font-semibold">"Trễ"</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -71,9 +71,9 @@ pub fn LateList(late: i64, rows: Vec<LateRow>) -> impl IntoView {
                                     let border = if i == last { "" } else { "border-b border-ui-line-soft" };
                                     view! {
                                         <tr>
-                                            <td class=format!("px-3.5 py-[11px] {border}")>{r.code}</td>
-                                            <td class=format!("px-3.5 py-[11px] [overflow-wrap:anywhere] {border}")>{r.name}</td>
-                                            <td class=format!("px-3.5 py-[11px] {border}")>
+                                            <td class=format!("px-3.5 py-[0.6875rem] {border}")>{r.code}</td>
+                                            <td class=format!("px-3.5 py-[0.6875rem] [overflow-wrap:anywhere] {border}")>{r.name}</td>
+                                            <td class=format!("px-3.5 py-[0.6875rem] {border}")>
                                                 <span class="whitespace-nowrap rounded-full bg-ui-late-bg px-2 py-[3px] text-xs text-ui-late-ink">
                                                     {desktop_chip(r.days)}
                                                 </span>

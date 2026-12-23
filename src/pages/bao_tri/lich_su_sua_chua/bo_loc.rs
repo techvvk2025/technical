@@ -16,7 +16,7 @@ use crate::pages::bao_tri::ke_hoach_chung::chon_nam::{ChonNam, ChonNamPlaceholde
 use crate::pages::bao_tri::ke_hoach_chung::{go_to, PlanQueryHandle};
 
 const BLOCK_CLASS: &str = "col-span-2 grid grid-cols-2 gap-1.5 md:order-2 md:col-auto md:flex md:min-w-0 md:flex-auto md:flex-wrap md:items-center md:gap-x-3 md:gap-y-2";
-const CLEAR_CLASS: &str = "hidden h-[34px] whitespace-nowrap bg-transparent px-3 text-sm text-ui-ink-3 underline md:block";
+const CLEAR_CLASS: &str = "hidden h-[2.125rem] whitespace-nowrap bg-transparent px-3 text-sm text-ui-ink-3 underline md:block";
 /// Phone only: the year box fills its grid cell.
 const PHONE_YEAR_CLASS: &str = "md:hidden [&_label]:w-full [&_select]:w-full";
 

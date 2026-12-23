@@ -9,8 +9,8 @@ use super::PATH;
 use crate::pages::bao_tri::ke_hoach_chung::{go_to, PlanQueryHandle};
 
 const GROUP_CLASS: &str = "inline-flex flex-1 items-center justify-between gap-0.5 rounded-[10px] border border-ui-line-strong bg-ui-surface p-0.5 md:flex-none md:justify-start";
-const ARROW_CLASS: &str = "flex h-[38px] w-[34px] items-center justify-center rounded-lg bg-transparent text-xl text-ui-accent disabled:opacity-30 md:h-[34px] md:text-lg";
-const LABEL_CLASS: &str = "min-w-[110px] text-center text-sm font-semibold text-ui-ink";
+const ARROW_CLASS: &str = "flex h-[2.375rem] w-[2.125rem] items-center justify-center rounded-lg bg-transparent text-xl text-ui-accent disabled:opacity-30 md:h-[2.125rem] md:text-lg";
+const LABEL_CLASS: &str = "min-w-[6.875rem] text-center text-sm font-semibold text-ui-ink";
 
 /// Same size as the real group while the year list loads.
 #[component]

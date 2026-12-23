@@ -14,9 +14,9 @@ const BLOCK_CLASS: &str = "col-span-2 grid grid-cols-2 gap-1.5 md:order-2 md:col
 #[component]
 pub fn XoaBoLoc(on_click: Callback<()>, #[prop(optional)] phone: bool) -> impl IntoView {
     let class = if phone {
-        "h-9 whitespace-nowrap bg-transparent px-1 text-[13px] text-ui-ink-3 underline"
+        "h-9 whitespace-nowrap bg-transparent px-1 text-[0.8125rem] text-ui-ink-3 underline"
     } else {
-        "hidden h-[34px] whitespace-nowrap bg-transparent px-3 text-sm text-ui-ink-3 underline md:block"
+        "hidden h-[2.125rem] whitespace-nowrap bg-transparent px-3 text-sm text-ui-ink-3 underline md:block"
     };
     view! {
         <button type="button" class=class on:click=move |_| on_click.run(())>

@@ -6,7 +6,9 @@ use std::path::PathBuf;
 
 /// Tự kiểm tra bên trong hàm (đăng nhập, đăng xuất, đổi mật khẩu, thông tin người dùng hiện tại;
 /// `db_schema_warning` tự kiểm Admin và trả `None` cho người khác thay vì báo lỗi).
-const SELF_CHECKED: &[&str] = &["current_user", "login", "logout", "change_password", "setup_first_password", "db_schema_warning", "am_root_admin"];
+const SELF_CHECKED: &[&str] = &["current_user", "login", "logout", "change_password", "setup_first_password", "db_schema_warning", "am_root_admin",
+    "mua_hien_tai", // công khai: trang đăng nhập cần câu chúc theo mùa; không trả dữ liệu nào của app
+];
 
 /// Mọi người dùng đã đăng nhập (kể cả Viewer): chỉ ĐỌC dữ liệu.
 const USER: &[&str] = &[
@@ -30,6 +32,7 @@ const USER: &[&str] = &[
     "home_recent_activity",
     "period_years",
     "can_xu_ly",
+    "mua_tat_rieng",   // ghi duy nhất cột tắt giao diện theo mùa của chính người gọi
     "save_card_order", // ghi duy nhất cột thứ tự thẻ của chính người gọi
 ];
 
@@ -96,6 +99,10 @@ const ADMIN: &[&str] = &[
     "list_apps_admin",
     "can_xu_ly_cai_dat",
     "can_xu_ly_luu",
+    "mua_cai_dat",
+    "mua_bat_chung",
+    "mua_luu",
+    "mua_xoa",
     "set_app_enabled",
     "set_app_roles", "set_feature_enabled", "set_feature_roles",
     "list_departments",

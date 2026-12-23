@@ -26,15 +26,15 @@ fn icon(s: State, n: u8) -> (String, &'static str) {
 fn row(n: u8, s: State, title: String, note: String) -> impl IntoView {
     let (mark, class) = icon(s, n);
     let note_class = match s {
-        State::Failed => "text-[13px] text-ui-late-ink",
-        State::Running => "text-[13px] text-ui-accent",
-        _ => "text-[13px] text-ui-muted",
+        State::Failed => "text-[0.8125rem] text-ui-late-ink",
+        State::Running => "text-[0.8125rem] text-ui-accent",
+        _ => "text-[0.8125rem] text-ui-muted",
     };
     view! {
         <li class="flex items-start gap-2.5 border-b border-ui-line-soft py-2 last:border-b-0" data-testid="buoc">
             <span class=format!("inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold {class}")>{mark}</span>
             <div class="flex min-w-0 flex-1 flex-col gap-0.5 md:flex-row md:items-baseline md:justify-between md:gap-3">
-                <span class="text-[13px] font-semibold text-ui-ink">{title}</span>
+                <span class="text-[0.8125rem] font-semibold text-ui-ink">{title}</span>
                 <span class=format!("{note_class} md:text-right")>{note}</span>
             </div>
         </li>

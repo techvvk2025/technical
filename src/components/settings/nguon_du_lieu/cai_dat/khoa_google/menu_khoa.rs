@@ -7,7 +7,7 @@ use crate::api::google_keys::{set_default_google_key, GoogleKeyItem};
 use crate::components::toast::Toasts;
 use super::super::chung::{DeleteTarget, KeysCtx, NETWORK_ERROR};
 
-const ITEM: &str = "block w-full px-3.5 py-2 text-left text-[13px] text-ui-ink transition hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:bg-transparent";
+const ITEM: &str = "block w-full px-3.5 py-2 text-left text-[0.8125rem] text-ui-ink transition hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:bg-transparent";
 
 #[component]
 pub(super) fn MenuKhoa(
@@ -52,9 +52,9 @@ pub(super) fn MenuKhoa(
     let item_rename = item.clone();
     let item_delete = item.clone();
     let btn_class = if card {
-        "h-10 w-11 rounded-[10px] border border-ui-line-strong bg-ui-surface p-0 text-[13px] text-ui-ink transition hover:bg-ui-chip-soft disabled:opacity-60"
+        "h-10 w-11 rounded-[10px] border border-ui-line-strong bg-ui-surface p-0 text-[0.8125rem] text-ui-ink transition hover:bg-ui-chip-soft disabled:opacity-60"
     } else {
-        "min-h-[30px] w-8 rounded-lg border border-ui-line-strong bg-ui-surface p-0 text-xs text-ui-ink transition hover:bg-ui-chip-soft disabled:opacity-60"
+        "min-h-[1.875rem] w-8 rounded-lg border border-ui-line-strong bg-ui-surface p-0 text-xs text-ui-ink transition hover:bg-ui-chip-soft disabled:opacity-60"
     };
     view! {
         <div class="relative">
@@ -112,7 +112,7 @@ pub(super) fn MenuKhoa(
                                     title="Đặt khóa khác làm Mặc định trước"
                                 >
                                     "Xóa khóa"
-                                    <span class="block text-[11px] font-normal">"Đặt khóa khác làm Mặc định trước"</span>
+                                    <span class="block text-[0.6875rem] font-normal">"Đặt khóa khác làm Mặc định trước"</span>
                                 </button>
                             }
                             .into_any()

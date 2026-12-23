@@ -8,14 +8,14 @@ use super::{go_to, PlanQueryHandle};
 use crate::api::plan::{PlanCounts, PlanStatus};
 use crate::components::format::fmt_int;
 
-const PILL: &str = "h-8 shrink-0 whitespace-nowrap rounded-full border px-2.5 text-[13px] md:px-3.5";
+const PILL: &str = "h-8 shrink-0 whitespace-nowrap rounded-full border px-2.5 text-[0.8125rem] md:px-3.5";
 const PILL_ON: &str = "border-ui-accent-2 bg-ui-accent-2 font-semibold text-ui-surface";
 const PILL_OFF: &str = "border-ui-line-strong bg-ui-surface text-ui-ink-2";
 
 /// Same height as the pills while the first page loads.
 #[component]
 pub fn NutTrangThaiPlaceholder() -> impl IntoView {
-    view! { <div class="h-8 md:h-[54px] md:rounded-xl md:border md:border-ui-line md:bg-ui-surface" aria-hidden="true"></div> }
+    view! { <div class="h-8 md:h-[3.375rem] md:rounded-xl md:border md:border-ui-line md:bg-ui-surface" aria-hidden="true"></div> }
 }
 
 /// `path` is the page the URL belongs to (`/maintenance/annual` or `/maintenance/monthly`).

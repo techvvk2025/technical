@@ -24,11 +24,11 @@ pub enum DialogSize {
 impl DialogSize {
     pub fn max_width_class(self) -> &'static str {
         match self {
-            DialogSize::Narrow => "max-w-[440px]",
-            DialogSize::Medium => "max-w-[520px]",
-            DialogSize::Form => "max-w-[560px]",
-            DialogSize::Wide => "max-w-[600px]",
-            DialogSize::Xl => "max-w-[680px]",
+            DialogSize::Narrow => "max-w-[27.5rem]",
+            DialogSize::Medium => "max-w-[32.5rem]",
+            DialogSize::Form => "max-w-[35rem]",
+            DialogSize::Wide => "max-w-[37.5rem]",
+            DialogSize::Xl => "max-w-[42.5rem]",
         }
     }
 }
@@ -122,12 +122,12 @@ pub fn Dialog(
                 aria-label=aria_title
             >
                 <div class="flex items-center justify-between gap-3 border-b border-ui-line-soft px-3 py-2 md:px-5 md:py-4">
-                    <h2 class="m-0 text-[17px] font-bold md:text-lg leading-snug">{title}</h2>
+                    <h2 class="m-0 text-[1.0625rem] font-bold md:text-lg leading-snug">{title}</h2>
                     {(!no_x).then(|| view! {
                         <button
                             type="button"
                             aria-label="Đóng"
-                            class="flex size-[38px] shrink-0 items-center justify-center rounded-lg text-xl leading-none text-ui-ink-3 hover:bg-ui-chip-soft md:size-9"
+                            class="flex size-[2.375rem] shrink-0 items-center justify-center rounded-lg text-xl leading-none text-ui-ink-3 hover:bg-ui-chip-soft md:size-9"
                             on:click=move |_| on_close.run(())
                         >
                             "×"
@@ -177,11 +177,11 @@ mod tests {
 
     #[test]
     fn width_classes() {
-        assert_eq!(DialogSize::Narrow.max_width_class(), "max-w-[440px]");
-        assert_eq!(DialogSize::Medium.max_width_class(), "max-w-[520px]");
-        assert_eq!(DialogSize::Form.max_width_class(), "max-w-[560px]");
-        assert_eq!(DialogSize::Wide.max_width_class(), "max-w-[600px]");
-        assert_eq!(DialogSize::Xl.max_width_class(), "max-w-[680px]");
-        assert_eq!(DialogSize::default().max_width_class(), "max-w-[560px]");
+        assert_eq!(DialogSize::Narrow.max_width_class(), "max-w-[27.5rem]");
+        assert_eq!(DialogSize::Medium.max_width_class(), "max-w-[32.5rem]");
+        assert_eq!(DialogSize::Form.max_width_class(), "max-w-[35rem]");
+        assert_eq!(DialogSize::Wide.max_width_class(), "max-w-[37.5rem]");
+        assert_eq!(DialogSize::Xl.max_width_class(), "max-w-[42.5rem]");
+        assert_eq!(DialogSize::default().max_width_class(), "max-w-[35rem]");
     }
 }

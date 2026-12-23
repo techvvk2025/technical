@@ -58,7 +58,7 @@ fn use_period_years(app: &'static str) -> Resource<Result<PeriodYears, ServerFnE
 const BOX_BASE: &str = "w-full rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink md:w-auto";
 
 fn box_class(compact: bool, min_width: &str) -> String {
-    let height = if compact { "h-[38px]" } else { "h-11" };
+    let height = if compact { "h-[2.375rem]" } else { "h-11" };
     format!("{height} {BOX_BASE} {min_width}")
 }
 
@@ -66,11 +66,11 @@ fn box_class(compact: bool, min_width: &str) -> String {
 #[component]
 fn PeriodPlaceholder(compact: bool) -> impl IntoView {
     view! {
-        <select class=box_class(compact, "md:min-w-[120px]") aria-label="Tháng hoặc quý" disabled=true>
+        <select class=box_class(compact, "md:min-w-[7.5rem]") aria-label="Tháng hoặc quý" disabled=true>
             <option>"…"</option>
         </select>
-        <span class="hidden text-[13px] text-ui-ink-3 md:inline">"Năm"</span>
-        <select class=box_class(compact, "md:min-w-[96px]") aria-label="Năm" disabled=true>
+        <span class="hidden text-[0.8125rem] text-ui-ink-3 md:inline">"Năm"</span>
+        <select class=box_class(compact, "md:min-w-[6rem]") aria-label="Năm" disabled=true>
             <option>"…"</option>
         </select>
     }
@@ -130,7 +130,7 @@ fn PeriodBoxes(py: PeriodYears, query: PeriodQueryHandle, compact: bool) -> impl
             .collect_view();
         view! {
             <select
-                class=box_class(compact, "md:min-w-[120px]")
+                class=box_class(compact, "md:min-w-[7.5rem]")
                 aria-label="Tháng hoặc quý"
                 prop:value=p.ky.param()
                 on:change=move |ev| {
@@ -142,9 +142,9 @@ fn PeriodBoxes(py: PeriodYears, query: PeriodQueryHandle, compact: bool) -> impl
                 <optgroup label="Tháng">{month_options}</optgroup>
                 <optgroup label="Quý">{quarter_options}</optgroup>
             </select>
-            <span class="hidden text-[13px] text-ui-ink-3 md:inline">"Năm"</span>
+            <span class="hidden text-[0.8125rem] text-ui-ink-3 md:inline">"Năm"</span>
             <select
-                class=box_class(compact, "md:min-w-[96px]")
+                class=box_class(compact, "md:min-w-[6rem]")
                 aria-label="Năm"
                 prop:value=p.year.to_string()
                 on:change=move |ev| {
@@ -163,11 +163,11 @@ fn PeriodBoxes(py: PeriodYears, query: PeriodQueryHandle, compact: bool) -> impl
 #[component]
 fn PeriodBoxesFailed(query: PeriodQueryHandle, compact: bool) -> impl IntoView {
     view! {
-        <select class=box_class(compact, "md:min-w-[120px]") aria-label="Tháng hoặc quý" disabled=true>
+        <select class=box_class(compact, "md:min-w-[7.5rem]") aria-label="Tháng hoặc quý" disabled=true>
             <option>{move || query.get().ky.map_or("…".to_string(), |k| k.label())}</option>
         </select>
-        <span class="hidden text-[13px] text-ui-ink-3 md:inline">"Năm"</span>
-        <select class=box_class(compact, "md:min-w-[96px]") aria-label="Năm" disabled=true title="Không tải được danh sách năm">
+        <span class="hidden text-[0.8125rem] text-ui-ink-3 md:inline">"Năm"</span>
+        <select class=box_class(compact, "md:min-w-[6rem]") aria-label="Năm" disabled=true title="Không tải được danh sách năm">
             <option>{move || query.get().nam.map_or("…".to_string(), |y| y.to_string())}</option>
         </select>
     }

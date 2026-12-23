@@ -35,7 +35,7 @@ pub(super) fn CuaSoNgungBoPhan(item: DepartmentItem, active: bool, on_close: Cal
         <Dialog title=title on_close=on_close narrow=true>
             <div class=BODY>
                 <TheBoPhan item=item />
-                <p class="m-0 text-[13px] text-ui-ink-2">{text}</p>
+                <p class="m-0 text-[0.8125rem] text-ui-ink-2">{text}</p>
                 <p class=ERROR class:hidden=move || error.get().is_none() role="alert">{move || error.get()}</p>
                 <DialogActions>
                     <button type="button" class=CANCEL on:click=move |_| on_close.run(())>"Hủy"</button>

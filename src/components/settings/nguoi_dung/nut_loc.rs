@@ -31,7 +31,7 @@ pub(super) fn NutLocTrangThai(counts: [usize; 5], chip: RwSignal<StatusChip>) ->
                             "border-ui-line-strong"
                         };
                         format!(
-                            "flex min-h-9 shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[13px] md:min-h-10 md:rounded-[10px] md:px-3.5 {} {}{}",
+                            "flex min-h-9 shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[0.8125rem] md:min-h-10 md:rounded-[10px] md:px-3.5 {} {}{}",
                             colors(c), edge, order
                         )
                     }
@@ -39,7 +39,7 @@ pub(super) fn NutLocTrangThai(counts: [usize; 5], chip: RwSignal<StatusChip>) ->
                     on:click=move |_| chip.set(c)
                 >
                     <span class="self-center md:self-auto">{c.label()}</span>
-                    <b class="self-center text-[13px] md:self-auto md:text-[18px]">{counts[i].to_string()}</b>
+                    <b class="self-center text-[0.8125rem] md:self-auto md:text-[1.125rem]">{counts[i].to_string()}</b>
                 </button>
             }
         })

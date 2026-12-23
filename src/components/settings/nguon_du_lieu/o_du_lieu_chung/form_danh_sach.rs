@@ -9,7 +9,7 @@ use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
 
 const TICK: &str = "size-4 accent-ui-accent-2";
-const O_NHO: &str = "h-9 w-full min-w-[110px] rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-[13px] text-ui-ink";
+const O_NHO: &str = "h-9 w-full min-w-[6.875rem] rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-[0.8125rem] text-ui-ink";
 
 /// Một hàng cột đang sửa; `stt` không đổi trong lúc cửa sổ mở (thêm / xóa hàng không làm mất chữ đang gõ).
 #[derive(Clone, Copy)]

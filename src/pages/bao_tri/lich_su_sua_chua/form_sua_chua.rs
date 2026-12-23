@@ -11,7 +11,7 @@ use crate::components::toast::Toasts;
 use crate::components::ui::day::parse_iso;
 use crate::components::ui::{DateInput, DeviceChoice, DevicePicker, Dialog, DialogActions, DialogSize};
 
-const LABEL: &str = "flex flex-col gap-1 text-[13px] text-ui-ink-3";
+const LABEL: &str = "flex flex-col gap-1 text-[0.8125rem] text-ui-ink-3";
 const INPUT: &str = "h-10 w-full rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink";
 const READONLY: &str = "h-10 w-full rounded-lg border border-ui-line-strong px-3 text-sm !bg-ui-bg !text-ui-ink-2";
 const TEXTAREA: &str = "w-full resize-y rounded-lg border border-ui-line-strong bg-ui-surface px-3 py-2 text-sm text-ui-ink";

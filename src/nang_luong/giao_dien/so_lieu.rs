@@ -56,12 +56,12 @@ fn khung(file: usize, data: DuLieu) -> impl IntoView {
     view! {
         <div class="flex flex-col gap-3 px-1 pt-2 text-ui-ink md:gap-4 md:px-0 md:pt-3.5">
             <header class="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-3">
-                <h1 class="m-0 text-2xl font-bold md:mr-auto md:text-[28px]">{f.ten}</h1>
+                <h1 class="m-0 text-2xl font-bold md:mr-auto md:text-[1.75rem]">{f.ten}</h1>
                 // Điện thoại: Xuất ở bên phải, trên hai ô chọn kỳ
                 <div class="flex justify-end md:order-last"><ExportButtons query=xuat feature="nangluong.export" path="/nang-luong/xuat" /></div>
                 <PeriodSelect app="nangluong" />
             </header>
-            <Transition fallback=|| view! { <div class="h-[320px] rounded-xl border border-ui-line bg-ui-surface" aria-busy="true"></div> }>
+            <Transition fallback=|| view! { <div class="h-[20rem] rounded-xl border border-ui-line bg-ui-surface" aria-busy="true"></div> }>
                 {move || Suspend::new(async move {
                     match data.await {
                         Ok(Some(d)) if d.ngay.is_empty() => {
@@ -100,7 +100,7 @@ fn gia_tri(n: &Ngay, k: usize, c: &Cot) -> String {
 
 fn bang(f: &'static FileNangLuong, ngay: &[Ngay]) -> impl IntoView {
     // Điện 15 cột: rộng 1640px, cuộn ngang trong khung
-    let rong = if f.co_su_kien { "min-w-[1640px]" } else { "min-w-[640px]" };
+    let rong = if f.co_su_kien { "min-w-[102.5rem]" } else { "min-w-[40rem]" };
     const DAU: &str = "border-b border-ui-line px-2.5 py-2.5 align-bottom font-semibold";
     let dau = |ten: &'static str, phai: bool| view! { <th scope="col" class=format!("{DAU} {}", if phai { "text-right" } else { "text-left" })>{ten}</th> };
     let hang = ngay
@@ -127,7 +127,7 @@ fn bang(f: &'static FileNangLuong, ngay: &[Ngay]) -> impl IntoView {
         .collect_view();
     view! {
         <div class="hidden overflow-x-auto rounded-xl border border-ui-line bg-ui-surface px-1.5 pb-1.5 md:block" tabindex="0" role="region" aria-label=format!("Bảng {}", f.ten)>
-            <table class=format!("w-full {rong} border-collapse text-[13px]")>
+            <table class=format!("w-full {rong} border-collapse text-[0.8125rem]")>
                 <thead class="text-xs text-ui-muted">
                     <tr>
                         {dau("Ngày", false)}
@@ -194,9 +194,9 @@ fn the_ngay(f: &'static FileNangLuong, n: &Ngay) -> impl IntoView {
     };
     let so_line = la_dien.then(|| gia_tri(n, SO_LINE, &f.so[SO_LINE])).filter(|v| !v.is_empty());
     view! {
-        <article class="flex flex-col gap-2 rounded-xl border border-ui-line bg-ui-surface px-3.5 py-3">
+        <article class="the-noi flex flex-col gap-2 rounded-xl border border-ui-line bg-ui-surface px-3.5 py-3">
             <div class="flex flex-wrap items-center gap-2">
-                <b class="text-[15px]">{n.ngay.clone()}</b>
+                <b class="text-[0.9375rem]">{n.ngay.clone()}</b>
                 {(!n.su_kien.is_empty()).then(|| view! { <span class="rounded-md bg-ui-accent-bg px-2 py-0.5 text-xs font-bold text-ui-accent">{n.su_kien.clone()}</span> })}
                 {so_line.map(|v| view! { <span class="ml-auto text-xs text-ui-ink-3">{format!("{v} line sảnh")}</span> })}
             </div>

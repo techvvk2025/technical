@@ -36,7 +36,7 @@ pub(super) fn ONangLuong(
         .collect_view();
     view! {
         <div class="overflow-x-auto" data-testid="o-nang-luong">
-            <div class="min-w-[980px]">
+            <div class="min-w-[61.25rem]">
                 <div class=format!("{ROW_GRID} mb-3 border-b border-white/10 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400")>
                     <span>"Nguồn"</span>
                     <span>"Trạng thái"</span>

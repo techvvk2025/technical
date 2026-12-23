@@ -27,13 +27,13 @@ pub fn TechDepartmentBox() -> impl IntoView {
     view! {
         <Transition fallback=|| ()>
             {move || data.get().map(|r| match r {
-                Err(e) => view! { <p class="text-[13px] text-ui-warn-ink" role="alert">{fail_text(&e)}</p> }.into_any(),
+                Err(e) => view! { <p class="text-[0.8125rem] text-ui-warn-ink" role="alert">{fail_text(&e)}</p> }.into_any(),
                 Ok(d) => {
                     let none = d.id.is_empty();
                     let current = d.id.clone();
                     view! {
                         <div class="flex flex-col gap-2 rounded-xl border border-ui-line bg-ui-surface px-3 py-2.5" data-testid="bo-phan-ky-thuat">
-                            <label class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
+                            <label class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.8125rem]">
                                 <span class="font-semibold">"Bộ phận kỹ thuật"</span>
                                 <select
                                     class="h-10 min-w-48 flex-1 rounded-[10px] border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink disabled:opacity-60 md:flex-none"
@@ -79,7 +79,7 @@ pub fn SupportDepartmentBox() -> impl IntoView {
     view! {
         <Transition fallback=|| ()>
             {move || data.get().map(|r| match r {
-                Err(e) => view! { <p class="text-[13px] text-ui-warn-ink" role="alert">{fail_text(&e)}</p> }.into_any(),
+                Err(e) => view! { <p class="text-[0.8125rem] text-ui-warn-ink" role="alert">{fail_text(&e)}</p> }.into_any(),
                 Ok(d) => {
                     let none = d.id.is_empty();
                     let thieu = none && d.default_name.is_empty();
@@ -87,7 +87,7 @@ pub fn SupportDepartmentBox() -> impl IntoView {
                     let current = d.id.clone();
                     view! {
                         <div class="flex flex-col gap-2 rounded-xl border border-ui-line bg-ui-surface px-3 py-2.5" data-testid="bo-phan-ho-tro">
-                            <label class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
+                            <label class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.8125rem]">
                                 <span class="font-semibold">"Bộ phận người hỗ trợ (form Bảo trì thiết bị)"</span>
                                 <select
                                     class="h-10 min-w-48 flex-1 rounded-[10px] border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink disabled:opacity-60 md:flex-none"

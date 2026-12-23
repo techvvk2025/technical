@@ -79,7 +79,7 @@ pub fn LichSuSuaChuaPage() -> impl IntoView {
             // Phone: [title | Add] / filter grid 2x2 / [Clear | Export]. Desktop: one wrapping row; `order-*` puts the
             // right group (Năm, Export, Add) last.
             <header class="dau-co-dinh grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:flex md:flex-wrap md:justify-between md:gap-x-3">
-                <h1 class="m-0 whitespace-nowrap text-xl font-bold md:order-1 md:text-[28px]">"Lịch sử sửa chữa"</h1>
+                <h1 class="m-0 whitespace-nowrap text-xl font-bold md:order-1 md:text-[1.75rem]">"Lịch sử sửa chữa"</h1>
                 <div class="contents md:order-3 md:flex md:flex-wrap md:items-center md:gap-2">
                     <div class="hidden md:block">
                         <Suspense fallback=|| view! { <ChonNamPlaceholder /> }>
@@ -103,7 +103,7 @@ pub fn LichSuSuaChuaPage() -> impl IntoView {
                                     view! {
                                         <button
                                             type="button"
-                                            class="flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ui-accent-2 px-3 text-[13px] font-semibold text-ui-surface md:h-10 md:rounded-[10px] md:px-4 md:text-sm"
+                                            class="flex h-[2.375rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ui-accent-2 px-3 text-[0.8125rem] font-semibold text-ui-surface md:h-10 md:rounded-[10px] md:px-4 md:text-sm"
                                             on:click=move |_| adding.set(true)
                                         >
                                             <span class="text-base leading-none" aria-hidden="true">"+"</span>
@@ -129,7 +129,7 @@ pub fn LichSuSuaChuaPage() -> impl IntoView {
                 <div class="col-span-2 flex items-center justify-between gap-2 md:hidden">
                     <button
                         type="button"
-                        class="h-9 whitespace-nowrap bg-transparent px-1 text-[13px] text-ui-ink-3 underline"
+                        class="h-9 whitespace-nowrap bg-transparent px-1 text-[0.8125rem] text-ui-ink-3 underline"
                         on:click=clear_phone
                     >
                         "Xóa bộ lọc"
@@ -234,7 +234,7 @@ mod tests {
     use super::*;
 
     fn user(role: &str) -> Result<Option<CurrentUser>, ServerFnError> {
-        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false, card_order: Vec::new() }))
+        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false, card_order: Vec::new(), season_off: false }))
     }
 
     fn features(keys: &[&str]) -> Result<Vec<String>, ServerFnError> {

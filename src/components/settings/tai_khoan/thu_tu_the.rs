@@ -50,12 +50,12 @@ pub fn ThuTuThe(user: CurrentUser) -> impl IntoView {
         });
     };
     view! {
-        <section class="mt-4 flex max-w-[560px] flex-col gap-3 rounded-[14px] border border-ui-line bg-ui-surface px-4 py-4 md:px-[18px]">
+        <section class="mt-4 flex max-w-[35rem] flex-col gap-3 rounded-[14px] border border-ui-line bg-ui-surface px-4 py-4 md:px-[1.125rem]">
             <div>
-                <h2 class="m-0 text-[17px] font-bold">"Thứ tự thẻ"</h2>
-                <p class="mb-0 mt-1 text-[13px] text-ui-muted">"Áp dụng cho các thẻ ở Trang chủ và các mục trên menu. Chỉ đổi cho tài khoản của bạn."</p>
+                <h2 class="m-0 text-[1.0625rem] font-bold">"Thứ tự thẻ"</h2>
+                <p class="mb-0 mt-1 text-[0.8125rem] text-ui-muted">"Áp dụng cho các thẻ ở Trang chủ và các mục trên menu. Chỉ đổi cho tài khoản của bạn."</p>
             </div>
-            <Suspense fallback=|| view! { <div class="min-h-[240px]"></div> }>
+            <Suspense fallback=|| view! { <div class="min-h-[15rem]"></div> }>
                 <ol class="m-0 flex list-none flex-col gap-1.5 p-0">
                     {move || {
                         let list = shown();

@@ -236,7 +236,7 @@ fn Form(v: SettingsView, reload: RwSignal<u32>, note: RwSignal<Option<(bool, Str
 
 const O_NHO: &str = "h-9 w-full min-w-0 rounded-lg border border-white/10 bg-slate-900/70 px-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none disabled:opacity-60";
 /// Bảng gọn trên máy tính; điện thoại mỗi hạng mục hai hàng (Tên · ⋯ rồi Nguồn · Đúng tên · Vị trí).
-const HANG: &str = "grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_220px_80px_70px_72px]";
+const HANG: &str = "grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_13.75rem_5rem_4.375rem_4.5rem]";
 
 /// Các ô sửa được của một hạng mục (Tên · Nguồn dữ liệu · Đúng tên · Vị trí), `on_change` chạy khi đổi xong một ô.
 #[component]

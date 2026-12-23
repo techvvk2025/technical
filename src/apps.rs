@@ -437,7 +437,7 @@ pub fn feature_for_path(path: &str) -> Option<&'static str> {
 mod tests {
     use super::*;
 
-    /// Người dùng chốt 23/12/2026: thẻ Trang chủ và trang Tổng quan của MỌI ứng dụng đều tô màu (`docs/giao-dien/tong-quan.md` mục 1.1).
+    /// Người dùng chốt 23/12/2026: thẻ Trang chủ và trang Tổng quan của MỌI ứng dụng đều tô màu (`docs/giao-dien/tieu-chuan-thiet-ke.md` mục 1).
     #[test]
     fn moi_ung_dung_deu_co_mau() {
         let css = include_str!("../style/tailwind.css");

@@ -151,7 +151,7 @@ pub(super) fn CreateAccountModal(on_close: Callback<()>, refresh: RwSignal<u32>)
                                     </select>
                                 }
                                 .into_any(),
-                                Err(_) => view! { <span class="text-[13px] text-ui-late-ink">"Không tải được danh sách bộ phận."</span> }.into_any(),
+                                Err(_) => view! { <span class="text-[0.8125rem] text-ui-late-ink">"Không tải được danh sách bộ phận."</span> }.into_any(),
                             })
                         }}
                     </Transition>

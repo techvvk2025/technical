@@ -1,6 +1,6 @@
 //! Trang Tổng quan Lịch tiệc (`/events/tong-quan`): số liệu của kỳ đang chọn, lấy từ phiếu BEO như Lịch tuần.
 
-use crate::components::ui::{overview_page, use_period_query, BlockGrid, NutAnHien, OverviewList, SectionCard, StatGrid, StatTile};
+use crate::components::ui::{chu_thich_muc, overview_page, use_period_query, BlockGrid, Muc, NutAnHien, OverviewList, SectionCard, StatGrid, StatTile};
 use crate::event_visual::api::{events_overview, EventsOverview, PartyCell};
 use leptos::prelude::*;
 
@@ -56,15 +56,19 @@ fn luoi(o_trong: Option<u32>, cells: &[PartyCell]) -> impl IntoView {
     let o = cells
         .iter()
         .map(|c| {
-            let nen = if c.hom_nay { "bg-ui-accent-bg" } else { "bg-ui-chip-soft" };
+            // Theo số tiệc một ngày, cùng mức với Lịch tháng: 1–2, 3–4, từ 5. Kỳ quý (ô là tháng) thì không chia mức.
+            let muc = if c.so >= 5 { Muc::Cao } else if c.so >= 3 { Muc::Vua } else { Muc::Thap };
+            let nen = if c.so == 0 { "border-transparent bg-ui-chip-soft".to_string() } else if o_trong.is_some() { format!("{} border-[var(--app)] bg-[var(--app-bg)]", muc.sac()) } else { "border-ui-line bg-ui-accent-bg".to_string() };
+            let vien = if c.hom_nay { "ring-2 ring-ui-accent" } else { "" };
             let so = if c.so == 0 { "font-normal text-ui-muted" } else { "font-bold" };
             view! {
-                <div class=format!("flex min-w-0 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 {nen}") title=format!("{}: {} tiệc", c.nhan, c.so)>
+                <div class=format!("noi-3d flex min-w-0 flex-col items-center gap-0.5 border px-0.5 py-1.5 {nen} {vien}") title=format!("{}: {} tiệc", c.nhan, c.so)>
                     <span class="whitespace-nowrap text-xs text-ui-ink-3">{c.nhan.clone()}</span>
                     <span class=format!("text-lg leading-tight {so}")>{c.so}</span>
                 </div>
             }
         })
         .collect_view();
-    view! { <div class=format!("grid {cot} gap-1 px-3 pb-4 pt-3 md:gap-1.5 md:px-5 md:pb-5")>{thu}{trong}{o}</div> }
+    let chu_thich = o_trong.map(|_| view! { <div class="px-3 pt-3 md:px-5">{chu_thich_muc(["1–2 tiệc", "3–4 tiệc", "Từ 5 tiệc"])}</div> });
+    view! { {chu_thich}<div class=format!("grid {cot} gap-1 px-3 pb-4 pt-1 md:gap-1.5 md:px-5 md:pb-5")>{thu}{trong}{o}</div> }
 }

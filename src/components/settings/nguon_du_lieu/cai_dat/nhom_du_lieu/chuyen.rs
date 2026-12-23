@@ -76,26 +76,26 @@ pub(in super::super) fn ChuyenDuLieu(item: DataGroupItem, on_close: Callback<()>
     let name = item.name.clone();
     let room = move || {
         if checking.get() {
-            return view! { <p class="m-0 text-[13px] text-ui-muted">"Đang kiểm tra chỗ trống…"</p> }.into_any();
+            return view! { <p class="m-0 text-[0.8125rem] text-ui-muted">"Đang kiểm tra chỗ trống…"</p> }.into_any();
         }
         match check.value().get() {
             Some(Ok(Ok(p))) => {
                 let after = p.target_used.saturating_add(p.group_bytes);
                 match (p.fits, p.target_limit) {
                     (true, Some(l)) => view! {
-                        <div class="rounded-[10px] bg-[#e5f2ea] px-3 py-2.5 text-[13px] text-[#1d5e37]" data-testid="du-cho">
+                        <div class="rounded-[10px] bg-[#e5f2ea] px-3 py-2.5 text-[0.8125rem] text-[#1d5e37]" data-testid="du-cho">
                             <b>"✔ Đủ chỗ"</b>
                             {format!(" · Sau khi chuyển: {} dùng {} / {} · {}%", p.to_name, size_text(after), size_text(l), percent(after, Some(l)).unwrap_or(0))}
                         </div>
                     }.into_any(),
                     (true, None) => view! {
-                        <div class="rounded-[10px] bg-[#e5f2ea] px-3 py-2.5 text-[13px] text-[#1d5e37]" data-testid="du-cho">
+                        <div class="rounded-[10px] bg-[#e5f2ea] px-3 py-2.5 text-[0.8125rem] text-[#1d5e37]" data-testid="du-cho">
                             <b>"✔ Không rõ giới hạn"</b>
                             {format!(" · Sau khi chuyển: {} dùng khoảng {}", p.to_name, size_text(after))}
                         </div>
                     }.into_any(),
                     (false, l) => view! {
-                        <div class="rounded-[10px] bg-ui-late-bg px-3 py-2.5 text-[13px] text-ui-late-ink" data-testid="du-cho">
+                        <div class="rounded-[10px] bg-ui-late-bg px-3 py-2.5 text-[0.8125rem] text-ui-late-ink" data-testid="du-cho">
                             <b>"✖ Không đủ chỗ"</b>
                             {format!(" · Sau khi chuyển cần {} / {}. Chọn database khác hoặc dọn bớt dữ liệu.", size_text(after), l.map(size_text).unwrap_or_default())}
                         </div>
@@ -122,14 +122,14 @@ pub(in super::super) fn ChuyenDuLieu(item: DataGroupItem, on_close: Callback<()>
             <div class="flex flex-col gap-3.5 px-5 pb-5 pt-4 text-sm">
                 <div class="flex flex-col gap-0.5 rounded-[10px] bg-ui-chip-soft px-3 py-2" data-testid="nhom-dang-o">
                     <span><b>{format!("Nhóm {}", item.name)}</b>{format!(" · {} · {size}", item.app)}</span>
-                    <span class="text-[13px] text-ui-muted">{format!("Đang ở {from_name}")}</span>
+                    <span class="text-[0.8125rem] text-ui-muted">{format!("Đang ở {from_name}")}</span>
                 </div>
                 <label class="block">
                     <span class=LABEL>"Chuyển sang"</span>
                     {move || {
                         let list = choices.get();
                         if list.is_empty() {
-                            return view! { <p class="m-0 text-[13px] text-ui-muted">"Chưa có database khác. Thêm database ở mục C trước."</p> }.into_any();
+                            return view! { <p class="m-0 text-[0.8125rem] text-ui-muted">"Chưa có database khác. Thêm database ở mục C trước."</p> }.into_any();
                         }
                         let selected = target.get().unwrap_or_default();
                         view! {
@@ -145,8 +145,8 @@ pub(in super::super) fn ChuyenDuLieu(item: DataGroupItem, on_close: Callback<()>
                 </label>
                 {room}
                 <div class="flex flex-col gap-1.5">
-                    <span class="text-[13px] font-semibold">"App sẽ làm"</span>
-                    <ol class="m-0 flex flex-col gap-1 pl-5 text-[13px] text-ui-ink-2">
+                    <span class="text-[0.8125rem] font-semibold">"App sẽ làm"</span>
+                    <ol class="m-0 flex flex-col gap-1 pl-5 text-[0.8125rem] text-ui-ink-2">
                         <li>{move || format!("Chép dữ liệu nhóm {} sang {}.", name2, to_name())}</li>
                         <li>"Kiểm tra đủ: so số dòng hai bên."</li>
                         <li>{move || format!(
@@ -155,7 +155,7 @@ pub(in super::super) fn ChuyenDuLieu(item: DataGroupItem, on_close: Callback<()>
                         )}</li>
                     </ol>
                 </div>
-                <div class="flex items-start gap-2 rounded-[10px] bg-ui-warn-bg px-3 py-2.5 text-[13px] text-ui-warn-ink" data-testid="canh-bao-chi-xem">
+                <div class="flex items-start gap-2 rounded-[10px] bg-ui-warn-bg px-3 py-2.5 text-[0.8125rem] text-ui-warn-ink" data-testid="canh-bao-chi-xem">
                     <span>"⚠ Trong lúc chuyển, " {item.app.clone()} " " <b>"chỉ xem"</b> {format!(": {phrase}. Chuyển xong tự mở lại.")}</span>
                 </div>
                 <p class=ERROR_BOX class:hidden=move || error.get().is_none() role="alert">{move || error.get()}</p>

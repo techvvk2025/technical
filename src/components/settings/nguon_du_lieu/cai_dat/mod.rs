@@ -119,7 +119,7 @@ pub(super) fn CaiDatPanel() -> impl IntoView {
             <MucCaiDat letter="E" title="Cài đặt server" open=open_e>
                 <MayChu />
             </MucCaiDat>
-            <div class="flex items-start gap-2 rounded-[10px] bg-ui-accent-bg-soft px-3 py-2.5 text-[13px] text-ui-accent" data-testid="khoi-khoa-an">
+            <div class="flex items-start gap-2 rounded-[10px] bg-ui-accent-bg-soft px-3 py-2.5 text-[0.8125rem] text-ui-accent" data-testid="khoi-khoa-an">
                 <span>
                     "🔒 Nội dung khóa, địa chỉ database và mật khẩu mail đã cất trong database chính và " <b>"không hiển thị lại"</b>
                     ". File .env chỉ còn " <code>"DATABASE_URL"</code> ", " <code>"ADMIN_USERNAME"</code> ", " <code>"ADMIN_PASSWORD"</code>

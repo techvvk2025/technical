@@ -28,9 +28,9 @@ pub(in crate::components::settings::nguon_du_lieu) struct GroupsCtx {
 }
 
 const TH: &str = "whitespace-nowrap border-b border-ui-line p-2 text-left text-xs font-semibold text-ui-muted";
-const TD: &str = "border-b border-ui-line-soft p-2 align-middle text-[13px]";
+const TD: &str = "border-b border-ui-line-soft p-2 align-middle text-[0.8125rem]";
 const LOAD_ERROR_TEXT: &str = "Máy chủ chưa trả được dữ liệu. Tải lại trang hoặc thử lại sau ít phút.";
-const TABLES: &str = "mt-0.5 break-all font-mono text-[11px] text-ui-muted";
+const TABLES: &str = "mt-0.5 break-all font-mono text-[0.6875rem] text-ui-muted";
 const EDIT_BTN: &str = "inline-flex h-6 w-6 items-center justify-center rounded-md border border-ui-line-strong bg-ui-surface p-0 text-xs text-ui-ink transition hover:bg-ui-chip-soft";
 
 fn size_view(g: &DataGroupItem) -> String {
@@ -60,7 +60,7 @@ fn database_view(g: &DataGroupItem) -> AnyView {
     }
     let old = g.old.as_ref().map(|o| {
         let size = o.size_bytes.map(size_text).unwrap_or_else(|| "chưa đọc được dung lượng".to_string());
-        view! { <div class="text-[11px] text-ui-warn-ink" data-testid="ban-cu">{format!("Bản cũ ở {} · {size} · chờ kiểm tra", o.database_name)}</div> }
+        view! { <div class="text-[0.6875rem] text-ui-warn-ink" data-testid="ban-cu">{format!("Bản cũ ở {} · {size} · chờ kiểm tra", o.database_name)}</div> }
     });
     view! { <div><span data-testid="nhom-db">{g.database_name.clone()}</span>{old}</div> }.into_any()
 }
@@ -78,7 +78,7 @@ fn move_cell(g: &DataGroupItem, card: bool, on_move: Callback<MoveDialog>) -> An
         return view! {
             <div class="flex flex-col items-start gap-1" data-testid="dang-chuyen-dong">
                 <span class="text-xs font-semibold text-ui-accent">{format!("⟳ Đang chuyển sang {} · {pct}%", t.to_name)}</span>
-                <div class="h-1.5 w-full min-w-[120px] overflow-hidden rounded-full bg-ui-chip">
+                <div class="h-1.5 w-full min-w-[7.5rem] overflow-hidden rounded-full bg-ui-chip">
                     <div class="h-full rounded-full bg-ui-accent-2" style=format!("width: {pct}%")></div>
                 </div>
                 <button type="button" class=class on:click=move |_| on_move.run(MoveDialog::Progress(item.clone()))>"Xem tiến độ"</button>
@@ -97,7 +97,7 @@ fn move_cell(g: &DataGroupItem, card: bool, on_move: Callback<MoveDialog>) -> An
         return view! {
             <div class="flex flex-col items-start gap-0.5">
                 <button type="button" class=class disabled=true aria-disabled="true" title=why.clone()>"Chuyển dữ liệu"</button>
-                <span class="max-w-[260px] text-[11px] text-ui-muted" data-testid="ly-do-chan">{why}</span>
+                <span class="max-w-[16.25rem] text-[0.6875rem] text-ui-muted" data-testid="ly-do-chan">{why}</span>
             </div>
         }
         .into_any();
@@ -105,7 +105,7 @@ fn move_cell(g: &DataGroupItem, card: bool, on_move: Callback<MoveDialog>) -> An
     let failed = g.transfer.clone().filter(|t| t.status == "failed").map(|t| {
         let item = g.clone();
         view! {
-            <button type="button" class="text-left text-[11px] text-ui-late-ink underline" data-testid="xem-loi"
+            <button type="button" class="text-left text-[0.6875rem] text-ui-late-ink underline" data-testid="xem-loi"
                 on:click=move |_| on_move.run(MoveDialog::Failed(item.clone()))>
                 {format!("✖ Lần chuyển lúc {} không thành công · Xem lỗi", t.started_at)}
             </button>
@@ -124,7 +124,7 @@ fn move_cell(g: &DataGroupItem, card: bool, on_move: Callback<MoveDialog>) -> An
 fn update_error_line(g: &DataGroupItem) -> Option<impl IntoView> {
     let e = g.update_error.clone()?;
     Some(view! {
-        <div class="mb-1 flex max-w-[320px] flex-col text-left text-[11px] text-ui-late-ink" data-testid="loi-cap-nhat" title=e.text.clone()>
+        <div class="mb-1 flex max-w-[20rem] flex-col text-left text-[0.6875rem] text-ui-late-ink" data-testid="loi-cap-nhat" title=e.text.clone()>
             <span class="font-semibold">{format!("✖ Chưa cập nhật được cấu trúc dữ liệu, nhóm đang chỉ xem · Mã tra cứu {}", e.code)}</span>
             <span class="whitespace-pre-line">{e.text.clone()}</span>
         </div>
@@ -134,7 +134,7 @@ fn update_error_line(g: &DataGroupItem) -> Option<impl IntoView> {
 /// Phần 2: H4 (a) bản sao tra cứu thiết bị chờ cập nhật (C3 a) · B8 (a) dữ liệu lệch · E3 (a) lần tự chạy bị bỏ qua.
 fn notice_lines(g: &DataGroupItem) -> impl IntoView {
     let line = |text: String, testid: &'static str| view! {
-        <div class="mb-1 max-w-[320px] text-left text-[11px] text-ui-warn-ink" data-testid=testid>{format!("⚠ {text}")}</div>
+        <div class="mb-1 max-w-[20rem] text-left text-[0.6875rem] text-ui-warn-ink" data-testid=testid>{format!("⚠ {text}")}</div>
     };
     let mut out = Vec::new();
     if let Some(t) = g.lookup_pending.clone() {
@@ -166,7 +166,7 @@ pub(super) fn ChuyenXongBanner() -> impl IntoView {
                         let old = g.old.clone()?;
                         let t = g.transfer.clone().filter(|t| t.status == "done")?;
                         Some(view! {
-                            <div class="flex items-start gap-2 rounded-[10px] bg-[#e5f2ea] px-3 py-2.5 text-[13px] text-[#1d5e37]" data-testid="bao-chuyen-xong" data-code=g.code.clone()>
+                            <div class="flex items-start gap-2 rounded-[10px] bg-[#e5f2ea] px-3 py-2.5 text-[0.8125rem] text-[#1d5e37]" data-testid="bao-chuyen-xong" data-code=g.code.clone()>
                                 <span>
                                     {format!(
                                         "✔ Đã chuyển nhóm {} sang {} lúc {} ({} / {} dòng). {} đã đọc, ghi trên database mới. Bản cũ vẫn giữ ở {} cho đến khi bấm \"Đã kiểm tra, xóa bản cũ\".",
@@ -229,14 +229,14 @@ pub(super) fn NhomDuLieu(on_rename: Callback<DataGroupItem>, on_move: Callback<M
                             </tr>
                         }).collect_view();
                         let cards = items.iter().map(|g| view! {
-                            <article class="flex flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface px-3 py-2.5" data-testid="nhom-the" data-code=g.code.clone()>
+                            <article class="the-noi flex flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface px-3 py-2.5" data-testid="nhom-the" data-code=g.code.clone()>
                                 <div class="text-xs text-ui-muted">{g.app.clone()}</div>
                                 <div>{name_view(g, on_rename)}</div>
-                                <div class="text-[13px]">
+                                <div class="text-[0.8125rem]">
                                     {size_view(g)}
                                     {g.size_bytes.is_some().then(|| format!(" · {}", g.database_name))}
                                     {g.old.as_ref().map(|o| view! {
-                                        <div class="text-[11px] text-ui-warn-ink" data-testid="ban-cu">
+                                        <div class="text-[0.6875rem] text-ui-warn-ink" data-testid="ban-cu">
                                             {format!("Bản cũ ở {} · {} · chờ kiểm tra", o.database_name, o.size_bytes.map(size_text).unwrap_or_else(|| "chưa đọc được dung lượng".to_string()))}
                                         </div>
                                     })}

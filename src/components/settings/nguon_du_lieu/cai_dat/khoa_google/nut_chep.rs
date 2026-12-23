@@ -14,9 +14,9 @@ pub(super) fn NutChep(
 ) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
     let class = if card {
-        "min-h-9 whitespace-nowrap rounded-[10px] border border-ui-line-strong bg-ui-surface px-2.5 text-[13px] text-ui-accent transition hover:bg-ui-chip-soft"
+        "min-h-9 whitespace-nowrap rounded-[10px] border border-ui-line-strong bg-ui-surface px-2.5 text-[0.8125rem] text-ui-accent transition hover:bg-ui-chip-soft"
     } else {
-        "min-h-[26px] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-1.5 text-xs text-ui-accent transition hover:bg-ui-chip-soft"
+        "min-h-[1.625rem] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-1.5 text-xs text-ui-accent transition hover:bg-ui-chip-soft"
     };
     view! {
         <button

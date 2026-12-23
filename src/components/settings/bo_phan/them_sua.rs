@@ -60,9 +60,9 @@ pub(super) fn CuaSoBoPhan(item: Option<DepartmentItem>, on_close: Callback<()>, 
                     aria-label=label
                     aria-pressed=move || if color.get() == selected_aria { "true" } else { "false" }
                     class=move || if color.get() == selected {
-                        "size-[30px] rounded-full border-[3px] border-ui-ink"
+                        "size-[1.875rem] rounded-full border-[3px] border-ui-ink"
                     } else {
-                        "size-[30px] rounded-full border-2 border-ui-surface shadow-[0_0_0_1px_#d5d3cc]"
+                        "size-[1.875rem] rounded-full border-2 border-ui-surface shadow-[0_0_0_1px_#d5d3cc]"
                     }
                     style=dot_style
                     on:click=move |_| color.set(pick.clone())

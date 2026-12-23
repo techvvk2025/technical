@@ -26,7 +26,7 @@ pub fn LichTuan(year: i32, month: u32, weeks: Vec<CalendarWeek>, truncated: bool
                     };
                     view! {
                         <div class="flex flex-col items-center gap-0.5">
-                            <span class="text-[9px] text-[#8a9098]">{weekday}</span>
+                            <span class="text-[0.5625rem] text-[#8a9098]">{weekday}</span>
                             <span class=class>{d.day}</span>
                         </div>
                     }
@@ -59,7 +59,7 @@ pub fn LichTuan(year: i32, month: u32, weeks: Vec<CalendarWeek>, truncated: bool
                 <section class="flex flex-col gap-2.5 rounded-xl border border-ui-line bg-ui-surface px-4 py-3">
                     <div class="flex flex-wrap items-center justify-between gap-2.5">
                         <div>
-                            <p class="m-0 text-[15px] font-bold text-ui-ink">{format!("Tuần {}", week.week)}</p>
+                            <p class="m-0 text-[0.9375rem] font-bold text-ui-ink">{format!("Tuần {}", week.week)}</p>
                             <p class="m-0 text-xs text-ui-muted">{week.range.clone()}</p>
                         </div>
                         <div class="flex items-center gap-3">

@@ -48,7 +48,7 @@ pub(super) fn DanhSachNgay(
                     view! {
                         <button
                             type="button"
-                            class="flex min-h-9 w-fit cursor-pointer items-center rounded-lg border border-ui-accent-2 bg-ui-surface px-3 text-[13px] font-semibold text-ui-accent hover:bg-ui-accent-bg-soft max-md:w-full max-md:justify-center"
+                            class="flex min-h-9 w-fit cursor-pointer items-center rounded-lg border border-ui-accent-2 bg-ui-surface px-3 text-[0.8125rem] font-semibold text-ui-accent hover:bg-ui-accent-bg-soft max-md:w-full max-md:justify-center"
                             on:click=on_click
                         >
                             {format!("Ngày có tiệc tiếp theo: {nd:02}/{nm:02} ›")}
@@ -78,7 +78,7 @@ pub(super) fn DanhSachNgay(
             })
         };
         view! {
-            <h2 class="m-0 text-base font-bold max-md:text-[15px]">
+            <h2 class="m-0 text-base font-bold max-md:text-[0.9375rem]">
                 {format!("{wd}, {d:02}/{month:02}")}
                 <span class="max-md:hidden">{format!("/{year}")}</span>
                 {format!(" · {} tiệc · {} khách", list.len(), thousands(guests))}

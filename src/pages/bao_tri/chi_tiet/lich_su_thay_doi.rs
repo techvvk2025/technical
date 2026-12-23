@@ -29,7 +29,7 @@ pub fn LichSuThayDoi(history: Vec<HistoryEntry>) -> impl IntoView {
                     <li class="border-t border-ui-line-soft py-2.5 max-md:px-3 max-md:first:border-t-0">
                         <div class="flex items-start justify-between gap-3">
                             <p class="m-0 break-words text-sm">{h.text}</p>
-                            <span class="shrink-0 rounded-full bg-[#efeeea] px-[7px] py-px text-[11px] text-ui-ink-3 md:px-2">
+                            <span class="shrink-0 rounded-full bg-[#efeeea] px-[7px] py-px text-[0.6875rem] text-ui-ink-3 md:px-2">
                                 {badge}
                             </span>
                         </div>
@@ -47,8 +47,8 @@ pub fn LichSuThayDoi(history: Vec<HistoryEntry>) -> impl IntoView {
     };
     view! {
         <section class="min-w-0 md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
-            <h2 class="m-0 pb-1.5 pt-1 text-base font-bold md:px-[18px] md:pt-3.5">"Lịch sử thay đổi"</h2>
-            <div class="md:px-[18px] md:pb-3">{body}</div>
+            <h2 class="m-0 pb-1.5 pt-1 text-base font-bold md:px-[1.125rem] md:pt-3.5">"Lịch sử thay đổi"</h2>
+            <div class="md:px-[1.125rem] md:pb-3">{body}</div>
         </section>
     }
 }

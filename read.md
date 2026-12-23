@@ -258,9 +258,11 @@ Hướng dẫn tự sửa chữ/màu/kích thước cho người không chuyên 
 | `src/components/page.rs` | `PageHeader`: điện thoại chữ nhỏ, ẩn mô tả | (`breadcrumb.rs` đã bỏ) |
 | `src/components/equipment_table.rs` | Dưới `md`: danh sách thẻ; từ `md`: bảng | Cột `model_code` có nhãn "Mã tài sản" (xem 7.2) |
 | `src/components/slow_hint.rs` | `SlowSpinner` (đặt một lần ở `app.rs`, ngoài khung) kiểm tra mỗi 250 ms xem trang có phần tử mang thuộc tính `data-slow-hint` không (khung xương `TableSkeleton` và `RoutingMarker` khi đang chuyển trang); thấy liên tục ≥ 2 giây thì vẽ đúng một `.slow-spinner`, hết thấy thì tắt ngay. Không còn bộ đếm theo vòng đời component | CSS trong `style/tailwind.css`; điện thoại nâng lên trên thanh dưới (`3.5rem`). **Lý do:** khi hydrate, Leptos dựng khung xương của `Suspense`/`Transition` và chạy Effect của nó dù không hiện và không gỡ, nên bộ đếm cũ kẹt > 0 và vòng xoay hiện mãi (đã đo trên `/`, `/equipment`, `/dashboard`, `/settings`, `/apps`) |
-| `style/tailwind.css` | `body:has(.bottom-nav)` thêm `padding-bottom` dưới 768 px; `.slow-spinner` | Số `3.5rem` phải khớp độ cao thanh dưới (`h-14` trong `BottomNav`) |
+| `style/tailwind.css` | `body:has(.bottom-nav)` thêm `padding-bottom` dưới 1024 px; `.slow-spinner` | Số `3.5rem` phải khớp độ cao thanh dưới (`h-14` trong `BottomNav`) |
 
-Quy ước màn hình: Tailwind `sm` = 640 px, `md` = 768 px. "Điện thoại" trong mã là dưới 768 px. Ba chỗ cùng dùng mốc 768 px phải đổi cùng nhau: `md:` ở `BottomNav`/`MainMenu`/`SubMenu`, và hai `@media` trong `style/tailwind.css`.
+Quy ước màn hình (sửa 23/12/2026): `sm` = 640 px, `md` = 768 px, `lg` = 1024 px. **Khung menu đổi ở 1024 px**: dưới 1024 px (điện thoại, máy tính bảng dọc) dùng thanh trên + thanh menu dưới, từ 1024 px dùng menu trái; nội dung trang vẫn đổi từ kiểu điện thoại ở 768 px. Các chỗ phải đổi cùng nhau: `lg:` ở `app_header.rs`, `@media 1023.98px` trong `style/tailwind.css`, mốc 1024 ở hai `menu_place`.
+
+**Màn hình lớn:** từ 1600 px cỡ chữ gốc to dần (`html { font-size }` ở `style/tailwind.css`, cùng công thức `browser::he_so_chu`): 1600 = 16, 1920 = 18, 2560 = 22, tối đa 26 px. Kích thước trong class viết bằng **rem**, không viết px (13px = `0.8125rem`); test `co_chu_viet_bang_rem` chặn cỡ chữ px.
 
 Điểm cần biết:
 - Guard chặn trang của app tắt bằng 303 về `/apps?app=<khóa>&why=<lý do>` (thêm `&feature=<khóa>` khi bị chặn ở mức tính năng). Trước đây đích là `/`.
@@ -283,7 +285,7 @@ Giá trị cột `model_code` (hiển thị ở bảng, thẻ điện thoại, f
 4. Thêm hàm vào `tests/security_audit.rs` và gọi `require_*`.
 5. Nếu app có menu riêng: thêm `Section` trong `src/components/nav.rs` với `app: Some("<khóa>")`.
 6. Khởi động server: dòng cài đặt mặc định tự được tạo. Không cần migration.
-7. **Tô màu ngay từ đầu, ô và khối màu theo nội dung (người dùng chốt 23/12/2026):** thêm `.mau-<khóa>` trong `style/tailwind.css`, thẻ Trang chủ và trang Tổng quan dùng khung chung; các bước ở `docs/giao-dien/tong-quan.md` mục 1.1. Test `apps::tests::moi_ung_dung_deu_co_mau` báo lỗi khi thiếu.
+7. **Tô màu ngay từ đầu, ô và khối màu theo nội dung (người dùng chốt 23/12/2026):** thêm `.mau-<khóa>` trong `style/tailwind.css`, thẻ Trang chủ và trang Tổng quan dùng khung chung; các bước và mọi quy tắc giao diện khác ở `docs/giao-dien/tieu-chuan-thiet-ke.md`. Test `apps::tests::moi_ung_dung_deu_co_mau` báo lỗi khi thiếu.
 
 ### 8.2 Thêm một tính năng vào app có sẵn
 
@@ -1094,7 +1096,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Nguyên nhân:** khung thẻ chỉ có một màu; lưới Trang chủ cho Năng Lượng chiếm cả hàng 2; tên mục dùng cỡ nhỏ và màu chữ phụ.
 - **Lần sửa đầu sai:** tô mỗi trang một màu của ứng dụng, không nhìn nội dung; người dùng trả lại.
 - **Cách sửa:** dải tên thẻ Trang chủ theo ứng dụng (`.mau-*`), ô và khối theo nội dung (`src/components/ui/mau.rs`, `.sac-*` trong `style/tailwind.css`); tên mục 14px ở trên, số ở dưới; xếp 3 trên 2 dưới; bỏ dòng ghi chú 60 ngày ở thẻ Hồ sơ.
-- **Tránh lặp lại:** quy tắc ở `CLAUDE.md` và `docs/giao-dien/tong-quan.md` mục 1.1; test `moi_ung_dung_deu_co_mau`.
+- **Tránh lặp lại:** quy tắc ở `CLAUDE.md` và `docs/giao-dien/tieu-chuan-thiet-ke.md` mục 1; test `moi_ung_dung_deu_co_mau`.
 
 ### L043. Đôi lúc trang tải rất chậm — Đang sửa (đã sửa phần code, chờ người dùng xác nhận)
 
@@ -1103,3 +1105,9 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa:** chạy các câu độc lập cùng lúc (`repo.rs` `extras`, `reported_items`, `list`; `equipment.rs` `list`; `parties.rs` `load_range`; `nang_luong/server/doc.rs`); pool 5 → 10 (`db.rs`). Danh sách đọc trang cùng lúc với đếm, chỉ đọc lại khi trang xin vượt trang cuối.
 - **Đo trước / sau** (app thử, database giả lập xa 100 ms, số ở giữa của 8 lần): Trang chủ 735 → 443 ms; Tổng quan MAINTENANCE REQUIRED 1.143 → 526 ms; danh sách phiếu 634 → 322 ms; Danh sách thiết bị 527 → 246 ms. Không phải số đo trên Render + Neon.
 - **Phần do nơi chạy (code không sửa được):** database Neon tạm nghỉ khi rỗi (L028); Render gói miễn phí tạm nghỉ khi vắng khách [Chưa xác minh trên trang thật].
+
+### L044. Quản trị › Người dùng: menu "⋯" bị che mất nửa bên phải — Đang sửa (đã sửa code, chờ người dùng xác nhận)
+
+- **Ngày ghi:** 23/12/2026, thấy khi chụp ảnh kiểm hiệu ứng nổi; có từ trước, không do hiệu ứng.
+- **Nguyên nhân:** cột nút là ô `sticky`, mỗi ô là một lớp riêng; ô của các dòng dưới vẽ sau nên đè lên menu nằm trong ô phía trên.
+- **Cách sửa:** `hang.rs`: ô đang mở menu có `z-30` (`has-[[role=menu]]:z-30`).

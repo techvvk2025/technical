@@ -24,7 +24,7 @@ pub fn resource() -> Data {
 pub fn CanXuLy(data: Data) -> impl IntoView {
     let user = expect_context::<UserContext>();
     view! {
-        <Suspense fallback=|| view! { <div class="min-h-[180px] rounded-xl border border-ui-line bg-ui-surface" aria-busy="true"></div> }>
+        <Suspense fallback=|| view! { <div class="min-h-[11.25rem] rounded-xl border border-ui-line bg-ui-surface" aria-busy="true"></div> }>
             // `Suspend` trực tiếp (không `move || Suspend`): xem home/mod.rs
             {Suspend::new(async move {
                 match data.await {
@@ -49,7 +49,7 @@ fn body(d: TodoBox, admin: bool) -> AnyView {
             <A
                 href="/settings/can-xu-ly"
                 attr:aria-label="Cài đặt ô Cần xử lý hôm nay"
-                attr:class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-ui-line-strong px-3 text-[13px] font-semibold text-ui-accent no-underline hover:bg-ui-chip-soft md:min-h-9"
+                attr:class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-ui-line-strong px-3 text-[0.8125rem] font-semibold text-ui-accent no-underline hover:bg-ui-chip-soft md:min-h-9"
             >
                 <span aria-hidden="true">"⚙"</span>
                 "Cài đặt"

@@ -27,7 +27,7 @@ pub(in crate::components::settings::nguon_du_lieu) fn MucCaiDat(
     view! {
         <section class="rounded-xl border border-ui-line bg-ui-surface" data-muc=letter>
             <div class="flex items-center justify-between gap-2 px-3 py-2 md:py-2.5">
-                <h2 class="m-0 flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[15px] font-bold">
+                <h2 class="m-0 flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[0.9375rem] font-bold">
                     <span>{format!("{letter}. {title}")}<span class="hidden md:inline">{extra}</span></span>
                     {count.map(|c| c.run())}
                 </h2>
@@ -38,7 +38,7 @@ pub(in crate::components::settings::nguon_du_lieu) fn MucCaiDat(
                     }}
                     <button
                         type="button"
-                        class="min-h-9 w-10 rounded-[10px] border border-ui-line-strong bg-ui-surface p-0 text-[13px] text-ui-ink transition hover:bg-ui-chip-soft md:min-h-[30px] md:w-auto md:rounded-lg md:px-2.5 md:text-xs"
+                        class="min-h-9 w-10 rounded-[10px] border border-ui-line-strong bg-ui-surface p-0 text-[0.8125rem] text-ui-ink transition hover:bg-ui-chip-soft md:min-h-[1.875rem] md:w-auto md:rounded-lg md:px-2.5 md:text-xs"
                         aria-expanded=move || open.get().to_string()
                         aria-label=toggle_label
                         on:click=move |_| open.update(|o| *o = !*o)

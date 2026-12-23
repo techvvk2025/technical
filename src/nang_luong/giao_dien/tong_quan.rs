@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 
 use super::SoSanhText;
-use crate::components::ui::{mau_theo_ten, overview_page, use_period_query, BlockGrid, NutAnHien, SectionCard, APP_FRAME, APP_STRIP};
+use crate::components::ui::{chu_thich_muc, mau_theo_ten, overview_page, use_period_query, BlockGrid, Muc, NutAnHien, SectionCard, APP_FRAME, APP_STRIP};
 use crate::nang_luong::api::{nangluong_overview, BieuDo, Dong, OSo, SoSanh, TongQuan};
 use crate::nang_luong::cot::So;
 use crate::nang_luong::logic::viet_so;
@@ -43,13 +43,13 @@ fn o_so(o: OSo) -> impl IntoView {
         }
     };
     let gia_tri = match o.gia_tri {
-        Some(v) => view! { <span class="text-2xl font-bold leading-[1.1] md:text-[28px]">{viet_so(v, so)}" "<span class="text-sm font-medium text-ui-ink-3">{o.don_vi}</span></span> }.into_any(),
+        Some(v) => view! { <span class="text-2xl font-bold leading-[1.1] md:text-[1.75rem]">{viet_so(v, so)}" "<span class="text-sm font-medium text-ui-ink-3">{o.don_vi}</span></span> }.into_any(),
         None => view! { <span class="text-sm text-ui-muted">"Chưa có số liệu"</span> }.into_any(),
     };
     view! {
         <div class=format!("flex min-w-0 flex-col {APP_FRAME} {mau}")>
-            <span class=format!("px-3.5 py-2 text-sm font-semibold md:px-[18px] {APP_STRIP}")>{o.ten}</span>
-            <div class="flex flex-col gap-1.5 px-3.5 py-3 md:px-[18px]">
+            <span class=format!("px-3.5 py-2 text-sm font-semibold md:px-[1.125rem] {APP_STRIP}")>{o.ten}</span>
+            <div class="flex flex-col gap-1.5 px-3.5 py-3 md:px-[1.125rem]">
             {gia_tri}
             {(o.gia_tri.is_some() && o.thieu > 0).then(|| view! { <span class="text-xs text-ui-warn-ink">{format!("Kỳ này thiếu số liệu {} ngày", o.thieu)}</span> })}
             {o.gia_tri.is_some().then(|| view! { <span class="flex flex-col gap-0.5 text-sm text-ui-ink-2">{dong(o.ky_truoc)}{dong(o.nam_truoc)}</span> })}
@@ -69,13 +69,15 @@ fn bieu_do(b: BieuDo, mo: RwSignal<bool>) -> impl IntoView {
 
 fn thanh(b: &BieuDo) -> AnyView {
     let lon_nhat = b.dong.iter().map(|d| if let Dong::So { gia_tri, .. } = d { *gia_tri } else { 0.0 }).fold(0.0_f64, f64::max);
+    let so: Vec<f64> = b.dong.iter().filter_map(|d| if let Dong::So { gia_tri, .. } = d { Some(*gia_tri) } else { None }).collect();
+    let trung_binh = if so.is_empty() { 0.0 } else { so.iter().sum::<f64>() / so.len() as f64 };
     let don_vi = b.don_vi.clone();
     let co_so = b.dong.iter().any(|d| matches!(d, Dong::So { .. }));
     // Nhãn "Tháng 12" của kỳ quý rộng hơn "01/12"
     let luoi = if b.dong.iter().any(|d| matches!(d, Dong::So { nhan, .. } | Dong::Trong { nhan } if nhan.starts_with('T'))) {
-        "grid-cols-[62px_minmax(0,1fr)_max-content]"
+        "grid-cols-[3.875rem_minmax(0,1fr)_max-content]"
     } else {
-        "grid-cols-[44px_minmax(0,1fr)_max-content]"
+        "grid-cols-[2.75rem_minmax(0,1fr)_max-content]"
     };
     let dong = b
         .dong
@@ -85,13 +87,14 @@ fn thanh(b: &BieuDo) -> AnyView {
             Dong::So { nhan, gia_tri, hom_nay } => {
                 let chu = format!("{} {don_vi}", viet_so(gia_tri, So::Luong));
                 let rong = if lon_nhat > 0.0 { (gia_tri.max(0.0) * 100.0 / lon_nhat * 10.0).round() / 10.0 } else { 0.0 };
-                let (dam, mau) = if hom_nay { ("font-bold text-ui-ink", "bg-[var(--app-dai,var(--app,#0f5f63))]") } else { ("", "bg-[#cfdedd]") };
+                let dam = if hom_nay { "font-bold text-ui-ink" } else { "" };
+                let mau = Muc::theo_trung_binh(gia_tri, trung_binh).mau_thanh();
                 let mo_ta = format!("{nhan}: {chu}");
                 view! {
-                    <li class=format!("grid {luoi} items-center gap-2 {dam}") title=mo_ta>
+                    <li class=format!("noi-3d nen -mx-2 grid {luoi} items-center gap-2 px-2 py-0.5 {dam}") title=mo_ta>
                         <span class=if hom_nay { "" } else { "text-ui-muted" }>{nhan}</span>
-                        <span class="h-3.5 overflow-hidden rounded-[3px] bg-ui-chip-soft"><span class=format!("block h-full rounded-[3px] {mau}") style=format!("width: {rong}%")></span></span>
-                        <span class="min-w-[78px] text-right tabular-nums">{chu}</span>
+                        <span class="h-3.5 overflow-hidden rounded-[3px] bg-ui-chip-soft"><span class=format!("thanh-3d block h-full rounded-[3px] {mau}") style=format!("width: {rong}%")></span></span>
+                        <span class="min-w-[4.875rem] text-right tabular-nums">{chu}</span>
                     </li>
                 }
                 .into_any()
@@ -99,5 +102,5 @@ fn thanh(b: &BieuDo) -> AnyView {
             Dong::Trong { nhan } => view! { <li class="text-ui-muted">{format!("{nhan}: chưa có số liệu")}</li> }.into_any(),
         })
         .collect_view();
-    if co_so { view! { <ul class="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">{dong}</ul> }.into_any() } else { view! { <p class="m-0 text-sm text-ui-muted">"Chưa có số liệu"</p> }.into_any() }
+    if co_so { view! { {chu_thich_muc(["Dưới trung bình", "Trên trung bình", "Cao, từ 1,5 lần trung bình"])}<ul class="m-0 flex list-none flex-col gap-0.5 p-0 text-xs">{dong}</ul> }.into_any() } else { view! { <p class="m-0 text-sm text-ui-muted">"Chưa có số liệu"</p> }.into_any() }
 }

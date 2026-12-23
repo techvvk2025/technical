@@ -58,7 +58,7 @@ pub fn CachTinh(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
             .collect_view()
     };
     view! {
-        <section class=format!("{KHUNG} max-w-[720px]")>
+        <section class=format!("{KHUNG} max-w-[45rem]")>
             <div class="flex flex-wrap items-center gap-2 border-b border-ui-line px-4 py-2.5">
                 <h2 class="m-0 text-base font-bold">"Cách tính"</h2>
                 <NutAnHien mo/>
@@ -154,7 +154,7 @@ pub fn HeSo(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
             .collect_view()
     };
     view! {
-        <section class=format!("{KHUNG} max-w-[720px]")>
+        <section class=format!("{KHUNG} max-w-[45rem]")>
             <div class="flex flex-wrap items-center gap-2 border-b border-ui-line px-4 py-2.5">
                 <h2 class="m-0 text-base font-bold">"Hệ số theo khách / theo bàn"</h2>
                 <NutAnHien mo/>

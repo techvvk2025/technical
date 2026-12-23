@@ -80,7 +80,7 @@ pub fn ChecksCcdcPage() -> impl IntoView {
     let dau = move || {
         view! {
             <header class="flex flex-wrap items-center justify-between gap-2">
-                <h1 class="m-0 text-[28px] font-bold tracking-wide max-md:text-xl">"CHECKS-CC-DC"</h1>
+                <h1 class="m-0 text-[1.75rem] font-bold tracking-wide max-md:text-xl">"CHECKS-CC-DC"</h1>
                 <nav class="flex gap-2" aria-label="Thẻ CHECKS-CC-DC">
                     {tab(false, "Số lượng thiết bị dùng cho tiệc", DUONG_DAN)}
                     {tab(true, "Cài đặt", "/events/checks-cc-dc?tab=cai-dat")}

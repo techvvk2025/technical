@@ -8,8 +8,8 @@ use crate::api::history::{HistoryItem, HistoryPageData};
 use crate::pages::bao_tri::ke_hoach_chung::phan_trang::PhanTrang;
 use crate::pages::bao_tri::ke_hoach_chung::PlanQueryHandle;
 
-const CHIP_TABLE: &str = "block w-fit max-w-full truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px text-[11px] text-ui-ink-2";
-const CHIP_CARD: &str = "inline-block max-w-[160px] truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px align-middle text-[11px] text-ui-ink-2";
+const CHIP_TABLE: &str = "block w-fit max-w-full truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px text-[0.6875rem] text-ui-ink-2";
+const CHIP_CARD: &str = "inline-block max-w-[10rem] truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px align-middle text-[0.6875rem] text-ui-ink-2";
 const TH: &str = "border-b border-ui-line-soft px-2 py-1 text-left text-xs font-semibold leading-[1.35] text-ui-muted";
 const TD: &str = "border-b border-ui-line-soft px-2 py-1 align-middle leading-[1.35]";
 const DELETE_TABLE: &str = "h-7 whitespace-nowrap rounded-md border border-ui-line bg-ui-surface px-2 text-xs text-ui-late-ink";
@@ -130,9 +130,9 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
         .iter()
         .map(|item| {
             let name_class = if item.known {
-                "min-w-0 truncate text-[15px] font-semibold text-ui-ink"
+                "min-w-0 truncate text-[0.9375rem] font-semibold text-ui-ink"
             } else {
-                "min-w-0 truncate text-[15px] font-semibold text-ui-late-ink"
+                "min-w-0 truncate text-[0.9375rem] font-semibold text-ui-late-ink"
             };
             let name_title = (!item.known).then_some(UNKNOWN_TITLE);
             let chip = (!item.type_label.trim().is_empty()).then(|| {
@@ -143,7 +143,7 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
             let group = (!item.group_name.trim().is_empty()).then(|| {
                 let g = item.group_name.clone();
                 let title = g.clone();
-                view! { <span class="max-w-[160px] truncate text-xs text-ui-muted" title=title>{g}</span> }
+                view! { <span class="max-w-[10rem] truncate text-xs text-ui-muted" title=title>{g}</span> }
             });
             let action = can_delete.then(|| {
                 let target = item.clone();
@@ -183,11 +183,11 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
                         {action}
                     </div>
                     <a href=format!("/equipment/{}", item.code) class="flex min-w-0 items-baseline gap-2 no-underline">
-                        <span class="font-mono text-[13px] font-semibold text-ui-accent">{item.code.clone()}</span>
+                        <span class="font-mono text-[0.8125rem] font-semibold text-ui-accent">{item.code.clone()}</span>
                         <span class=name_class title=name_title>{name_text(item)}</span>
                     </a>
                     <div class="flex min-w-0 flex-wrap items-center gap-1.5">{chip}{group}</div>
-                    <p class="m-0 line-clamp-3 text-[13px] text-ui-ink-2 [overflow-wrap:anywhere]" title=content_title(item)>{body}</p>
+                    <p class="m-0 line-clamp-3 text-[0.8125rem] text-ui-ink-2 [overflow-wrap:anywhere]" title=content_title(item)>{body}</p>
                     {footer.map(|f| view! { <p class="m-0 text-xs text-ui-muted">{f}</p> })}
                 </li>
             }
@@ -197,7 +197,7 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
     view! {
         <div class="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
             <div class="hidden bang-cuon px-1.5 pt-2 md:block">
-                <table class="w-full min-w-[980px] table-fixed border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
+                <table class="w-full min-w-[61.25rem] table-fixed border-separate border-spacing-0 text-[0.8125rem] [&_tbody_tr:last-child_td]:border-b-0">
                     <thead>
                         <tr>
                             <th scope="col" class=format!("{TH} w-[9%]")>"Ngày"</th>

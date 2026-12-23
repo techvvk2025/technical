@@ -75,8 +75,8 @@ pub(super) fn HangUngDung(tab: AppTab, item: AppAdminItem, scope: ScopeData, act
 
     view! {
         <div class="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 rounded-xl border border-ui-line bg-[#faf9f6] px-3 py-2.5 md:rounded-b-none">
-            <span class="text-[15px] font-bold md:text-base">{app_name}</span>
-            <div class="flex flex-wrap items-center gap-x-3.5 gap-y-2 text-[13px]">
+            <span class="text-[0.9375rem] font-bold md:text-base">{app_name}</span>
+            <div class="flex flex-wrap items-center gap-x-3.5 gap-y-2 text-[0.8125rem]">
                 <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span class="text-ui-muted">"Được dùng"</span>
                     {role_box("EDITOR", "Người quản trị")}

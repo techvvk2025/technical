@@ -306,7 +306,7 @@ fn share_block_view(share: Option<ShareInfo>, keys_failed: bool) -> impl IntoVie
                     <span data-testid="chia-se-khoa">{format!("Chia sẻ cho ({})", s.key_name)}</span>
                     <button
                         type="button"
-                        class="min-h-6 whitespace-nowrap rounded-md border border-ui-line-strong bg-ui-surface px-1.5 text-[11px] text-ui-accent transition hover:bg-ui-chip-soft"
+                        class="min-h-6 whitespace-nowrap rounded-md border border-ui-line-strong bg-ui-surface px-1.5 text-[0.6875rem] text-ui-accent transition hover:bg-ui-chip-soft"
                         aria-label="Chép email"
                         title="Chép email"
                         on:click=move |_| {
@@ -322,7 +322,7 @@ fn share_block_view(share: Option<ShareInfo>, keys_failed: bool) -> impl IntoVie
                         "⧉"
                     </button>
                 </div>
-                <div class="break-all font-mono text-[11px] text-ui-ink" data-testid="chia-se-email">{s.email.clone()}</div>
+                <div class="break-all font-mono text-[0.6875rem] text-ui-ink" data-testid="chia-se-email">{s.email.clone()}</div>
             }
             .into_any()
         }

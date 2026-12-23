@@ -10,7 +10,7 @@ use crate::components::toast::Toasts;
 use crate::components::ui::day::parse_iso;
 use crate::components::ui::{DateInput, DeviceChoice, DevicePicker, Dialog, DialogActions, DialogSize};
 
-const LABEL: &str = "flex flex-col gap-1 text-[13px] text-ui-ink-3";
+const LABEL: &str = "flex flex-col gap-1 text-[0.8125rem] text-ui-ink-3";
 const INPUT: &str = "h-10 w-full rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink";
 const TEXTAREA: &str = "w-full resize-y rounded-lg border border-ui-line-strong bg-ui-surface px-3 py-2 text-sm text-ui-ink";
 const CANCEL: &str = "h-10 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink-3 hover:bg-ui-chip-soft";
@@ -244,7 +244,7 @@ fn NguoiHoTro(names: Option<Vec<String>>, by: RwSignal<String>, chosen: RwSignal
                     view! {
                         <button
                             type="button"
-                            class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-ui-line-strong bg-ui-chip-soft px-3 text-[13px] text-ui-ink"
+                            class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-ui-line-strong bg-ui-chip-soft px-3 text-[0.8125rem] text-ui-ink"
                             aria-label=nhan
                             on:click=move |_| chosen.update(|c| c.retain(|x| *x != bo))
                         >

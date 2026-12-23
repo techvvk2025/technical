@@ -27,9 +27,10 @@ pub fn TongQuanPage() -> impl IntoView {
     let data = Resource::new(move || query.get(), |q| maintenance_overview(q.ky.map(|k| k.param()), q.nam));
     view! {
         // Frame (AppLayout) already pads 12/8 phone, 32/10 desktop: top up to the sample's 16 (phone) / 24 (desktop).
-        <div class="mau-maintenance flex flex-col gap-3 px-1 pt-2 text-ui-ink md:gap-5 md:px-0 md:pt-3.5">
+        <div class="tong-quan-rong mau-maintenance flex flex-col gap-3 px-1 pt-2 text-ui-ink md:gap-5 md:px-0 md:pt-3.5">
             <header class="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3">
-                <h1 class="m-0 text-2xl font-bold md:text-[28px]">"Tổng quan"</h1>
+                <h1 class="m-0 text-2xl font-bold md:text-[1.75rem]">"Tổng quan"</h1>
+                <crate::components::mua::LoiChuc />
                 <PeriodSelect app="maintenance" />
             </header>
             // Transition keeps the previous numbers on screen while another period loads.
@@ -56,7 +57,7 @@ fn OverviewBody(d: MaintenanceOverview) -> impl IntoView {
     let plan = d.plan();
     view! {
         <StatRow plan=plan done=d.done upcoming=d.upcoming late=d.late devices=d.devices />
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] md:items-start md:gap-4">
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(max(min(100%,27.5rem),calc(50%_-_0.5rem)),1fr))] md:items-start md:gap-4">
             <CompletionChart label=d.label.clone() quarter=d.quarter future=d.future bars=d.bars />
             <GroupProgressCard groups=d.groups />
             <LateList late=d.late rows=d.late_rows />
@@ -70,16 +71,16 @@ fn OverviewBody(d: MaintenanceOverview) -> impl IntoView {
 fn OverviewSkeleton() -> impl IntoView {
     view! {
         <div class="flex flex-col gap-3 md:gap-5" aria-busy="true">
-            <div class="grid grid-cols-2 gap-2 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] md:gap-3">
+            <div class="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:[&>*]:flex-[1_1_11.25rem] md:gap-3">
                 {(0..5)
                     .map(|i| {
-                        let class = if i == 4 { "h-[74px] rounded-xl bg-ui-line-soft col-span-2 md:col-span-1 md:h-[88px]" } else { "h-[74px] rounded-xl bg-ui-line-soft md:h-[88px]" };
+                        let class = if i == 4 { "h-[4.625rem] rounded-xl bg-ui-line-soft col-span-2 md:col-span-1 md:h-[5.5rem]" } else { "h-[4.625rem] rounded-xl bg-ui-line-soft md:h-[5.5rem]" };
                         view! { <div class=class></div> }
                     })
                     .collect_view()}
             </div>
-            <div class="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] md:gap-4">
-                {(0..4).map(|_| view! { <div class="h-[260px] rounded-xl border border-ui-line bg-ui-surface"></div> }).collect_view()}
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(max(min(100%,27.5rem),calc(50%_-_0.5rem)),1fr))] md:gap-4">
+                {(0..4).map(|_| view! { <div class="h-[16.25rem] rounded-xl border border-ui-line bg-ui-surface"></div> }).collect_view()}
             </div>
         </div>
     }

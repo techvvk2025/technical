@@ -71,7 +71,7 @@ pub(in super::super) fn DoiTenNhom(item: DataGroupItem, on_close: Callback<()>) 
                     </button>
                 </DialogActions>
                 {renamed.then(|| view! {
-                    <button type="button" class="self-start text-[13px] text-ui-accent underline disabled:opacity-60" disabled=move || pending.get()
+                    <button type="button" class="self-start text-[0.8125rem] text-ui-accent underline disabled:opacity-60" disabled=move || pending.get()
                         on:click=move |_| submit(default_name.clone())>
                         "Về tên gốc"
                     </button>

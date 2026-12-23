@@ -8,8 +8,130 @@
   color-scheme: light;
 }
 
+/* Màn hình lớn (người dùng chốt 23/12/2026): từ 1600px chữ, ô, nút to dần theo bề ngang (1600 = 16px, 1920 = 18px, 2560 = 22px,
+   tối đa 26px). Vì vậy kích thước trong class phải viết bằng rem, không viết px: px không to theo. */
+@media (min-width: 1600px) {
+  html {
+    font-size: clamp(16px, calc(6px + 0.625vw), 26px);
+  }
+}
+
 body {
   background-color: #f4f3ef;
+}
+
+/* Trang Tổng quan giãn hết bề ngang như Trang chủ (`.tong-quan-rong` đặt ở khung trang). Các trang khác giữ `max-w-7xl`. */
+.khung-trang:has(.tong-quan-rong) {
+  max-width: none;
+}
+
+/* Hiệu ứng nổi khối THỐNG NHẤT TOÀN APP (người dùng chốt 23/12/2026: "hiệu ứng 3d áp dụng cho toàn app. Thống nhất như vậy").
+   Trang mới có ngay, không phải viết thêm:
+   - nút, link dạng nút, mục menu: nổi lên khi lê chuột, lún xuống khi bấm · dòng bảng (`tbody tr`): nổi lên ·
+     khung lớn trắng bo góc: chỉ có bóng, không di chuyển.
+   Thẻ nhỏ (ô số, thẻ phiếu, thẻ Trang chủ): thêm lớp `the-noi`. Dòng, ô, cột trong biểu đồ: `noi-3d` và `thanh-3d`.
+   Dòng bảng và thẻ nhích bằng `top`, KHÔNG dùng transform/translate/filter và không đặt z-index: menu "⋯", hộp thoại
+   `position: fixed` nằm bên trong sẽ bị sai chỗ hoặc bị che. */
+@layer base {
+  :is(div, section, ul, form)[class~="rounded-xl"][class~="border"][class~="bg-ui-surface"],
+  :is(div, section)[class~="rounded-2xl"][class~="border"][class~="bg-slate-900/60"] {
+    box-shadow: 0 1px 2px rgb(22 32 42 / 0.08), 0 4px 10px -4px rgb(22 32 42 / 0.14);
+  }
+  @media (min-width: 768px) {
+    :is(div, section)[class~="md:rounded-xl"][class~="md:border"][class~="md:bg-ui-surface"] {
+      box-shadow: 0 1px 2px rgb(22 32 42 / 0.08), 0 4px 10px -4px rgb(22 32 42 / 0.14);
+    }
+  }
+  button,
+  a:is([class*="rounded-"][class~="border"], [class~="rounded-full"], [class~="bg-ui-accent-2"], aside nav a) {
+    transition: translate 0.15s ease-out, filter 0.15s ease-out, background-color 0.15s ease-out;
+  }
+  tbody tr {
+    transition: top 0.15s ease-out, box-shadow 0.15s ease-out;
+  }
+  @media (hover: hover) {
+    :is(button:not(:disabled), a:is([class*="rounded-"][class~="border"], [class~="rounded-full"], [class~="bg-ui-accent-2"], aside nav a)):not(.the-noi):hover {
+      translate: 0 -2px;
+      filter: drop-shadow(0 4px 4px rgb(22 32 42 / 0.28));
+    }
+    tbody tr:hover {
+      position: relative;
+      top: -2px;
+      background-color: var(--color-ui-surface);
+      box-shadow: 0 0 0 1px rgb(22 32 42 / 0.06), 0 8px 16px -6px rgb(22 32 42 / 0.35);
+    }
+  }
+  :is(button:not(:disabled), a:is([class*="rounded-"][class~="border"], [class~="rounded-full"], [class~="bg-ui-accent-2"])):not(.the-noi):active {
+    translate: 0 1px;
+    filter: none;
+  }
+}
+.the-noi {
+  position: relative;
+  top: 0;
+  box-shadow: 0 1px 2px rgb(22 32 42 / 0.1), 0 4px 10px -4px rgb(22 32 42 / 0.18);
+  transition: top 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+@media (hover: hover) {
+  .the-noi:hover {
+    top: -4px;
+    box-shadow: 0 2px 4px rgb(22 32 42 / 0.1), 0 14px 24px -8px rgb(22 32 42 / 0.38);
+  }
+}
+.the-noi:active {
+  top: -1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .the-noi,
+  .the-noi:is(:hover, :active) {
+    top: 0;
+    transition: none;
+  }
+  button:is(:hover, :active),
+  a:is(:hover, :active) {
+    translate: none !important;
+  }
+  tbody tr:hover {
+    top: 0 !important;
+  }
+}
+
+/* Biểu đồ nổi khối (người dùng yêu cầu 23/12/2026). `.thanh-3d`: thanh, cột có ánh sáng phía trên và bóng đổ.
+   `.noi-3d`: dòng, ô, cột nổi lên khi lê chuột vào (điện thoại: khi đang chạm). Máy đặt "giảm chuyển động" thì chỉ đổi bóng. */
+.thanh-3d {
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.38), rgb(255 255 255 / 0) 45%, rgb(0 0 0 / 0.2));
+  box-shadow: 0 1px 2px rgb(22 32 42 / 0.35);
+}
+.thanh-3d.doc {
+  background-image: linear-gradient(to right, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 40%, rgb(0 0 0 / 0.2));
+}
+.noi-3d {
+  position: relative;
+  border-radius: 0.5rem;
+  transition: transform 0.15s ease-out, box-shadow 0.15s ease-out, background-color 0.15s ease-out;
+}
+@media (hover: hover) {
+  .noi-3d:hover {
+    z-index: 1;
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 10px 20px -6px rgb(22 32 42 / 0.38), 0 0 0 1px rgb(22 32 42 / 0.08);
+  }
+  .noi-3d.nen:hover {
+    background-color: var(--color-ui-surface);
+  }
+}
+.noi-3d:active {
+  z-index: 1;
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 8px 16px -6px rgb(22 32 42 / 0.38);
+}
+@media (prefers-reduced-motion: reduce) {
+  .noi-3d,
+  .noi-3d:hover,
+  .noi-3d:active {
+    transform: none;
+    transition: none;
+  }
 }
 
 /* Màu riêng từng ứng dụng (thẻ Trang chủ, ô và khối ở trang Tổng quan). Đổi màu một ứng dụng: sửa ở đây.
@@ -214,12 +336,12 @@ html:not([data-hydrated]) body::before {
 @keyframes slow-spin {
   to { transform: rotate(360deg); }
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .slow-spinner { bottom: 16px; }
 }
 
-/* Điện thoại có thanh menu dưới cùng: chừa chỗ để nội dung cuối trang không bị che */
-@media (max-width: 767px) {
+/* Điện thoại, máy tính bảng dọc có thanh menu dưới cùng: chừa chỗ để nội dung cuối trang không bị che */
+@media (max-width: 1023.98px) {
   body:has(.bottom-nav) {
     padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
@@ -252,6 +374,12 @@ html:not([data-hydrated]) body::before {
   }
   .bang-cuon {
     max-height: calc(100dvh - var(--dau-cao, 0px) - 24px);
+  }
+}
+/* Máy tính bảng dọc: trừ thêm thanh menu dưới */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .bang-cuon {
+    max-height: calc(100dvh - var(--dau-cao, 0px) - 3.5rem - env(safe-area-inset-bottom) - 24px);
   }
 }
 
@@ -327,4 +455,100 @@ html:not([data-hydrated]) body::before {
 }
 .sticky-head thead th.sticky {
   z-index: 30 !important;
+}
+
+/* Trang đăng nhập, đổi mật khẩu: nền sáng, thẻ nổi khối (docs/giao-dien/tieu-chuan-thiet-ke.md mục 9) */
+.nen-dang-nhap {
+  background: radial-gradient(circle at 15% 10%, #d5e9e6 0, transparent 45%), radial-gradient(circle at 90% 95%, #fbe6c4 0, transparent 45%), var(--color-ui-bg);
+}
+.the-dang-nhap {
+  position: relative;
+  box-shadow: 0 1px 0 #ffffff inset, 0 2px 4px rgb(22 32 42 / 0.12), 0 10px 0 -4px #d9e4e2, 0 28px 48px -16px rgb(11 79 82 / 0.45);
+}
+.dai-dang-nhap {
+  background: linear-gradient(180deg, #1b7a7e, var(--color-ui-accent-2) 45%, var(--color-ui-accent));
+}
+.the-dang-nhap input {
+  box-shadow: inset 0 2px 3px rgb(22 32 42 / 0.1);
+}
+.nut-chinh {
+  background: linear-gradient(180deg, #1b7a7e, var(--color-ui-accent-2) 55%, var(--color-ui-accent));
+  box-shadow: 0 3px 0 var(--color-ui-accent-dark), 0 8px 14px -4px rgb(11 79 82 / 0.5);
+}
+.nut-chinh:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--color-ui-accent-dark);
+}
+
+/* Giao diện theo mùa (src/components/mua.rs): hình rơi, câu chúc. Không chặn thao tác, chỉ dùng transform nên nhẹ máy. */
+.mua {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mua.cho,
+.mua > .mua-chuc-noi {
+  display: none;
+}
+/* Đang chuyển trang, hoặc chờ dữ liệu lâu (vòng xoay đang hiện): hiện sau 0,4 giây để trang tải nhanh không bị nháy */
+.mua.cho.dang-cho,
+body:has(.slow-spinner) .mua.cho {
+  display: block;
+  z-index: 60;
+  animation: mua-hien 0.4s 0.4s both;
+}
+.mua.cho > .mua-chuc-noi,
+.mua.xem-thu > .mua-chuc-noi {
+  display: block;
+}
+.mua.xem-thu {
+  z-index: 60;
+}
+.mua > i {
+  position: absolute;
+  top: -2rem;
+  animation: mua-roi linear infinite;
+}
+/* Trang có số liệu: rơi hai lượt rồi thôi */
+.mua.trang > i {
+  animation-iteration-count: 2;
+}
+.mua svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mua-chuc {
+  align-self: center;
+  width: fit-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0 auto;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid #efb4b1;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 8px 20px -4px rgb(198 40 40 / 0.28);
+  color: #c62828;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+.mua-chuc-noi {
+  position: absolute;
+  top: calc(1.25rem + env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+}
+@keyframes mua-roi {
+  from { transform: translate3d(0, 0, 0) rotate(0); }
+  50% { transform: translate3d(1.5rem, 52vh, 0) rotate(180deg); }
+  to { transform: translate3d(-0.5rem, calc(100vh + 4rem), 0) rotate(360deg); }
+}
+@keyframes mua-hien {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mua > i { display: none; }
 }

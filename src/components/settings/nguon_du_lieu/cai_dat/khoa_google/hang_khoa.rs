@@ -9,7 +9,7 @@ use super::kiem_tra::use_check;
 use super::menu_khoa::MenuKhoa;
 use super::nut_chep::NutChep;
 
-const TD: &str = "border-b border-ui-line-soft p-2 align-middle text-[13px]";
+const TD: &str = "border-b border-ui-line-soft p-2 align-middle text-[0.8125rem]";
 
 #[component]
 pub(super) fn HangKhoa(
@@ -32,24 +32,24 @@ pub(super) fn HangKhoa(
                 <span class="flex flex-col items-start gap-0.5">
                     <b class="whitespace-nowrap">{item.name.clone()}</b>
                     {item.is_default.then(|| view! {
-                        <span class="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full bg-ui-accent-2 px-[7px] text-[11px] font-semibold text-ui-surface">"Mặc định"</span>
+                        <span class="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full bg-ui-accent-2 px-[7px] text-[0.6875rem] font-semibold text-ui-surface">"Mặc định"</span>
                     })}
                 </span>
             </td>
             <td class=TD>
                 <span class="inline-flex items-center gap-1.5">
-                    <span class="max-w-[200px] break-all font-mono text-[11px]" data-testid="khoa-email">{item.email.clone()}</span>
+                    <span class="max-w-[12.5rem] break-all font-mono text-[0.6875rem]" data-testid="khoa-email">{item.email.clone()}</span>
                     <NutChep email=item.email.clone() />
                 </span>
             </td>
             <td class=TD>
-                <span class=format!("inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2 text-[11px] font-bold {pill}")>{text}</span>
+                <span class=format!("inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full px-2 text-[0.6875rem] font-bold {pill}")>{text}</span>
                 {(!sub.is_empty()).then(|| view! {
-                    <div class=format!("mt-0.5 text-[11px] {}", if failing { "text-ui-late-ink" } else { "text-ui-muted" })>{sub.clone()}</div>
+                    <div class=format!("mt-0.5 text-[0.6875rem] {}", if failing { "text-ui-late-ink" } else { "text-ui-muted" })>{sub.clone()}</div>
                 })}
             </td>
             <td class=TD>
-                <div class="flex max-w-[190px] flex-wrap gap-1">
+                <div class="flex max-w-[11.875rem] flex-wrap gap-1">
                     {labels.iter().map(|l| view! { <span class=APP_CHIP>{*l}</span> }).collect_view()}
                 </div>
             </td>

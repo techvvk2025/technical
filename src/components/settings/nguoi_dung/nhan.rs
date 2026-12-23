@@ -41,14 +41,14 @@ pub(super) fn dept_pill(name: String, color: String, is_head: bool) -> impl Into
 pub(super) fn status_pill(is_active: bool) -> impl IntoView {
     if is_active {
         view! {
-            <span class="inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#e5f2ea] px-2 text-xs font-semibold text-[#1d5e37]">
+            <span class="inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full bg-[#e5f2ea] px-2 text-xs font-semibold text-[#1d5e37]">
                 "Hoạt động"
             </span>
         }
         .into_any()
     } else {
         view! {
-            <span class="inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#fde2da] px-2 text-xs font-semibold text-[#9a3412]">
+            <span class="inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full bg-[#fde2da] px-2 text-xs font-semibold text-[#9a3412]">
                 "Đã khóa"
             </span>
         }
@@ -58,7 +58,7 @@ pub(super) fn status_pill(is_active: bool) -> impl IntoView {
 
 pub(super) fn warn_pill(text: String) -> impl IntoView {
     view! {
-        <span class="inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#fff1d6] px-2 text-[11px] font-semibold text-[#8a4b00]">
+        <span class="inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full bg-[#fff1d6] px-2 text-[0.6875rem] font-semibold text-[#8a4b00]">
             {text}
         </span>
     }
@@ -66,7 +66,7 @@ pub(super) fn warn_pill(text: String) -> impl IntoView {
 
 pub(super) fn me_pill() -> impl IntoView {
     view! {
-        <span class="inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-ui-accent-bg px-2 text-[11px] font-semibold text-ui-accent">
+        <span class="inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full bg-ui-accent-bg px-2 text-[0.6875rem] font-semibold text-ui-accent">
             "Bạn"
         </span>
     }

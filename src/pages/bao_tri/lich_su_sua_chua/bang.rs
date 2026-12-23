@@ -12,14 +12,14 @@ use crate::api::repair_history::{RepairHistoryItem, RepairPageData, ID_TICKET};
 use crate::pages::bao_tri::ke_hoach_chung::phan_trang::PhanTrang;
 use crate::pages::bao_tri::ke_hoach_chung::PlanQueryHandle;
 
-pub(super) const CHIP_TABLE: &str = "block w-fit max-w-full truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px text-[11px] text-ui-ink-2";
+pub(super) const CHIP_TABLE: &str = "block w-fit max-w-full truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px text-[0.6875rem] text-ui-ink-2";
 const TH: &str = "border-b border-ui-line-soft px-2 py-1 text-left text-xs font-semibold leading-[1.35] text-ui-muted";
 const TD: &str = "border-b border-ui-line-soft px-2 py-1 align-top leading-[1.35]";
 const SUB: &str = "block text-xs text-ui-muted [overflow-wrap:anywhere]";
 pub(super) const UNKNOWN_TITLE: &str = "ID chưa có trong danh sách thiết bị";
 const DELETE_TABLE: &str = "h-7 whitespace-nowrap rounded-md border border-ui-line bg-ui-surface px-2 text-xs text-ui-late-ink";
 pub(super) const DELETE_CARD: &str = "h-9 whitespace-nowrap rounded-md border border-ui-line bg-ui-surface px-2.5 text-xs text-ui-late-ink";
-pub(super) const SOURCE_NOTE: &str = "text-[11px] text-[#8a9098]";
+pub(super) const SOURCE_NOTE: &str = "text-[0.6875rem] text-[#8a9098]";
 
 /// Why a row has no Delete button (3a): (short text, tooltip).
 pub(super) fn source_note(item: &RepairHistoryItem) -> (&'static str, &'static str) {
@@ -145,7 +145,7 @@ pub fn BangSuaChua(data: RepairPageData, q: PlanQueryHandle, on_delete: Callback
         <crate::components::ui::MissingGroups missing=missing />
         <div class="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
             <div class="hidden bang-cuon px-1.5 pt-2 md:block">
-                <table class="w-full min-w-[980px] table-fixed border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
+                <table class="w-full min-w-[61.25rem] table-fixed border-separate border-spacing-0 text-[0.8125rem] [&_tbody_tr:last-child_td]:border-b-0">
                     <thead>
                         <tr>
                             <th scope="col" class=format!("{TH} w-[9%]")>"Ngày ghi nhận"</th>

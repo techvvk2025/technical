@@ -7,7 +7,7 @@ use leptos_router::hooks::use_navigate;
 use super::PATH;
 use crate::pages::bao_tri::ke_hoach_chung::{go_to, PlanQueryHandle};
 
-const BUTTON: &str = "h-[34px] rounded-lg px-2.5 text-[13px] font-semibold md:h-8 md:px-3.5";
+const BUTTON: &str = "h-[2.125rem] rounded-lg px-2.5 text-[0.8125rem] font-semibold md:h-8 md:px-3.5";
 const ON: &str = "bg-ui-accent-2 text-ui-surface";
 const OFF: &str = "bg-transparent text-ui-ink-2";
 

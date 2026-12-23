@@ -158,7 +158,7 @@ pub fn AnhNho(
             on:click=move |e| { pt.chuot(&e); pt.mo_ra(i, true) }
         >
             <img src=src alt=ten loading="lazy" class=format!("{co} rounded-lg border border-white/10 object-cover") />
-            {nhan.map(|n| view! { <span class="absolute bottom-0 left-0 right-0 rounded-b-lg bg-slate-950/80 px-1 text-center text-[10px] text-amber-300">{n}</span> })}
+            {nhan.map(|n| view! { <span class="absolute bottom-0 left-0 right-0 rounded-b-lg bg-slate-950/80 px-1 text-center text-[0.625rem] text-amber-300">{n}</span> })}
         </button>
     }
 }

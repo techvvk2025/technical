@@ -41,7 +41,7 @@ pub fn PhanTrang(
     let go_prev = go.clone();
     view! {
         <nav
-            class="flex items-center justify-between gap-3 text-[13px] text-ui-ink-3 md:border-t md:border-ui-line-soft md:px-4 md:py-3 md:text-sm"
+            class="flex items-center justify-between gap-3 text-[0.8125rem] text-ui-ink-3 md:border-t md:border-ui-line-soft md:px-4 md:py-3 md:text-sm"
             aria-label="Phân trang"
         >
             <span class="md:hidden">{format!("{first}–{last} / {}", fmt_int(total))}</span>

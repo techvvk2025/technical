@@ -60,7 +60,7 @@ fn ChiTiet(code: String) -> impl IntoView {
 
     view! {
         <div class="flex flex-col gap-2 text-ui-ink md:gap-3">
-            <a href="/equipment" class="inline-flex min-h-7 items-center text-sm text-ui-accent no-underline md:text-[13px]">
+            <a href="/equipment" class="inline-flex min-h-7 items-center text-sm text-ui-accent no-underline md:text-[0.8125rem]">
                 "← Danh sách thiết bị"
             </a>
             // Source follows `refresh`: closure form inside a Transition (keeps the old header while reloading).
@@ -106,7 +106,7 @@ fn ChiTiet(code: String) -> impl IntoView {
             </Transition>
             // Repair bar: its own Resource (source = device id, fixed for this page instance). Direct form, not a closure
             // (a closure would rebuild the child and its Resource on every reload).
-            <Transition fallback=|| view! { <div class="h-[46px] rounded-xl border border-ui-line bg-ui-surface"></div> }>
+            <Transition fallback=|| view! { <div class="h-[2.875rem] rounded-xl border border-ui-line bg-ui-surface"></div> }>
                 {Suspend::new(async move {
                     match detail.await {
                         Ok(Some(d)) => view! { <crate::sua_chua::ui::DeviceRepairLinks equipment_id=d.id /> }.into_any(),

@@ -7,7 +7,7 @@ use crate::components::ui::text_fold::fold;
 use crate::api::settings::{role_label, AccountItem, ROLES};
 use super::bo_loc::{dept_facets, keep_selected_dept, role_facets, DeptFilter, StatusChip};
 
-const BOX_CLASS: &str = "h-[38px] min-w-0 rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-sm text-ui-ink md:h-10 md:px-3";
+const BOX_CLASS: &str = "h-[2.375rem] min-w-0 rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-sm text-ui-ink md:h-10 md:px-3";
 
 #[component]
 pub(super) fn DauTrangNguoiDung(
@@ -20,10 +20,10 @@ pub(super) fn DauTrangNguoiDung(
 ) -> impl IntoView {
     view! {
         <header class="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <h1 class="m-0 text-xl font-bold md:text-[28px]">"Người dùng"</h1>
+            <h1 class="m-0 text-xl font-bold md:text-[1.75rem]">"Người dùng"</h1>
             <button
                 type="button"
-                class="order-2 min-h-[38px] whitespace-nowrap rounded-lg bg-ui-accent-2 px-3 text-[13px] font-semibold text-ui-surface md:order-3 md:min-h-10 md:rounded-[10px] md:px-4 md:text-sm"
+                class="order-2 min-h-[2.375rem] whitespace-nowrap rounded-lg bg-ui-accent-2 px-3 text-[0.8125rem] font-semibold text-ui-surface md:order-3 md:min-h-10 md:rounded-[10px] md:px-4 md:text-sm"
                 on:click=move |_| on_create.run(())
             >
                 "+ Thêm tài khoản"
@@ -33,7 +33,7 @@ pub(super) fn DauTrangNguoiDung(
                     type="search"
                     placeholder="Tìm theo tên…"
                     aria-label="Tìm theo tên"
-                    class=format!("{BOX_CLASS} col-span-2 w-full md:w-[170px]")
+                    class=format!("{BOX_CLASS} col-span-2 w-full md:w-[10.625rem]")
                     prop:value=move || text.get()
                     on:input=move |ev| text.set(event_target_value(&ev))
                 />

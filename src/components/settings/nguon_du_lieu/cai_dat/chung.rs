@@ -112,12 +112,12 @@ pub(super) fn apps_phrase(n: usize) -> String {
     }
 }
 
-pub(super) const SMALL_BTN: &str = "min-h-[30px] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink transition hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:opacity-60";
-pub(super) const ACCENT_BTN: &str = "min-h-[30px] whitespace-nowrap rounded-lg border-0 bg-ui-accent-2 px-2.5 text-xs font-semibold text-ui-surface transition hover:bg-ui-accent disabled:cursor-not-allowed disabled:opacity-60";
-pub(super) const ADD_BTN: &str = "min-h-[30px] whitespace-nowrap rounded-lg border border-ui-accent-2 bg-ui-surface px-2.5 text-xs font-semibold text-ui-accent transition hover:bg-ui-accent-bg-soft";
-pub(super) const APP_CHIP: &str = "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-ui-chip px-2 text-[11px] text-ui-ink";
+pub(super) const SMALL_BTN: &str = "min-h-[1.875rem] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink transition hover:bg-ui-chip-soft disabled:cursor-not-allowed disabled:opacity-60";
+pub(super) const ACCENT_BTN: &str = "min-h-[1.875rem] whitespace-nowrap rounded-lg border-0 bg-ui-accent-2 px-2.5 text-xs font-semibold text-ui-surface transition hover:bg-ui-accent disabled:cursor-not-allowed disabled:opacity-60";
+pub(super) const ADD_BTN: &str = "min-h-[1.875rem] whitespace-nowrap rounded-lg border border-ui-accent-2 bg-ui-surface px-2.5 text-xs font-semibold text-ui-accent transition hover:bg-ui-accent-bg-soft";
+pub(super) const APP_CHIP: &str = "inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full bg-ui-chip px-2 text-[0.6875rem] text-ui-ink";
 pub(super) const NETWORK_ERROR: &str = "Không kết nối được máy chủ. Vui lòng thử lại.";
-pub(super) const LABEL: &str = "mb-1 block text-[13px] font-semibold text-ui-ink";
+pub(super) const LABEL: &str = "mb-1 block text-[0.8125rem] font-semibold text-ui-ink";
 pub(super) const FIELD: &str = "h-10 w-full rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-sm text-ui-ink focus:border-ui-accent-2 focus:outline-none";
 pub(super) const CANCEL_BTN: &str = "h-10 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink-3 hover:bg-ui-chip-soft";
 pub(super) const MAIN_BTN: &str = "h-10 rounded-[10px] bg-ui-accent-2 px-5 text-sm font-semibold text-ui-surface transition hover:bg-ui-accent disabled:cursor-not-allowed disabled:opacity-60";

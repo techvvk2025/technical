@@ -31,10 +31,10 @@ pub fn resource(features: FeaturesContext) -> Data {
 fn so_to(o: &OSo) -> impl IntoView {
     let so = match o.gia_tri {
         Some(v) => view! {
-            <div class="text-xl font-bold leading-[1.1] md:text-[28px]">{so_luong(v.round())}" "<span class="text-xs font-medium text-ui-ink-3 md:text-[13px]">{o.don_vi.clone()}</span></div>
+            <div class="text-xl font-bold leading-[1.1] md:text-[1.75rem]">{so_luong(v.round())}" "<span class="text-xs font-medium text-ui-ink-3 md:text-[0.8125rem]">{o.don_vi.clone()}</span></div>
         }
         .into_any(),
-        None => view! { <div class="text-xl font-bold leading-[1.1] text-ui-muted md:text-[28px]">"–"</div> }.into_any(),
+        None => view! { <div class="text-xl font-bold leading-[1.1] text-ui-muted md:text-[1.75rem]">"–"</div> }.into_any(),
     };
     view! { <div class=format!("{APP_CELL} {}", mau_theo_ten(&o.ten))><div class=APP_CELL_LABEL>{o.ten.clone()}</div>{so}</div> }
 }

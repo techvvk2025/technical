@@ -9,9 +9,6 @@ use crate::components::form::TextField;
 pub fn DoiMatKhauForm(
     on_done: Callback<()>,
     #[prop(optional)] on_cancel: Option<Callback<()>>,
-    /// Light style of the Tài khoản của tôi card; the default is the dark style of `/change-password`.
-    #[prop(optional)]
-    light: bool,
 ) -> impl IntoView {
     let current = RwSignal::new(String::new());
     let new_password = RwSignal::new(String::new());
@@ -60,39 +57,19 @@ pub fn DoiMatKhauForm(
         }
     };
 
-    let error_class = if light {
-        "m-0 rounded-lg bg-ui-late-bg px-2.5 py-2 text-[13px] text-ui-late-ink"
-    } else {
-        "rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-sm text-rose-200"
-    };
-    let (form_class, row_class, cancel_class, submit_class) = if light {
-        (
-            "flex flex-col gap-3",
-            "grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2 md:flex md:justify-end",
-            "h-10 whitespace-nowrap rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink",
-            "h-10 whitespace-nowrap rounded-[10px] bg-ui-accent-2 px-4 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60",
-        )
-    } else {
-        (
-            "space-y-4",
-            "flex gap-2 md:justify-end",
-            "h-11 flex-1 rounded-xl border border-ui-line-strong bg-ui-surface px-5 text-sm font-semibold text-ui-ink md:flex-none",
-            "h-11 w-full rounded-xl bg-cyan-400 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60",
-        )
-    };
     view! {
-        <form class=form_class on:submit=on_submit>
-            <TextField label="Mật khẩu hiện tại" value=current kind="password" autocomplete="current-password" name="current_password" light=light />
-            <TextField label="Mật khẩu mới" value=new_password kind="password" autocomplete="new-password" name="new_password" light=light />
-            <TextField label="Nhập lại mật khẩu mới" value=confirm kind="password" autocomplete="new-password" name="confirm_password" light=light />
-            <p class=error_class class:hidden=move || error.get().is_none() role="alert">
+        <form class="flex flex-col gap-3" on:submit=on_submit>
+            <TextField label="Mật khẩu hiện tại" value=current kind="password" autocomplete="current-password" name="current_password" />
+            <TextField label="Mật khẩu mới" value=new_password kind="password" autocomplete="new-password" name="new_password" />
+            <TextField label="Nhập lại mật khẩu mới" value=confirm kind="password" autocomplete="new-password" name="confirm_password" />
+            <p class="m-0 rounded-lg bg-ui-late-bg px-2.5 py-2 text-[0.8125rem] text-ui-late-ink" class:hidden=move || error.get().is_none() role="alert">
                 {move || error.get()}
             </p>
-            <div class=row_class>
+            <div class="grid gap-2 has-[:nth-child(2)]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:flex md:justify-end">
                 {on_cancel.map(|_| view! {
-                    <button type="button" class=cancel_class on:click=cancel>"Hủy"</button>
+                    <button type="button" class="h-10 whitespace-nowrap rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink" on:click=cancel>"Hủy"</button>
                 })}
-                <button type="submit" data-main="" class=submit_class disabled=move || pending.get() || current.get().is_empty() || new_password.get().is_empty() || confirm.get().is_empty()>
+                <button type="submit" data-main="" class="h-10 whitespace-nowrap rounded-[10px] bg-ui-accent-2 px-4 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60" disabled=move || pending.get() || current.get().is_empty() || new_password.get().is_empty() || confirm.get().is_empty()>
                     {move || if pending.get() { "Đang lưu..." } else { "Lưu mật khẩu mới" }}
                 </button>
             </div>

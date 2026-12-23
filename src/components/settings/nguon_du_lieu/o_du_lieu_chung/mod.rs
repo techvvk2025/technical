@@ -26,7 +26,7 @@ pub(super) const CHIP_TIN: &str = "inline-flex items-center rounded-full bg-ui-c
 pub(super) const CHIP_CHU_Y: &str = "inline-flex items-center rounded-full bg-ui-warn-bg px-2 py-0.5 text-xs font-semibold text-ui-warn-ink";
 pub(super) const CHIP_LOI: &str = "inline-flex items-center rounded-full bg-ui-late-bg px-2 py-0.5 text-xs font-semibold text-ui-late-ink";
 pub(super) const TH: &str = "whitespace-nowrap border-b border-ui-line px-2 py-1.5 text-left text-xs font-semibold text-ui-muted";
-pub(super) const TD: &str = "border-b border-ui-line-soft px-2 py-1.5 align-middle text-[13px] text-ui-ink";
+pub(super) const TD: &str = "border-b border-ui-line-soft px-2 py-1.5 align-middle text-[0.8125rem] text-ui-ink";
 
 /// `ds=` trên URL: đang xem mục của danh sách nào.
 pub(super) fn ds_tu_url(search: &str) -> Option<String> {
@@ -159,7 +159,7 @@ fn NhomDanhSach(
             {if co_nguon {
                 view! {
                     <div class="overflow-x-auto">
-                        <div class="min-w-[980px]">
+                        <div class="min-w-[61.25rem]">
                             <div class=format!("{ROW_GRID} border-t border-white/10 py-2 text-xs font-semibold text-slate-400")>
                                 <span>"Nguồn"</span>
                                 <span>"Trạng thái"</span>

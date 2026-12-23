@@ -15,6 +15,7 @@ pub mod import;
 pub mod maintenance_overview;
 pub mod maintenance_summary;
 pub mod monthly;
+pub mod mua;
 pub mod period;
 pub mod plan;
 pub mod repair_history;

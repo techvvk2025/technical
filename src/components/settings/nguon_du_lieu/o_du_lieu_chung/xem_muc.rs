@@ -12,7 +12,7 @@ use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::format::fmt_int;
 use crate::components::ui::{ExportButtons, NutAnHien};
 
-const CHON: &str = "h-9 max-w-[220px] rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-[13px] text-ui-ink";
+const CHON: &str = "h-9 max-w-[13.75rem] rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-[0.8125rem] text-ui-ink";
 const NUT_TRANG: &str = "inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs disabled:cursor-not-allowed disabled:opacity-50";
 const CHIP_NGUNG: &str = "inline-flex items-center rounded-full bg-ui-chip px-2 py-0.5 text-xs font-semibold text-ui-muted";
 
@@ -22,7 +22,7 @@ pub(in super::super) fn XemMucPanel(ctx: DlcCtx) -> impl IntoView {
     let mo = RwSignal::new(false);
     view! {
         <div class="flex flex-col gap-2.5" data-testid="xem-muc">
-            <a href=VE class="text-[13px] text-ui-accent no-underline hover:underline">"← Nguồn dữ liệu › Dữ liệu chung"</a>
+            <a href=VE class="text-[0.8125rem] text-ui-accent no-underline hover:underline">"← Nguồn dữ liệu › Dữ liệu chung"</a>
             <Transition fallback=|| ()>
                 {move || Suspend::new(async move { ctx.trang.await.ok().flatten().map(|t| view! { <DauTrang t=t /> }) })}
             </Transition>
@@ -85,7 +85,7 @@ fn OTim(loc: RwSignal<LocMuc>) -> impl IntoView {
     on_cleanup(huy);
     view! {
         <input
-            type="search" id="dlc-tim" class="h-9 w-full min-w-[200px] rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-[13px] text-ui-ink sm:w-72"
+            type="search" id="dlc-tim" class="h-9 w-full min-w-[12.5rem] rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-[0.8125rem] text-ui-ink sm:w-72"
             placeholder="Tìm ID, tên, model, vị trí…" aria-label="Tìm mục"
             prop:value=move || loc.with(|l| l.tim.clone())
             on:input=move |ev| {
@@ -109,7 +109,7 @@ fn Bang(t: TrangMuc, loc: RwSignal<LocMuc>, mo: RwSignal<bool>) -> impl IntoView
             let dang = s == l.tinh_trang;
             let c = if dang { "border-ui-accent-2 bg-ui-accent-2 text-ui-surface" } else { "border-ui-line-strong bg-ui-surface text-ui-ink" };
             view! {
-                <button type="button" aria-pressed=dang.to_string() class=format!("h-8 rounded-full border px-3 text-[13px] {c}") on:click=move |_| loc_lai(loc, |l| l.tinh_trang = s)>
+                <button type="button" aria-pressed=dang.to_string() class=format!("h-8 rounded-full border px-3 text-[0.8125rem] {c}") on:click=move |_| loc_lai(loc, |l| l.tinh_trang = s)>
                     {s.ten()} " " <span class="opacity-80">{fmt_int(n)}</span>
                 </button>
             }
@@ -138,20 +138,20 @@ fn Bang(t: TrangMuc, loc: RwSignal<LocMuc>, mo: RwSignal<bool>) -> impl IntoView
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                    <span class="text-[13px] text-ui-muted" data-testid="dem-muc">{dem}</span>
+                    <span class="text-[0.8125rem] text-ui-muted" data-testid="dem-muc">{dem}</span>
                     <NutAnHien mo=mo />
                 </div>
                 <ExportButtons path="/settings/du-lieu-chung/xuat" query=Signal::stored(query) />
             </div>
             {move || mo.get().then(|| {
                 let than = if muc.with_value(|m| m.is_empty()) {
-                    view! { <tr><td colspan=so_cot.to_string() class="px-2 py-6 text-center text-[13px] text-ui-muted">"Không có mục nào."</td></tr> }.into_any()
+                    view! { <tr><td colspan=so_cot.to_string() class="px-2 py-6 text-center text-[0.8125rem] text-ui-muted">"Không có mục nào."</td></tr> }.into_any()
                 } else {
                     muc.get_value().into_iter().map(|m| view! { <Dong m=m i_ten=i_ten /> }).collect_view().into_any()
                 };
                 view! {
                     <div class="bang-cuon overflow-x-auto">
-                        <table class="w-full min-w-[980px] border-separate border-spacing-0" data-testid="bang-muc">
+                        <table class="w-full min-w-[61.25rem] border-separate border-spacing-0" data-testid="bang-muc">
                             <thead><tr>
                                 {cot.get_value().into_iter().map(|c| view! { <th class=TH>{c}</th> }).collect_view()}
                                 <th class=TH>"Nguồn"</th>

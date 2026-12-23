@@ -17,7 +17,7 @@ pub const NUT_XOA: &str = "inline-flex size-8 cursor-pointer items-center justif
 pub fn NhanBoPhan(ma: String, ds: Vec<BoPhanCcdc>) -> impl IntoView {
     let (ten, mau) = ds.iter().find(|b| b.ma == ma).map(|b| (b.ten.clone(), b.mau.clone())).unwrap_or((ma, "#8a9098".to_string()));
     let style = format!("color:{mau};background:{mau}1f");
-    view! { <span class="inline-flex h-[22px] items-center whitespace-nowrap rounded-md px-2 text-xs font-semibold" style=style>{ten}</span> }
+    view! { <span class="inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-md px-2 text-xs font-semibold" style=style>{ten}</span> }
 }
 
 /// Lời nhắn sau khi lưu: `Ok` xanh, `Err` đỏ.

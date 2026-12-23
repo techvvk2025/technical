@@ -16,7 +16,7 @@ pub fn AppShell(children: Children) -> impl IntoView {
     view! {
         // NO overflow-hidden / transform / filter here: they break `position: sticky` of the sidebar
         // and `position: fixed` of dialogs.
-        <div class="flex min-h-screen flex-col bg-ui-bg text-ui-ink md:flex-row">
+        <div class="flex min-h-screen flex-col bg-ui-bg text-ui-ink lg:flex-row">
             <AppHeader />
             <div class="flex min-w-0 flex-1 flex-col">{children()}</div>
         </div>
@@ -49,12 +49,12 @@ fn Logo(class: &'static str) -> impl IntoView {
     }
 }
 
-/// Phone top bar (below 768px): logo on the left quarter, app name + user name + logout on the right three quarters.
+/// Phone top bar (phone and portrait tablet, below 1024px): logo on the left quarter, app name + user name + logout on the right three quarters.
 #[component]
 fn MobileTopBar(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoView {
     let user = expect_context::<UserContext>();
     view! {
-        <header class="mobile-top-bar grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-center gap-x-2 border-b border-ui-line bg-ui-surface px-3 py-2.5 md:hidden">
+        <header class="mobile-top-bar grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-center gap-x-2 border-b border-ui-line bg-ui-surface px-3 py-2.5 lg:hidden">
             <div class="flex items-center justify-center">
                 <svg viewBox="0 0 32 32" class="size-14" role="img" aria-label="Ảnh đại diện ứng dụng">
                     <circle cx="16" cy="16" r="13" fill="none" stroke-width="2" class="stroke-ui-accent-2" />
@@ -154,7 +154,7 @@ mod tab_tests {
     }
 }
 
-/// Left sidebar (desktop, 768px and up): logo, menu (scrolls on its own), then user name + logout (always visible).
+/// Left sidebar (desktop, 1024px and up): logo, menu (scrolls on its own), then user name + logout (always visible).
 #[component]
 fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoView {
     let user = expect_context::<UserContext>();
@@ -166,12 +166,12 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
     let search = use_location().search;
     view! {
         <aside
-            class="hidden md:sticky md:top-0 md:z-30 md:flex md:h-screen md:w-[220px] md:shrink-0 md:self-start md:flex-col md:gap-1 md:border-r md:border-ui-line md:bg-ui-surface md:px-3.5 md:py-4"
+            class="hidden lg:sticky lg:top-0 lg:z-30 lg:flex lg:h-screen lg:w-[13.75rem] lg:shrink-0 lg:self-start lg:flex-col lg:gap-1 lg:border-r lg:border-ui-line lg:bg-ui-surface lg:px-3.5 lg:py-4"
             aria-label="Menu"
         >
             <div class="mb-2 flex items-center gap-2.5 border-b border-ui-line-soft px-1.5 pb-3.5 pt-1">
                 <Logo class="size-8 shrink-0" />
-                <span class="whitespace-nowrap text-[13px] font-bold tracking-[0.1em] text-ui-accent">{APP_NAME}</span>
+                <span class="whitespace-nowrap text-[0.8125rem] font-bold tracking-[0.1em] text-ui-accent">{APP_NAME}</span>
             </div>
             <nav aria-label="Menu chính" class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
                 <Suspense fallback=|| ()>
@@ -214,7 +214,7 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                                         })
                                         .collect::<Vec<_>>();
                                     (!links.is_empty()).then(|| view! {
-                                        <div class="mb-2 ml-[18px] mt-1 flex flex-col gap-px border-l-2 border-ui-line pl-2.5">{links}</div>
+                                        <div class="mb-2 ml-[1.125rem] mt-1 flex flex-col gap-px border-l-2 border-ui-line pl-2.5">{links}</div>
                                     })
                                 } else {
                                     None
@@ -223,10 +223,10 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                                 view! {
                                     <A
                                         href=section_href(i, s.href, apps, features, admin)
-                                        attr:class=format!("flex min-h-10 items-center gap-2 rounded-lg px-3 text-[13px] tracking-[0.04em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2 {cls}")
+                                        attr:class=format!("flex min-h-10 items-center gap-2 rounded-lg px-3 text-[0.8125rem] tracking-[0.04em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2 {cls}")
                                     >
                                         {s.label}
-                                        {off.then(|| view! { <span class="ml-auto shrink-0 whitespace-nowrap rounded-full bg-ui-warn-bg px-1.5 py-px text-[10px] font-semibold normal-case tracking-normal text-ui-warn-ink">"Đang tắt"</span> })}
+                                        {off.then(|| view! { <span class="ml-auto shrink-0 whitespace-nowrap rounded-full bg-ui-warn-bg px-1.5 py-px text-[0.625rem] font-semibold normal-case tracking-normal text-ui-warn-ink">"Đang tắt"</span> })}
                                     </A>
                                     {subs}
                                 }
@@ -265,7 +265,7 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
     }
 }
 
-/// Thanh chọn ứng dụng ở dòng cuối màn hình, chỉ hiện trên điện thoại (dưới 768px).
+/// Thanh chọn ứng dụng ở dòng cuối màn hình, hiện trên điện thoại và máy tính bảng dọc (dưới 1024px).
 /// Một hàng ngang: nút dropdown (bấm để mở danh sách ứng dụng) + các tab của ứng dụng đang mở, kéo ngang được.
 /// Nội dung trang cuộn bình thường phía trên (CSS `body:has(.bottom-nav)` chừa chỗ ở cuối trang).
 #[component]
@@ -289,7 +289,7 @@ fn BottomNav() -> impl IntoView {
 
     view! {
         <nav
-            class="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ui-line bg-ui-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+            class="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-ui-line bg-ui-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
             aria-label="Chọn ứng dụng"
         >
             // Lớp trong suốt phủ màn hình: bấm ra ngoài danh sách thì đóng
@@ -321,7 +321,7 @@ fn BottomNav() -> impl IntoView {
                                     <A
                                         href=it.href
                                         exact=sub_item_exact(it)
-                                        attr:class=format!("min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] flex {cls}")
+                                        attr:class=format!("min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[0.8125rem] flex {cls}")
                                     >
                                         {it.label}
                                     </A>
@@ -355,7 +355,7 @@ fn BottomNav() -> impl IntoView {
                                                 >
                                                     <Icon kind=icon class="size-5" />
                                                     {label}
-                                                    {off.then(|| view! { <span class="ml-auto rounded-full bg-ui-warn-bg px-1.5 py-px text-[10px] font-semibold normal-case tracking-normal text-ui-warn-ink">"Đang tắt"</span> })}
+                                                    {off.then(|| view! { <span class="ml-auto rounded-full bg-ui-warn-bg px-1.5 py-px text-[0.625rem] font-semibold normal-case tracking-normal text-ui-warn-ink">"Đang tắt"</span> })}
                                                 </A>
                                             }
                                         })
@@ -368,7 +368,7 @@ fn BottomNav() -> impl IntoView {
                                     class=if has_tabs {
                                         "flex h-11 shrink-0 items-center gap-2 rounded-[10px] border border-ui-line-strong bg-ui-chip-soft px-2.5 text-xs font-bold uppercase tracking-[0.04em] text-ui-accent"
                                     } else {
-                                        "flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-ui-line-strong bg-ui-chip-soft px-2.5 text-[13px] font-bold uppercase tracking-[0.04em] text-ui-accent"
+                                        "flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-ui-line-strong bg-ui-chip-soft px-2.5 text-[0.8125rem] font-bold uppercase tracking-[0.04em] text-ui-accent"
                                     }
                                     aria-haspopup="menu"
                                     aria-expanded=move || open.get().to_string()

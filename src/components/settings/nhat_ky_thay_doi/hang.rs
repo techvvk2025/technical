@@ -19,12 +19,12 @@ pub(super) fn detail_view(before: String, after: String) -> Option<impl IntoView
             </summary>
             <div class="mt-2 grid gap-2 md:grid-cols-2">
                 <div>
-                    <p class="mb-1 text-[11px] text-ui-muted">"Trước"</p>
-                    <pre class="whitespace-pre-wrap break-all rounded-lg border border-ui-line bg-ui-bg p-2 text-[11px] text-ui-ink-3">{before_text}</pre>
+                    <p class="mb-1 text-[0.6875rem] text-ui-muted">"Trước"</p>
+                    <pre class="whitespace-pre-wrap break-all rounded-lg border border-ui-line bg-ui-bg p-2 text-[0.6875rem] text-ui-ink-3">{before_text}</pre>
                 </div>
                 <div>
-                    <p class="mb-1 text-[11px] text-ui-muted">"Sau"</p>
-                    <pre class="whitespace-pre-wrap break-all rounded-lg border border-ui-line bg-ui-bg p-2 text-[11px] text-ui-ink-3">{after_text}</pre>
+                    <p class="mb-1 text-[0.6875rem] text-ui-muted">"Sau"</p>
+                    <pre class="whitespace-pre-wrap break-all rounded-lg border border-ui-line bg-ui-bg p-2 text-[0.6875rem] text-ui-ink-3">{after_text}</pre>
                 </div>
             </div>
         </details>

@@ -32,9 +32,9 @@ pub(super) const SKEW_LINE: &str = "Sân khấu lệch, kiểm tra kỹ beo và 
 /// Hall badge classes for the monthly calendar (Tailwind tokens): NORA purple, FELIX and any other hall green-blue.
 pub(super) fn hall_badge_class(label: &str) -> &'static str {
     if label.to_uppercase().contains("NORA") {
-        "inline-flex h-[22px] items-center rounded-md bg-ui-hall-nora-bg px-2 text-xs font-bold text-ui-hall-nora-ink"
+        "inline-flex h-[1.375rem] items-center rounded-md bg-ui-hall-nora-bg px-2 text-xs font-bold text-ui-hall-nora-ink"
     } else {
-        "inline-flex h-[22px] items-center rounded-md bg-ui-hall-felix-bg px-2 text-xs font-bold text-ui-hall-felix-ink"
+        "inline-flex h-[1.375rem] items-center rounded-md bg-ui-hall-felix-bg px-2 text-xs font-bold text-ui-hall-felix-ink"
     }
 }
 

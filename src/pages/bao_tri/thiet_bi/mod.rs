@@ -107,7 +107,7 @@ pub fn ThietBiPage() -> impl IntoView {
         <div class="flex flex-col gap-2 text-ui-ink md:gap-2.5">
             // Phone: [title | Add] / filter grid / [Clear | Export]. Desktop: one wrapping row, `order-*` puts Export and Add last.
             <header class="dau-co-dinh grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:flex md:flex-wrap md:justify-between md:gap-x-3">
-                <h1 class="m-0 whitespace-nowrap text-xl font-bold md:order-1 md:text-[28px]">"Danh sách thiết bị"</h1>
+                <h1 class="m-0 whitespace-nowrap text-xl font-bold md:order-1 md:text-[1.75rem]">"Danh sách thiết bị"</h1>
                 // Desktop: Export + Add stay together (like the sample's right group); phone: only Add shows here (row 1).
                 <div class="contents md:order-3 md:flex md:flex-wrap md:items-center md:gap-2">
                     <div class="hidden md:block">
@@ -123,7 +123,7 @@ pub fn ThietBiPage() -> impl IntoView {
                                     view! {
                                         <button
                                             type="button"
-                                            class="flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ui-accent-2 px-3 text-[13px] font-semibold text-ui-surface md:h-10 md:rounded-[10px] md:px-4 md:text-sm"
+                                            class="flex h-[2.375rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ui-accent-2 px-3 text-[0.8125rem] font-semibold text-ui-surface md:h-10 md:rounded-[10px] md:px-4 md:text-sm"
                                             on:click=move |_| create_open.set(true)
                                         >
                                             <span class="text-base leading-none" aria-hidden="true">"+"</span>
@@ -197,7 +197,7 @@ mod tests {
     use super::*;
 
     fn user(role: &str) -> Result<Option<CurrentUser>, ServerFnError> {
-        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false, card_order: Vec::new() }))
+        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false, card_order: Vec::new(), season_off: false }))
     }
 
     fn features(keys: &[&str]) -> Result<Vec<String>, ServerFnError> {

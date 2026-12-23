@@ -12,7 +12,7 @@ pub(super) fn TheNhatKy(item: AuditItem) -> impl IntoView {
     let entity_text = entity_label(&entity);
 
     view! {
-        <article class="flex flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface px-3 py-2.5">
+        <article class="the-noi flex flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface px-3 py-2.5">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs text-ui-muted">{time}</span>
                 <span class=badge_class>{badge_text}</span>

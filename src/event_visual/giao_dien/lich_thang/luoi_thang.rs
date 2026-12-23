@@ -7,7 +7,7 @@ use leptos::prelude::*;
 
 const DOW: [&str; 7] = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-const CELL: &str = "flex min-h-[84px] flex-col gap-1.5 rounded-lg border p-1.5 text-left text-ui-ink max-md:min-h-14 max-md:items-center max-md:gap-0.5 max-md:rounded-md max-md:p-[3px]";
+const CELL: &str = "flex min-h-[5.25rem] flex-col gap-1.5 rounded-lg border p-1.5 text-left text-ui-ink max-md:min-h-14 max-md:items-center max-md:gap-0.5 max-md:rounded-md max-md:p-[3px]";
 
 /// Màu chữ "N sự kiện" theo số tiệc: dưới 3, 3–4, từ 5 (giữ mức của vòng tròn cũ).
 fn ring_class(events: i64) -> &'static str {
@@ -32,7 +32,7 @@ pub(super) fn LuoiThang(month: MonthView, sel: RwSignal<u32>, today_day: Option<
         .map(|i| {
             let day = i as i64 - first as i64 + 1;
             if day < 1 || day > i64::from(month.days_in_month) {
-                return view! { <div class="min-h-[84px] max-md:min-h-14"></div> }.into_any();
+                return view! { <div class="min-h-[5.25rem] max-md:min-h-14"></div> }.into_any();
             }
             let day = day as u32;
             let is_today = today_day == Some(day);
@@ -52,7 +52,7 @@ pub(super) fn LuoiThang(month: MonthView, sel: RwSignal<u32>, today_day: Option<
                 None => (None, false, false),
             };
             let today_label = is_today.then(|| {
-                view! { <span class="whitespace-nowrap text-[10px] font-semibold text-ui-accent max-[1180px]:hidden">"Hôm nay"</span> }
+                view! { <span class="whitespace-nowrap text-[0.625rem] font-semibold text-ui-accent max-[1180px]:hidden">"Hôm nay"</span> }
             });
             let num_cls = if is_today { "text-sm text-ui-accent max-md:text-xs" } else { "text-sm max-md:text-xs" };
             view! {
@@ -78,8 +78,8 @@ pub(super) fn LuoiThang(month: MonthView, sel: RwSignal<u32>, today_day: Option<
                         {ring.map(|(n, cls)| {
                             view! {
                                 <span class=format!("flex flex-wrap items-baseline justify-center gap-x-1 text-center font-bold leading-tight max-md:flex-col max-md:items-center {cls}")>
-                                    <span class="text-[13px] max-md:text-[12px]">{n}</span>
-                                    <span class="text-[12px] max-md:text-[9px]">"sự kiện"</span>
+                                    <span class="text-[0.8125rem] max-md:text-[0.75rem]">{n}</span>
+                                    <span class="text-[0.75rem] max-md:text-[0.5625rem]">"sự kiện"</span>
                                 </span>
                             }
                         })}
@@ -106,7 +106,7 @@ pub(super) fn LuoiThang(month: MonthView, sel: RwSignal<u32>, today_day: Option<
     view! {
         <section class="flex min-w-0 flex-[1_1_520px] flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface p-2.5 max-md:gap-1 max-md:p-1.5">
             <div class="[display:grid] grid-cols-7 items-center gap-1.5 max-md:gap-[3px]">
-                {DOW.map(|l| view! { <div class="text-center text-xs font-semibold text-ui-muted max-md:text-[11px]">{l}</div> }).into_iter().collect_view()}
+                {DOW.map(|l| view! { <div class="text-center text-xs font-semibold text-ui-muted max-md:text-[0.6875rem]">{l}</div> }).into_iter().collect_view()}
             </div>
             <div class="[display:grid] grid-cols-7 gap-1.5 max-md:gap-[3px]">{cells}</div>
         </section>

@@ -16,13 +16,13 @@ pub fn ChangePasswordPage() -> impl IntoView {
             <Suspense fallback=|| ()>
                 {move || match forced() {
                     Some(true) => view! {
-                        <p class="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-sm text-amber-200">
+                        <p class="m-0 mb-4 rounded-lg bg-ui-warn-bg px-2.5 py-2 text-sm text-ui-warn-ink">
                             "Bạn đang dùng mật khẩu tạm. Hãy đặt mật khẩu mới để tiếp tục."
                         </p>
                     }
                     .into_any(),
                     Some(false) => view! {
-                        <a href="/" class="mb-4 inline-block text-sm text-cyan-300 hover:text-cyan-200">
+                        <a href="/" class="mb-4 inline-block text-sm text-ui-accent no-underline">
                             "← Quay lại"
                         </a>
                     }

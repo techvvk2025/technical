@@ -8,7 +8,7 @@ use crate::components::toast::Toasts;
 use crate::components::ui::{Dialog, DialogActions, DialogSize};
 use crate::event_visual::api::{mail_settings_save, MailSettingsInput, MailSettingsView};
 
-const LABEL: &str = "flex flex-col gap-1 text-[13px] text-ui-ink-3";
+const LABEL: &str = "flex flex-col gap-1 text-[0.8125rem] text-ui-ink-3";
 
 /// Parse the two number boxes; `Err` is the sentence shown in the dialog.
 pub(super) fn parse_numbers(port: &str, days: &str) -> Result<(u32, i64), String> {
@@ -111,7 +111,7 @@ pub(super) fn SuaCauHinhMail(current: MailSettingsView, rev: RwSignal<u32>, on_c
     view! {
         <Dialog title="Sửa cấu hình hộp thư" size=DialogSize::Xl on_close=on_close>
             <form
-                class="flex flex-col gap-3.5 px-3 pb-4 pt-3 md:px-5 md:pb-[18px] md:pt-3.5"
+                class="flex flex-col gap-3.5 px-3 pb-4 pt-3 md:px-5 md:pb-[1.125rem] md:pt-3.5"
                 data-testid="sua-cau-hinh-mail"
                 on:submit=move |ev| {
                     ev.prevent_default();
@@ -162,7 +162,7 @@ pub(super) fn SuaCauHinhMail(current: MailSettingsView, rev: RwSignal<u32>, on_c
                 <label class="flex items-center gap-2 text-sm text-ui-ink">
                     <input
                         type="checkbox"
-                        class="m-0 size-[18px]"
+                        class="m-0 size-[1.125rem]"
                         prop:checked=move || accept.get()
                         on:change=move |ev| { accept.try_set(event_target_checked(&ev)); }
                     />

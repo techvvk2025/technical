@@ -11,6 +11,7 @@ pub mod format;
 pub mod icons;
 pub mod layout;
 pub mod modal;
+pub mod mua;
 pub mod nav;
 pub mod page;
 pub mod plan_cell;

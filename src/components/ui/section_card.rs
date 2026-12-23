@@ -30,7 +30,7 @@ pub fn SectionCard(
             <div class=format!("flex min-h-12 flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-5 {APP_STRIP}")>
                 <h2 class="m-0 text-base font-bold leading-[normal]">{title}</h2>
                 <div class="ml-auto flex items-center gap-3">
-                    <span class="text-right text-[13px] font-medium">{scope_view}</span>
+                    <span class="text-right text-[0.8125rem] font-medium">{scope_view}</span>
                     {action}
                 </div>
             </div>

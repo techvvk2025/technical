@@ -37,12 +37,12 @@ pub(in super::super) fn XoaKhoa(target: DeleteTarget, on_close: Callback<()>) ->
         let phrase = apps_phrase(labels.len());
         view! {
             <div class="flex flex-col gap-1.5">
-                <span class="text-[13px] font-semibold">{format!("Ứng dụng đang dùng khóa này sẽ chuyển sang khóa Mặc định ({default_name}):")}</span>
+                <span class="text-[0.8125rem] font-semibold">{format!("Ứng dụng đang dùng khóa này sẽ chuyển sang khóa Mặc định ({default_name}):")}</span>
                 <div class="flex flex-wrap gap-1.5">
                     {labels.iter().map(|l| view! { <span class=APP_CHIP>{*l}</span> }).collect_view()}
                 </div>
             </div>
-            <div class="flex items-start gap-2 rounded-[10px] bg-ui-warn-bg px-3 py-2.5 text-[13px] text-ui-warn-ink">
+            <div class="flex items-start gap-2 rounded-[10px] bg-ui-warn-bg px-3 py-2.5 text-[0.8125rem] text-ui-warn-ink">
                 <span>
                     {format!("⚠ Các Google Sheet / thư mục Drive của {phrase} phải được chia sẻ cho ")}
                     <span class="break-all font-mono text-xs">{default_email}</span>

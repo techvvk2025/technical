@@ -95,7 +95,7 @@ fn Hop(
             let dot = format!("background-color:{}", d.color);
             let label = if d.is_active { d.name.clone() } else { format!("{} (ngừng)", d.name) };
             view! {
-                <label class="flex min-h-8 cursor-pointer items-center gap-2 text-[13px]">
+                <label class="flex min-h-8 cursor-pointer items-center gap-2 text-[0.8125rem]">
                     <input
                         type="checkbox"
                         class=CHECK_CLASS
@@ -130,7 +130,7 @@ fn Hop(
             role="dialog"
             aria-label="Chọn bộ phận"
         >
-            <label class="flex min-h-8 cursor-pointer items-center gap-2 text-[13px] font-semibold">
+            <label class="flex min-h-8 cursor-pointer items-center gap-2 text-[0.8125rem] font-semibold">
                 <input
                     type="checkbox"
                     class=CHECK_CLASS

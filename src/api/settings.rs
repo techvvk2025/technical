@@ -98,10 +98,10 @@ pub fn action_label(action: &str) -> &'static str {
 
 pub fn action_badge_class(action: &str) -> &'static str {
     match action {
-        "CREATE" => "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#e5f2ea] px-2 text-xs font-semibold text-[#1d5e37]",
-        "UPDATE" => "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#fff1d6] px-2 text-xs font-semibold text-[#8a4b00]",
-        "DELETE" => "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#fde2da] px-2 text-xs font-semibold text-[#9a3412]",
-        _ => "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#e6eef7] px-2 text-xs font-semibold text-[#1e4f86]",
+        "CREATE" => "inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full bg-[#e5f2ea] px-2 text-xs font-semibold text-[#1d5e37]",
+        "UPDATE" => "inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full bg-[#fff1d6] px-2 text-xs font-semibold text-[#8a4b00]",
+        "DELETE" => "inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full bg-[#fde2da] px-2 text-xs font-semibold text-[#9a3412]",
+        _ => "inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full bg-[#e6eef7] px-2 text-xs font-semibold text-[#1e4f86]",
     }
 }
 

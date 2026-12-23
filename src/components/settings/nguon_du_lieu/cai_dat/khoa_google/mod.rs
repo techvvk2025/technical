@@ -71,7 +71,7 @@ pub(super) fn KhoaGoogle(
                             })
                             .collect_view();
                         let empty = list.is_empty().then(|| view! {
-                            <p class="m-0 text-[13px] text-ui-muted" data-testid="chua-co-khoa">
+                            <p class="m-0 text-[0.8125rem] text-ui-muted" data-testid="chua-co-khoa">
                                 "Chưa có khóa nào. Bấm \"+ Thêm khóa\" để thêm khóa Service Account."
                             </p>
                         });

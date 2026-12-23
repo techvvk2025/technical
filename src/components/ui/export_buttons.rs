@@ -33,7 +33,7 @@ pub fn ExportButtons(
                     .then(|| {
                         view! {
                             <div
-                                class="inline-flex items-center gap-1 rounded-[10px] border border-ui-line-strong bg-ui-surface py-1 pl-3 pr-1 text-[13px] max-md:rounded-lg max-md:py-0.5 max-md:pl-2 max-md:pr-0.5 max-md:text-xs"
+                                class="inline-flex items-center gap-1 rounded-[10px] border border-ui-line-strong bg-ui-surface py-1 pl-3 pr-1 text-[0.8125rem] max-md:rounded-lg max-md:py-0.5 max-md:pl-2 max-md:pr-0.5 max-md:text-xs"
                                 role="group"
                                 aria-label="Tải xuống"
                             >

@@ -1,4 +1,4 @@
-//! Màu theo NỘI DUNG của ô và khối ở Trang chủ, trang Tổng quan (`docs/giao-dien/tong-quan.md` mục 1.1).
+//! Màu theo NỘI DUNG của ô và khối ở Trang chủ, trang Tổng quan (`docs/giao-dien/tieu-chuan-thiet-ke.md` mục 1).
 //! Một bảng duy nhất, tra theo tên mục: cùng một nội dung thì cùng một màu ở mọi ứng dụng. Mã màu: `.sac-*` trong `style/tailwind.css`.
 
 /// (chữ đầu của tên mục, viết thường; lớp màu). Dòng cụ thể hơn đặt trước.

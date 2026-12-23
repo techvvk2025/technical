@@ -46,9 +46,9 @@ fn size_text(bytes: u64) -> String {
 
 fn seg_class(on: bool) -> &'static str {
     if on {
-        "min-h-[34px] rounded-[7px] border-0 bg-ui-surface px-3.5 text-[13px] font-semibold text-ui-accent shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+        "min-h-[2.125rem] rounded-[7px] border-0 bg-ui-surface px-3.5 text-[0.8125rem] font-semibold text-ui-accent shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
     } else {
-        "min-h-[34px] rounded-[7px] border-0 bg-transparent px-3.5 text-[13px] text-ui-ink-3"
+        "min-h-[2.125rem] rounded-[7px] border-0 bg-transparent px-3.5 text-[0.8125rem] text-ui-ink-3"
     }
 }
 
@@ -269,7 +269,7 @@ pub(in super::super) fn ThemThayKhoa(target: KeyDialog, on_close: Callback<()>) 
                     Mode::File => view! {
                         <div>
                             <span class=LABEL>"File khóa"</span>
-                            <div class="relative flex min-h-[64px] items-center justify-between gap-3 rounded-[10px] border border-dashed border-ui-line-strong bg-ui-chip-soft px-3.5 py-3">
+                            <div class="relative flex min-h-[4rem] items-center justify-between gap-3 rounded-[10px] border border-dashed border-ui-line-strong bg-ui-chip-soft px-3.5 py-3">
                                 // The input covers the box: a click or a dropped file both reach it. "Bỏ file" sits above it.
                                 <input
                                     type="file"
@@ -282,7 +282,7 @@ pub(in super::super) fn ThemThayKhoa(target: KeyDialog, on_close: Callback<()>) 
                                 {move || match file_label.get() {
                                     Some((file_name, size)) => view! {
                                         <span class="pointer-events-none flex min-w-0 items-center gap-2.5">
-                                            <span class="text-[22px]" aria-hidden="true">"📄"</span>
+                                            <span class="text-[1.375rem]" aria-hidden="true">"📄"</span>
                                             <span class="min-w-0">
                                                 <b class="block break-all text-sm">{file_name}</b>
                                                 <span class="block text-xs text-ui-muted">{format!("{size} · bấm hoặc kéo file khác vào đây để đổi")}</span>
@@ -290,13 +290,13 @@ pub(in super::super) fn ThemThayKhoa(target: KeyDialog, on_close: Callback<()>) 
                                         </span>
                                     }.into_any(),
                                     None => view! {
-                                        <span class="pointer-events-none text-[13px] text-ui-muted">"Bấm hoặc kéo file .json vào đây"</span>
+                                        <span class="pointer-events-none text-[0.8125rem] text-ui-muted">"Bấm hoặc kéo file .json vào đây"</span>
                                     }.into_any(),
                                 }}
                                 {move || file_label.get().map(|_| view! {
                                     <button
                                         type="button"
-                                        class="relative z-10 min-h-[30px] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink hover:bg-ui-chip-soft"
+                                        class="relative z-10 min-h-[1.875rem] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink hover:bg-ui-chip-soft"
                                         on:click=move |_| reset_text()
                                     >
                                         "✕ Bỏ file"
@@ -351,11 +351,11 @@ pub(in super::super) fn ThemThayKhoa(target: KeyDialog, on_close: Callback<()>) 
 
                 {move || match preview.get() {
                     Preview::Idle => ().into_any(),
-                    Preview::Checking => view! { <p class="m-0 text-[13px] text-ui-muted" role="status">"Đang đọc khóa…"</p> }.into_any(),
+                    Preview::Checking => view! { <p class="m-0 text-[0.8125rem] text-ui-muted" role="status">"Đang đọc khóa…"</p> }.into_any(),
                     Preview::Readable(email) => view! {
                         <div class="flex flex-wrap items-center gap-2" role="status" data-testid="doc-duoc">
                             <span class="inline-flex h-6 items-center rounded-full bg-[#e5f2ea] px-2.5 text-xs font-semibold text-[#1d5e37]">"✔ Đọc được khóa"</span>
-                            <span class="text-[13px]">"Email: " <span class="break-all font-mono text-xs">{email}</span></span>
+                            <span class="text-[0.8125rem]">"Email: " <span class="break-all font-mono text-xs">{email}</span></span>
                         </div>
                     }.into_any(),
                     Preview::Rejected(reason) => view! {
@@ -374,7 +374,7 @@ pub(in super::super) fn ThemThayKhoa(target: KeyDialog, on_close: Callback<()>) 
                     }
                     let who = if old_apps.is_empty() { "các ứng dụng dùng khóa này".to_string() } else { old_apps.join(", ") };
                     view! {
-                        <div class="flex items-start gap-2 rounded-[10px] bg-ui-warn-bg px-3 py-2.5 text-[13px] text-ui-warn-ink" data-testid="canh-bao-email">
+                        <div class="flex items-start gap-2 rounded-[10px] bg-ui-warn-bg px-3 py-2.5 text-[0.8125rem] text-ui-warn-ink" data-testid="canh-bao-email">
                             <span>
                                 {format!("⚠ Email mới khác email cũ — phải chia sẻ lại Sheet / thư mục Drive của {who} cho ")}
                                 <span class="break-all font-mono text-xs">{email}</span>
@@ -384,7 +384,7 @@ pub(in super::super) fn ThemThayKhoa(target: KeyDialog, on_close: Callback<()>) 
                     }.into_any()
                 }}
 
-                <div class="flex items-start gap-2 rounded-[10px] bg-ui-accent-bg-soft px-3 py-2.5 text-[13px] text-ui-accent">
+                <div class="flex items-start gap-2 rounded-[10px] bg-ui-accent-bg-soft px-3 py-2.5 text-[0.8125rem] text-ui-accent">
                     <span>{lock_note}</span>
                 </div>
 

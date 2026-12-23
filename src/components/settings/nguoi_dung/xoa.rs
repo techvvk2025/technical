@@ -40,7 +40,7 @@ pub(super) fn DeleteAccountModal(item: AccountItem, on_close: Callback<()>, on_d
                 <ThePerson full_name=item.full_name.clone() username=item.username.clone() />
                 <p class="m-0 text-sm text-ui-ink-2">"Không hoàn tác."</p>
                 {(open_repairs > 0).then(|| view! {
-                    <p class="m-0 rounded-lg bg-ui-warn-bg px-2.5 py-2 text-[13px] text-ui-warn-ink">
+                    <p class="m-0 rounded-lg bg-ui-warn-bg px-2.5 py-2 text-[0.8125rem] text-ui-warn-ink">
                         {format!("Đang nhận {open_repairs} yêu cầu sửa chữa chưa xong.")}
                     </p>
                 })}
@@ -56,7 +56,7 @@ pub(super) fn DeleteAccountModal(item: AccountItem, on_close: Callback<()>, on_d
                     />
                 </label>
                 {move || mismatch().then(|| view! {
-                    <p class="m-0 text-[13px] text-[#c2410c]" role="alert">"Tên đăng nhập chưa khớp."</p>
+                    <p class="m-0 text-[0.8125rem] text-[#c2410c]" role="alert">"Tên đăng nhập chưa khớp."</p>
                 })}
                 <p class=ERROR_CLASS class:hidden=move || error.get().is_none() role="alert">
                     {move || error.get()}

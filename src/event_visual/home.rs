@@ -43,7 +43,7 @@ fn event_list(items: Vec<EventSummary>, empty: &'static str, with_slot: bool) ->
                         <p class="text-xs text-slate-400">{when}</p>
                         <p class="truncate text-sm text-slate-100">{e.event_name}</p>
                     </div>
-                    <span class="shrink-0 rounded-full bg-cyan-400/10 px-2 py-0.5 text-[11px] text-cyan-300">{e.event_type}</span>
+                    <span class="shrink-0 rounded-full bg-cyan-400/10 px-2 py-0.5 text-[0.6875rem] text-cyan-300">{e.event_type}</span>
                 </li>
             }
         })
@@ -86,7 +86,7 @@ pub fn MonthCard() -> impl IntoView {
                         let today = m.today.clone();
                         let (year, month) = (m.year, m.month);
                         let heads = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
-                            .map(|h| view! { <div class="pb-1 text-center text-[11px] font-semibold text-slate-400">{h}</div> })
+                            .map(|h| view! { <div class="pb-1 text-center text-[0.6875rem] font-semibold text-slate-400">{h}</div> })
                             .into_iter()
                             .collect_view();
                         let blanks = (0..first).map(|_| view! { <div></div> }).collect_view();
@@ -105,9 +105,9 @@ pub fn MonthCard() -> impl IntoView {
                                         view! {
                                             <A
                                                 href=href
-                                                attr:class=format!("block min-h-[3.4rem] rounded-md border border-white/10 border-t-2 border-t-cyan-400 bg-slate-950/40 p-1 text-[11px] leading-tight hover:bg-slate-900{ring}")
+                                                attr:class=format!("block min-h-[3.4rem] rounded-md border border-white/10 border-t-2 border-t-cyan-400 bg-slate-950/40 p-1 text-[0.6875rem] leading-tight hover:bg-slate-900{ring}")
                                             >
-                                                <i class="block text-[10px] not-italic text-slate-500">{day}</i>
+                                                <i class="block text-[0.625rem] not-italic text-slate-500">{day}</i>
                                                 <b class="block text-cyan-300">{n_txt}</b>
                                                 {guests}
                                             </A>
@@ -116,7 +116,7 @@ pub fn MonthCard() -> impl IntoView {
                                     }
                                     None => view! {
                                         <div class=format!("min-h-[3.4rem] rounded-md border border-white/10 bg-slate-950/40 p-1{ring}")>
-                                            <i class="block text-[10px] not-italic text-slate-500">{day}</i>
+                                            <i class="block text-[0.625rem] not-italic text-slate-500">{day}</i>
                                         </div>
                                     }
                                     .into_any(),

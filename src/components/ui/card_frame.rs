@@ -8,14 +8,14 @@ use super::mau::mau_theo_ten;
 use crate::components::format::fmt_int;
 
 /// Border and light background in the application's colour (`.mau-<app>` in style/tailwind.css); white outside of it.
-pub const APP_FRAME: &str = "overflow-hidden rounded-xl border border-[var(--app,#e4e2dc)] bg-[var(--app-bg,#ffffff)]";
+pub const APP_FRAME: &str = "the-noi overflow-hidden rounded-xl border border-[var(--app,#e4e2dc)] bg-[var(--app-bg,#ffffff)]";
 /// Name strip in the application's colour.
 pub const APP_STRIP: &str = "bg-[var(--app-dai,var(--app,transparent))] text-[color:var(--app-on,#16202a)]";
 /// One content cell inside a home card: its own colour (`mau_theo_ten`), else the application's.
 /// Two equal rows: label sits right above its number, numbers stay on one line when a label wraps or the card is stretched.
 pub const APP_CELL: &str = "grid min-w-0 grid-rows-[1fr_1fr] gap-1 rounded-lg border-l-4 border-[var(--app-dai,var(--app,#e4e2dc))] bg-[var(--app-bg,#ffffff)] px-2 py-2 md:px-2.5";
 pub const APP_CELL_LABEL: &str = "self-end text-sm font-semibold leading-snug text-[color:var(--app,#3b4650)]";
-const FRAME_CLASS: &str = "flex h-full flex-col overflow-hidden rounded-xl border border-[var(--app,#e4e2dc)] bg-ui-surface text-ui-ink";
+const FRAME_CLASS: &str = "the-noi flex h-full flex-col overflow-hidden rounded-xl border border-[var(--app,#e4e2dc)] bg-ui-surface text-ui-ink";
 const BODY_CLASS: &str = "flex flex-1 flex-col gap-3 p-4 md:gap-4 md:p-5";
 const LINK_CLASS: &str = "no-underline hover:shadow-md focus-visible:outline-2 focus-visible:outline-ui-accent";
 
@@ -30,10 +30,10 @@ pub fn CardFrame(
     children: Children,
 ) -> impl IntoView {
     let frame = format!("{FRAME_CLASS} mau-{app}");
-    const SCOPE_CLASS: &str = "shrink-0 whitespace-nowrap text-[13px] font-medium";
+    const SCOPE_CLASS: &str = "shrink-0 whitespace-nowrap text-[0.8125rem] font-medium";
     let head = view! {
         <div class=format!("flex items-baseline justify-between gap-2 px-4 py-2.5 md:px-5 {APP_STRIP}")>
-            <h2 class="m-0 min-w-0 text-[17px] font-bold leading-[normal] [overflow-wrap:anywhere]">{title}</h2>
+            <h2 class="m-0 min-w-0 text-[1.0625rem] font-bold leading-[normal] [overflow-wrap:anywhere]">{title}</h2>
             // `scope` may come from a Resource: read it inside Suspense (hydrate rule), same size while loading
             // The scope never wraps (a long title wraps instead, like "MAINTENANCE REQUIRED" in a 237px card)
             <Suspense fallback=|| view! { <span class=SCOPE_CLASS>"\u{a0}"</span> }>
@@ -103,16 +103,16 @@ pub fn CardStats(stats: Vec<CardStat>) -> impl IntoView {
     let size_style = number_font_size(&texts);
     view! {
         // `minmax(0,1fr)` like the sample: equal thirds; each cell is a size container for `cqi`.
-        <div class="grid flex-1 grid-cols-[repeat(3,minmax(0,1fr))] gap-2 [--card-num:24px] md:gap-2.5 md:[--card-num:28px]">
+        <div class="grid flex-1 grid-cols-[repeat(3,minmax(0,1fr))] gap-2 [--card-num:1.5rem] md:gap-2.5 md:[--card-num:1.75rem]">
             {stats
                 .into_iter()
                 .zip(texts)
                 .map(|(s, text)| {
                     let mau = mau_theo_ten(&s.label);
                     let number = if s.warn {
-                        "whitespace-nowrap text-2xl font-bold leading-[1.1] text-[color:var(--app,#b4410c)] md:text-[28px]"
+                        "whitespace-nowrap text-2xl font-bold leading-[1.1] text-[color:var(--app,#b4410c)] md:text-[1.75rem]"
                     } else {
-                        "whitespace-nowrap text-2xl font-bold leading-[1.1] md:text-[28px]"
+                        "whitespace-nowrap text-2xl font-bold leading-[1.1] md:text-[1.75rem]"
                     };
                     view! {
                         <div class=format!("{APP_CELL} {mau}")>
@@ -165,7 +165,7 @@ pub fn CardLoading() -> impl IntoView {
         <div class="flex flex-col gap-3 md:gap-4" aria-busy="true">
             <div class="grid grid-cols-3 gap-2 md:gap-2.5">
                 {(0..3)
-                    .map(|_| view! { <div class="h-[52px] rounded bg-ui-line-soft md:h-[58px]"></div> })
+                    .map(|_| view! { <div class="h-[3.25rem] rounded bg-ui-line-soft md:h-[3.625rem]"></div> })
                     .collect_view()}
             </div>
             <div class="h-8 rounded-lg bg-ui-line-soft"></div>

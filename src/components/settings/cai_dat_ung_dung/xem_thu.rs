@@ -33,7 +33,7 @@ pub(super) fn XemThu(
             if !app.enabled && !is_admin {
                 return view! {
                     <div class="rounded-[10px] border border-ui-line p-2.5">
-                        <p class="m-0 text-[13px] font-semibold">{tab.label()} " " <span class="text-ui-muted">"0"</span></p>
+                        <p class="m-0 text-[0.8125rem] font-semibold">{tab.label()} " " <span class="text-ui-muted">"0"</span></p>
                         <p class="m-0 mt-1 text-xs text-ui-muted">"Ứng dụng đang tắt"</p>
                     </div>
                 }
@@ -54,7 +54,7 @@ pub(super) fn XemThu(
                 .collect();
             view! {
                 <div class="rounded-[10px] border border-ui-line p-2.5">
-                    <p class="m-0 text-[13px] font-semibold">{tab.label()} " " <span class="text-ui-muted">{lines.len().to_string()}</span></p>
+                    <p class="m-0 text-[0.8125rem] font-semibold">{tab.label()} " " <span class="text-ui-muted">{lines.len().to_string()}</span></p>
                     <ul class="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-xs text-ui-ink-2">{lines}</ul>
                 </div>
             }

@@ -1,5 +1,5 @@
 //! "Đặt mật khẩu lần đầu" step of /login: the account has no password yet, so the user chooses one (twice).
-//! Dark style like /login and /change-password. The password never leaves the two signals (no log/console).
+//! Same light style as /login and /change-password. The password never leaves the two signals (no log/console).
 
 use leptos::prelude::*;
 
@@ -59,12 +59,12 @@ pub fn DatMatKhauLanDau(
     };
 
     view! {
-        <form class="space-y-4" on:submit=on_submit>
-            <div class="block">
-                <span class="mb-1.5 block text-xs font-medium text-slate-300">"Tên đăng nhập"</span>
+        <form class="flex flex-col gap-4" on:submit=on_submit>
+            <div class="flex flex-col gap-1 text-[0.8125rem] text-ui-ink-3">
+                <span>"Tên đăng nhập"</span>
                 <p
                     id="setup-username"
-                    class="m-0 flex h-11 w-full items-center rounded-xl border border-white/10 bg-slate-900/40 px-3.5 font-mono text-sm text-slate-300"
+                    class="m-0 flex h-11 w-full items-center rounded-lg border border-ui-line bg-ui-chip-soft px-2.5 font-mono text-sm text-ui-ink"
                 >
                     {username}
                 </p>
@@ -73,7 +73,7 @@ pub fn DatMatKhauLanDau(
             <TextField label="Nhập lại mật khẩu mới" value=confirm kind="password" autocomplete="new-password" name="confirm_password" />
 
             <p
-                class="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-sm text-rose-200"
+                class="m-0 rounded-lg bg-ui-late-bg px-2.5 py-2 text-[0.8125rem] text-ui-late-ink"
                 class:hidden=move || error.get().is_none()
                 role="alert"
             >
@@ -82,12 +82,12 @@ pub fn DatMatKhauLanDau(
 
             <button
                 type="submit"
-                class="h-11 w-full rounded-xl bg-cyan-400 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
+                class="nut-chinh h-11 w-full cursor-pointer rounded-[10px] text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60"
                 disabled=move || pending.get() || new_password.with(|p| p.is_empty()) || confirm.with(|c| c.is_empty())
             >
                 {move || if pending.get() { "Đang lưu…" } else { "Đặt mật khẩu và đăng nhập" }}
             </button>
-            <button type="button" class="block w-full text-center text-sm text-cyan-300 hover:text-cyan-200" on:click=back>
+            <button type="button" class="block min-h-10 w-full cursor-pointer text-center text-sm text-ui-accent" on:click=back>
                 "← Quay lại"
             </button>
         </form>

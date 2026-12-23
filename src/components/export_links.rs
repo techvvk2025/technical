@@ -144,7 +144,7 @@ pub fn ExportPanel() -> impl IntoView {
     };
 
     let select_class = "h-10 rounded-xl border border-white/10 bg-slate-900/70 px-3 text-sm text-slate-100 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30";
-    let label_class = "mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-slate-400";
+    let label_class = "mb-1.5 block text-[0.6875rem] font-medium uppercase tracking-wide text-slate-400";
 
     view! {
         <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-5">

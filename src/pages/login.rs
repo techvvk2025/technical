@@ -58,12 +58,12 @@ pub fn LoginPage() -> impl IntoView {
             .into_any(),
             None => view! {
                 <AuthShell title="Đăng nhập" subtitle="Lần đầu đăng nhập: nhập tên đăng nhập, bấm Đăng nhập rồi tự đặt mật khẩu.">
-                    <form class="space-y-4" on:submit=on_submit>
+                    <form class="flex flex-col gap-4" on:submit=on_submit>
                         <TextField label="Tên đăng nhập" value=username autocomplete="username" name="username" />
                         <TextField label="Mật khẩu" value=password kind="password" autocomplete="current-password" name="password" />
 
                         <p
-                            class="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-sm text-rose-200"
+                            class="m-0 rounded-lg bg-ui-late-bg px-2.5 py-2 text-[0.8125rem] text-ui-late-ink"
                             class:hidden=move || error.get().is_none()
                             role="alert"
                         >
@@ -72,13 +72,13 @@ pub fn LoginPage() -> impl IntoView {
 
                         <button
                             type="submit"
-                            class="h-11 w-full rounded-xl bg-cyan-400 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
+                            class="nut-chinh h-11 w-full cursor-pointer rounded-[10px] text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60"
                             disabled=move || pending.get()
                         >
                             {move || if pending.get() { "Đang đăng nhập..." } else { "Đăng nhập" }}
                         </button>
                     </form>
-                    <p class="mt-5 text-center text-xs text-slate-500">
+                    <p class="mt-5 text-center text-xs text-ui-muted">
                         "Quên mật khẩu? Liên hệ quản trị viên để được đặt lại."
                     </p>
                 </AuthShell>

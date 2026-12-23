@@ -6,8 +6,8 @@ use leptos::prelude::*;
 use super::bang::{source_note, DELETE_CARD, SOURCE_NOTE, UNKNOWN_TITLE};
 use crate::api::repair_history::RepairHistoryItem;
 
-const CHIP_CARD: &str = "inline-block max-w-[160px] truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px align-middle text-[11px] text-ui-ink-2";
-const LINE: &str = "m-0 line-clamp-2 text-[13px] text-ui-ink-2 [overflow-wrap:anywhere]";
+const CHIP_CARD: &str = "inline-block max-w-[10rem] truncate whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px align-middle text-[0.6875rem] text-ui-ink-2";
+const LINE: &str = "m-0 line-clamp-2 text-[0.8125rem] text-ui-ink-2 [overflow-wrap:anywhere]";
 
 /// "dd/mm/yyyy" -> "dd/mm" (the phone card shows short dates); anything shorter stays as is.
 pub(super) fn short_date(d: &str) -> String {
@@ -52,9 +52,9 @@ pub fn TheSuaChua(item: RepairHistoryItem, can_delete: bool, on_delete: Callback
         ().into_any()
     };
     let name_class = if item.known || item.code.is_empty() {
-        "min-w-0 truncate text-[15px] font-semibold text-ui-ink"
+        "min-w-0 truncate text-[0.9375rem] font-semibold text-ui-ink"
     } else {
-        "min-w-0 truncate text-[15px] font-semibold text-ui-late-ink"
+        "min-w-0 truncate text-[0.9375rem] font-semibold text-ui-late-ink"
     };
     let name_title = (!item.known && !item.code.is_empty()).then_some(UNKNOWN_TITLE);
     let id = if item.code.trim().is_empty() {
@@ -62,14 +62,14 @@ pub fn TheSuaChua(item: RepairHistoryItem, can_delete: bool, on_delete: Callback
     } else if item.known {
         Some(
             view! {
-                <a href=format!("/equipment/{}", item.code) class="font-mono text-[13px] font-semibold text-ui-accent no-underline">
+                <a href=format!("/equipment/{}", item.code) class="font-mono text-[0.8125rem] font-semibold text-ui-accent no-underline">
                     {item.code.clone()}
                 </a>
             }
             .into_any(),
         )
     } else {
-        Some(view! { <span class="font-mono text-[13px] font-semibold text-ui-late-ink" title=UNKNOWN_TITLE>{item.code.clone()}</span> }.into_any())
+        Some(view! { <span class="font-mono text-[0.8125rem] font-semibold text-ui-late-ink" title=UNKNOWN_TITLE>{item.code.clone()}</span> }.into_any())
     };
     let chip = (!item.type_label.trim().is_empty()).then(|| {
         let label = item.type_label.clone();

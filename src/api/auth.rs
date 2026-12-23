@@ -11,6 +11,9 @@ pub struct CurrentUser {
     /// Thứ tự thẻ người này đã lưu (khóa ứng dụng); rỗng = mặc định. Xếp bằng `components::nav::card_order`.
     #[serde(default)]
     pub card_order: Vec<String>,
+    /// Người này đã tắt giao diện theo mùa cho riêng mình.
+    #[serde(default)]
+    pub season_off: bool,
 }
 
 fn first_upper(word: &str) -> String {
@@ -213,9 +216,9 @@ pub async fn allowed_features(user: &crate::server::auth::users::AuthUser) -> Re
 #[server(name = GetCurrentUser)]
 pub async fn current_user() -> Result<Option<CurrentUser>, ServerFnError> {
     let user = request_user().await?;
-    let card_order = match &user {
-        Some(u) => crate::server::auth::users::card_order(crate::server::db::pool(), u.id).await,
-        None => Vec::new(),
+    let (card_order, season_off) = match &user {
+        Some(u) => crate::server::auth::users::display_prefs(crate::server::db::pool(), u.id).await,
+        None => Default::default(),
     };
     Ok(user.map(|u| CurrentUser {
         username: u.username,
@@ -223,6 +226,7 @@ pub async fn current_user() -> Result<Option<CurrentUser>, ServerFnError> {
         role: u.role.as_str().to_string(),
         must_change_password: u.must_change_password,
         card_order,
+        season_off,
     }))
 }
 
@@ -419,6 +423,7 @@ mod tests {
             role: role.into(),
             must_change_password: false,
             card_order: Vec::new(),
+            season_off: false,
         }
     }
 

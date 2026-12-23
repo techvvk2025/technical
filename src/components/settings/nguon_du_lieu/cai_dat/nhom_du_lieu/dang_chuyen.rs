@@ -29,7 +29,7 @@ pub(super) fn every(ms: u64, f: impl Fn() + 'static) {
 fn bar(pct: u8) -> impl IntoView {
     view! {
         <div class="flex flex-col gap-1" data-testid="tien-do">
-            <span class="text-[13px] font-semibold">{format!("Tiến độ · {pct}%")}</span>
+            <span class="text-[0.8125rem] font-semibold">{format!("Tiến độ · {pct}%")}</span>
             <div class="h-2 overflow-hidden rounded-full bg-ui-chip">
                 <div class="h-full rounded-full bg-ui-accent-2" style=format!("width: {pct}%")></div>
             </div>
@@ -81,16 +81,16 @@ pub(in super::super) fn DangChuyen(item: DataGroupItem, on_close: Callback<()>, 
             <div class="flex flex-col gap-3.5 px-5 pb-5 pt-4 text-sm" data-testid="hop-dang-chuyen">
                 {move || match state.get() {
                     Some(t) => view! {
-                        <p class="m-0 text-[13px] text-ui-muted">{format!("{} → {} · bắt đầu {}", t.from_name, t.to_name, t.started_at)}</p>
+                        <p class="m-0 text-[0.8125rem] text-ui-muted">{format!("{} → {} · bắt đầu {}", t.from_name, t.to_name, t.started_at)}</p>
                         {bar(t.percent())}
                         <div class="flex flex-col gap-1">
-                            <span class="text-[13px] font-semibold">"Các bước"</span>
+                            <span class="text-[0.8125rem] font-semibold">"Các bước"</span>
                             {steps(&t, &name)}
                         </div>
                     }.into_any(),
-                    None => view! { <p class="m-0 text-[13px] text-ui-muted">"Đang đọc tiến độ…"</p> }.into_any(),
+                    None => view! { <p class="m-0 text-[0.8125rem] text-ui-muted">"Đang đọc tiến độ…"</p> }.into_any(),
                 }}
-                <div class="flex items-start gap-2 rounded-[10px] bg-ui-warn-bg px-3 py-2.5 text-[13px] text-ui-warn-ink">
+                <div class="flex items-start gap-2 rounded-[10px] bg-ui-warn-bg px-3 py-2.5 text-[0.8125rem] text-ui-warn-ink">
                     <span>
                         "⚠ " {app.clone()} " " <b>"đang chỉ xem"</b>
                         " cho đến khi chuyển xong. Đóng hộp này thì việc chuyển vẫn chạy; tiến độ hiện ở dòng "
@@ -151,12 +151,12 @@ pub(in super::super) fn ChuyenLoi(item: DataGroupItem, on_close: Callback<()>, o
     view! {
         <Dialog title=format!("✖ Chuyển dữ liệu \"{}\" không thành công", item.name) on_close=on_close>
             <div class="flex flex-col gap-3.5 px-5 pb-5 pt-4 text-sm" data-testid="hop-chuyen-loi">
-                <p class="m-0 text-[13px] text-ui-muted">{format!("{} → {} · {} – {end}", t.from_name, t.to_name, t.started_at)}</p>
+                <p class="m-0 text-[0.8125rem] text-ui-muted">{format!("{} → {} · {} – {end}", t.from_name, t.to_name, t.started_at)}</p>
                 <div class="flex flex-col gap-1">
-                    <span class="text-[13px] font-semibold">"Các bước"</span>
+                    <span class="text-[0.8125rem] font-semibold">"Các bước"</span>
                     {steps(&t, &item.name)}
                 </div>
-                <div class="rounded-[10px] bg-ui-chip-soft px-3 py-2.5 text-[13px] text-ui-ink-2" data-testid="ket-qua-loi">
+                <div class="rounded-[10px] bg-ui-chip-soft px-3 py-2.5 text-[0.8125rem] text-ui-ink-2" data-testid="ket-qua-loi">
                     <b>"Kết quả: "</b>
                     {format!("nhóm {} vẫn ở ", item.name)} <b>{t.from_name.clone()}</b>
                     {format!(
@@ -168,7 +168,7 @@ pub(in super::super) fn ChuyenLoi(item: DataGroupItem, on_close: Callback<()>, o
                 </div>
                 <p class=ERROR_BOX class:hidden=move || error.get().is_none() role="alert">{move || error.get()}</p>
                 <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-                    <button type="button" class="self-start text-[13px] text-ui-accent underline"
+                    <button type="button" class="self-start text-[0.8125rem] text-ui-accent underline"
                         on:click=move |_| {
                             copy_text(&report, move |ok| {
                                 if ok { toasts.push(true, "Đã chép thông tin lỗi") } else { toasts.push(false, "Không chép được. Hãy chọn chữ rồi chép bằng tay.") }

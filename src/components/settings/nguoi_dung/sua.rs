@@ -141,7 +141,7 @@ pub(super) fn EditAccountModal(item: AccountItem, on_close: Callback<()>, on_sav
                                             {dept_options(list, &current_dept, dept)}
                                         </select>
                                     }.into_any(),
-                                    Err(_) => view! { <span class="text-[13px] text-ui-late-ink">"Không tải được danh sách bộ phận."</span> }.into_any(),
+                                    Err(_) => view! { <span class="text-[0.8125rem] text-ui-late-ink">"Không tải được danh sách bộ phận."</span> }.into_any(),
                                 })
                             }
                         }
@@ -177,7 +177,7 @@ pub(super) fn EditAccountModal(item: AccountItem, on_close: Callback<()>, on_sav
                         <label class="flex items-center gap-2 text-sm text-ui-ink" title=(!can_head).then_some("Chỉ Người quản trị trở lên")>
                             <input
                                 type="checkbox"
-                                class="size-[18px] accent-ui-accent-2"
+                                class="size-[1.125rem] accent-ui-accent-2"
                                 disabled=!can_head
                                 prop:checked=move || is_head.get() && can_head
                                 on:change=move |ev| is_head.set(event_target_checked(&ev))

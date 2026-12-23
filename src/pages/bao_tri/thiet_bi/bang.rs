@@ -9,7 +9,7 @@ use super::go_to;
 use crate::api::equipment::EquipmentRows;
 use crate::components::format::fmt_int;
 
-const CHIP: &str = "whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px text-[11px] text-ui-ink-2";
+const CHIP: &str = "whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px text-[0.6875rem] text-ui-ink-2";
 
 /// Same frame and size as the loaded table while the first page arrives.
 #[component]
@@ -57,7 +57,7 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
                 <th class=format!("whitespace-nowrap px-3 py-1.5 text-left text-xs font-semibold text-ui-muted {width}")>
                     <button type="button" class="inline-flex h-7 items-center gap-1 font-semibold" on:click=on_click>
                         {label}
-                        <span class="w-2.5 text-[10px] text-ui-accent-2">{arrow}</span>
+                        <span class="w-2.5 text-[0.625rem] text-ui-accent-2">{arrow}</span>
                     </button>
                 </th>
             }
@@ -83,8 +83,8 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
                 <li class="border-t border-ui-line-soft first:border-t-0">
                     <a href=format!("/equipment/{}", item.code) class="flex flex-col gap-[3px] px-3 py-2.5 no-underline">
                         <div class="flex min-w-0 items-baseline gap-2">
-                            <span class="font-mono text-[13px] font-semibold text-ui-accent">{item.code.clone()}</span>
-                            <span class="min-w-0 truncate text-[15px] font-semibold text-ui-ink">{item.name.clone()}</span>
+                            <span class="font-mono text-[0.8125rem] font-semibold text-ui-accent">{item.code.clone()}</span>
+                            <span class="min-w-0 truncate text-[0.9375rem] font-semibold text-ui-ink">{item.name.clone()}</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span class=CHIP>{item.group_name.clone()}</span>
@@ -148,7 +148,7 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
                 {format!(" thiết bị · {} thiết bị mỗi trang", data.page_size)}
             </p>
             <div class="hidden bang-cuon px-1.5 md:block">
-                <table class="w-full min-w-[760px] border-collapse text-[13px]">
+                <table class="w-full min-w-[47.5rem] border-collapse text-[0.8125rem]">
                     <thead>
                         <tr>
                             {sort_header("ID", "code", "w-[10%]")}
@@ -173,7 +173,7 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
                 .then(|| {
                     view! {
                         <nav
-                            class="flex items-center justify-between gap-2 text-[13px] text-ui-ink-3 md:justify-end md:border-t md:border-ui-line-soft md:px-5 md:py-3 md:text-sm"
+                            class="flex items-center justify-between gap-2 text-[0.8125rem] text-ui-ink-3 md:justify-end md:border-t md:border-ui-line-soft md:px-5 md:py-3 md:text-sm"
                             aria-label="Phân trang"
                         >
                             <span class="md:mr-1">{format!("Trang {page} / {total_pages}")}</span>

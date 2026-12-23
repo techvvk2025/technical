@@ -33,10 +33,10 @@ fn DongUngDung(code: &'static str, label: &'static str, picked: Option<String>, 
     });
     let picked_known = picked.as_ref().is_some_and(|p| keys.iter().any(|k| &k.id == p));
     view! {
-        <div class="flex flex-col gap-1 md:grid md:grid-cols-[220px_minmax(0,1fr)] md:items-center md:gap-3" data-app-row=code>
-            <span class="text-[13px] font-semibold md:font-medium">{label}</span>
+        <div class="flex flex-col gap-1 md:grid md:grid-cols-[13.75rem_minmax(0,1fr)] md:items-center md:gap-3" data-app-row=code>
+            <span class="text-[0.8125rem] font-semibold md:font-medium">{label}</span>
             <select
-                class="box-border min-h-11 w-full max-w-[420px] rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-sm text-ui-ink focus:border-ui-accent-2 focus:outline-none disabled:opacity-60 md:min-h-9"
+                class="box-border min-h-11 w-full max-w-[26.25rem] rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-sm text-ui-ink focus:border-ui-accent-2 focus:outline-none disabled:opacity-60 md:min-h-9"
                 aria-label=format!("Khóa cho {label}")
                 disabled=move || pending.get()
                 on:change=move |ev| {
@@ -71,7 +71,7 @@ pub(super) fn UngDungKhoa() -> impl IntoView {
                 let picks = app_keys.await;
                 match (list, picks) {
                     (Ok(list), Ok(_)) if list.is_empty() => view! {
-                        <p class="m-0 text-[13px] text-ui-muted" data-testid="b-chua-co-khoa">"Chưa có khóa nào. Thêm khóa ở mục A trước, rồi chọn khóa cho từng ứng dụng ở đây."</p>
+                        <p class="m-0 text-[0.8125rem] text-ui-muted" data-testid="b-chua-co-khoa">"Chưa có khóa nào. Thêm khóa ở mục A trước, rồi chọn khóa cho từng ứng dụng ở đây."</p>
                     }
                     .into_any(),
                     (Ok(list), Ok(picks)) => {

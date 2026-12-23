@@ -37,16 +37,16 @@ pub(super) fn TheTaiKhoan(
     let has_flags = !is_active || lock_minutes > 0 || password_unset || must_change_password;
 
     view! {
-        <article class="flex flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface px-3 py-2.5">
+        <article class="the-noi flex flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface px-3 py-2.5">
             <div class="flex items-center justify-between gap-1.5">
                 <span class="flex min-w-0 items-center gap-1.5">
-                    <b class="min-w-0 text-[15px] [overflow-wrap:anywhere]">{full_name}</b>
+                    <b class="min-w-0 text-[0.9375rem] [overflow-wrap:anywhere]">{full_name}</b>
                     {is_me.then(me_pill)}
                 </span>
                 <span class="flex shrink-0 gap-1">
                     <button
                         type="button"
-                        class="min-h-[34px] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink"
+                        class="min-h-[2.125rem] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink"
                         on:click=move |_| on_edit.run(for_edit.clone())
                     >
                         "Sửa"

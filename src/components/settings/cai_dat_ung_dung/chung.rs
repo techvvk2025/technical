@@ -12,7 +12,7 @@ use crate::components::toast::Toasts;
 
 pub(super) const NETWORK_ERROR: &str = "Không kết nối được máy chủ. Vui lòng thử lại.";
 
-pub(super) const SMALL_BUTTON_CLASS: &str = "min-h-[30px] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink-3 hover:bg-ui-chip-soft disabled:opacity-60";
+pub(super) const SMALL_BUTTON_CLASS: &str = "min-h-[1.875rem] whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink-3 hover:bg-ui-chip-soft disabled:opacity-60";
 pub(super) const CANCEL_CLASS: &str = "min-h-10 rounded-[10px] border border-ui-line-strong bg-ui-surface px-4 text-sm text-ui-ink hover:bg-ui-chip-soft";
 pub(super) const SUBMIT_CLASS: &str = "min-h-10 rounded-[10px] bg-ui-accent-2 px-4 text-sm font-semibold text-ui-surface disabled:cursor-not-allowed disabled:opacity-60";
 pub(super) const CHECK_CLASS: &str = "size-4 accent-ui-accent-2";
@@ -75,7 +75,7 @@ pub(super) fn Switch(
     #[prop(into)] label: String,
     #[prop(optional)] small: bool,
 ) -> impl IntoView {
-    let (size, knob) = if small { ("w-10 h-[22px]", "size-4") } else { ("w-11 h-6", "size-[18px]") };
+    let (size, knob) = if small { ("w-10 h-[1.375rem]", "size-4") } else { ("w-11 h-6", "size-[1.125rem]") };
     let bg = if on { "bg-ui-accent-2" } else { "bg-[#c9c6bd]" };
     let side = if on { "right-[3px]" } else { "left-[3px]" };
     view! {

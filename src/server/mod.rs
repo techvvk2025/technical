@@ -17,6 +17,7 @@ pub mod history;
 pub mod import;
 pub mod maintenance_overview;
 pub mod maintenance_summary;
+pub mod mua;
 pub mod plan_page;
 pub mod repair_history;
 pub mod scheduler;
