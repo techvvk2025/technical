@@ -3,7 +3,7 @@
 > Mục đích: người mới (hoặc AI mới) đọc trong vài phút là biết **đã làm gì, đang làm gì, làm gì tiếp**, không làm trùng.
 > **Quy tắc:** xong mỗi phần (merge vào `main`) hoặc người dùng trả lời một câu hỏi → **cập nhật file này ngay** (mục 1–4), ghi ngày và commit. Không xóa dòng cũ ở mục 5; chỉ chuyển việc từ mục 2/3 xuống mục 5.
 
-**Cập nhật lần cuối:** 23/12/2026 · dev `main` = `5b042ab` (sau đó có thêm commit của file này).
+**Cập nhật lần cuối:** 23/12/2026 (xem commit mới nhất của `main`).
 
 > **Chế độ tự làm (anh yêu cầu 22/12/2026):** "Task có sẵn, em tự lên lịch làm. Xong phần nào tự làm tiếp cho đến khi hoàn thành; hết token thì khi có lại tự chạy. Chỉ hỏi anh khi cần anh chốt." → Làm lần lượt mục 3 (nhóm D trước); việc cần chốt thì ghi câu hỏi (có đề xuất) vào mục 4 rồi chuyển việc khác. Có lịch kiểm tra tự động 2 giờ/lần trong phiên Claude Code đang làm.
 
@@ -89,7 +89,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Sửa chữa: nút Xuất Excel / CSV theo tab và bộ lọc, quyền `suachua.export`. 682 test qua; tải thử bằng Admin, bộ phận Bếp, Bar ở máy tính và iPhone 13 (dữ liệu giả) | nhánh `sua-chua-xuat` (merge commit này) |
 | 22/12 | Sửa chữa: tách quyền Nhận sửa, Chi tiết, 7 dòng Kết quả (QT14, E5), chép quyền cũ (`0037`). Thử tắt từng quyền bằng tài khoản Người quản trị kỹ thuật (dữ liệu giả) | nhánh `sua-chua-tach-quyen` (merge commit này) |
 | 23/12 | CHECKS-CC-DC bản điện thoại (cả 2 thẻ), thanh dưới tự cuộn tới tab đang mở. Chụp thử iPhone 13 giả lập, dữ liệu giả | nhánh `ccdc-dien-thoai` |
-| 23/12 | Trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ + mục menu; bảng 5 dòng ghi tổng số thật. @@KQ@@ | nhánh `tong-quan-3-ung-dung` (merge commit này) |
+| 23/12 | Trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ + mục menu; bảng 5 dòng ghi tổng số thật. 691 test qua; thử 4 tài khoản, máy tính 1366px + iPhone 13 giả lập, dữ liệu giả (Hồ sơ: số giả ở trình duyệt). Chưa thử Google thật, Render | nhánh `tong-quan-3-ung-dung` (merge commit này) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 
