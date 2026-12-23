@@ -238,7 +238,7 @@ pub struct Mapping {
 }
 
 impl Mapping {
-    fn idx(&self, field: &str) -> Option<usize> {
+    pub(crate) fn idx(&self, field: &str) -> Option<usize> {
         self.matches.iter().find(|m| m.field == field).and_then(|m| m.found.as_ref().map(|(i, _, _)| *i))
     }
 
@@ -493,6 +493,8 @@ pub struct Parsed<T> {
     pub total_rows: usize,
     pub blank_rows: usize,
     pub unsaved: Vec<(String, String, usize)>,
+    /// ID thiết bị trùng nhau trên Sheet (dạng `key`): không dòng nào được nhận.
+    pub trung: HashSet<String>,
 }
 
 fn missing_optional_columns(mapping: &Mapping, issues: &mut Vec<Issue>) {
@@ -544,6 +546,19 @@ pub fn data_hash(rows: &[Vec<String>], header_row: i32) -> String {
     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// ID xuất hiện ở từ hai dòng trở lên -> vị trí các dòng đó (tính từ dòng dữ liệu đầu).
+fn trung_id(data: &[Vec<String>], mapping: &Mapping) -> HashMap<String, Vec<usize>> {
+    let mut v: HashMap<String, Vec<usize>> = HashMap::new();
+    for (i, row) in data.iter().enumerate() {
+        let k = key(&text(row, mapping, "code"));
+        if !k.is_empty() {
+            v.entry(k).or_default().push(i);
+        }
+    }
+    v.retain(|_, ds| ds.len() > 1);
+    v
+}
+
 pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<EquipmentRow>, String> {
     let (header, data) = split_header(rows, header_row)?;
     let wrong: Vec<String> = NOT_EQUIPMENT_HEADERS.iter().map(|x| norm_header(x)).collect();
@@ -559,7 +574,8 @@ pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<E
     missing_optional_columns(&mapping, &mut issues);
 
     let mut out: Vec<EquipmentRow> = Vec::new();
-    let mut first_line: HashMap<String, usize> = HashMap::new();
+    // Người dùng chốt 3a (19/12/2026): hai dòng trùng ID thì không nhận dòng nào, báo admin
+    let trung = trung_id(data, &mapping);
     let mut blank = 0;
     let mut non_blank: Vec<&Vec<String>> = Vec::new();
     for (i, row) in data.iter().enumerate() {
@@ -619,16 +635,15 @@ pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<E
             issues.push(Issue::error(line, format!("{code}: {m} Dòng này không được đồng bộ.")));
             continue;
         }
-        if let Some(first) = first_line.get(&key(&code)) {
+        if let Some(vi_tri) = trung.get(&key(&code)) {
+            let khac: Vec<String> = vi_tri.iter().map(|v| header_row as usize + 1 + v).filter(|l| *l != line).map(|l| l.to_string()).collect();
             issues.push(
-                Issue::warning(line, format!("{code}: trùng ID với dòng {first}, dòng này bị bỏ qua (giữ dòng đầu)"))
+                Issue::warning(line, format!("{code}: trùng ID với dòng {}, không nhận các dòng trùng (dữ liệu trong ứng dụng giữ nguyên)", khac.join(", ")))
                     .at(mapping.cell_ref("code", line), code.clone())
                     .with_code(IssueCode::Duplicate),
             );
             continue;
         }
-        first_line.insert(key(&code), line);
-
         let frequency = classify_frequency(&text(row, &mapping, "frequency"));
         if let Frequency::Unknown(raw) = &frequency {
             issues.push(
@@ -653,7 +668,7 @@ pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<E
         });
     }
     let unsaved = unsaved_columns(&mapping, header, &non_blank);
-    Ok(Parsed { mapping, rows: out, issues, total_rows: non_blank.len(), blank_rows: blank, unsaved })
+    Ok(Parsed { mapping, rows: out, issues, total_rows: non_blank.len(), blank_rows: blank, unsaved, trung: trung.into_keys().collect() })
 }
 
 /// Thiết bị đang có trong ứng dụng (chưa bị ẩn).
@@ -870,7 +885,7 @@ pub fn parse_maintenance(rows: &[Vec<String>], header_row: i32) -> Result<Parsed
         r.fingerprint = fp;
     }
     let unsaved = unsaved_columns(&mapping, header, &non_blank);
-    Ok(Parsed { mapping, rows: out, issues, total_rows: non_blank.len(), blank_rows: blank, unsaved })
+    Ok(Parsed { mapping, rows: out, issues, total_rows: non_blank.len(), blank_rows: blank, unsaved, trung: HashSet::new() })
 }
 
 // ---------------------------------------------------------------------------
@@ -1002,7 +1017,7 @@ pub fn parse_repairs(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<Rep
         r.fingerprint = fp;
     }
     let unsaved = unsaved_columns(&mapping, header, &non_blank);
-    Ok(Parsed { mapping, rows: out, issues, total_rows: non_blank.len(), blank_rows: blank, unsaved })
+    Ok(Parsed { mapping, rows: out, issues, total_rows: non_blank.len(), blank_rows: blank, unsaved, trung: HashSet::new() })
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -1191,7 +1206,9 @@ mod tests {
         assert!(msgs.iter().any(|m| m.starts_with("Warning:6:") && m.contains("trùng ID")), "{msgs:?}");
         assert!(msgs.iter().any(|m| m.starts_with("Error:7:") && m.contains("NHÓM THIẾT BỊ")), "{msgs:?}");
         assert!(msgs.iter().any(|m| m.starts_with("Warning:8:") && m.contains("hàng quý")), "{msgs:?}");
-        assert_eq!(p.rows.len(), 4); // A0001, A0002, A0003, A0010
+        assert!(msgs.iter().any(|m| m.starts_with("Warning:2:") && m.contains("trùng ID với dòng 6")), "{msgs:?}");
+        assert_eq!(p.rows.iter().map(|r| r.code.as_str()).collect::<Vec<_>>(), ["A0002", "A0003", "A0010"], "3a: không nhận cả hai dòng trùng");
+        assert!(p.trung.contains(&key("A0001")));
         assert!(parse_equipment(&equipment_sheet(), 0).is_err());
         assert!(parse_equipment(&equipment_sheet(), 40).is_err());
     }

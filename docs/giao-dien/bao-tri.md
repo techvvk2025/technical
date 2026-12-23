@@ -126,5 +126,7 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 
 - **B3:** Danh sách thiết bị giữ quyết định **không có ô tìm kiếm**; tìm bằng bộ lọc.
 - **B6 (đã chốt):** mọi dòng ở Lịch sử bảo trì đều có nút Xóa, kể cả dòng đọc từ Sheet; xóa trong app thì xóa luôn dòng trên Sheet (cùng luật B7).
+> 🔒 **CHỐT code B6, B7 (23/12/2026):** mọi dòng Lịch sử bảo trì xóa được; dòng có trên Sheet chỉ bị xóa trên Sheet sau khi Admin duyệt. Nhận dòng theo ngày + ID + hình thức + nội dung (và thứ tự nếu giống hệt) · `src/server/history.rs`, `src/server/ghi_sheet/`
+
 - **B7:** Xóa một lần bảo trì tạo trong app thì **xóa luôn dòng đã ghi lên Google Sheet** — **sau khi Admin duyệt** (J7, quy tắc ghi ngược ở `quan-tri.md` mục 1). Code hiện chỉ đọc Sheet (F4); xóa dòng Sheet theo khóa nào: hỏi khi viết code.
 - **B8:** Form "Sửa chữa thiết bị" **bỏ ô Sự cố** (Sheet không có cột này; nội dung ghi vào "Tình trạng / mã lỗi"). Ô "Người nhập" tự điền tên người đang đăng nhập, chỉ xem. Các ô khớp cột Sheet: NGÀY GHI NHẬN, NGÀY BẮT ĐẦU SỬA CHỮA, NGÀY HOÀN THÀNH SỬA CHỮA, ID THIẾT BỊ, TÊN THIẾT BỊ, VỊ TRÍ, TÌNH TRẠNG/ MÃ LỖI, NGUYÊN NHÂN, PHƯƠNG ÁN SỬA CHỮA, TÌNH TRẠNG SAU SỬA CHỮA, NGƯỜI NHẬP (`src/server/sheet_sync/parse.rs`). **Đã làm.**

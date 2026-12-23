@@ -5,6 +5,7 @@
 mod admin_goc;
 mod cai_dat;
 mod chi_tiet_loi;
+mod cho_duyet;
 mod chung;
 mod form_nguon;
 mod hang_nguon;
@@ -22,6 +23,7 @@ mod xoa_nguon;
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
 use crate::api::auth::am_root_admin;
+use crate::api::ghi_sheet::sheet_cho_duyet;
 use crate::api::databases::{list_data_groups, list_databases};
 use crate::api::google_keys::{google_app_keys, list_google_keys};
 use crate::event_visual::api::mail_settings_get;
@@ -35,6 +37,7 @@ use crate::sua_chua::ui::SuaChuaSourcePanel;
 use crate::components::ssr_once::reactive_view;
 use self::admin_goc::{ChanAdminGoc, RootAdmin};
 use self::cai_dat::{CaiDatPanel, DbCtx, GroupsCtx, KeysCtx, MailCtx};
+use self::cho_duyet::{dang_xem, ChoDuyetPanel, NutChoDuyet};
 use self::chung::{AppTab, CheckResults, OpenDetails, OpenGuides, o_from_search, share_for};
 use self::form_nguon::{FormTarget, SourceFormModal};
 use self::hang_nut::HangNutApp;
@@ -72,6 +75,14 @@ pub fn DataSourcesPanel() -> impl IntoView {
     // Đọc từ vị trí của router (không dùng use_query_map: memo của nó bị hủy khi khung 404 thay thế, xem app_header.rs)
     let search = use_location().search;
     let current = Signal::derive(move || o_from_search(&search.get()));
+    // Hàng chờ ghi lên Sheet: số trên nút ở ô Bảo trì và màn hình "Chờ duyệt ghi Sheet" (`?xem=cho-duyet`) dùng chung
+    let o_bao_tri = Memo::new(move |_| current.get() == AppTab::BaoTri);
+    let xem_cho_duyet = Memo::new(move |_| o_bao_tri.get() && dang_xem(&search.get()));
+    let ghi_rev = RwSignal::new(0u32);
+    let ghi = Resource::new(
+        move || (ghi_rev.get(), refresh.get(), o_bao_tri.get()),
+        |(_, _, on)| async move { if on { sheet_cho_duyet().await } else { Ok(Default::default()) } },
+    );
     // Mục C. Database: tạo ở đây (cùng chỗ với KeysCtx) để thứ tự Resource giữa máy chủ và trình duyệt khớp nhau khi
     // hydrate; chỉ gọi máy chủ khi đang ở ô Cài đặt (danh sách có kết nối thử tới từng database)
     let db_rev = RwSignal::new(0u32);
@@ -96,9 +107,12 @@ pub fn DataSourcesPanel() -> impl IntoView {
     provide_context(MailCtx { mail, rev: mail_rev });
 
     view! {
-        <HangNutApp current=current list=list mr=mr hoso=hoso keys=keys root=root />
+        <div class:hidden=move || xem_cho_duyet.get()>
+            <HangNutApp current=current list=list mr=mr hoso=hoso keys=keys root=root />
+        </div>
 
         {reactive_view(move || match current.get() {
+            _ if xem_cho_duyet.get() => view! { <ChoDuyetPanel ds=ghi rev=ghi_rev /> }.into_any(),
             // Panel của gói đóng kín có Transition riêng (Resource tạo ở trên): dựng thẳng, không bọc trong Transition của trang này
             AppTab::Mr => view! { <SuaChuaSourcePanel loaded=mr reload=mr_rev /> }.into_any(),
             AppTab::HoSo => view! { <HoSoSourcePanel loaded=hoso /> }.into_any(),
@@ -149,6 +163,7 @@ pub fn DataSourcesPanel() -> impl IntoView {
                                     .into_any()
                                 } else {
                                     view! {
+                                        <NutChoDuyet ds=ghi.await />
                                         <OBaoTri
                                             items=items
                                             share=share

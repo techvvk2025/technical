@@ -78,8 +78,6 @@ pub struct HistoryItem {
     /// Chỉ ở dòng gần nhất của thiết bị có tần suất: ngày bảo trì gần nhất + tần suất (dd/mm/yyyy). Rỗng = không có.
     pub next_due: String,
     pub next_overdue: bool,
-    /// Xóa được (dòng từ file hoặc nhập tay; dòng từ Google Sheet sẽ được đồng bộ lại nên không xóa ở đây).
-    pub deletable: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -232,13 +230,16 @@ pub async fn add_history_entry(
     let today = auto_plan::today(pool).await.map_err(db_error)?;
     let entry = NewEntry { code, date, form, content, performed_by, helper, note };
     match history::add_entry(pool, user.id, entry, today).await {
-        Ok(message) => Ok(MutationResult { ok: true, message, code: String::new() }),
+        Ok(message) => {
+            crate::server::ghi_sheet::ghi_nen(pool, crate::server::ghi_sheet::BAO_TRI);
+            Ok(MutationResult { ok: true, message, code: String::new() })
+        }
         Err(HistoryError::Invalid(m)) => Ok(MutationResult::failure(m)),
         Err(HistoryError::Db(e)) => Err(db_error(e)),
     }
 }
 
-/// Xóa một dòng lịch sử nhập tay hoặc từ file. Dòng từ Google Sheet không xóa ở đây.
+/// Xóa một lần bảo trì (B6: mọi dòng). Dòng có trên Google Sheet thì chờ Admin duyệt mới xóa trên Sheet.
 #[server(prefix = "/api/maintenance")]
 pub async fn delete_history_entry(id: String) -> Result<MutationResult, ServerFnError> {
     use crate::api::auth::require_editor;

@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 
-use crate::api::history::{delete_history_entry, HistoryItem};
+use crate::api::history::{delete_history_entry, HistoryItem, ORIGIN_SHEET};
 use crate::browser::scroll_into_view;
 use crate::components::toast::Toasts;
 use crate::components::ui::{Dialog, DialogActions};
@@ -11,6 +11,11 @@ use crate::components::ui::{Dialog, DialogActions};
 pub fn XoaLanBaoTri(item: HistoryItem, on_close: Callback<()>, on_deleted: Callback<()>) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
     let error = RwSignal::new(None::<String>);
+    let cau = if item.origin == ORIGIN_SHEET {
+        "Xóa dòng này khỏi Lịch sử bảo trì? Dòng này có trên Google Sheet: chờ Admin duyệt mới xóa trên Sheet. Trong lúc chờ, lượt đồng bộ có thể hiện lại dòng này."
+    } else {
+        "Xóa dòng này khỏi Lịch sử bảo trì? Kế hoạch bảo trì sẽ tự tính lại. Không hoàn tác được."
+    };
     let id = item.id.clone();
     let action = Action::new(move |_: &()| {
         let id = id.clone();
@@ -41,7 +46,7 @@ pub fn XoaLanBaoTri(item: HistoryItem, on_close: Callback<()>, on_deleted: Callb
                     <div class="mt-1 text-xs text-ui-muted">{format!("Ngày {}", item.date)}</div>
                 </div>
                 <p class="m-0 text-sm text-ui-ink-2">
-                    "Xóa dòng này khỏi Lịch sử bảo trì? Kế hoạch bảo trì sẽ tự tính lại. Không hoàn tác được."
+                    {cau}
                 </p>
                 <p
                     class="m-0 rounded-lg bg-ui-late-bg px-3.5 py-2.5 text-sm text-ui-late-ink"

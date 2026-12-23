@@ -41,6 +41,14 @@ struct MetaProps {
     #[serde(rename = "sheetId")]
     sheet_id: Option<i64>,
     title: Option<String>,
+    #[serde(rename = "gridProperties")]
+    grid: Option<GridProps>,
+}
+
+#[derive(Deserialize)]
+struct GridProps {
+    #[serde(rename = "rowCount")]
+    row_count: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -175,7 +183,7 @@ pub const BAD_KEY_MESSAGE: &str = "Chưa có khóa Service Account dùng đượ
 pub fn user_message(e: &SheetError, sheet_id: &str, range: &str, sa_email: Option<&str>) -> String {
     match e {
         SheetError::NotShared => format!(
-            "Sheet chưa được chia sẻ cho Service Account. Mở sheet, bấm Chia sẻ, thêm email {} với quyền Người xem.",
+            "Sheet chưa được chia sẻ cho Service Account. Mở sheet, bấm Chia sẻ, thêm email {} với quyền Người chỉnh sửa (Lịch tiệc, Năng Lượng: Người xem là đủ).",
             sa_email.unwrap_or("(chưa đọc được email Service Account)")
         ),
         SheetError::NotFound => format!("Không tìm thấy sheet có ID {sheet_id}. Kiểm tra lại link hoặc ID."),
@@ -264,29 +272,43 @@ pub async fn fetch_cells(app: GoogleApp, sheet_id: &str, range: &str) -> Result<
     read_range(app, sheet_id, range, &[("valueRenderOption", "UNFORMATTED_VALUE"), ("dateTimeRenderOption", "SERIAL_NUMBER")]).await
 }
 
-async fn read_range<T: serde::de::DeserializeOwned>(
-    app: GoogleApp,
-    sheet_id: &str,
-    range: &str,
-    options: &[(&str, &str)],
-) -> Result<Vec<Vec<T>>, SheetError> {
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(20))
-        .build()
-        .map_err(|_| SheetError::Network)?;
-    let token = access_token(&client, app).await?;
-
-    // GOOGLE_SHEETS_API_BASE is for tests only (local mock); default is the real API.
+/// `<base>/v4/spreadsheets/<parts...>`; path_segments_mut percent-encodes tab names with spaces/Vietnamese.
+/// GOOGLE_SHEETS_API_BASE is for tests only (local mock); default is the real API.
+pub(crate) fn api_url(parts: &[&str]) -> Result<reqwest::Url, SheetError> {
     let base = std::env::var("GOOGLE_SHEETS_API_BASE")
         .ok()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| "https://sheets.googleapis.com".to_string());
     let mut url = reqwest::Url::parse(&format!("{}/v4/spreadsheets", base.trim_end_matches('/')))
         .map_err(|_| SheetError::Network)?;
-    // Tab names with spaces/Vietnamese: path_segments_mut percent-encodes.
-    url.path_segments_mut()
-        .map_err(|_| SheetError::Network)?
-        .extend([sheet_id, "values", range]);
+    url.path_segments_mut().map_err(|_| SheetError::Network)?.extend(parts);
+    Ok(url)
+}
+
+pub(crate) fn http_client() -> Result<reqwest::Client, SheetError> {
+    reqwest::Client::builder().timeout(Duration::from_secs(20)).build().map_err(|_| SheetError::Network)
+}
+
+async fn read_range<T: serde::de::DeserializeOwned>(
+    app: GoogleApp,
+    sheet_id: &str,
+    range: &str,
+    options: &[(&str, &str)],
+) -> Result<Vec<Vec<T>>, SheetError> {
+    let client = http_client()?;
+    let token = access_token(&client, app).await?;
+    read_range_with(&client, &token, sheet_id, range, options).await
+}
+
+/// `read_range` with a token the caller already has (write flows read, write and read again with one token).
+pub(crate) async fn read_range_with<T: serde::de::DeserializeOwned>(
+    client: &reqwest::Client,
+    token: &str,
+    sheet_id: &str,
+    range: &str,
+    options: &[(&str, &str)],
+) -> Result<Vec<Vec<T>>, SheetError> {
+    let mut url = api_url(&[sheet_id, "values", range])?;
     if !options.is_empty() {
         url.query_pairs_mut().extend_pairs(options);
     }
@@ -360,19 +382,15 @@ pub fn pick_gid(sheets: &[(Option<i64>, Option<String>)], range: &str) -> Option
 
 /// gid of the tab behind `range` (Sheets API `spreadsheets.get`, metadata only; same read-only scope).
 pub async fn tab_gid(app: GoogleApp, sheet_id: &str, range: &str) -> Result<Option<i64>, SheetError> {
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(20))
-        .build()
-        .map_err(|_| SheetError::Network)?;
+    let client = http_client()?;
     let token = access_token(&client, app).await?;
-    let base = std::env::var("GOOGLE_SHEETS_API_BASE")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "https://sheets.googleapis.com".to_string());
-    let mut url = reqwest::Url::parse(&format!("{}/v4/spreadsheets", base.trim_end_matches('/')))
-        .map_err(|_| SheetError::Network)?;
-    url.path_segments_mut().map_err(|_| SheetError::Network)?.push(sheet_id);
-    url.query_pairs_mut().append_pair("fields", "sheets.properties(sheetId,title)");
+    Ok(tab_with(&client, &token, sheet_id, range).await?.map(|(gid, _)| gid))
+}
+
+/// (gid, number of rows of the tab) behind `range`; `None` when the tab is unknown.
+pub(crate) async fn tab_with(client: &reqwest::Client, token: &str, sheet_id: &str, range: &str) -> Result<Option<(i64, usize)>, SheetError> {
+    let mut url = api_url(&[sheet_id])?;
+    url.query_pairs_mut().append_pair("fields", "sheets.properties(sheetId,title,gridProperties(rowCount))");
     let resp = client.get(url).bearer_auth(token).send().await.map_err(|e| {
         tracing::warn!("sheets: metadata request failed: {}", e.without_url());
         SheetError::Network
@@ -384,14 +402,12 @@ pub async fn tab_gid(app: GoogleApp, sheet_id: &str, range: &str) -> Result<Opti
         return Err(classify(status.as_u16(), &body));
     }
     let meta: MetaResp = resp.json().await.map_err(|_| SheetError::Other(200))?;
-    let list: Vec<(Option<i64>, Option<String>)> = meta
-        .sheets
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|s| s.properties)
-        .map(|p| (p.sheet_id, p.title))
-        .collect();
-    Ok(pick_gid(&list, range))
+    let props: Vec<MetaProps> = meta.sheets.unwrap_or_default().into_iter().filter_map(|s| s.properties).collect();
+    let list: Vec<(Option<i64>, Option<String>)> = props.iter().map(|p| (p.sheet_id, p.title.clone())).collect();
+    Ok(pick_gid(&list, range).map(|gid| {
+        let rows = props.iter().find(|p| p.sheet_id == Some(gid)).and_then(|p| p.grid.as_ref()).and_then(|g| g.row_count);
+        (gid, rows.unwrap_or(0))
+    }))
 }
 
 #[cfg(test)]

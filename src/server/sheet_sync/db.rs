@@ -1,5 +1,5 @@
 //! TASK-105: đọc sheet, so với database, rồi ghi (hoặc chạy thử toàn bộ rồi hoàn tác để xem trước).
-//! Một chiều sheet -> ứng dụng: không bao giờ ghi ngược vào sheet.
+//! Chiều sheet -> ứng dụng. Chiều ngược lại ở `server/ghi_sheet` (chạy ngay sau mỗi lượt đồng bộ thật).
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -15,6 +15,7 @@ use super::parse::{
 use crate::api::sheet_sync::{
     SyncChange, SyncColumn, SyncLine, SyncPreview, SyncUnknown, SyncUnsaved, MAX_LIST,
 };
+use crate::server::ghi_sheet;
 use crate::server::import::report::{count, issue_dtos, Issue, Severity};
 use crate::server::import::text::key;
 use crate::server::sheet_sources::{self, SheetSourceRow};
@@ -95,6 +96,9 @@ pub async fn run_labeled(pool: &PgPool, actor: Uuid, source_id: Uuid, opts: &Run
     if !src.is_active {
         return Err(SyncError::Blocked("Nguồn đang tắt. Hãy bật nguồn trước khi đồng bộ.".to_string()));
     }
+    // Đọc Sheet rồi lưu không được xen với một lượt ghi lên Sheet (nếu không app lưu lại bản Sheet cũ)
+    let co_ghi = opts.commit && ghi_sheet::co_ghi(&src.kind);
+    let _khoa = if co_ghi { Some(ghi_sheet::khoa().await) } else { None };
     let rows = match fetch(&src).await {
         Ok(r) => r,
         Err(SyncError::Blocked(m)) => {
@@ -104,7 +108,11 @@ pub async fn run_labeled(pool: &PgPool, actor: Uuid, source_id: Uuid, opts: &Run
         Err(e) => return Err(e),
     };
     crate::server::source_issues::ensure_gid(pool, &src, false).await;
-    run_rows_labeled(pool, actor, &src, &rows, opts, auto).await
+    let kq = run_rows_labeled(pool, actor, &src, &rows, opts, auto).await;
+    if co_ghi {
+        ghi_sheet::sau_dong_bo(pool, &src).await;
+    }
+    kq
 }
 
 /// Phần sau khi đã có dữ liệu sheet trong tay (tách riêng để kiểm thử với PostgreSQL mà không cần Google).
@@ -428,7 +436,9 @@ async fn sync_equipment(
         .await?;
     let hidden: HashSet<String> = hidden.into_iter().map(|(c,)| key(&c)).collect();
 
-    let plan = plan_equipment(&existing, &hidden, &parsed.rows);
+    let mut plan = plan_equipment(&existing, &hidden, &parsed.rows);
+    // Trùng ID trên Sheet: không nhận, nhưng cũng không phải "không có trên Sheet"
+    plan.not_in_sheet.retain(|c| !parsed.trung.contains(&key(c)));
 
     // Large change: a human must confirm (tick in the dialog). Scheduler runs never confirm.
     let matched = plan.updates.len() + plan.unchanged;

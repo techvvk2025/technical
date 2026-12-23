@@ -7,6 +7,7 @@ pub mod databases;
 pub mod departments;
 pub mod equipment;
 pub mod export;
+pub mod ghi_sheet;
 pub mod google_keys;
 pub mod history;
 pub mod import;

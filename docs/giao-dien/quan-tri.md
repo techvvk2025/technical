@@ -14,6 +14,26 @@ Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt 
   - App **chỉ tự ghi đối tượng mới** (thêm dòng cuối Sheet), không ghi đè toàn bộ.
   - **Sửa hoặc xóa** đối tượng đã có (kể cả xóa lần bảo trì) thì **Admin phải duyệt từng dòng** (ô tích từng dòng) ở màn hình Chờ duyệt ghi Sheet (`NguonDuLieu_DLC_ChoDuyet`) rồi mới ghi lên Sheet.
   - Trong lúc chờ duyệt, người dùng app vẫn thấy nội dung đã sửa. Đến lượt đồng bộ từ Sheet lên app thì app vẫn lấy nội dung của Sheet; chỉ khi Admin duyệt ghi lên Sheet thì nội dung mới mới hiện lâu dài.
+> 🔒 **CHỐT code ghi ngược lên Sheet + màn hình Chờ duyệt (Bảo trì, 23/12/2026):** thêm thiết bị / lần bảo trì tự ghi một dòng cuối Sheet; sửa thiết bị, xóa lần bảo trì chờ Admin duyệt từng dòng; chỉ ghi ô có đổi; đọc lại trước khi ghi (Sheet đã đổi thì xung đột: Giữ bản app / Giữ bản Sheet) và sau khi ghi; lỗi thì chờ ghi, lượt đồng bộ sau ghi lại; ẩn thiết bị không ghi; **không thêm cột nào vào Sheet**; Sheet có hai dòng trùng ID thì không nhận cả hai (3a) · `src/server/ghi_sheet/`, `src/api/ghi_sheet.rs`, `src/components/settings/nguon_du_lieu/cho_duyet.rs`, migration `0040`
+
+**Để trống, chờ bổ sung (ghi ngược Sheet):**
+
+- ID bị sửa trên Sheet (1a): không có cột ẩn trên Sheet thì chưa có cách nhận ra đó là thiết bị cũ; hiện coi là thiết bị mới.
+- Sửa một lần bảo trì: app chưa có chức năng sửa.
+- Nhóm "Dữ liệu chung" ở ô lọc: app chưa có phần đó, luôn là 0.
+- Nhiều nguồn cùng loại đang bật: dòng mới chờ và báo "chưa rõ ghi vào file nào"; chưa có ô chọn nguồn lúc thêm.
+- Lần bảo trì, thiết bị thêm tay trước khi có chức năng này: không tự ghi bù lên Sheet.
+
+**Điểm tự chọn (chờ duyệt, 23/12/2026):**
+
+1. Nút "Ghi lại" ở màn hình Chờ duyệt để thử ghi ngay các dòng mới đang chờ.
+2. Ô đang có công thức trên Sheet thì không ghi đè, báo lý do; cột công thức của dòng mới thì chép công thức dòng trên.
+3. Xóa lần bảo trì mà người thực hiện / hỗ trợ / ghi chú trên Sheet đã khác thì báo xung đột. Nhiều dòng giống hệt nhau: xóa đúng dòng theo thứ tự.
+4. Sửa nhiều lần trước khi duyệt: mỗi trường một dòng, giá trị cũ là của Sheet; sửa về như cũ thì dòng chờ tự mất.
+5. Bỏ thay đổi (hoặc Giữ bản Sheet): app quay về nội dung của Sheet; lần bảo trì đã xóa thì hiện lại.
+6. Dòng mới chèn ngay dưới dòng dữ liệu cuối, không ghi đè ghi chú nằm phía dưới.
+7. Điện thoại: cột Nguồn và Người sửa nằm dưới nội dung thay đổi.
+
 - **Chỉ Admin thấy đủ Quản trị.** Tài khoản thường (không phải Admin) chỉ thấy mục "Tài khoản của tôi" trong Quản trị; không thấy màn hình nào khác. Khung `TaiKhoan_NguoiThuong`, `MTaiKhoan_NguoiThuong` (menu dùng tùy chọn `chiTaiKhoan` của `Nav`).
 - **Không hiện ở trang Tổng quan / trang chủ.** Mọi thẻ của Quản trị chỉ xuất hiện trong mục Quản trị.
 - **Menu Quản trị:** Tài khoản của tôi · Người dùng · Bộ phận · Nhật ký thay đổi · Nguồn dữ liệu · Cài đặt ứng dụng (code đang gọi là "Ứng dụng").

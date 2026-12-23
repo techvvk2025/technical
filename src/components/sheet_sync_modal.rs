@@ -38,6 +38,10 @@ pub fn SheetSyncModal(
     on_done: Callback<()>,
 ) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
+    let ghi_chu = match kind.as_str() {
+        "equipment" | "maintenance_log" => "Lấy dữ liệu từ Sheet về ứng dụng. Dòng thêm trong ứng dụng mà chưa ghi được thì ghi tiếp vào cuối Sheet; sửa và xóa phải chờ Admin duyệt.",
+        _ => "Bước này chỉ đọc từ Sheet, không ghi gì lên Sheet.",
+    };
 
     // Kết quả đang hiển thị: lúc đầu là bản xem trước, sau khi bấm "Đồng bộ app" là kết quả thật.
     let shown = RwSignal::new(None::<SyncPreview>);
@@ -135,7 +139,7 @@ pub fn SheetSyncModal(
             }}
             <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
                 <p class="mr-auto text-xs text-slate-500">
-                    "Chỉ đọc từ sheet. Ứng dụng không bao giờ ghi ngược vào sheet."
+                    {ghi_chu}
                 </p>
                 <button type="button" class=CANCEL_CLASS on:click=move |_| on_close.run(())>
                     {move || if done.get() { "Đóng" } else { "Hủy" }}

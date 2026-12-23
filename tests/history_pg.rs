@@ -126,7 +126,7 @@ async fn history_against_postgres() {
     let unknown = all.items.iter().find(|i| i.code == "A0099").unwrap();
     assert!(!unknown.known && unknown.next_due.is_empty());
     let manual = all.items.iter().find(|i| i.origin == "manual").unwrap();
-    assert!(manual.deletable && manual.known);
+    assert!(manual.known);
     // Tìm kiếm / nguồn
     let only_file = history::list(&pool, year, &HistoryFilter { origin: "file".into(), ..Default::default() }, today).await.unwrap();
     assert_eq!(only_file.total, 3);
@@ -154,7 +154,7 @@ async fn history_against_postgres() {
     let id = manual.id.clone();
     assert!(history::delete_entry(&pool, actor, &id).await.unwrap().contains("Đã xóa"));
     assert!(matches!(history::delete_entry(&pool, actor, &id).await, Err(HistoryError::Invalid(m)) if m.contains("Không tìm thấy")));
-    // Dòng từ Google Sheet không xóa được
+    // B6: dòng từ Google Sheet cũng xóa được; chưa khai nguồn Sheet nào thì không có gì chờ duyệt
     let sheet_id: Uuid = sqlx::query_scalar(
         "INSERT INTO maintenance_log_entries (equipment_code, performed_on, fingerprint) VALUES ('A0001', $1, 'fp-sheet') RETURNING id",
     )
@@ -162,16 +162,16 @@ async fn history_against_postgres() {
     .fetch_one(&pool)
     .await
     .unwrap();
-    assert!(matches!(
-        history::delete_entry(&pool, actor, &sheet_id.to_string()).await,
-        Err(HistoryError::Invalid(m)) if m.contains("Google Sheet")
-    ));
+    let m = history::delete_entry(&pool, actor, &sheet_id.to_string()).await.unwrap();
+    assert!(m.contains("Đã xóa") && !m.contains("chờ Admin"), "{m}");
+    let cho: i64 = sqlx::query_scalar("SELECT count(*) FROM sheet_cho_ghi").fetch_one(&pool).await.unwrap();
+    assert_eq!(cho, 0);
     assert!(matches!(history::delete_entry(&pool, actor, "không-phải-uuid").await, Err(HistoryError::Invalid(_))));
     let audit: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'maintenance_log'")
         .fetch_one(&pool)
         .await
         .unwrap();
-    assert_eq!(audit, 2, "một dòng thêm tay + một dòng xóa");
+    assert_eq!(audit, 3, "một dòng thêm tay + hai dòng xóa");
 
     // ---- Kỳ kế tiếp: quá hạn = hạn <= hôm nay (N-1) ----
     let a2_last = today - Duration::days(10);

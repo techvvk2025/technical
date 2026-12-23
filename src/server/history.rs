@@ -1,4 +1,5 @@
-//! Lịch sử bảo trì (bảng `maintenance_log_entries`): xem danh sách, thêm tay, xóa dòng tay/file (dòng file: nhập CSV trước đây, nay đã bỏ).
+//! Lịch sử bảo trì (bảng `maintenance_log_entries`): xem danh sách, thêm tay, xóa. Dòng thêm tay tự ghi lên Sheet;
+//! xóa dòng có trên Sheet thì chờ Admin duyệt mới xóa trên Sheet (`ghi_sheet`).
 //! Dòng từ Google Sheet do đồng bộ ghi (`sheet_sync`); ba nguồn dùng chung dấu vân tay (ngày, ID, hình thức, nội dung)
 //! nên cùng một lần bảo trì nhập từ nhiều nguồn chỉ được lưu một lần.
 
@@ -14,6 +15,7 @@ use crate::api::history::{
 use crate::api::plan::HistoryFacets;
 use crate::components::ui::DeviceChoice;
 use crate::server::auto_plan as plan;
+use crate::server::ghi_sheet::{self, hang_cho::{self, LanBaoTriDaXoa}};
 use crate::server::import::text::{clean, clean_opt};
 use crate::server::sheet_sync::parse::{
     fingerprint, parse_date,
@@ -177,7 +179,6 @@ pub async fn list(main: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate)
         .map(|(id, date, code, name, group_name, type_label, form, content, by, helper, note, origin, known, freq, is_latest)| {
             let next = if is_latest { freq.filter(|m| *m > 0).and_then(|months| plan::next_due(date, months)) } else { None };
             HistoryItem {
-                deletable: origin != ORIGIN_SHEET,
                 // Overdue = due date <= today (same rule as the plan pages)
                 next_overdue: next.is_some_and(|d| d <= today),
                 next_due: next.map(dmy).unwrap_or_default(),
@@ -302,6 +303,7 @@ pub async fn add_entry(main: &PgPool, actor: Uuid, e: NewEntry, today: NaiveDate
     let summary = format!("Thêm lịch sử bảo trì {device_code} ({device_name}) ngày {}", dmy(date));
     tx.commit().await?;
     audit(main, actor, id, "CREATE", &summary).await?;
+    hang_cho::them_moi(main, actor, ghi_sheet::BAO_TRI, &device_code, &fp).await?;
     Ok(format!("Đã thêm lần bảo trì {device_code} ngày {}.", dmy(date)))
 }
 
@@ -312,22 +314,29 @@ pub async fn delete_entry(main: &PgPool, actor: Uuid, id: &str) -> Result<String
         return invalid("Mã dòng không hợp lệ.");
     };
     let mut tx = pool.begin().await?;
-    let row: Option<(String, NaiveDate, String)> = sqlx::query_as(
-        "SELECT equipment_code, performed_on, origin FROM maintenance_log_entries WHERE id = $1 FOR UPDATE",
+    type Row = (String, NaiveDate, String, String, Option<String>, Option<String>, Option<Uuid>, serde_json::Value);
+    let row: Option<Row> = sqlx::query_as(
+        "SELECT equipment_code, performed_on, origin, fingerprint, content, form, source_id, to_jsonb(l) \
+         FROM maintenance_log_entries l WHERE id = $1 FOR UPDATE",
     )
     .bind(uuid)
     .fetch_optional(&mut *tx)
     .await?;
-    let Some((code, date, origin)) = row else {
+    let Some((code, date, origin, van_tay, content, form, source_id, du_lieu)) = row else {
         return invalid("Không tìm thấy dòng này (có thể đã bị xóa).");
     };
-    if origin == ORIGIN_SHEET {
-        return invalid("Dòng đồng bộ từ Google Sheet không xóa ở đây, vì lần đồng bộ sau sẽ thêm lại. Hãy sửa trong Google Sheet.");
-    }
     sqlx::query("DELETE FROM maintenance_log_entries WHERE id = $1").bind(uuid).execute(&mut *tx).await?;
     tx.commit().await?;
     audit(main, actor, uuid, "DELETE", &format!("Xóa lịch sử bảo trì {code} ngày {}", dmy(date))).await?;
-    Ok(format!("Đã xóa lần bảo trì {code} ngày {}.", dmy(date)))
+    let ngay = dmy(date);
+    let mo_ta = match content.or(form) {
+        Some(t) => format!("{ngay} ({t})"),
+        None => ngay.clone(),
+    };
+    let xoa = LanBaoTriDaXoa { ma: code.clone(), van_tay, mo_ta, source_id, tu_sheet: origin == ORIGIN_SHEET, du_lieu };
+    let cho_duyet = hang_cho::xoa_bao_tri(main, actor, xoa).await?;
+    let them = if cho_duyet { " Dòng trên Google Sheet chờ Admin duyệt xóa." } else { "" };
+    Ok(format!("Đã xóa lần bảo trì {code} ngày {ngay}.{them}"))
 }
 
 /// Hoạt động gần đây (nhật ký thay đổi dữ liệu): trang chủ và Tổng quan dùng chung.
