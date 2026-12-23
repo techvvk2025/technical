@@ -234,7 +234,7 @@ pub async fn luu(pool: &PgPool, actor: Uuid, n: &NguonInput) -> Result<MutationR
         .await?;
     sqlx::query("UPDATE sheet_sources SET sync_interval_minutes = $2 WHERE id = $1").bind(id).bind(phut).execute(&mut *tx).await?;
     tx.commit().await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     // Đã xem trước ở bước 3 nên coi như đã xác nhận
     let p = dong_bo::bam_tay(pool, actor, &id.to_string(), true, true).await?;
     Ok(MutationResult {

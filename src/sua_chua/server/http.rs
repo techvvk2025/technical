@@ -108,7 +108,7 @@ pub async fn upload_handler(Query(q): Query<UploadQuery>, headers: HeaderMap, bo
     if !q.lan.is_empty() {
         da_nhan(&q.lan, true);
     }
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     reply(StatusCode::OK, true, "Đã lưu ảnh.")
 }
 

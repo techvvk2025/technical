@@ -789,7 +789,7 @@ mod dev_tools {
         let cfg = to_config(c, password);
         let since = NaiveDate::from_ymd_opt(2026, 11, 25).unwrap();
         let got = fetch_blocking(&cfg, HashSet::new(), Some(since), false).unwrap();
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/mail");
+        let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).join("samples/mail");
         std::fs::create_dir_all(&dir).unwrap();
         let mut i = 0;
         for m in got.mails {

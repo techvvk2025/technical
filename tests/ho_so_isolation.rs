@@ -13,7 +13,7 @@ const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 /// Phần còn lại của ứng dụng mà gói Hồ sơ kỹ thuật được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
 const ALLOWED_OUTWARD: [&str; 17] = [
-    "server::scheduler", // đánh thức bộ lập lịch khi vừa có file chờ đưa lên Google
+    "server::sync_schedule", // đánh thức bộ lập lịch khi vừa có file chờ đưa lên Google
     "components::toast", // thông báo góc màn hình
     "server::databases", // nhóm dữ liệu nằm ở database nào + quyền ghi (chỉ xem khi đang chuyển dữ liệu, Cài đặt › D)
     "api::auth",   // người dùng của yêu cầu hiện tại (hàm server)

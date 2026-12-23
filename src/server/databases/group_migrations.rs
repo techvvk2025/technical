@@ -344,7 +344,7 @@ mod tests {
 
     #[test]
     fn table_sql_matches_migration() {
-        let file = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations/0034_nhom_migrations.sql")).unwrap();
+        let file = std::fs::read_to_string(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).join("migrations/0034_nhom_migrations.sql")).unwrap();
         assert!(file.contains(&format!("{TABLE_SQL};")), "0034 phải cùng câu lệnh với TABLE_SQL");
     }
 
@@ -355,7 +355,7 @@ mod tests {
         let tables: BTreeSet<&str> =
             GROUPS.iter().filter(|g| groups_with_updates().contains(&g.code)).flat_map(|g| g.tables.iter().copied()).collect();
         assert!(tables.contains("events") && tables.contains("ho_so_log"));
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
+        let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).join("migrations");
         let mut checked = 0;
         for f in std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()) {
             let name = f.file_name().unwrap().to_string_lossy().to_string();

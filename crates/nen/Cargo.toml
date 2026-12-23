@@ -1,0 +1,78 @@
+# Code của khối này nằm trong `src/` như mọi phần khác; gốc của khối là `src/nen.rs`.
+[package]
+name = "khoi_nen"
+version = "0.1.0"
+edition = "2021"
+build = "../../build.rs"
+
+[lib]
+path = "../../src/nen.rs"
+
+[dependencies]
+leptos = { version = "0.8.0", features = ["nightly"] }
+leptos_router = { version = "0.8.0", features = ["nightly"] }
+axum = { version = "0.8.0", optional = true }
+console_error_panic_hook = { version = "0.1", optional = true }
+leptos_axum = { version = "0.8.0", optional = true }
+leptos_meta = { version = "0.8.0" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "signal", "sync"], optional = true }
+wasm-bindgen = { version = "0.2.106", optional = true }
+web-sys = { version = "0.3", features = ["File", "FileList", "HtmlInputElement", "Blob", "Document", "Element", "DomRect", "HtmlElement", "Window", "Node", "Request", "RequestInit", "Response", "Headers", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageBitmap", "Url", "Selection", "Storage", "Location", "MediaQueryList", "MutationObserver", "MutationObserverInit", "NodeList", "CssStyleDeclaration"], optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
+js-sys = { version = "0.3", optional = true }
+tower-http = { version = "0.6", features = ["fs"], optional = true }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "chrono", "uuid", "json"], optional = true }
+dotenvy = { version = "0.15", optional = true }
+csv = { version = "1", optional = true }
+unicode-normalization = { version = "0.1", optional = true }
+futures-util = { version = "0.3", default-features = false, optional = true }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"], optional = true }
+serde_json = { version = "1", optional = true }
+argon2 = { version = "0.5", optional = true }
+calamine = { version = "0.40", features = ["dates"], optional = true }
+serde = { version = "1", features = ["derive"] }
+rust_xlsxwriter = { version = "0.84", optional = true }
+tracing = { version = "0.1", optional = true }
+sha2 = { version = "0.10", optional = true }
+hex = { version = "0.4", optional = true }
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"], optional = true }
+reqwest = { version = "0.13", features = ["json", "form", "query"], optional = true }
+
+[features]
+# Hàm chỉ dùng khi chạy test, cho test của khối thẻ gọi được
+thu = []
+hydrate = [
+    "leptos/hydrate",
+    "dep:console_error_panic_hook",
+    "dep:wasm-bindgen",
+    "dep:web-sys",
+    "dep:wasm-bindgen-futures",
+    "dep:js-sys",
+]
+ssr = [
+    "dep:axum",
+    "dep:tokio",
+    "dep:leptos_axum",
+    "dep:tower-http",
+    "dep:sqlx",
+    "dep:futures-util",
+    "dep:dotenvy",
+    "dep:csv",
+    "dep:unicode-normalization",
+    "dep:chrono",
+    "dep:serde_json",
+    "dep:rust_xlsxwriter",
+    "dep:tracing",
+    "dep:sha2",
+    "dep:hex",
+    "dep:jsonwebtoken",
+    "dep:reqwest",
+    "dep:argon2",
+    "dep:calamine",
+    "leptos/ssr",
+    "leptos_meta/ssr",
+    "leptos_router/ssr",
+]
+
+[dev-dependencies]
+serde_qs = "0.15"

@@ -15,7 +15,9 @@
 //! Chờ bổ sung (người dùng chưa chốt, G5): Điều kiện kiểm tra / số liệu bất thường; tên cột Chỉ số điện tòa nhà.
 
 pub mod api;
-pub mod cot;
+pub mod cot {
+    pub use khoi_nen::nang_luong::cot::*;
+}
 #[cfg_attr(not(feature = "ssr"), allow(dead_code))] // phần tính ở máy chủ không dùng trên trình duyệt
 mod logic;
 mod giao_dien;
@@ -46,6 +48,6 @@ pub mod http {
 /// Đồng bộ một nguồn Google Sheet, chỉ có trên server.
 #[cfg(feature = "ssr")]
 pub mod sync {
-    pub use super::server::doc_sheet::{bang_chu, bao_cao_cot};
+    pub use super::server::doc_sheet::bang_chu;
     pub use super::server::dong_bo::chay_nguon;
 }

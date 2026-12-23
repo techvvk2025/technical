@@ -1,22 +1,37 @@
 #![recursion_limit = "256"]
 
-pub mod api;
-pub mod apps;
+// KHỐI ỨNG DỤNG: ráp khối nền (`src/nen.rs`) và khối thẻ (`src/the.rs`) thành app.
+pub use khoi_nen::{apps, browser, state};
+pub use khoi_the::{event_visual, ho_so, nang_luong, sua_chua, tool};
+
 pub mod app;
-pub mod browser;
-pub mod components;
-pub mod pages;
-pub mod state;
-pub mod event_visual;
-pub mod ho_so;
-pub mod nang_luong;
-pub mod sua_chua;
-pub mod tool;
 pub mod home;
+pub mod pages;
+
+pub mod api {
+    pub use khoi_nen::api::*;
+
+    pub mod bong_bong;
+    pub mod can_xu_ly;
+}
+
+pub mod components {
+    pub use khoi_nen::components::*;
+
+    pub mod settings;
+    pub mod sheet_sync_modal;
+    pub mod theo_doi_bong_bong;
+}
 
 // Code chỉ chạy phía server (database, đăng nhập...) nằm trong module này
 #[cfg(feature = "ssr")]
-pub mod server;
+pub mod server {
+    pub use khoi_the::server::*;
+
+    pub mod bong_bong;
+    pub mod can_xu_ly;
+    pub mod scheduler;
+}
 
 #[cfg(feature = "hydrate")]
 #[wasm_bindgen::prelude::wasm_bindgen]

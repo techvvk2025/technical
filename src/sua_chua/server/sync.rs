@@ -608,7 +608,7 @@ async fn expire_monitoring_hourly(pool: &PgPool) {
         Ok(0) => {}
         Ok(n) => {
             tracing::info!("Sửa chữa: {n} phiếu Đang theo dõi hết hạn, đã chuyển Hoàn thành");
-            crate::server::scheduler::wake();
+            crate::server::sync_schedule::wake();
         }
         Err(e) => tracing::warn!("Sửa chữa: chưa chuyển được phiếu Đang theo dõi hết hạn: {e}"),
     }

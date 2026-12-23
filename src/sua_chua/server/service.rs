@@ -203,7 +203,7 @@ pub async fn save_settings(u: &AuthUser, sheet: &str, tab: &str, folder: &str, i
     repo::audit(p, u.id, format!("Cài đặt Google của Sửa chữa: Sheet {} · tab “{}” · thư mục ảnh {} · tự đồng bộ {}", if sheet_id.is_empty() { "chưa đặt" } else { "đã đặt" }, tab, if folder_id.is_empty() { "chưa đặt" } else { "đã đặt" }, interval.map_or("tắt".to_string(), |m| format!("{m} phút"))))
         .await
         .map_err(db_error)?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     settings_view().await
 }
 

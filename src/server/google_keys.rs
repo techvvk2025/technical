@@ -339,13 +339,13 @@ async fn reload(pool: &PgPool) {
 }
 
 /// Tests only: let the next `ensure_fresh` compare with the database at once.
-#[cfg(test)]
+#[cfg(any(test, feature = "thu"))]
 pub fn expire_fresh_for_test() {
     FRESH.lock().unwrap_or_else(|e| e.into_inner()).0 = None;
 }
 
 /// Tests only: forget every key and the pool.
-#[cfg(test)]
+#[cfg(any(test, feature = "thu"))]
 pub fn clear_for_test() {
     *CACHE.write().unwrap_or_else(|e| e.into_inner()) = Cache::default();
     STATE.lock().unwrap_or_else(|e| e.into_inner()).clear();

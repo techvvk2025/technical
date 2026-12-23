@@ -574,7 +574,7 @@ async fn chon_bo_phan_ky_thuat() {
     let boss = reload(p, &w.boss, "ADMIN").await;
     assert!(boss.is_tech && boss.can_handle && boss.can_report);
     // Người hỗ trợ (form Bảo trì thiết bị): mặc định người của bộ phận kỹ thuật; chọn bộ phận khác thì theo bộ phận đó
-    let ho_tro = || async { crate::sua_chua::server::store::support_people(p).await.unwrap().unwrap_or_default() };
+    let ho_tro = || async { crate::server::nguoi_ho_tro::support_people(p).await.unwrap().unwrap_or_default() };
     let ten_kt: Vec<String> = sqlx::query_scalar("SELECT full_name FROM users WHERE department_id = $1 AND is_active AND deleted_at IS NULL ORDER BY full_name").bind(kt).fetch_all(p).await.unwrap();
     assert!(!ten_kt.is_empty());
     assert_eq!(ho_tro().await, ten_kt);

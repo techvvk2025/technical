@@ -1,6 +1,6 @@
 //! Home page ("/"): one card per app the user may use (Bảo trì, MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ, Năng Lượng).
 //! Each card lives in its own file (`card_*.rs`) and loads its own numbers; this file only assembles them.
-pub mod config;
+pub use khoi_nen::home::config;
 
 mod can_xu_ly;
 mod card_bao_tri;

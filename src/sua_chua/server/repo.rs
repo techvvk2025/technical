@@ -1011,7 +1011,7 @@ async fn reopen_monitoring(main: &PgPool, w: &routing::Writer, a: &Actor, p: &Pr
     log(&mut audits, a.id, rid, "UPDATE", format!("Lỗi mới khi đang theo dõi {code}"), json!({ "status": "MONITORING" }), json!({ "status": "IN_PROGRESS" }));
     tx.commit().await?;
     flush(main, audits).await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     let eq = p.eq_code.clone().unwrap_or_default();
     Ok(Some(if a.sees(reported_by, claimed_by, dept) {
         (format!("Đã ghi lỗi mới của {eq} vào {code}; yêu cầu quay về Đang sửa"), rid.to_string())
@@ -1074,7 +1074,7 @@ pub async fn report_or_reopen(main: &PgPool, a: &Actor, i: &ReportInput) -> Resu
     log(&mut audits, a.id, rid, "CREATE", format!("Báo sửa {code} ({}): {}", p.cat_name, p.target), json!({}), json!({ "code": code, "priority": i.priority, "category": p.cat_name }));
     tx.commit().await?;
     flush(main, audits).await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     Ok(((format!("Đã gửi yêu cầu {code}"), rid.to_string()), false))
 }
 
@@ -1119,7 +1119,7 @@ pub async fn supplement(main: &PgPool, a: &Actor, id: &str, i: &ReportInput) -> 
     log(&mut audits, a.id, rid, "UPDATE", format!("Bổ sung thông tin {}", l.code), json!({ "confirm": "NEED_INFO" }), json!({ "confirm": null }));
     tx.commit().await?;
     flush(main, audits).await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     Ok((format!("Đã gửi bổ sung cho {}", l.code), rid.to_string()))
 }
 
@@ -1263,7 +1263,7 @@ async fn take(main: &PgPool, a: &Actor, id: &str, to: Option<(Uuid, String)>) ->
     log(&mut audits, a.id, rid, "UPDATE", what, json!({ "status": "OPEN" }), json!({ "status": "IN_PROGRESS", "claimed_by": owner.to_string() }));
     tx.commit().await?;
     flush(main, audits).await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     Ok((done, rid.to_string()))
 }
 
@@ -1286,7 +1286,7 @@ pub async fn release(main: &PgPool, a: &Actor, id: &str, note: &str) -> Result<(
     log(&mut audits, a.id, rid, "UPDATE", format!("Trả lại hàng đợi {}", l.code), json!({ "status": l.status }), json!({ "status": "OPEN" }));
     tx.commit().await?;
     flush(main, audits).await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     Ok((format!("Đã trả {} về hàng đợi", l.code), rid.to_string()))
 }
 
@@ -1437,7 +1437,7 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
         log(&mut audits, a.id, rid, "UPDATE", format!("{label} {} (chờ duyệt)", l.code), json!({ "status": l.status }), json!({ "status": "PENDING_APPROVAL", "outcome": input.outcome }));
         tx.commit().await?;
         flush(main, audits).await?;
-        crate::server::scheduler::wake();
+        crate::server::sync_schedule::wake();
         return Ok((format!("Đã gửi kết quả {}, chờ duyệt", l.code), rid.to_string()));
     }
     let new_status = apply_result(&mut tx, rid, &input, a.id).await?;
@@ -1460,7 +1460,7 @@ pub async fn record_result(main: &PgPool, a: &Actor, id: &str, i: &ResultInput) 
     log(&mut audits, a.id, rid, "UPDATE", format!("{label} {}", l.code), json!({ "status": l.status }), json!({ "status": new_status, "reason": reason }));
     tx.commit().await?;
     flush(main, audits).await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     let msg = match input.outcome.as_str() {
         "DONE" => format!("Đã ghi {} hoạt động bình thường", l.code),
         "MONITORING" => format!("Đã ghi {} đang theo dõi đến {}", l.code, dmy(&input.follow_until)),
@@ -1499,7 +1499,7 @@ pub async fn decide_result(main: &PgPool, a: &Actor, id: &str, approve: bool, no
     log(&mut audits, a.id, rid, "UPDATE", summary, json!({ "status": l.status, "outcome": input.outcome }), json!({ "status": status, "reason": note }));
     tx.commit().await?;
     flush(main, audits).await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     Ok((msg, rid.to_string()))
 }
 
@@ -1561,7 +1561,7 @@ async fn finish_update(main: &PgPool, mut tx: sqlx::Transaction<'_, Postgres>, a
     log(&mut audits, a.id, rid, "UPDATE", format!("{} {}", event_label(kind), l.code), json!({ "status": l.status }), json!({ "status": "IN_PROGRESS" }));
     tx.commit().await?;
     flush(main, audits).await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     Ok((format!("{}: đã chuyển sang Đang sửa", l.code), rid.to_string()))
 }
 
@@ -1700,7 +1700,7 @@ pub async fn decide_scrap(main: &PgPool, a: &Actor, id: &str, approve: bool, not
         }
     }
     flush(main, audits).await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     Ok((if approve { format!("Đã duyệt hủy: {} chuyển sang Ngưng sử dụng", l.code) } else { format!("Đã từ chối hủy; {} quay lại đang sửa", l.code) }, rid.to_string()))
 }
 

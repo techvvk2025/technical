@@ -24,10 +24,7 @@ pub struct NguoiNhan {
     pub khong_quyen: Vec<String>,
 }
 
-/// Chữ trên bong bóng.
-pub fn chu(so: i64) -> String {
-    if so > 99 { "99+".into() } else { so.to_string() }
-}
+pub use crate::components::bong_bong::chu;
 
 /// Số mới của từng ứng dụng (chỉ trả ứng dụng có số > 0). `dang_mo` = ứng dụng đang mở (rỗng = không có): coi như đã xem.
 #[server]

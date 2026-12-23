@@ -11,20 +11,13 @@ use std::time::Duration;
 
 use sqlx::types::Uuid;
 use sqlx::PgPool;
-use tokio::sync::Notify;
 
 use super::sync_schedule::{self, clamp_wait};
-
-static WAKE: Notify = Notify::const_new();
 
 /// Khóa tư vấn Postgres dành cho bộ lập lịch (giá trị tùy ý, cố định).
 const LOCK_KEY: i64 = 7_310_221;
 /// Mỗi nguồn được chạy tối đa bấy nhiêu giây (đọc sheet + ghi database).
 const RUN_TIMEOUT: Duration = Duration::from_secs(180);
-
-pub fn wake() {
-    WAKE.notify_one();
-}
 
 pub fn spawn(pool: PgPool) {
     tokio::spawn(async move {
@@ -34,7 +27,7 @@ pub fn spawn(pool: PgPool) {
             let wait = tick(&pool).await;
             tokio::select! {
                 _ = tokio::time::sleep(wait) => {}
-                _ = WAKE.notified() => {}
+                _ = sync_schedule::WAKE.notified() => {}
             }
         }
     });

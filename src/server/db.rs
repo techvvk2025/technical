@@ -52,7 +52,7 @@ const IDLE_TIMEOUT_SECS: u64 = 240;
 /// Runs pending migrations. Returns the versions the database has applied but this build lacks
 /// (ascending; empty = in sync). Checksum mismatch and dirty migrations still return an error.
 pub async fn run_migrations(pool: &PgPool) -> Result<Vec<i64>, sqlx::migrate::MigrateError> {
-    let mut migrator = sqlx::migrate!("./migrations");
+    let mut migrator = sqlx::migrate!("../../migrations");
     // DB may be ahead of this build (newer code already migrated a shared DB): keep running, caller warns.
     migrator.set_ignore_missing(true);
     migrator.run(pool).await?;

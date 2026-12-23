@@ -7,13 +7,12 @@ use chrono::NaiveDate;
 use serde_json::Value;
 
 use crate::api::import::IssueDto;
-use crate::api::sheet_sources::HeaderReport;
 use crate::api::sheet_sync::SyncColumn;
 use crate::nang_luong::cot::{FileNangLuong, COT_NGAY, COT_NGUOI_NHAP, COT_SU_KIEN};
 use crate::server::import::report::IssueCode;
 use crate::server::import::text::clean;
 use crate::server::sheet_sync::hints;
-use crate::server::sheet_sync::parse::{header_report_for, missing_columns_text, norm_header, parse_date, split_header};
+use crate::server::sheet_sync::parse::{missing_columns_text, norm_header, parse_date, split_header};
 use crate::server::sheets::column_letter;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -123,11 +122,6 @@ fn van_de(dong: usize, cot: usize, muc: &str, noi_dung: String, cau: String, ma:
     }
 }
 
-/// Kết quả so hàng tiêu đề với các cột cần có; `None` = không có hàng tiêu đề để so.
-pub fn bao_cao_cot(f: &FileNangLuong, rows: &[Vec<String>], header_row: i32) -> Option<HeaderReport> {
-    split_header(rows, header_row).ok().map(|(h, _)| header_report_for(&f.cot_sheet(), h))
-}
-
 /// Đọc cả vùng. `Err` = không đồng bộ được (thiếu cột, không có hàng tiêu đề, không có ngày nào).
 pub fn doc(f: &FileNangLuong, rows: &[Vec<Value>], header_row: i32, today: NaiveDate) -> Result<KetQua, String> {
     let dau = bang_chu(&rows[..rows.len().min(header_row.max(0) as usize)]);
@@ -205,6 +199,7 @@ pub fn doc(f: &FileNangLuong, rows: &[Vec<Value>], header_row: i32, today: Naive
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::server::sheet_sync::parse::bao_cao_cot;
     use crate::nang_luong::cot::{DIEN, FILES, NUOC_CAP};
     use serde_json::json;
 
@@ -290,7 +285,7 @@ mod tests {
     fn thieu_cot_thi_khong_dong_bo() {
         let e = doc(&FILES[DIEN], &nuoc(), 1, homnay()).unwrap_err();
         assert!(e.starts_with("Không tìm thấy cột bắt buộc: SỰ KIỆN, CHỈ SỐ THẤP ĐIỂM"), "{e}");
-        let r = bao_cao_cot(&FILES[NUOC_CAP], &bang_chu(&nuoc()), 1).unwrap();
+        let r = bao_cao_cot(&FILES[NUOC_CAP].cot_sheet(), &bang_chu(&nuoc()), 1).unwrap();
         assert_eq!((r.expected, r.matched), (6, 6));
         assert!(doc(&FILES[NUOC_CAP], &nuoc(), 0, homnay()).is_err());
         assert!(doc(&FILES[NUOC_CAP], &nuoc()[..1], 1, homnay()).unwrap_err().starts_with("Không đọc được dòng nào"));

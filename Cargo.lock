@@ -1679,6 +1679,80 @@ dependencies = [
 ]
 
 [[package]]
+name = "khoi_nen"
+version = "0.1.0"
+dependencies = [
+ "argon2",
+ "axum",
+ "calamine",
+ "chrono",
+ "console_error_panic_hook",
+ "csv",
+ "dotenvy",
+ "futures-util",
+ "hex",
+ "js-sys",
+ "jsonwebtoken",
+ "leptos",
+ "leptos_axum",
+ "leptos_meta",
+ "leptos_router",
+ "reqwest",
+ "rust_xlsxwriter",
+ "serde",
+ "serde_json",
+ "serde_qs",
+ "sha2",
+ "sqlx",
+ "tokio",
+ "tower-http",
+ "tracing",
+ "unicode-normalization",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "khoi_the"
+version = "0.1.0"
+dependencies = [
+ "argon2",
+ "axum",
+ "beo-parser",
+ "calamine",
+ "chrono",
+ "console_error_panic_hook",
+ "csv",
+ "dotenvy",
+ "futures-util",
+ "hex",
+ "js-sys",
+ "jsonwebtoken",
+ "khoi_nen",
+ "leptos",
+ "leptos_axum",
+ "leptos_meta",
+ "leptos_router",
+ "mail-parser",
+ "native-tls",
+ "reqwest",
+ "rust_xlsxwriter",
+ "serde",
+ "serde_json",
+ "serde_qs",
+ "sha2",
+ "sqlx",
+ "tokio",
+ "tower-http",
+ "tracing",
+ "unicode-normalization",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "konst"
 version = "0.2.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2041,6 +2115,8 @@ dependencies = [
  "hex",
  "js-sys",
  "jsonwebtoken",
+ "khoi_nen",
+ "khoi_the",
  "leptos",
  "leptos_axum",
  "leptos_meta",

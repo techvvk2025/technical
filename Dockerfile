@@ -23,8 +23,10 @@ ENV CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0
 # (read.md L029: đo 22/12/2026 — không cờ ~12,5 GB, có cờ ~4,7 GB). Đừng xóa.
 ENV RUSTFLAGS="--cfg erase_components"
 
-# Build bản release: file chạy của server + thư mục giao diện (target/site)
-RUN cargo leptos build --release -v
+# Build bản release: file chạy của server + thư mục giao diện (target/site).
+# Hai bước lần lượt, không gộp lại một lệnh: cargo-leptos dựng giao diện và server song song thì RAM hai bên cộng lại.
+RUN cargo leptos build --release --frontend-only -v
+RUN cargo leptos build --release --server-only -v
 
 ############################
 # Giai đoạn 2: bản chạy (nhỏ gọn)

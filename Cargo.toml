@@ -2,6 +2,12 @@
 name = "maintenance_dashboard"
 version = "0.1.0"
 edition = "2021"
+# Mã sinh sẵn (migrations_nhom) thuộc khối nền: crates/nen
+build = false
+
+[workspace]
+members = ["crates/nen", "crates/the"]
+exclude = ["crates/beo-parser"]
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -39,9 +45,13 @@ hex = { version = "0.4", optional = true }
 jsonwebtoken = { version = "12", features = ["aws_lc_rs"], optional = true }
 reqwest = { version = "0.13", features = ["json", "form", "query"], optional = true }
 beo-parser = { path = "crates/beo-parser", optional = true }
+khoi_nen = { path = "crates/nen" }
+khoi_the = { path = "crates/the" }
 
 [features]
 hydrate = [
+    "khoi_nen/hydrate",
+    "khoi_the/hydrate",
     "leptos/hydrate",
     "dep:console_error_panic_hook",
     "dep:wasm-bindgen",
@@ -50,6 +60,8 @@ hydrate = [
     "dep:js-sys",
 ]
 ssr = [
+    "khoi_nen/ssr",
+    "khoi_the/ssr",
     "dep:axum",
     "dep:tokio",
     "dep:leptos_axum",

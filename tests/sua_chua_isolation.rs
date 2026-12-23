@@ -8,11 +8,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Sáu "cửa" duy nhất mà module khác được dùng (khớp `src/sua_chua/mod.rs`).
-const DOORS: [&str; 6] = ["api", "pages", "ui", "http", "sync", "ho_tro"];
+const DOORS: [&str; 5] = ["api", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Sửa chữa được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 26] = [
+const ALLOWED_OUTWARD: [&str; 27] = [
     "apps::FEATURES", // chỉ trong test: mỗi kết quả phải có một quyền trong danh mục
     "apps::SUACHUA_NAME", // tên ứng dụng "MAINTENANCE REQUIRED" chỉ khai một chỗ: menu, trang chủ, tiêu đề trang dùng chung
     "api::export", // tham số đường dẫn và nhật ký của nút Xuất Excel / CSV
@@ -23,7 +23,8 @@ const ALLOWED_OUTWARD: [&str; 26] = [
     "server::databases", // Phần 2: database của nhóm Phiếu yêu cầu, bản sao tra cứu thiết bị, tên người (read.md 9k)
     "server::sheets", // khóa Service Account và token Google
     "server::google_keys", // khóa Google của ứng dụng này (đổi khóa thì bỏ token nhớ tạm)
-    "server::scheduler", // đánh thức bộ lập lịch khi có việc mới
+    "server::sync_schedule", // đánh thức bộ lập lịch khi có việc mới
+    "server::nguoi_ho_tro", // bộ phận kỹ thuật, bộ phận hỗ trợ (Bảo trì cũng dùng)
     "server::sync_schedule", // kiểm tra chu kỳ đồng bộ, người ghi nhật ký tự động
     "server::auto_plan", // "hôm nay" giờ Việt Nam (`today_vn`): kỳ lọc, thời hạn theo dõi
     "components::anh", // khung ảnh dùng chung: chọn, nén, gửi, dải ảnh, phóng to (read.md 9n)

@@ -9,7 +9,8 @@ use serde_json::Value;
 use sqlx::types::Uuid;
 use sqlx::PgPool;
 
-use super::doc_sheet::{bang_chu, bao_cao_cot, doc, NgaySo};
+use super::doc_sheet::{bang_chu, doc, NgaySo};
+use crate::server::sheet_sync::parse::bao_cao_cot;
 use super::{loi_he_thong, NHOM};
 use crate::api::sheet_sync::{SyncChange, SyncLine, SyncPreview, MAX_LIST};
 use crate::nang_luong::cot::{theo_kind, FileNangLuong};
@@ -210,7 +211,7 @@ pub async fn chay_du_lieu(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, rows
         return Err(SyncError::Blocked("Nguồn này không phải nguồn Năng Lượng".into()));
     };
     let ket_qua = chay_trong(pool, actor, src, f, rows, commit, xac_nhan).await;
-    let cot = bao_cao_cot(f, &bang_chu(rows), src.header_row);
+    let cot = bao_cao_cot(&f.cot_sheet(), &bang_chu(rows), src.header_row);
     let (bao_cao, ok) = match &ket_qua {
         Ok(p) => (RunReport::from_preview(p, cot), p.ok),
         Err(SyncError::Blocked(m)) => {

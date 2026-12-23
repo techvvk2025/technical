@@ -3,6 +3,13 @@
 
 use std::time::Duration;
 
+/// Đánh thức bộ lập lịch (`server/scheduler.rs`) khi vừa có việc mới hoặc đổi chu kỳ.
+pub static WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+pub fn wake() {
+    WAKE.notify_one();
+}
+
 use sqlx::types::Uuid;
 use sqlx::PgPool;
 
@@ -89,7 +96,7 @@ pub async fn set_interval(pool: &PgPool, actor: Uuid, id: Uuid, minutes: Option<
     .await
     .map_err(|e| e.to_string())?;
     tx.commit().await.map_err(|e| e.to_string())?;
-    crate::server::scheduler::wake();
+    wake();
     Ok(())
 }
 

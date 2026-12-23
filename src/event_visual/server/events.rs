@@ -567,9 +567,9 @@ mod db_tests {
         let _ = dotenvy::dotenv();
         let url = std::env::var("DATABASE_URL").expect("DATABASE_URL");
         let pool = sqlx::postgres::PgPoolOptions::new().max_connections(2).connect(&url).await.unwrap();
-        sqlx::migrate!().run(&pool).await.unwrap();
+        sqlx::migrate!("../../migrations").run(&pool).await.unwrap();
 
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/beo-sample-29-11.pdf");
+        let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).join("samples/beo-sample-29-11.pdf");
         let bytes = std::fs::read(path).unwrap();
         let sample = beo_parser::parse_beo_pdf(&bytes).unwrap();
         assert_eq!(sample.revision, 3);

@@ -416,7 +416,7 @@ pub async fn test_sheet_source(
                     (IssueCode::MissingColumn, Some(crate::server::du_lieu_chung::doc_sheet::bao_cao(&ds.cot(), &ghep, &tieu_de)))
                 }),
                 None => crate::nang_luong::cot::theo_kind(&saved_kind)
-                    .map(|f| (IssueCode::MissingColumn, crate::nang_luong::sync::bao_cao_cot(f, &rows, header_row))),
+                    .map(|f| (IssueCode::MissingColumn, crate::server::sheet_sync::parse::bao_cao_cot(&f.cot_sheet(), &rows, header_row))),
             };
             if let Some((code, header)) = found {
                 if let Some(h) = &header {

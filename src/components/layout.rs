@@ -71,7 +71,7 @@ mod tests {
     #[test]
     fn co_chu_viet_bang_rem() {
         let mut loi = Vec::new();
-        quet(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut loi);
+        quet(&Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).join("src"), &mut loi);
         assert!(loi.is_empty(), "cỡ chữ viết bằng px: {loi:?}");
     }
 

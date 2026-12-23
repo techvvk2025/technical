@@ -14,6 +14,7 @@ Ghi ngày 19/12/2026 theo yêu cầu của người dùng. Mọi người và m�
 > **⚠ VIẾT CODE PHẢI TỐI ƯU NGAY TỪ ĐẦU, KHÔNG ĐỢI LỖI MỚI LÀM** (người dùng yêu cầu 22/12/2026; chi tiết mục 5):
 > - Đây là hướng viết code, không phải cách chữa lỗi: mọi code mới chọn cách tốn ít tài nguyên (RAM khi build, thời gian build, tốc độ chạy) ngay khi viết.
 > - Cờ `ENV RUSTFLAGS="--cfg erase_components"` trong `Dockerfile` là cấu hình mặc định của dự án, không xóa (đo 22/12/2026: build cần ~4,7 GB thay vì ~12,5 GB; `read.md` L029).
+> - **Mức RAM khi dựng app: tối đa 4 GB** (người dùng yêu cầu 23/12/2026: "Giảm xuống còn 4gb. Chấp nhận build lâu hơn"; thay mức 7 GB trước đó). App dựng thành 3 khối lần lượt, dựng trọn trong giới hạn cứng 4 GB, cao nhất **2.967 MB** (trước đó 5.913 MB), 33 phút trên máy thử. Quy tắc: mục 5.1.
 > - Phần code lớn (thẻ/tính năng mới, thư viện mới trong `Cargo.toml`): đo bộ nhớ build trước khi merge, ghi số đo vào báo cáo; không đợi Render báo hết bộ nhớ mới đo.
 
 > **⚠ KHÔNG TỰ TẠO THÔNG TIN, KHÔNG BÁO CÁO SAI SỰ THẬT** (người dùng yêu cầu 22/12/2026):
@@ -205,7 +206,21 @@ Chia theo 3 dạng, mỗi dạng theo cấp bậc **chung → từng thẻ → t
 ### 5.1 Tối ưu khi viết code (người dùng yêu cầu 22/12/2026)
 
 - Tối ưu là yêu cầu khi viết, không phải việc làm sau khi có lỗi. Có hai cách viết cho cùng kết quả thì chọn cách tốn ít RAM/thời gian build và chạy nhanh hơn; ghi lý do chọn trong báo cáo.
-- **Build:** giữ cờ `erase_components` (Dockerfile). Render gói free chỉ có 8 GB RAM khi build, **người dùng chốt 23/12/2026: tổng RAM tối đa 7 GB** (đo trên 7 GB thì không merge, phải tối ưu trước); mỗi phần code lớn đo bộ nhớ build trên máy thử như `read.md` L029 (build đầy đủ `cargo leptos build --release`, `CARGO_BUILD_JOBS=1`) và ghi số đo. Còn dư dưới 2 GB so với 8 GB thì báo người dùng trước khi merge.
+- **Build:** giữ cờ `erase_components` và hai bước dựng lần lượt trong `Dockerfile`. **Người dùng yêu cầu 23/12/2026: RAM khi dựng tối đa 4 GB** ("Giảm xuống còn 4gb. Chấp nhận build lâu hơn"; thay mức 7 GB). Đo trên 4 GB thì không merge, phải tối ưu trước.
+- **App dựng thành 3 khối, khối sau dùng khối trước, không gọi ngược lên** (code vẫn nằm trong `src/`, chỉ khai báo ở file gốc của khối):
+
+| Khối | File gốc | Gồm | RAM cao nhất khi dựng (máy chủ, 23/12/2026) |
+|---|---|---|---|
+| Nền `khoi_nen` | `src/nen.rs`, `crates/nen` | phần dùng chung, đăng nhập, phân quyền, database, Google Sheet, phần máy chủ của Bảo trì | 1.969 MB |
+| Thẻ `khoi_the` | `src/the.rs`, `crates/the` | Lịch tiệc, Hồ sơ, Năng Lượng, Sửa chữa, Tool hỗ trợ | 2.967 MB |
+| Ứng dụng | `src/lib.rs`, `src/main.rs` | Trang chủ, các trang Bảo trì, Quản trị, bộ lập lịch, đường dẫn | 2.322 MB |
+
+  - Thẻ hoặc tool mới: khai báo ở `src/the.rs`. Khối nào đo được trên 3,5 GB thì tách thêm một khối mới (thêm `crates/<tên>/Cargo.toml` trỏ tới `src/<tên>.rs`), không đợi chạm 4 GB.
+  - Module con của `server`, `api`, `components` thuộc khối nào thì khai báo ở khối đó: khối nền ghi trong `mod.rs`, khối trên ghi trong file gốc của khối.
+  - Thư viện mới: thêm vào `Cargo.toml` của khối dùng nó.
+  - Khối nền cần gọi phần ở khối trên (ví dụ đánh thức bộ lập lịch) thì đưa phần dùng chung xuống khối nền (`sync_schedule::wake`), không gọi ngược.
+  - Chạy test phải có `--workspace`, nếu thiếu thì chỉ chạy test của khối ứng dụng.
+- Mỗi phần code lớn: đo RAM dựng bản chính thức (hai lệnh như `Dockerfile`, `CARGO_BUILD_JOBS=1`) trước khi merge và ghi số đo.
 - **Thư viện mới:** chỉ thêm khi cần, bật ít tính năng nhất (`features`), chỉ cho phần dùng (`ssr` hoặc `hydrate`), và đo lại bộ nhớ build.
 - **Chạy:** truy vấn database gọn (không đọc cả bảng khi chỉ cần vài dòng, tránh gọi lặp trong vòng lặp), không tải dữ liệu người dùng không cần (cùng ý "chỉ hiện cái người dùng cần").
 

@@ -108,6 +108,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 23/12 | Giảm thời gian chờ database ở Trang chủ, MAINTENANCE REQUIRED, Danh sách thiết bị; pool 5 → 10 (L043, có số đo); 750 test qua, 0 hỏng, 5 bỏ qua; chưa đo trên Render + Neon | nhánh `nhanh-hon` |
 | 23/12 | Giao diện theo cỡ màn hình (máy tính bảng, màn hình lớn), hiệu ứng nổi khối toàn app, biểu đồ tô màu theo mức, file `docs/giao-dien/tieu-chuan-thiet-ke.md`, sửa menu "⋯" bị che (L044), giao diện theo mùa (bật tắt, thêm ngày lễ), trang đăng nhập sáng nổi khối; người dùng xem ảnh và chốt | đã merge `main` (nhánh `man-hinh`) |
 | 23/12 | Bong bóng thông báo theo ứng dụng và tài khoản, migration `0048` (đã merge dev `main`): 760 test qua, 0 hỏng, 5 bỏ qua; chạy thử trên app thật bằng dữ liệu giả; RAM bản phát hành chưa đo |
+| 24/12 | Giảm RAM dựng app: tách 3 khối `khoi_nen` → `khoi_the` → ứng dụng, `Dockerfile` dựng lần lượt. Dựng trọn trong giới hạn cứng 4 GB, cao nhất 2.967 MB (trước 5.913 MB), 33 phút; 792 test qua, 0 hỏng, 5 bỏ qua. Chưa dựng trên Render |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 
@@ -119,7 +120,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 
 ## 7. Lệnh kiểm tra thường dùng (máy thử Linux)
 
-- Test đầy đủ: `cargo test --no-default-features --features ssr --lib --bins --tests -- --test-threads=1` với `TEST_DATABASE_URL`, `TEST_EXTRA_DATABASE_URL`, `TEST_TARGET_DATABASE_URL` trỏ tới 3 database Postgres thử (chi tiết `read.md` mục 10).
+- Test đầy đủ: `cargo test --workspace --no-default-features --features ssr --lib --bins --tests -- --test-threads=1` (thiếu `--workspace` thì chỉ chạy test của khối ứng dụng) với `TEST_DATABASE_URL`, `TEST_EXTRA_DATABASE_URL`, `TEST_TARGET_DATABASE_URL` trỏ tới 3 database Postgres thử (chi tiết `read.md` mục 10).
 - Kiểm phần giao diện: `cargo check --no-default-features --features hydrate --lib --target wasm32-unknown-unknown`.
 - Build như Render: `RUSTFLAGS="--cfg erase_components" CARGO_BUILD_JOBS=1 cargo leptos build --release` (đo RAM theo `quy-trinh-repo.md` mục 5.1).
 - Crate đọc BEO `crates/beo-parser` không thuộc workspace: chạy `cargo test` trong thư mục đó.

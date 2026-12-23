@@ -1176,7 +1176,3 @@ mod tests {
         assert_eq!(order, vec!["a", "b"]);
     }
 }
-
-#[cfg(test)]
-#[path = "transfer_tests.rs"]
-mod transfer_tests;

@@ -68,7 +68,7 @@ pub async fn them(pool: &PgPool, user: Uuid, username: &str, viec: &ViecCho, tep
         .bind(username)
         .fetch_one(pool)
         .await?;
-    crate::server::scheduler::wake();
+    crate::server::sync_schedule::wake();
     Ok(id)
 }
 
@@ -95,7 +95,7 @@ pub async fn xu_ly(pool: &PgPool, user: &AuthUser, id: &str, bo: bool) -> Result
     };
     let n = sqlx::query(sql).bind(id).bind(user.role.is_admin()).bind(user.id).execute(pool).await?.rows_affected();
     if n > 0 && !bo {
-        crate::server::scheduler::wake();
+        crate::server::sync_schedule::wake();
     }
     Ok(n > 0)
 }

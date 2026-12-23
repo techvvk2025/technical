@@ -180,7 +180,7 @@ async fn run_rows_inner(
     Ok(p)
 }
 
-pub(crate) async fn fetch(src: &SheetSourceRow) -> Result<Vec<Vec<String>>, SyncError> {
+pub async fn fetch(src: &SheetSourceRow) -> Result<Vec<Vec<String>>, SyncError> {
     match sheets::fetch_values(GoogleApp::from_source_kind(&src.kind), &src.sheet_id, &src.sheet_range).await {
         Ok(rows) if rows.iter().all(|r| r.iter().all(|c| c.trim().is_empty())) => Err(SyncError::Blocked(
             sheets::user_message(&SheetError::Empty, &src.sheet_id, &src.sheet_range, None),

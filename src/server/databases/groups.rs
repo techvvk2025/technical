@@ -113,7 +113,7 @@ mod tests {
     /// Tables made by `migrations_nhom/<group>/` count too, and must belong to that same group.
     #[test]
     fn every_table_has_a_group() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
         let mut files: Vec<_> = std::fs::read_dir(root.join("migrations")).unwrap().map(|e| e.unwrap().path()).collect();
         files.sort();
         let mut group_files = Vec::new();

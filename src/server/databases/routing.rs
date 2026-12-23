@@ -123,7 +123,7 @@ pub fn is_moving(code: &str) -> bool {
 }
 
 /// Used by the transfer: waits until running writes end, then refuses new ones until the guard is dropped.
-pub(super) async fn lock_writes(code: &str) -> OwnedRwLockWriteGuard<()> {
+pub async fn lock_writes(code: &str) -> OwnedRwLockWriteGuard<()> {
     gate(code).write_owned().await
 }
 
@@ -151,7 +151,7 @@ pub(super) fn forget_pool(id: Uuid) {
 }
 
 /// Point the group at a database (`None` = main). The pool of an extra database must be in the cache already.
-pub(super) fn set(code: &str, database: Option<Uuid>) {
+pub fn set(code: &str, database: Option<Uuid>) {
     let mut map = routes().write().unwrap_or_else(|e| e.into_inner());
     match database {
         Some(id) => map.insert(code.to_string(), id),

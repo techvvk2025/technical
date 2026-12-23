@@ -217,7 +217,7 @@ pub async fn history_device_options() -> Result<HistoryFormOptions, ServerFnErro
     if !feature_allowed(&user, "maintenance.history_add").await? {
         return Err(ServerFnError::new("Bạn không có quyền thêm lần bảo trì."));
     }
-    let (devices, helpers) = tokio::try_join!(history::device_options(db::pool()), crate::sua_chua::ho_tro::support_people(db::pool())).map_err(db_error)?;
+    let (devices, helpers) = tokio::try_join!(history::device_options(db::pool()), crate::server::nguoi_ho_tro::support_people(db::pool())).map_err(db_error)?;
     Ok(HistoryFormOptions { devices, me: user.full_name, helpers })
 }
 
@@ -248,7 +248,7 @@ pub async fn add_history_entry(
     // Để trống "Người thực hiện" = người tạo; "Người hỗ trợ" chỉ nhận người của bộ phận đã chọn ở Cài đặt ứng dụng
     let performed_by = if performed_by.trim().is_empty() { user.full_name.clone() } else { performed_by };
     if !helper.trim().is_empty() {
-        let list = crate::sua_chua::ho_tro::support_people(pool).await.map_err(db_error)?.unwrap_or_default();
+        let list = crate::server::nguoi_ho_tro::support_people(pool).await.map_err(db_error)?.unwrap_or_default();
         if let Some(la) = helper.split(", ").find(|h| !list.iter().any(|x| x.trim() == h.trim())) {
             return Ok(MutationResult::failure(format!("\"{}\" không có trong danh sách người hỗ trợ. Đóng form, mở lại rồi chọn lại.", la.trim())));
         }

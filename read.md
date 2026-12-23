@@ -1006,6 +1006,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
   3. Chỉ server: ~8,7 GB; riêng lần biên dịch `src/lib.rs` (ssr) ~8,4 GB. `cargo check` cùng crate chỉ 2,6 GB → tốn ở bước dựng code (monomorphization), không ở bước đọc code.
   4. Bỏ `cdylib` khi build server: 8,4 GB; thêm `opt-level=2`, `codegen-units=64`: 8,3 GB → chỉnh profile không đủ.
   5. `RUSTFLAGS="--cfg erase_components"` (cờ có sẵn của Leptos 0.8, `leptos-0.8.23/Cargo.toml`): build đầy đủ như Dockerfile **~4,7 GB**, 25 phút, build thành công.
+- **Bổ sung 24/12/2026:** app lớn thêm nên lại cần 5.913 MB. Người dùng yêu cầu tối đa 4 GB; tách app thành 3 khối dựng lần lượt, cao nhất 2.967 MB (`docs/quy-trinh-repo.md` mục 5.1). Chưa dựng trên Render.
 - **Cách sửa:** `Dockerfile` thêm `ENV RUSTFLAGS="--cfg erase_components"` ngay sau `CARGO_BUILD_JOBS`. Không đổi code app.
 - **Đã thử chạy bản build có cờ** (database thử): mở Trang chủ, Danh sách thiết bị, Lịch tiệc, CHECKS-CC-DC, Cài đặt — không có lỗi trên trình duyệt; nút "Hôm nay" ở Lịch tiệc bấm được (giao diện chạy bình thường). [Suy luận] Cờ đổi cách dựng giao diện bên trong (mọi thành phần thành `AnyView`), có thể chậm hơn rất ít khi chạy; chưa đo.
 - **Người dùng kiểm tra:** đồng bộ lên `technical`, Render → Events → build xong "Live"; mở vài trang xem chạy bình thường.

@@ -30,6 +30,7 @@ async fn world() -> Option<World> {
     let target = PgPoolOptions::new().max_connections(4).connect(&turl).await.expect("kết nối database đích");
     sqlx::raw_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").execute(&target).await.unwrap();
     std::env::set_var("DATABASE_URL", &url);
+    crate::server::db::init_pool(PgPoolOptions::new().max_connections(4).connect_lazy(&url).unwrap());
     let me: Uuid = sqlx::query_scalar(
         "INSERT INTO users (username, full_name, password_hash, role) VALUES ('boss', 'Quản trị', 'x', 'ADMIN') RETURNING id",
     )

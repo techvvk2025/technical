@@ -6,8 +6,8 @@ use std::path::Path;
 use std::{env, fs};
 
 fn main() {
-    println!("cargo:rerun-if-changed=migrations_nhom");
-    let root = Path::new(&env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR")).join("migrations_nhom");
+    println!("cargo:rerun-if-changed=../../migrations_nhom");
+    let root = Path::new(&env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR")).join("../../migrations_nhom");
     let mut files = Vec::new();
     if let Ok(dirs) = fs::read_dir(&root) {
         for dir in dirs.flatten() {
