@@ -94,7 +94,7 @@ pub fn BlockGrid(children: Children) -> impl IntoView {
 }
 
 /// Danh sách: bảng trên máy tính, danh sách trên điện thoại. Góc phải tiêu đề luôn ghi tổng số thật ("10 phiếu"); quá 5 dòng thì
-/// có nút "Xem cả 10 phiếu ›" (người dùng chốt 22/12/2026). `main` = cột nội dung chính, `chip` = cột hiện dạng nhãn.
+/// có nút "Xem cả 10 phiếu ›" (người dùng chốt 23/12/2026). `main` = cột nội dung chính, `chip` = cột hiện dạng nhãn.
 #[component]
 pub fn OverviewList(
     title: &'static str,
@@ -130,12 +130,13 @@ pub fn OverviewList(
                     .into_iter()
                     .enumerate()
                     .map(|(c, text)| {
+                        let wrap = if c != main && keep_on_one_line(&text, c == chip) { "whitespace-nowrap" } else { "[overflow-wrap:anywhere]" };
                         let inner = if c == chip {
                             view! { <span class=format!("inline-block rounded-full px-2 py-[3px] text-xs {tone}")>{text}</span> }.into_any()
                         } else {
                             main_text(c == main, text, r.href.clone())
                         };
-                        view! { <td class=format!("px-3.5 py-[11px] [overflow-wrap:anywhere] {border}")>{inner}</td> }
+                        view! { <td class=format!("px-2.5 py-[11px] {wrap} {border}")>{inner}</td> }
                     })
                     .collect_view();
                 view! { <tr>{cells}</tr> }
@@ -183,7 +184,7 @@ pub fn OverviewList(
                     <table class="w-full min-w-[460px] border-collapse text-sm">
                         <thead>
                             <tr class="text-left text-xs font-semibold text-ui-muted">
-                                {heads.iter().map(|(h, w)| view! { <th class=format!("border-b border-ui-line-soft px-3.5 py-[11px] font-semibold {w}")>{*h}</th> }).collect_view()}
+                                {heads.iter().map(|(h, w)| view! { <th class=format!("border-b border-ui-line-soft px-2.5 py-[11px] font-semibold {w}")>{*h}</th> }).collect_view()}
                             </tr>
                         </thead>
                         <tbody>{table}</tbody>
@@ -197,9 +198,30 @@ pub fn OverviewList(
     }
 }
 
+/// Mã, giờ, ngày và nhãn ngắn không bẻ xuống dòng giữa chừng.
+fn keep_on_one_line(text: &str, chip: bool) -> bool {
+    let n = text.chars().count();
+    n <= 9 || (n <= 18 && (chip || !text.contains(' ')))
+}
+
 fn main_text(main: bool, text: String, href: Option<String>) -> AnyView {
     match href {
         Some(h) if main => view! { <A href=h attr:class="font-semibold text-ui-accent no-underline hover:underline">{text}</A> }.into_any(),
         _ => text.into_any(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::keep_on_one_line;
+
+    #[test]
+    fn ma_gio_ngay_khong_be_dong() {
+        for t in ["SC-2026-000014", "06:56", "28/11/2026", "T5 11:00"] {
+            assert!(keep_on_one_line(t, false), "{t}");
+        }
+        assert!(keep_on_one_line("Quá hạn 25 ngày", true));
+        assert!(!keep_on_one_line("Quản trị Kỹ thuật", false));
+        assert!(!keep_on_one_line("Chờ duyệt · Thay thiết bị mới", true));
     }
 }

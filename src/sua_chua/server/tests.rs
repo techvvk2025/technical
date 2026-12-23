@@ -1153,7 +1153,7 @@ async fn tong_quan_theo_quyen_va_ky() {
     for _ in 0..7 {
         raw_repair(&w, &w.tech_a, Some(w.dept_bep), "WAITING_PARTS", None).await;
     }
-    raw_repair(&w, &w.bar, Some(bar_dept), "MONITORING", None).await;
+    raw_repair(&w, &w.bar, Some(bar_dept), "PROPOSE_SCRAP", None).await;
     raw_repair(&w, &w.bar, Some(bar_dept), "DONE", Some(0)).await;
     let all = load(w.tech_a.clone(), RepairFilter::default()).await;
     assert_eq!((all.pending_approval, all.pending_rows.len(), all.closed), (8, 8, 1));

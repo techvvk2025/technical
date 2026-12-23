@@ -121,7 +121,7 @@ App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ l
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `suachua.view` | Xem yêu cầu sửa chữa | Người theo dõi trở lên | `/sua-chua/anh/:id`, `/sua-chua/*` | `suachua_list`, `suachua_detail`, `suachua_badges` |
+| `suachua.view` | Xem yêu cầu sửa chữa | Người theo dõi trở lên | `/sua-chua/anh/:id`, `/sua-chua/*` | `suachua_overview`, `suachua_list`, `suachua_detail`, `suachua_badges` |
 | `suachua.report` | Báo sửa chữa | Người theo dõi trở lên | `/sua-chua/anh` | `suachua_options`, `suachua_search_devices`, `suachua_report`, `suachua_note` |
 | `suachua.claim` | Nhận sửa | Người quản trị trở lên | — | `suachua_claim`, `suachua_assign`, `suachua_assignees`, `suachua_result_decide`, `suachua_release` |
 | `suachua.detail` | Chi tiết yêu cầu sửa chữa | Mọi vai trò | — | `suachua_detail` tự kiểm (phiếu có việc phải làm thì vẫn mở được cửa sổ xử lý) |
@@ -134,7 +134,7 @@ App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ l
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `events.week` | Lịch tháng và Lịch tuần | Người theo dõi trở lên | `/events/week`, `/events` | `load_week`, `load_banquet_month`, `load_party_month`, `load_beo_week`, `upcoming_banquet` |
+| `events.week` | Lịch tháng và Lịch tuần | Người theo dõi trở lên | `/events/tong-quan`, `/events/week`, `/events` | `events_overview`, `load_week`, `load_banquet_month`, `load_party_month`, `load_beo_week`, `upcoming_banquet` |
 | `events.match` | Ghép tiệc với phiếu BEO | Chỉ quản trị viên | — | `match_detail`, `confirm_party_match`, `set_party_match`, `clear_party_match`, `match_overview` |
 | `events.detail` | Chi tiết sự kiện | Người theo dõi trở lên | `/events/:id` | `get_event` |
 | `events.stage` | Màn hình sân khấu | Người theo dõi trở lên | `/events/:id/stage` | `get_stage` |
@@ -145,7 +145,7 @@ App `banquet` đã bỏ (13/12/2026): trang `/events/banquet` bị xóa; thẻ l
 
 | Khóa | Tên | Mức tối thiểu | Trang/đường dẫn | Hàm server |
 |---|---|---|---|---|
-| `hoso.view` | Xem hồ sơ | Người theo dõi trở lên | `/ho-so/tep/:id`, `/ho-so/*` | `hoso_list`, `hoso_item` |
+| `hoso.view` | Xem hồ sơ | Người theo dõi trở lên | `/ho-so/tep/:id`, `/ho-so/*` | `hoso_overview`, `hoso_list`, `hoso_item` |
 | `hoso.add` | Thêm / gia hạn file hồ sơ | Người quản trị trở lên | `/ho-so/them` | `hoso_add_options` |
 | `hoso.settings` | Nguồn dữ liệu Hồ sơ | Chỉ quản trị viên | — | `hoso_settings_get`, `hoso_settings_save`, `hoso_check` |
 

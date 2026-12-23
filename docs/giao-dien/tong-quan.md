@@ -119,10 +119,18 @@ Quy tắc:
 - Các ô số trùng với trang chủ phải cùng tên, phạm vi, đơn vị với thẻ ở trang chủ.
 - Điện thoại: ô số xếp 2 cột; bảng đổi thành danh sách; có thanh chọn ứng dụng ở cuối màn hình, gồm nút tên ứng dụng ▲ và các mục con kéo ngang.
 
-- **Người dùng chốt 22/12/2026 (Tổng quan Sửa chữa, Lịch tiệc, Hồ sơ): 1a 2a 3a.**
+- **Người dùng chốt 23/12/2026 (Tổng quan Sửa chữa, Lịch tiệc, Hồ sơ): 1a 2a 3a.**
   - 1a: số hiện tại (Chờ xử lý, Đang sửa, Đang chờ duyệt, Hôm nay, 7 ngày tới, Hết hạn…) giữ nguyên khi đổi kỳ; chỉ Đã đóng trong tháng, Tháng này, bảng Mới báo và Cần gia hạn đổi theo kỳ.
   - 2a: bảng hiện 5 dòng + nút xem tất cả. **Phải ghi tổng số thật**, nguyên văn: "phải có số báo là bao nhiêu. Ví dụ thưc tế 10 nhưng hiển thị 5 thì phải có số 10 để người dùng biết mà xem".
   - 3a: ai dùng được ứng dụng thì xem được Tổng quan, số tính theo phạm vi người đó được xem; không thêm dòng quyền.
+  - ✅ Đã làm 23/12/2026. Điểm tự chọn, chờ duyệt:
+    1. Lịch tiệc, ô "Tháng N": kỳ hiện tại đếm từ hôm nay đến hết kỳ (cùng phạm vi với thẻ ở Trang chủ); chọn kỳ khác thì đếm cả kỳ.
+    2. Hồ sơ, bảng Cần gia hạn: kỳ hiện tại hiện mọi hồ sơ hết hạn + sắp hết hạn (khớp 2 ô số); chọn kỳ khác thì hiện hồ sơ có ngày hết hạn trong kỳ đó.
+    3. Bấm "Xem cả N …" thì mở rộng tại chỗ, tối đa 300 dòng; nhiều hơn thì ghi "Còn N … khác".
+    4. Bấm LỊCH TIỆC vẫn mở Lịch tuần (anh chọn 20/12/2026, sau T16); MAINTENANCE REQUIRED và Hồ sơ mở Tổng quan.
+    5. Bấm tên tiệc mở Chi tiết tiệc (nếu có BEO), bấm tên hồ sơ mở Chi tiết hồ sơ; dòng phiếu sửa chữa chưa có link.
+
+> 🔒 **CHỐT Tổng quan MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ (23/12/2026):** 1a 2a 3a; bảng 5 dòng luôn ghi tổng số thật ở tiêu đề và ở nút "Xem cả N …" · khung chung `src/components/ui/tong_quan.rs`; số liệu `src/{sua_chua,event_visual,ho_so}/server/tong_quan.rs`; trang `src/{sua_chua,event_visual,ho_so}/giao_dien/tong_quan.rs`, commit 15eaaaa
 
 ## 4. Nội dung từng trang Tổng quan
 
