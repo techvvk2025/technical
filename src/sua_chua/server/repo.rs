@@ -257,20 +257,35 @@ async fn extras(main: &PgPool, rows: &[ItemRow]) -> Result<Extras, sqlx::Error> 
     let pool = &data(main);
     // Phiếu có dòng phản hồi trên thẻ: đang xử lý, hoặc Cần bổ sung
     let ids: Vec<Uuid> = rows.iter().filter(|r| logic::is_active(&r.status) && (r.status != "OPEN" || r.confirm_status.as_deref() == Some("NEED_INFO"))).map(|r| r.id).collect();
-    let mut x = Extras::default();
-    if !ids.is_empty() {
-        x.parts = sqlx::query_as("SELECT repair_id, name, quantity FROM facility_repair_parts WHERE repair_id = ANY($1) ORDER BY created_at, id").bind(&ids).fetch_all(pool).await?;
-        x.last = sqlx::query_as(&format!(
-            "SELECT DISTINCT ON (repair_id) repair_id, kind, user_id, note, to_char(created_at AT TIME ZONE {TZ}, {SHORT}) \
-             FROM facility_repair_events WHERE repair_id = ANY($1) AND kind NOT IN ('PHOTO', 'NOTE') ORDER BY repair_id, created_at DESC, id"
-        ))
-        .bind(&ids)
-        .fetch_all(pool)
-        .await?;
-    }
     // Phần 2 (C6 a, B6 b): tên người đọc ở database chính
-    let who: Vec<Uuid> = rows.iter().flat_map(|r| [r.claimed_by, r.assigned_by, r.pending_by]).flatten().chain(x.last.iter().filter_map(|l| l.2)).collect();
-    let names = lookup::user_names(main, &who).await?;
+    let mut who: Vec<Uuid> = rows.iter().flat_map(|r| [r.claimed_by, r.assigned_by, r.pending_by]).flatten().collect();
+    let last_sql = format!(
+        "SELECT DISTINCT ON (repair_id) repair_id, kind, user_id, note, to_char(created_at AT TIME ZONE {TZ}, {SHORT}) \
+         FROM facility_repair_events WHERE repair_id = ANY($1) AND kind NOT IN ('PHOTO', 'NOTE') ORDER BY repair_id, created_at DESC, id"
+    );
+    // Ba câu độc lập chạy cùng lúc: chỉ chờ một vòng đi-về tới database (L043)
+    let (parts, last, mut names) = tokio::try_join!(
+        async {
+            if ids.is_empty() {
+                return Ok(Vec::new());
+            }
+            sqlx::query_as("SELECT repair_id, name, quantity FROM facility_repair_parts WHERE repair_id = ANY($1) ORDER BY created_at, id").bind(&ids).fetch_all(pool).await
+        },
+        async {
+            if ids.is_empty() {
+                return Ok(Vec::new());
+            }
+            sqlx::query_as(&last_sql).bind(&ids).fetch_all(pool).await
+        },
+        lookup::user_names(main, &who),
+    )?;
+    let mut x = Extras { parts, last, ..Default::default() };
+    // Người ở dòng thời gian thường chính là người nhận phiếu: chỉ hỏi thêm khi còn người chưa có tên
+    let more: Vec<Uuid> = x.last.iter().filter_map(|l| l.2).filter(|id| !who.contains(id)).collect();
+    if !more.is_empty() {
+        names.extend(lookup::user_names(main, &more).await?);
+        who.extend(more);
+    }
     x.names = who.iter().filter_map(|id| lookup::user_label(&names, Some(*id)).map(|n| (*id, n))).collect();
     Ok(x)
 }
@@ -524,13 +539,12 @@ pub async fn reported_items(main: &PgPool, a: &Actor, f: &RepairFilter, limit: i
     let mut count = QueryBuilder::<Postgres>::new("SELECT count(*) FROM facility_repairs r WHERE true");
     visibility(&mut count, a);
     period_where(&mut count, period_bounds(f));
-    let total: i64 = count.build_query_scalar().fetch_one(pool).await?;
     let mut qb = QueryBuilder::<Postgres>::new(select_item(FULL));
     qb.push(" WHERE true");
     visibility(&mut qb, a);
     period_where(&mut qb, period_bounds(f));
     qb.push(" ORDER BY r.reported_at DESC, r.id LIMIT ").push_bind(limit);
-    let rows: Vec<ItemRow> = qb.build_query_as().fetch_all(pool).await?;
+    let (total, rows): (i64, Vec<ItemRow>) = tokio::try_join!(count.build_query_scalar().fetch_one(pool), qb.build_query_as().fetch_all(pool))?;
     let extra = extras(main, &rows).await?;
     Ok((total, rows.into_iter().map(|r| r.into_item(a, &extra)).collect()))
 }
@@ -565,11 +579,6 @@ pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
         "SELECT count(*) FROM facility_repairs r LEFT JOIN equipment_lookup e ON e.id = r.equipment_id LEFT JOIN repair_categories c ON c.id = r.category_id",
     );
     list_where(&mut count_qb, a, f);
-    let total: i64 = count_qb.build_query_scalar().fetch_one(pool).await?;
-    let total_pages = ((total + page_size - 1) / page_size).max(1);
-    let page = f.page.clamp(1, total_pages);
-    let items = read_items(main, a, f, SHORT, page_size, (page - 1) * page_size).await?;
-
     let mut cq = QueryBuilder::<Postgres>::new(format!(
         "SELECT count(*) FILTER (WHERE r.status = 'OPEN'), count(*) FILTER (WHERE {in_progress_sql}), \
                 count(*) FILTER (WHERE {waiting_sql}), count(*) FILTER (WHERE {CLOSED_SQL}"
@@ -577,7 +586,18 @@ pub async fn list(main: &PgPool, a: &Actor, f: &RepairFilter) -> Result<RepairRo
     period_where(&mut cq, period_bounds(f));
     cq.push(") FROM facility_repairs r WHERE true");
     visibility(&mut cq, a);
-    let c: (i64, i64, i64, i64) = cq.build_query_as().fetch_one(pool).await?;
+
+    // Đếm và đọc trang đang xem cùng lúc; chỉ đọc lại khi trang xin vượt trang cuối (vừa lọc bớt dòng)
+    let asked = f.page.max(1);
+    let (total, c, mut items): (i64, (i64, i64, i64, i64), Vec<RepairItem>) = tokio::try_join!(
+        count_qb.build_query_scalar().fetch_one(pool),
+        cq.build_query_as().fetch_one(pool),
+        read_items(main, a, f, SHORT, page_size, asked.saturating_sub(1).saturating_mul(page_size)),
+    )?;
+    let page = asked.min(((total + page_size - 1) / page_size).max(1));
+    if page != asked {
+        items = read_items(main, a, f, SHORT, page_size, (page - 1) * page_size).await?;
+    }
 
     Ok(RepairRows {
         items,

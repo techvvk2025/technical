@@ -200,8 +200,8 @@ async fn load_links() -> Result<HashMap<String, i64>, ServerFnError> {
 /// Tiệc Banquet và phiếu BEO trong khoảng ngày, cùng các cặp ghim thủ công (kể cả phiếu nằm ngoài khoảng ngày).
 pub(super) async fn load_range(from: NaiveDate, to: NaiveDate) -> Result<(Vec<BqRow>, Vec<EvRow>, HashMap<String, i64>), ServerFnError> {
     let pool = pool();
-    let bq: Vec<BqRow> = sqlx::query_as(BQ_SQL).bind(from).bind(to).fetch_all(&pool).await.map_err(internal)?;
-    let links = load_links().await?;
+    let (bq, links): (Vec<BqRow>, _) =
+        tokio::try_join!(async { sqlx::query_as(BQ_SQL).bind(from).bind(to).fetch_all(&pool).await.map_err(internal) }, load_links())?;
     let ids: Vec<i64> = links.values().copied().collect();
     let beos: Vec<EvRow> = sqlx::query_as(&format!(
         "SELECT {EV_COLS} FROM events WHERE event_date BETWEEN $1 AND $2 OR id = ANY($3) \

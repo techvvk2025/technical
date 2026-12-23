@@ -73,7 +73,7 @@ async fn co_nguon(pool: &PgPool, loai: Option<&str>) -> Result<bool, sqlx::Error
 }
 
 pub async fn dung_tong_quan(pool: &PgPool, p: Period, today: Day) -> Result<TongQuan, sqlx::Error> {
-    let so = so_bon_file(pool, p).await?;
+    let (so, co_nguon) = tokio::try_join!(so_bon_file(pool, p), co_nguon(pool, None))?;
     let o = |ten: &str, don_vi: &str, file: usize, cot: usize| o_so(ten, don_vi, &so.cot(file, cot), p, today);
     let tien = |file: usize| FILES[file].tien.expect("file có cột tiền");
     // Thứ tự và tên theo bản vẽ NangLuong
@@ -92,14 +92,14 @@ pub async fn dung_tong_quan(pool: &PgPool, p: Period, today: Day) -> Result<Tong
         ve("Nước thủy cục · Tổng/m3", NUOC_CAP),
         ve("Nước thải · Tổng/m3", NUOC_THAI),
     ];
-    Ok(TongQuan { co_nguon: co_nguon(pool, None).await?, o_so, bieu_do })
+    Ok(TongQuan { co_nguon, o_so, bieu_do })
 }
 
 pub async fn dung_the(pool: &PgPool, today: Day) -> Result<TheTrangChu, sqlx::Error> {
     let p = Period { ky: Ky::Month(today.month), year: today.year };
-    let so = so_bon_file(pool, p).await?;
+    let (so, co_nguon) = tokio::try_join!(so_bon_file(pool, p), co_nguon(pool, None))?;
     let o = |ten: &str, file: usize| -> OSo { o_so(ten, FILES[file].don_vi, &so.cot(file, FILES[file].tong), p, today) };
-    Ok(TheTrangChu { co_nguon: co_nguon(pool, None).await?, nhan: p.label(), so: vec![o("Điện", DIEN), o("W Cafe", W_CAFE), o("Nước", NUOC_CAP)] })
+    Ok(TheTrangChu { co_nguon, nhan: p.label(), so: vec![o("Điện", DIEN), o("W Cafe", W_CAFE), o("Nước", NUOC_CAP)] })
 }
 
 async fn duoc_xem(feature: &str) -> Result<bool, ServerFnError> {

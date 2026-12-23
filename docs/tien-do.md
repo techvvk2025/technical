@@ -105,6 +105,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 23/12 | Dữ liệu chung đợt 1: tạo danh sách, nguồn Sheet chỉ đọc, đồng bộ, xem / tìm mục (746 test qua; build bản phát hành đỉnh 5.016 MB trong trần 7 GB). Đã biết: 1.000.000 dòng thì trang cuối mở mất khoảng 6 giây | nhánh `du-lieu-chung` |
 | 23/12 | Bấm Lưu xong ngay ở mọi form, Google chạy sau (L038); xuất file có đường thoát (L039); Người thực hiện / Người hỗ trợ ở form Bảo trì (L040); Thêm lần bảo trì cho Người theo dõi (L041); migration 0044–0046 | nhánh `luu-nhanh` |
 | 23/12 | Tô màu theo nội dung ở thẻ Trang chủ và 5 trang Tổng quan, tên mục trên số dưới, bỏ dòng 60 ngày ở thẻ Hồ sơ (L042); quy tắc màu bắt buộc cho app mới + test; 750 test qua, 0 hỏng, 5 bỏ qua; xem trên app thử, máy tính + khung iPhone, dữ liệu giả; chưa đo lại RAM build (chỉ đổi giao diện, bản ngay trước đo 5.063 MB) | nhánh `trang-chu-mau` |
+| 23/12 | Giảm thời gian chờ database ở Trang chủ, MAINTENANCE REQUIRED, Danh sách thiết bị; pool 5 → 10 (L043, có số đo); 750 test qua, 0 hỏng, 5 bỏ qua; chưa đo trên Render + Neon | nhánh `nhanh-hon` |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

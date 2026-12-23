@@ -169,6 +169,11 @@ async fn report_rules_and_visibility() {
     assert!(err(repo::supplement(p, &w.bar, &door, &input(w.cat_building, None, "Cửa", "x", "URGENT")).await).contains("Không tìm thấy"));
     assert!(repo::photo_get(p, &w.bar, &Uuid::max().to_string()).await.unwrap().is_none());
     // Tìm kiếm và lọc hạng mục
+    // Trang vượt trang cuối (L043: đọc trang cùng lúc với đếm) thì lùi về trang cuối, vẫn đủ phiếu
+    let first = repo::list(p, &w.tech_a, &tab_filter("OPEN")).await.unwrap();
+    let far = repo::list(p, &w.tech_a, &RepairFilter { page: 99, ..tab_filter("OPEN") }).await.unwrap();
+    assert!(!first.items.is_empty());
+    assert_eq!((far.page, far.total, far.items.len()), (1, first.total, first.items.len()));
     let s = repo::list(p, &w.tech_a, &RepairFilter { search: "kho lạnh".into(), ..tab_filter("OPEN") }).await.unwrap();
     assert_eq!(s.total, 1);
     let c = repo::list(p, &w.tech_a, &RepairFilter { category_id: w.cat_building.to_string(), ..tab_filter("OPEN") }).await.unwrap();

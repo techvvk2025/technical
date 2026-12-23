@@ -408,30 +408,19 @@ pub async fn hide(main: &PgPool, actor: Uuid, id: Uuid, version: i64) -> Result<
 
 /// Danh sách thiết bị đã lọc, sắp xếp, phân trang (bộ lọc `page`/`page_size` được kẹp vào khoảng hợp lệ).
 pub async fn list(main: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRows, sqlx::Error> {
-    use sqlx::{Postgres, QueryBuilder};
     let pool = &data(main);
 
     let page_size = filter.page_size.clamp(10, 100);
 
-    // Total + the four box lists in ONE statement (one connection, one round trip), then the page rows
-    let (total, facets) = facets_and_total(pool, filter).await?;
+    // Total + the four box lists in ONE statement, and the page rows at the same time: one round trip in all
+    let asked = filter.page.max(1);
+    let ((total, facets), mut rows) = tokio::try_join!(facets_and_total(pool, filter), page_rows(pool, filter, page_size, asked))?;
 
-    // Trang vượt quá số trang hiện có (ví dụ sau khi lọc) thì lùi về trang cuối
-    let total_pages = ((total + page_size - 1) / page_size).max(1);
-    let page = filter.page.clamp(1, total_pages);
-
-    let mut qb = QueryBuilder::<Postgres>::new(
-        "SELECT e.id, e.code, e.name, g.name, e.type_label, e.location, e.model_code, e.frequency_label",
-    );
-    qb.push(FROM_CLAUSE);
-    push_filters(&mut qb, filter);
-    qb.push(" ORDER BY ").push(sort_column(&filter.sort));
-    qb.push(if filter.desc { " DESC" } else { " ASC" });
-    qb.push(", e.code ASC LIMIT ").push_bind(page_size);
-    qb.push(" OFFSET ").push_bind((page - 1) * page_size);
-
-    type Row = (Uuid, String, String, String, Option<String>, Option<String>, Option<String>, String);
-    let rows: Vec<Row> = qb.build_query_as::<Row>().fetch_all(pool).await?;
+    // Trang vượt quá số trang hiện có (ví dụ sau khi lọc) thì lùi về trang cuối và đọc lại
+    let page = asked.min(((total + page_size - 1) / page_size).max(1));
+    if page != asked {
+        rows = page_rows(pool, filter, page_size, page).await?;
+    }
 
     let items = rows
         .into_iter()
@@ -455,6 +444,23 @@ pub async fn list(main: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRo
         filter: EquipmentFilter { page, page_size, ..filter.clone() },
         facets,
     })
+}
+
+type PageRow = (Uuid, String, String, String, Option<String>, Option<String>, Option<String>, String);
+
+/// Rows of one page (`page` from 1), same WHERE and order as the table.
+async fn page_rows(pool: &PgPool, filter: &EquipmentFilter, page_size: i64, page: i64) -> Result<Vec<PageRow>, sqlx::Error> {
+    use sqlx::{Postgres, QueryBuilder};
+    let mut qb = QueryBuilder::<Postgres>::new(
+        "SELECT e.id, e.code, e.name, g.name, e.type_label, e.location, e.model_code, e.frequency_label",
+    );
+    qb.push(FROM_CLAUSE);
+    push_filters(&mut qb, filter);
+    qb.push(" ORDER BY ").push(sort_column(&filter.sort));
+    qb.push(if filter.desc { " DESC" } else { " ASC" });
+    qb.push(", e.code ASC LIMIT ").push_bind(page_size);
+    qb.push(" OFFSET ").push_bind((page - 1).saturating_mul(page_size));
+    qb.build_query_as().fetch_all(pool).await
 }
 
 /// Values of each filter box that still have rows: DISTINCT over the rows matching the OTHER boxes (never the box

@@ -436,7 +436,7 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 - **Bộ nhớ đệm phiên 10 giây** (`session.rs`: `cached`/`remember`/`clear_cache`): chỉ lưu phiên hợp lệ. `clear_cache()` được gọi sau khi đăng xuất, dọn phiên hết hạn, đổi quyền/tên (`admin::update`), khóa/mở khóa, đặt lại mật khẩu, đổi mật khẩu, nên các thao tác này có hiệu lực ngay trên server; chỉ khi sửa THẲNG trong database mới phải chờ tối đa 10 giây. Đã thử: admin khóa tài khoản thì lượt truy cập kế tiếp của tài khoản đó bị chặn ngay.
 - **Đo thời gian** (`server/timing.rs`): mọi phản hồi có tiêu đề `Server-Timing: app;dur=<ms>` (DevTools → Network → Timing), yêu cầu xử lý quá 1 giây ghi log "Yêu cầu chậm: ..." (Render → Logs). Dùng để tách chậm do server (database) hay do mạng/tải file giao diện.
 - **"Hôm nay" không hỏi database:** `auto_plan::today_vn()` (UTC+7). Trong SQL vẫn dùng `(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`.
-- **Truy vấn độc lập thì chạy đồng thời** bằng `tokio::try_join!` (pool tối đa 5 kết nối): `load_devices`, `dashboard_data`, `equipment_filter_options`, `server/history.rs::list` (thống kê ‖ trang dòng; "dòng gần nhất của thiết bị" tính ngay trong truy vấn dòng).
+- **Truy vấn độc lập thì chạy đồng thời** bằng `tokio::try_join!` (pool tối đa 10 kết nối, trước 23/12/2026 là 5): `load_devices`, `dashboard_data`, `equipment_filter_options`, `server/history.rs::list` (thống kê ‖ trang dòng; "dòng gần nhất của thiết bị" tính ngay trong truy vấn dòng).
 - **Pool** (`server/db.rs`): không ping mỗi lần lấy kết nối nữa; chỉ ping khi kết nối đã rỗi từ `PING_IF_IDLE_SECS` (15 giây) trở lên. Kết nối rỗi quá `idle_timeout` (240 giây) vẫn bị đóng trước ngưỡng ~5 phút của Neon.
 - Đo thử bằng database giả lập độ trễ (RTT 50 ms) trên 1.500 thiết bị + 18.000 dòng lịch sử, thời gian dựng trang phía server (SSR): Tổng quan `/` 1,48 → 0,45 s; `/dashboard` 1,19 → 0,35 s; Kế hoạch năm 0,72 → 0,29 s; Lịch tháng 0,97 → 0,29 s; Lịch sử 1,20 → 0,20 s; Thiết bị 0,59 → 0,27 s. Đây là số đo trên máy thử với độ trễ MÔ PHỎNG, không phải số đo trên Render + Neon thật.
 
@@ -1095,3 +1095,11 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Lần sửa đầu sai:** tô mỗi trang một màu của ứng dụng, không nhìn nội dung; người dùng trả lại.
 - **Cách sửa:** dải tên thẻ Trang chủ theo ứng dụng (`.mau-*`), ô và khối theo nội dung (`src/components/ui/mau.rs`, `.sac-*` trong `style/tailwind.css`); tên mục 14px ở trên, số ở dưới; xếp 3 trên 2 dưới; bỏ dòng ghi chú 60 ngày ở thẻ Hồ sơ.
 - **Tránh lặp lại:** quy tắc ở `CLAUDE.md` và `docs/giao-dien/tong-quan.md` mục 1.1; test `moi_ung_dung_deu_co_mau`.
+
+### L043. Đôi lúc trang tải rất chậm — Đang sửa (đã sửa phần code, chờ người dùng xác nhận)
+
+- **Ngày ghi:** 23/12/2026.
+- **Phần do code:** Tổng quan MAINTENANCE REQUIRED, danh sách phiếu, Danh sách thiết bị, tiệc và Năng Lượng ở Trang chủ chạy các câu hỏi database độc lập nối tiếp nhau; pool chỉ có 5 kết nối nên các thẻ ở Trang chủ phải xếp hàng.
+- **Cách sửa:** chạy các câu độc lập cùng lúc (`repo.rs` `extras`, `reported_items`, `list`; `equipment.rs` `list`; `parties.rs` `load_range`; `nang_luong/server/doc.rs`); pool 5 → 10 (`db.rs`). Danh sách đọc trang cùng lúc với đếm, chỉ đọc lại khi trang xin vượt trang cuối.
+- **Đo trước / sau** (app thử, database giả lập xa 100 ms, số ở giữa của 8 lần): Trang chủ 735 → 443 ms; Tổng quan MAINTENANCE REQUIRED 1.143 → 526 ms; danh sách phiếu 634 → 322 ms; Danh sách thiết bị 527 → 246 ms. Không phải số đo trên Render + Neon.
+- **Phần do nơi chạy (code không sửa được):** database Neon tạm nghỉ khi rỗi (L028); Render gói miễn phí tạm nghỉ khi vắng khách [Chưa xác minh trên trang thật].

@@ -20,7 +20,8 @@ pub async fn connect() -> Result<PgPool, sqlx::Error> {
     tracing::info!("Pool database: idle_timeout={idle_secs}s, min_connections=0, max_lifetime=1800s");
 
     PgPoolOptions::new()
-        .max_connections(5)
+        // 10: Trang chủ chạy nhiều câu cùng lúc (6 thẻ, mỗi thẻ 1-4 câu); 5 kết nối thì các câu phải xếp hàng (L043)
+        .max_connections(10)
         // Neon (gói miễn phí) tắt compute sau ~5 phút rỗi và cắt kết nối: pool tự đóng kết nối rỗi trước thời hạn đó
         .idle_timeout(Duration::from_secs(idle_secs))
         // Không giữ sẵn kết nối nào để Neon được ngủ; yêu cầu đầu sau khi rỗi sẽ phải mở lại kết nối
