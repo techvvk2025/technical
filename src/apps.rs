@@ -437,6 +437,24 @@ pub fn feature_for_path(path: &str) -> Option<&'static str> {
 mod tests {
     use super::*;
 
+    /// Người dùng chốt 23/12/2026: thẻ Trang chủ và trang Tổng quan của MỌI ứng dụng đều tô màu (`docs/giao-dien/tong-quan.md` mục 1.1).
+    #[test]
+    fn moi_ung_dung_deu_co_mau() {
+        let css = include_str!("../style/tailwind.css");
+        let mut colours = Vec::new();
+        // Ứng dụng không có trang Tổng quan (Quét mail) thì không có thẻ, không cần màu
+        let with_overview: Vec<_> = APPS.iter().filter(|a| FEATURES.iter().any(|f| f.key == format!("{}.overview", a.key))).collect();
+        assert!(with_overview.len() >= 5, "phải thấy đủ các ứng dụng có Tổng quan");
+        for app in with_overview {
+            let rule = css.lines().find(|l| l.trim_start().starts_with(&format!(".mau-{} ", app.key)));
+            let rule = rule.unwrap_or_else(|| panic!("style/tailwind.css thiếu .mau-{}", app.key));
+            let colour = rule.split("--app:").nth(1).and_then(|r| r.split(';').next()).map(str::trim).unwrap_or_default().to_string();
+            assert!(rule.contains("--app-bg:") && rule.contains("--app-on:") && colour.starts_with('#'), "{rule}");
+            assert!(!colours.contains(&colour), "{} trùng màu với ứng dụng khác", app.key);
+            colours.push(colour);
+        }
+    }
+
     #[test]
     fn mail_settings_server_fns_are_core_admin_only_functions() {
         // TASK-218: not under any app, not in FEATURE_FNS; each function checks the admin gốc itself

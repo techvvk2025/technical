@@ -88,7 +88,7 @@ Trạng thái: **đã chốt giao diện (người dùng xác nhận 16/12/2026,
 
 ## Thẻ Năng Lượng ở Trang chủ (đã chốt)
 
-- Máy tính: 4 thẻ cũ giữ một hàng; thẻ Năng Lượng nằm riêng hàng 2, rộng hết bề ngang.
+- Máy tính: không còn rộng hết bề ngang (người dùng đổi 23/12/2026, xem `tong-quan.md` mục 2).
 - Phạm vi: tháng này. 3 số: Điện (TỔNG KW) · W Cafe (TỔNG W-CAFE) · Nước (TỔNG/M3 nước thủy cục).
 - Ghi chú 2 dòng, cỡ chữ 14px: so với tháng trước; so với cùng kỳ năm trước. Tăng màu cam đỏ ▲, giảm màu xanh ▼.
 

@@ -41,12 +41,12 @@ pub fn RepairsCard(data: Data) -> impl IntoView {
     let href = crate::apps::find("suachua").map(|a| a.href).unwrap_or("/");
     let title = crate::apps::SUACHUA_NAME;
     view! {
-        <Suspense fallback=move || view! { <CardFrame title=title scope=SCOPE href=href><CardLoading /></CardFrame> }>
+        <Suspense fallback=move || view! { <CardFrame title=title scope=SCOPE href=href app="suachua"><CardLoading /></CardFrame> }>
             // Direct `Suspend` (not `move || Suspend`): see home/mod.rs.
             {Suspend::new(async move {
                 match data.await {
                     Ok(Some(s)) => view! {
-                        <CardFrame title=title scope=SCOPE href=href>
+                        <CardFrame title=title scope=SCOPE href=href app="suachua">
                             <CardStats stats=vec![
                                 CardStat { label: "Chờ xử lý".into(), value: s.waiting, warn: false },
                                 CardStat { label: "Đang sửa".into(), value: s.in_progress, warn: false },
@@ -61,7 +61,7 @@ pub fn RepairsCard(data: Data) -> impl IntoView {
                     Ok(None) => ().into_any(),
                     Err(_) => {
                         let show = errors_visible(user).await;
-                        view! { <CardFrame title=title scope=SCOPE href=href><CardLoadError show=show /></CardFrame> }.into_any()
+                        view! { <CardFrame title=title scope=SCOPE href=href app="suachua"><CardLoadError show=show /></CardFrame> }.into_any()
                     }
                 }
             })}

@@ -57,6 +57,35 @@ Quy tắc:
 - "Quét mail" nằm ở Quản trị → Nguồn dữ liệu → ô Lịch tiệc, chỉ Admin dùng; không còn là một ứng dụng.
 - **Admin thấy đủ Quản trị; tài khoản thường chỉ thấy mục "Tài khoản của tôi"** trong Quản trị. Các thẻ của Quản trị không bao giờ hiện ở trang chủ hay trang Tổng quan; chỉ xuất hiện trong mục Quản trị. Xem `quan-tri.md`.
 
+### 1.1 Màu thẻ: quy tắc bắt buộc cho mọi ứng dụng, kể cả ứng dụng làm sau này
+
+> 🔒 **CHỐT tô màu thống nhất (23/12/2026):** "tất cả các thẻ trang chủ, trang tổng quan đều phải tô màu và thống nhất như vậy … phải làm ngay từ đầu" · `style/tailwind.css` (`.mau-*`), `src/components/ui/card_frame.rs`, `stat_tile.rs`, `section_card.rs`, `tong_quan.rs`
+
+> 🔒 **CHỐT màu theo nội dung (23/12/2026):** người dùng chê bản tô mỗi trang một màu ("tô màu mà không xem nội dung bên trong"), xem ảnh bản màu theo nội dung và chốt "sau này phải thế nhé" · `src/components/ui/mau.rs`, `.sac-*` trong `style/tailwind.css`
+
+Một kiểu chung:
+- **Ô số và khối có màu theo NỘI DUNG**, cùng nội dung thì cùng màu ở mọi ứng dụng. Bảng tra duy nhất: `src/components/ui/mau.rs` (`mau_theo_ten`).
+- Dải tên thẻ ở Trang chủ, số tổng (Tổng số hồ sơ, Thiết bị đang quản lý…) và khối chung dùng màu của ứng dụng.
+- **Tên mục ở trên, số ở dưới**; tên mục cỡ 14px, không dùng chữ mờ. Thân bảng và biểu đồ nền trắng.
+
+| Màu | Nội dung |
+|---|---|
+| Đỏ | Trễ hạn, Hết hạn |
+| Vàng | Sắp đến hạn, Sắp hết hạn, Cần gia hạn, Cần kiểm tra…, Chờ xử lý, Mới báo |
+| Xanh lá | Đã hoàn thành, Còn hiệu lực, Đã đóng |
+| Xanh dương | Kế hoạch, Đang sửa, Sắp tới, 7 ngày tới |
+| Tím | Đang chờ duyệt |
+| Cam | Hôm nay |
+| Xám | Đã diễn ra |
+| Năng Lượng | Điện vàng, Nước xanh dương, Nước thải xám, W Cafe nâu |
+
+Khi thêm ứng dụng mới:
+1. `style/tailwind.css`: thêm một dòng `.mau-<key>` (key lấy ở `src/apps.rs`, `APPS`), màu khác các ứng dụng đã có. Ứng dụng có tính năng `<key>.overview` mà thiếu dòng này thì bài kiểm tra `moi_ung_dung_deu_co_mau` báo lỗi.
+2. Thẻ Trang chủ: dùng `CardFrame app="<key>"` + `CardStats`; không tự vẽ khung riêng.
+3. Trang Tổng quan: dùng `overview_page("<key>", …)` + `StatGrid`/`StatTile` + `SectionCard`/`OverviewList`; các khung này tự lấy màu. Ô cần nội dung riêng (như Năng Lượng) thì dùng `APP_FRAME` và `APP_STRIP`.
+4. Tên mục mới có nghĩa riêng thì thêm một dòng vào bảng màu ở `src/components/ui/mau.rs`, chọn màu đúng nghĩa theo bảng trên; không để cả trang một màu.
+5. Bảng và biểu đồ dài có nút Ẩn ▴ / Hiện ▾, mở trang thì thu gọn.
+
 ## 2. Trang chủ (cấp 1)
 
 ### Máy tính
@@ -68,7 +97,9 @@ Quy tắc:
   - Khi viết code: cột menu cao bằng màn hình và đứng yên khi cuộn trang, để phần tên + Đăng xuất luôn ở đáy màn hình. Menu dài hơn màn hình thì phần mục menu cuộn riêng, không che phần tên.
   - Không có đồng hồ và dòng "// BẢO TRÌ & SỰ KIỆN" như code hiện tại.
 - **Không có** phần đầu trang (không dòng ngày, không tiêu đề "Trang chủ", không câu giới thiệu).
-- **5 thẻ:** 4 thẻ một hàng **Bảo trì, MAINTENANCE REQUIRED (tên tạm của Sửa chữa), Lịch tiệc, Hồ sơ**; thẻ **Năng Lượng** nằm riêng hàng 2, rộng hết bề ngang (nội dung xem `nang-luong.md`).
+- **5 thẻ (người dùng đổi 23/12/2026, thay cách "Năng Lượng rộng hết bề ngang"):** Bảo trì, MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ, Năng Lượng.
+  - Người dùng yêu cầu: thẻ không kéo dài, tên mục không nhỏ và mờ, thẻ phải tô màu; **tên mục ở trên, số ở dưới**; thẻ Hồ sơ **bỏ dòng "Sắp hết hạn = trong 60 ngày tới"**; ô và khối ở trang Tổng quan cũng tô màu, màu theo nội dung (mục 1.1).
+  - Điểm tự chọn: màu từng ứng dụng (Bảo trì xanh ngọc, MAINTENANCE REQUIRED cam đỏ, Lịch tiệc tím, Hồ sơ xanh dương, Năng Lượng xanh lá; đổi ở một chỗ: `.mau-<ứng dụng>` trong `style/tailwind.css`); màn hình rộng xếp 3 trên 2 dưới, màn hình vừa 2 cột; bảng và biểu đồ ở Tổng quan giữ nền trắng.
   - Mỗi thẻ: tên ứng dụng, phạm vi ở góc phải, 3 con số, một dòng ghi chú bên dưới.
   - **Không có** dòng "Xem tổng quan ›". Bấm vào thẻ mở trang Tổng quan của ứng dụng đó (T10).
   - **Ai thấy thẻ (T9):** thẻ chỉ hiện khi người dùng được dùng ứng dụng đó. Thẻ không được xem thì ẩn hẳn, các thẻ còn lại xếp lại cho kín hàng, không để khoảng trống.
@@ -81,7 +112,7 @@ Quy tắc:
 | MAINTENANCE REQUIRED | Đang mở | Chờ xử lý · Đang sửa · Đang chờ duyệt | "Đã đóng trong tháng: N phiếu" |
 | Năng Lượng | Tháng này | Điện · W Cafe · Nước | So với tháng trước; so với cùng kỳ năm trước (xem `nang-luong.md`) |
 | Lịch tiệc | Tính từ hôm nay | Hôm nay · 7 ngày tới · Tháng này | "N tiệc cần kiểm tra sân khấu": tiệc từ hôm nay tới hết 7 ngày tới có phiếu BEO ghi sân khấu lệch hoặc kích thước trong BEO khác layout; tiệc chưa có BEO không tính (T7). Từ 23/12/2026 cả 3 số đếm phiếu BEO |
-| Hồ sơ | Hiện tại | Hết hạn · Sắp hết hạn · Còn hiệu lực | "Sắp hết hạn = trong N ngày tới" (N đặt ở Quản trị → Nguồn dữ liệu → ô Hồ sơ, mặc định 60 theo `migrations/0017_ho_so.sql`; dòng ghi chú tự hiện số N) |
+| Hồ sơ | Hiện tại | Hết hạn · Sắp hết hạn · Còn hiệu lực | Không có (người dùng bỏ 23/12/2026). Số ngày "sắp hết hạn" vẫn đặt ở Quản trị → Nguồn dữ liệu → ô Hồ sơ |
 
 - Bên dưới các thẻ: ô **"Cần xử lý hôm nay"**.
   - Bảng 5 dòng: Ứng dụng · Việc · Hạn · Trạng thái.

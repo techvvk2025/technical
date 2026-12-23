@@ -411,18 +411,3 @@ fn shared_paths_and_exports_check_rights_themselves() {
     before(&body(&read("src/event_visual/server/ccdc/mod.rs"), "xuat_excel"), "\"events.export\"", "so_luong(user, q)");
 }
 
-fn walk(dir: &str) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    let mut stack = vec![PathBuf::from(dir)];
-    while let Some(d) = stack.pop() {
-        for e in fs::read_dir(&d).into_iter().flatten().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                stack.push(p);
-            } else if p.extension().is_some_and(|x| x == "rs") {
-                out.push(p);
-            }
-        }
-    }
-    out
-}

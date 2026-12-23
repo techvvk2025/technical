@@ -3,7 +3,7 @@
 
 use leptos::prelude::*;
 
-use crate::components::ui::{errors_visible, CardLoadError, CardFrame, CardLoading, CardNote, CardStat, CardStats};
+use crate::components::ui::{errors_visible, CardLoadError, CardFrame, CardLoading, CardStat, CardStats};
 use crate::ho_so::api::{hoso_summary, RecordsSummary};
 use crate::state::{FeaturesContext, UserContext};
 
@@ -39,29 +39,28 @@ pub fn RecordsCard(data: Data) -> impl IntoView {
     let user = expect_context::<UserContext>();
     let href = crate::apps::find("hoso").map(|a| a.href).unwrap_or("/");
     view! {
-        <Suspense fallback=move || view! { <CardFrame title=TITLE scope=SCOPE href=href><CardLoading /></CardFrame> }>
+        <Suspense fallback=move || view! { <CardFrame title=TITLE scope=SCOPE href=href app="hoso"><CardLoading /></CardFrame> }>
             // Direct `Suspend` (not `move || Suspend`): see home/mod.rs.
             {Suspend::new(async move {
                 match data.await {
                     Ok(Some(s)) if !s.configured => {
                         let show = errors_visible(user).await;
                         view! {
-                            <CardFrame title=TITLE scope=SCOPE href=href><CardLoadError show=show message="Chưa khai báo nguồn dữ liệu" /></CardFrame>
+                            <CardFrame title=TITLE scope=SCOPE href=href app="hoso"><CardLoadError show=show message="Chưa khai báo nguồn dữ liệu" /></CardFrame>
                         }
                         .into_any()
                     }
                     Ok(Some(s)) if s.failed => {
                         let show = errors_visible(user).await;
-                        view! { <CardFrame title=TITLE scope=SCOPE href=href><CardLoadError show=show /></CardFrame> }.into_any()
+                        view! { <CardFrame title=TITLE scope=SCOPE href=href app="hoso"><CardLoadError show=show /></CardFrame> }.into_any()
                     }
                     Ok(Some(s)) => view! {
-                        <CardFrame title=TITLE scope=SCOPE href=href>
+                        <CardFrame title=TITLE scope=SCOPE href=href app="hoso">
                             <CardStats stats=vec![
                                 CardStat { label: "Hết hạn".into(), value: s.expired as i64, warn: s.expired > 0 },
                                 CardStat { label: "Sắp hết hạn".into(), value: s.soon as i64, warn: false },
                                 CardStat { label: "Còn hiệu lực".into(), value: s.valid as i64, warn: false },
                             ] />
-                            <CardNote>{format!("\"Sắp hết hạn\" = trong {} ngày tới", s.soon_days)}</CardNote>
                         </CardFrame>
                     }
                     .into_any(),
@@ -69,7 +68,7 @@ pub fn RecordsCard(data: Data) -> impl IntoView {
                     Ok(None) => ().into_any(),
                     Err(_) => {
                         let show = errors_visible(user).await;
-                        view! { <CardFrame title=TITLE scope=SCOPE href=href><CardLoadError show=show /></CardFrame> }.into_any()
+                        view! { <CardFrame title=TITLE scope=SCOPE href=href app="hoso"><CardLoadError show=show /></CardFrame> }.into_any()
                     }
                 }
             })}

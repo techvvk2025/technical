@@ -75,7 +75,7 @@ where
 {
     let user = expect_context::<UserContext>();
     view! {
-        <div class="flex flex-col gap-3 px-1 pt-2 text-ui-ink md:gap-5 md:px-0 md:pt-3.5">
+        <div class=format!("mau-{app} flex flex-col gap-3 px-1 pt-2 text-ui-ink md:gap-5 md:px-0 md:pt-3.5")>
             <header class="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3">
                 <h1 class="m-0 text-2xl font-bold md:text-[28px]">"Tổng quan"</h1>
                 <PeriodSelect app=app />
@@ -106,10 +106,10 @@ fn Skeleton() -> impl IntoView {
     }
 }
 
-/// Hàng ô số: điện thoại 2 cột.
+/// Hàng ô số: điện thoại 2 cột, ô lẻ cuối cùng rộng cả hàng.
 #[component]
 pub fn StatGrid(children: Children) -> impl IntoView {
-    view! { <div class="grid grid-cols-2 gap-2 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] md:gap-3">{children()}</div> }
+    view! { <div class="grid grid-cols-2 gap-2 max-md:[&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] md:gap-3">{children()}</div> }
 }
 
 /// Lưới các khối: máy tính 2 cột, điện thoại 1 cột.

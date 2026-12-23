@@ -12,6 +12,25 @@ body {
   background-color: #f4f3ef;
 }
 
+/* Màu riêng từng ứng dụng (thẻ Trang chủ, ô và khối ở trang Tổng quan). Đổi màu một ứng dụng: sửa ở đây.
+   --app: dải tên và viền · --app-bg: nền nhạt · --app-on: chữ trên dải tên. Không nằm trong lớp `mau-*` thì khung giữ màu trắng. */
+.mau-maintenance { --app: #0f5f63; --app-bg: #edf6f5; --app-on: #ffffff; }
+.mau-suachua { --app: #b4410c; --app-bg: #fdf2ec; --app-on: #ffffff; }
+.mau-events { --app: #4b4f9c; --app-bg: #f1f1fa; --app-on: #ffffff; }
+.mau-hoso { --app: #1d5fa3; --app-bg: #edf4fb; --app-on: #ffffff; }
+.mau-nangluong { --app: #1d7a46; --app-bg: #edf7f1; --app-on: #ffffff; }
+
+/* Màu theo nội dung của ô, khối (bảng tên → màu: src/components/ui/mau.rs). Đặt sau `.mau-*` để thắng khi trùng phần tử.
+   --app-dai: dải tên khi cần khác màu chữ (vàng tươi thì chữ đen); không có thì dùng --app. */
+.sac-do { --app: #b91c1c; --app-bg: #fdeeee; --app-on: #ffffff; }
+.sac-vang { --app: #946200; --app-bg: #fff7e0; --app-dai: #f6bd27; --app-on: #16202a; }
+.sac-xanh-la { --app: #1d7a46; --app-bg: #edf7f1; --app-on: #ffffff; }
+.sac-xanh-duong { --app: #1d5fa3; --app-bg: #edf4fb; --app-on: #ffffff; }
+.sac-tim { --app: #6b3fa0; --app-bg: #f5effb; --app-on: #ffffff; }
+.sac-cam { --app: #b4410c; --app-bg: #fdf2ec; --app-on: #ffffff; }
+.sac-nau { --app: #7a4a2b; --app-bg: #f8f1ec; --app-on: #ffffff; }
+.sac-xam { --app: #4f5b66; --app-bg: #f0f2f4; --app-on: #ffffff; }
+
 /* Hiệu ứng xuất hiện: trượt nhẹ lên và hiện dần */
 @theme {
   /* Token giao diện sáng chung (tên `ui-*` không trùng các màu mà `.theme-warm` đảo nghĩa) */

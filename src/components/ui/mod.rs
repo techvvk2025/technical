@@ -1,6 +1,7 @@
 //! Shared UI building blocks (one file each). Pages assemble them; they do not belong to any single page.
 
 pub mod card_frame;
+mod mau;
 pub mod date_input;
 pub mod day;
 pub mod device_picker;
@@ -18,7 +19,8 @@ pub mod stat_tile;
 pub mod text_fold;
 pub mod tong_quan;
 
-pub use card_frame::{CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats};
+pub use mau::mau_theo_ten;
+pub use card_frame::{APP_CELL, APP_CELL_LABEL, APP_FRAME, APP_STRIP, CardError, CardFrame, CardLoading, CardNote, CardProgress, CardStat, CardStats};
 pub use date_input::DateInput;
 pub use device_picker::{DeviceChoice, DevicePicker};
 pub use dialog::{close_on_escape, Dialog, DialogActions, DialogSize};

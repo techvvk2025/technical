@@ -27,7 +27,7 @@ pub fn TongQuanPage() -> impl IntoView {
     let data = Resource::new(move || query.get(), |q| maintenance_overview(q.ky.map(|k| k.param()), q.nam));
     view! {
         // Frame (AppLayout) already pads 12/8 phone, 32/10 desktop: top up to the sample's 16 (phone) / 24 (desktop).
-        <div class="flex flex-col gap-3 px-1 pt-2 text-ui-ink md:gap-5 md:px-0 md:pt-3.5">
+        <div class="mau-maintenance flex flex-col gap-3 px-1 pt-2 text-ui-ink md:gap-5 md:px-0 md:pt-3.5">
             <header class="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3">
                 <h1 class="m-0 text-2xl font-bold md:text-[28px]">"Tổng quan"</h1>
                 <PeriodSelect app="maintenance" />

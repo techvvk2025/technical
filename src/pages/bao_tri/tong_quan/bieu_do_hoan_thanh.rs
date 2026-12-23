@@ -94,7 +94,7 @@ pub fn CompletionChart(#[prop(into)] label: String, quarter: bool, future: bool,
             })
             .collect_view();
         view! {
-            <div class="flex flex-col gap-3 px-4 pb-4 pt-1 md:gap-3.5 md:px-5 md:pb-5 md:pt-1.5">
+            <div class="flex flex-col gap-3 px-4 pb-4 pt-3 md:gap-3.5 md:px-5 md:pb-5 md:pt-1.5">
                 <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ui-ink-3">{legend}</div>
                 <div class="flex">{columns}</div>
             </div>

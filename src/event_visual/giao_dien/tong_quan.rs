@@ -66,5 +66,5 @@ fn luoi(o_trong: Option<u32>, cells: &[PartyCell]) -> impl IntoView {
             }
         })
         .collect_view();
-    view! { <div class=format!("grid {cot} gap-1 px-3 pb-4 pt-1 md:gap-1.5 md:px-5 md:pb-5")>{thu}{trong}{o}</div> }
+    view! { <div class=format!("grid {cot} gap-1 px-3 pb-4 pt-3 md:gap-1.5 md:px-5 md:pb-5")>{thu}{trong}{o}</div> }
 }

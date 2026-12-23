@@ -59,25 +59,18 @@ pub fn HomePage() -> impl IntoView {
                                 // Thứ tự thẻ của người này (Tài khoản của tôi › Thứ tự thẻ)
                                 let order = card_order(&user.0.await.ok().flatten().map(|u| u.card_order).unwrap_or_default());
                                 let has = |key: &str| list.iter().any(|f| f == key);
-                                // Thẻ Năng Lượng rộng hết bề ngang: các thẻ nhỏ trước và sau nó là hai lưới riêng, không để hở ô
-                                let mut rows: Vec<AnyView> = Vec::new();
-                                let mut small: Vec<AnyView> = Vec::new();
+                                let mut cards: Vec<AnyView> = Vec::new();
                                 for key in order {
                                     match key {
-                                        "maintenance" if has(card_bao_tri::FEATURE) => small.push(view! { <MaintenanceCard data=maintenance /> }.into_any()),
-                                        "suachua" if has(card_sua_chua::FEATURE) => small.push(view! { <RepairsCard data=repairs /> }.into_any()),
-                                        "events" if has(card_lich_tiec::FEATURE) => small.push(view! { <EventsCard data=events /> }.into_any()),
-                                        "hoso" if has(card_ho_so::FEATURE) => small.push(view! { <RecordsCard data=records /> }.into_any()),
-                                        "nangluong" if has(card_nang_luong::FEATURE) => {
-                                            rows.extend(card_grid(std::mem::take(&mut small)));
-                                            rows.push(view! { <EnergyCard data=energy /> }.into_any());
-                                        }
+                                        "maintenance" if has(card_bao_tri::FEATURE) => cards.push(view! { <MaintenanceCard data=maintenance /> }.into_any()),
+                                        "suachua" if has(card_sua_chua::FEATURE) => cards.push(view! { <RepairsCard data=repairs /> }.into_any()),
+                                        "events" if has(card_lich_tiec::FEATURE) => cards.push(view! { <EventsCard data=events /> }.into_any()),
+                                        "hoso" if has(card_ho_so::FEATURE) => cards.push(view! { <RecordsCard data=records /> }.into_any()),
+                                        "nangluong" if has(card_nang_luong::FEATURE) => cards.push(view! { <EnergyCard data=energy /> }.into_any()),
                                         _ => {}
                                     }
                                 }
-                                rows.extend(card_grid(small));
-                                view! { <div class="flex flex-col gap-3 md:gap-4">{rows}</div> }
-                                .into_any()
+                                card_grid(cards).into_any()
                             }
                             Err(_) => {
                                 let show = errors_visible(user).await;
@@ -92,7 +85,39 @@ pub fn HomePage() -> impl IntoView {
     }
 }
 
-/// Lưới các thẻ nhỏ. auto-fit: a hidden card leaves no gap (T9); a phone (< 440px) gets one column.
+/// Lưới thẻ, luôn kín hàng: điện thoại 1 cột, màn hình vừa 2 cột (thẻ lẻ cuối chiếm cả hàng), màn hình rộng xếp theo số
+/// thẻ được xem (5 thẻ = 3 trên, 2 dưới). Thẻ không được xem thì không để hở ô (T9).
 fn card_grid(cards: Vec<AnyView>) -> Option<AnyView> {
-    (!cards.is_empty()).then(|| view! { <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3 md:gap-4">{cards}</div> }.into_any())
+    let n = cards.len();
+    let cells = cards.into_iter().enumerate().map(|(i, c)| view! { <div class=cell_class(i, n)>{c}</div> }).collect_view();
+    (n > 0).then(|| view! { <div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-6">{cells}</div> }.into_any())
+}
+
+/// Bề ngang của thẻ thứ `i` trong `n` thẻ (lưới 6 phần ở màn hình rộng).
+fn cell_class(i: usize, n: usize) -> &'static str {
+    let last_odd = n % 2 == 1 && i + 1 == n;
+    let third = n == 3 || (n >= 5 && i < 3);
+    match (third, last_odd) {
+        (true, true) => "min-w-0 md:col-span-2 xl:col-span-2",
+        (true, false) => "min-w-0 xl:col-span-2",
+        (false, true) if n == 1 => "min-w-0 md:col-span-2 xl:col-span-6",
+        (false, true) => "min-w-0 md:col-span-2 xl:col-span-3",
+        (false, false) => "min-w-0 xl:col-span-3",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cell_class;
+
+    #[test]
+    fn hang_the_luon_kin() {
+        for n in 1..=5 {
+            let rong = |c: &str| c.rsplit("xl:col-span-").next().unwrap().parse::<usize>().unwrap();
+            let tong: usize = (0..n).map(|i| rong(cell_class(i, n))).sum();
+            assert_eq!(tong % 6, 0, "{n} thẻ phải kín hàng ở màn hình rộng");
+            let vua: usize = (0..n).map(|i| if cell_class(i, n).contains("md:col-span-2") { 2 } else { 1 }).sum();
+            assert_eq!(vua % 2, 0, "{n} thẻ phải kín hàng ở màn hình vừa");
+        }
+    }
 }

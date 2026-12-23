@@ -2,10 +2,11 @@
 
 use leptos::prelude::*;
 
-use super::card_frame::number_font_size;
+use super::card_frame::{number_font_size, APP_FRAME, APP_STRIP};
+use super::mau::mau_theo_ten;
 use crate::components::format::fmt_int;
 
-/// Label (13px ink-3) + big number (30px desktop / 26px phone, bold, line-height 1.1).
+/// Label strip in the application's colour (14px) + big number (30px desktop / 26px phone, bold, line-height 1.1).
 /// The number shrinks with the tile width instead of overflowing (same rule as `CardStats`).
 /// `warn` draws the number in the danger colour; `class` adds layout classes from the parent grid.
 #[component]
@@ -16,17 +17,21 @@ pub fn StatTile(
     #[prop(optional, into)] class: String,
 ) -> impl IntoView {
     let text = fmt_int(value);
+    let mau = mau_theo_ten(&label);
     let size_style = number_font_size(std::slice::from_ref(&text));
     let number = if warn {
-        "whitespace-nowrap text-[26px] font-bold leading-[1.1] text-ui-danger md:text-[30px]"
+        "whitespace-nowrap text-[26px] font-bold leading-[1.1] text-[color:var(--app,#b4410c)] md:text-[30px]"
     } else {
         "whitespace-nowrap text-[26px] font-bold leading-[1.1] md:text-[30px]"
     };
     view! {
-        <div class=format!("flex min-w-0 flex-col gap-1 rounded-xl border border-ui-line bg-ui-surface px-3.5 py-3 md:gap-1.5 md:px-[18px] md:py-4 [--card-num:26px] md:[--card-num:30px] {class}")>
-            <div class="text-[13px] leading-[normal] text-ui-ink-3">{label}</div>
-            <div class="[container-type:inline-size]">
-                <div class=number style=size_style>{text}</div>
+        <div class=format!("flex min-w-0 flex-col {APP_FRAME} [--card-num:26px] md:[--card-num:30px] {mau} {class}")>
+            <div class=format!("px-3.5 py-2 text-sm font-semibold leading-snug md:px-[18px] {APP_STRIP}")>{label}</div>
+            // `mt-auto`: the numbers of a row stay on one line when a label wraps
+            <div class="mt-auto px-3.5 py-2.5 md:px-[18px] md:py-3">
+                <div class="[container-type:inline-size]">
+                    <div class=number style=size_style>{text}</div>
+                </div>
             </div>
         </div>
     }

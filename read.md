@@ -283,6 +283,7 @@ Giá trị cột `model_code` (hiển thị ở bảng, thẻ điện thoại, f
 4. Thêm hàm vào `tests/security_audit.rs` và gọi `require_*`.
 5. Nếu app có menu riêng: thêm `Section` trong `src/components/nav.rs` với `app: Some("<khóa>")`.
 6. Khởi động server: dòng cài đặt mặc định tự được tạo. Không cần migration.
+7. **Tô màu ngay từ đầu, ô và khối màu theo nội dung (người dùng chốt 23/12/2026):** thêm `.mau-<khóa>` trong `style/tailwind.css`, thẻ Trang chủ và trang Tổng quan dùng khung chung; các bước ở `docs/giao-dien/tong-quan.md` mục 1.1. Test `apps::tests::moi_ung_dung_deu_co_mau` báo lỗi khi thiếu.
 
 ### 8.2 Thêm một tính năng vào app có sẵn
 
@@ -1086,3 +1087,11 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Ngày ghi:** 23/12/2026 (người dùng nhắc lại; đã yêu cầu ngày 20/12/2026, xem L019).
 - **Nguyên nhân:** L019 chỉ mở qua Ngoại lệ từng người; mức tối thiểu trong code vẫn là Người quản trị nên cột Người theo dõi hiện "—".
 - **Cách sửa:** `min_role` của `maintenance.history_add` thành Người theo dõi, migration 0046 tick sẵn; bỏ cơ chế `EXCEPTION_ABOVE_ROLE`. Xóa lần bảo trì giữ nguyên. Test `viewer_may_add_history_but_not_delete`.
+
+### L042. Trang chủ: thẻ Năng Lượng kéo dài, tên mục nhỏ và mờ, thẻ không có màu — Đã sửa, chờ người dùng xác nhận
+
+- **Hiện tượng (23/12/2026):** trên máy tính thẻ Năng Lượng rộng hết bề ngang, tên mục nhỏ và mờ, mọi thẻ nền trắng chữ đen.
+- **Nguyên nhân:** khung thẻ chỉ có một màu; lưới Trang chủ cho Năng Lượng chiếm cả hàng 2; tên mục dùng cỡ nhỏ và màu chữ phụ.
+- **Lần sửa đầu sai:** tô mỗi trang một màu của ứng dụng, không nhìn nội dung; người dùng trả lại.
+- **Cách sửa:** dải tên thẻ Trang chủ theo ứng dụng (`.mau-*`), ô và khối theo nội dung (`src/components/ui/mau.rs`, `.sac-*` trong `style/tailwind.css`); tên mục 14px ở trên, số ở dưới; xếp 3 trên 2 dưới; bỏ dòng ghi chú 60 ngày ở thẻ Hồ sơ.
+- **Tránh lặp lại:** quy tắc ở `CLAUDE.md` và `docs/giao-dien/tong-quan.md` mục 1.1; test `moi_ung_dung_deu_co_mau`.

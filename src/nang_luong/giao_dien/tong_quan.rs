@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 
 use super::SoSanhText;
-use crate::components::ui::{overview_page, use_period_query, BlockGrid, NutAnHien, SectionCard};
+use crate::components::ui::{mau_theo_ten, overview_page, use_period_query, BlockGrid, NutAnHien, SectionCard, APP_FRAME, APP_STRIP};
 use crate::nang_luong::api::{nangluong_overview, BieuDo, Dong, OSo, SoSanh, TongQuan};
 use crate::nang_luong::cot::So;
 use crate::nang_luong::logic::viet_so;
@@ -33,6 +33,7 @@ fn body(d: TongQuan) -> AnyView {
 }
 
 fn o_so(o: OSo) -> impl IntoView {
+    let mau = mau_theo_ten(&o.ten);
     let so = if o.don_vi == "đ" { So::Tien } else { So::Luong };
     let dong = |s: SoSanh| match s.phan_tram {
         None => view! { <span class="text-ui-muted">{format!("Chưa có số liệu {} để so", s.voi)}</span> }.into_any(),
@@ -46,11 +47,13 @@ fn o_so(o: OSo) -> impl IntoView {
         None => view! { <span class="text-sm text-ui-muted">"Chưa có số liệu"</span> }.into_any(),
     };
     view! {
-        <div class="flex min-w-0 flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface px-3.5 py-3 md:px-[18px] md:py-4">
-            <span class="text-[13px] text-ui-ink-3">{o.ten}</span>
+        <div class=format!("flex min-w-0 flex-col {APP_FRAME} {mau}")>
+            <span class=format!("px-3.5 py-2 text-sm font-semibold md:px-[18px] {APP_STRIP}")>{o.ten}</span>
+            <div class="flex flex-col gap-1.5 px-3.5 py-3 md:px-[18px]">
             {gia_tri}
             {(o.gia_tri.is_some() && o.thieu > 0).then(|| view! { <span class="text-xs text-ui-warn-ink">{format!("Kỳ này thiếu số liệu {} ngày", o.thieu)}</span> })}
-            {o.gia_tri.is_some().then(|| view! { <span class="flex flex-col gap-0.5 text-sm text-ui-ink-3">{dong(o.ky_truoc)}{dong(o.nam_truoc)}</span> })}
+            {o.gia_tri.is_some().then(|| view! { <span class="flex flex-col gap-0.5 text-sm text-ui-ink-2">{dong(o.ky_truoc)}{dong(o.nam_truoc)}</span> })}
+            </div>
         </div>
     }
 }
@@ -59,7 +62,7 @@ fn bieu_do(b: BieuDo, mo: RwSignal<bool>) -> impl IntoView {
     let (ten, pham_vi) = (b.ten.clone(), b.pham_vi.clone());
     view! {
         <SectionCard title=ten scope=pham_vi action=view! { <NutAnHien mo/> }.into_any()>
-            {move || mo.get().then(|| view! { <div class="px-4 pb-4 pt-1 md:px-5 md:pb-5">{thanh(&b)}</div> })}
+            {move || mo.get().then(|| view! { <div class="px-4 pb-4 pt-3 md:px-5 md:pb-5">{thanh(&b)}</div> })}
         </SectionCard>
     }
 }
@@ -82,7 +85,7 @@ fn thanh(b: &BieuDo) -> AnyView {
             Dong::So { nhan, gia_tri, hom_nay } => {
                 let chu = format!("{} {don_vi}", viet_so(gia_tri, So::Luong));
                 let rong = if lon_nhat > 0.0 { (gia_tri.max(0.0) * 100.0 / lon_nhat * 10.0).round() / 10.0 } else { 0.0 };
-                let (dam, mau) = if hom_nay { ("font-bold text-ui-ink", "bg-ui-accent-2") } else { ("", "bg-[#cfdedd]") };
+                let (dam, mau) = if hom_nay { ("font-bold text-ui-ink", "bg-[var(--app-dai,var(--app,#0f5f63))]") } else { ("", "bg-[#cfdedd]") };
                 let mo_ta = format!("{nhan}: {chu}");
                 view! {
                     <li class=format!("grid {luoi} items-center gap-2 {dam}") title=mo_ta>

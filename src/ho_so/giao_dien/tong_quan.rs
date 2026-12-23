@@ -26,7 +26,7 @@ fn body(d: RecordsOverview) -> AnyView {
                 <div class="grid grid-cols-[110px_minmax(0,1fr)_64px] items-center gap-2 text-[13px] md:grid-cols-[130px_minmax(0,1fr)_72px] md:gap-2.5">
                     <span class="[overflow-wrap:anywhere]">{name}</span>
                     <div class="h-2.5 overflow-hidden rounded-[5px] bg-ui-line-soft">
-                        <div class="h-full bg-ui-accent-2" style=format!("width: {}%", need * 100 / max)></div>
+                        <div class="h-full bg-[var(--app,#0f5f63)]" style=format!("width: {}%", need * 100 / max)></div>
                     </div>
                     <span class="text-right text-ui-ink-3">{format!("{need} / {total}")}</span>
                 </div>
@@ -53,7 +53,7 @@ fn body(d: RecordsOverview) -> AnyView {
                 link=("Xem cả danh sách ›", "/ho-so")
             />
             <SectionCard title="Theo loại" scope="Hết hạn + sắp hết hạn / tổng">
-                <div class="flex flex-col gap-3 px-4 pb-4 pt-1 md:px-5 md:pb-5 md:pt-1.5">{kinds}</div>
+                <div class="flex flex-col gap-3 px-4 pb-4 pt-3 md:px-5 md:pb-5">{kinds}</div>
             </SectionCard>
         </BlockGrid>
     }

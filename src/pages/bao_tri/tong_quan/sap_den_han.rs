@@ -68,7 +68,7 @@ pub fn UpcomingList(total: i64, rows: Vec<DueRow>) -> impl IntoView {
             <div class="flex border-t border-ui-line-soft md:border-t-0">
                 <A
                     href="/maintenance/monthly"
-                    attr:class="flex min-h-11 items-center px-4 text-sm font-semibold text-ui-accent no-underline md:min-h-7 md:px-5 md:pb-4"
+                    attr:class="flex min-h-11 items-center px-4 text-sm font-semibold text-ui-accent no-underline md:px-5"
                 >
                     "Xem lịch tháng ›"
                 </A>
