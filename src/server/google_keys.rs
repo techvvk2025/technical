@@ -76,6 +76,7 @@ impl GoogleApp {
     pub fn from_source_kind(kind: &str) -> GoogleApp {
         match kind {
             "banquet" => GoogleApp::Events,
+            k if crate::nang_luong::cot::la_nang_luong(k) => GoogleApp::NangLuong,
             _ => GoogleApp::Maintenance,
         }
     }

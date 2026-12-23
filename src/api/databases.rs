@@ -49,7 +49,7 @@ pub const GROUPS: &[GroupDef] = &[
     },
     GroupDef { code: "ho_so", app: "Hồ sơ", default_name: "Hồ sơ", tables: &["ho_so_log"] },
     GroupDef { code: "huong_dan_van_hanh", app: "Hồ sơ", default_name: "Hướng dẫn vận hành", tables: &[] },
-    GroupDef { code: "so_lieu_nang_luong", app: "Năng Lượng", default_name: "Số liệu năng lượng", tables: &[] },
+    GroupDef { code: "so_lieu_nang_luong", app: "Năng Lượng", default_name: "Số liệu năng lượng", tables: &["nang_luong_ngay"] },
     GroupDef { code: "bang_dung_chung", app: "Dữ liệu chung", default_name: "Bảng dùng chung", tables: &[] },
     GroupDef {
         code: SYSTEM_GROUP,
@@ -74,7 +74,7 @@ pub fn group(code: &str) -> Option<&'static GroupDef> {
 pub fn move_block(code: &str) -> Option<&'static str> {
     match code {
         SYSTEM_GROUP => Some("Luôn ở database chính"),
-        "tiec" | "ho_so" | "kho_cc_dc" | "thiet_bi" | "lich_su_bao_tri" | "lich_su_sua_chua" | "phieu_yeu_cau" => None,
+        "tiec" | "ho_so" | "kho_cc_dc" | "so_lieu_nang_luong" | "thiet_bi" | "lich_su_bao_tri" | "lich_su_sua_chua" | "phieu_yeu_cau" => None,
         c if group(c).is_some_and(|g| !g.tables.is_empty()) => Some(NOT_MOVABLE_YET),
         _ => Some("Chưa có bảng để chuyển."),
     }
@@ -96,6 +96,7 @@ pub fn read_only_phrase(code: &str) -> &'static str {
         "thiet_bi" => "không thêm, sửa, ẩn thiết bị và không đồng bộ Sheet Danh sách thiết bị được; Lịch sử, Phiếu vẫn ghi được",
         "lich_su_bao_tri" => "không thêm, xóa, nhập, đồng bộ lịch sử bảo trì được",
         "lich_su_sua_chua" => "không đồng bộ lịch sử sửa chữa được",
+        "so_lieu_nang_luong" => "không đồng bộ số liệu năng lượng được",
         "phieu_yeu_cau" => "không báo, nhận, cập nhật phiếu yêu cầu được",
         _ => "không thêm, sửa, xóa dữ liệu được",
     }
@@ -110,6 +111,7 @@ pub fn reopen_phrase(code: &str) -> &'static str {
         "thiet_bi" => "thêm, sửa, ẩn thiết bị được như cũ",
         "lich_su_bao_tri" => "thêm, xóa, nhập lịch sử bảo trì được như cũ",
         "lich_su_sua_chua" => "đồng bộ lịch sử sửa chữa được như cũ",
+        "so_lieu_nang_luong" => "đồng bộ số liệu năng lượng được như cũ",
         "phieu_yeu_cau" => "báo, nhận, cập nhật phiếu yêu cầu được như cũ",
         _ => "thêm, sửa, xóa dữ liệu được như cũ",
     }

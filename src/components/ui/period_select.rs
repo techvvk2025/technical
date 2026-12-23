@@ -76,7 +76,7 @@ fn PeriodPlaceholder(compact: bool) -> impl IntoView {
     }
 }
 
-/// Period boxes. `app` picks the year list: "maintenance" | "suachua" | "events" | "hoso".
+/// Period boxes. `app` picks the year list: "maintenance" | "suachua" | "events" | "hoso" | "nangluong".
 /// `compact` = 38px high (function pages, spec T15); default 44px (overview pages).
 #[component]
 pub fn PeriodSelect(app: &'static str, #[prop(optional)] compact: bool) -> impl IntoView {

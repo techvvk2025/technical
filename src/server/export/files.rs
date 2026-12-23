@@ -27,7 +27,7 @@ pub fn to_csv(table: &Table) -> Result<Vec<u8>, String> {
     writer.write_record(&table.headers).map_err(err)?;
     for row in &table.rows {
         writer
-            .write_record(row.iter().map(|c| safe_csv_cell(c)))
+            .write_record(row.iter().enumerate().map(|(c, text)| if number_of(table, c, text).is_some() { text.clone() } else { safe_csv_cell(text) }))
             .map_err(err)?;
     }
     writer
@@ -37,6 +37,11 @@ pub fn to_csv(table: &Table) -> Result<Vec<u8>, String> {
 
 fn xe(e: XlsxError) -> String {
     format!("Không tạo được file Excel: {e}")
+}
+
+/// Số của một ô thuộc cột số ("1234,5"); `None` = ô chữ.
+fn number_of(table: &Table, col: usize, text: &str) -> Option<f64> {
+    table.number_cols.contains(&col).then(|| text.replace(',', ".").parse().ok()).flatten()
 }
 
 /// Excel (.xlsx): tiêu đề tô nền đậm, cố định hàng tiêu đề, bộ lọc, độ rộng cột, ô tháng/tuần căn giữa.
@@ -58,6 +63,10 @@ pub fn to_xlsx(table: &Table) -> Result<Vec<u8>, String> {
     let head_center = head_left.clone().set_align(FormatAlign::Center);
     let cell_left = Format::new().set_border(FormatBorder::Thin).set_border_color(border);
     let cell_center = cell_left.clone().set_align(FormatAlign::Center);
+
+    // Tối đa 2 số lẻ, hàng nghìn theo cài đặt của Excel trên máy
+    let cell_number = cell_left.clone().set_num_format("#,##0.##").set_align(FormatAlign::Right);
+    let cell_integer = cell_left.clone().set_num_format("#,##0").set_align(FormatAlign::Right);
 
     let is_centered = |col: usize| table.centered_from.map(|from| col >= from).unwrap_or(false);
 
@@ -86,6 +95,9 @@ pub fn to_xlsx(table: &Table) -> Result<Vec<u8>, String> {
             let format = if is_centered(c) { &cell_center } else { &cell_left };
             if text.is_empty() {
                 sheet.write_blank(row, c as u16, format).map_err(xe)?;
+            } else if let Some(n) = number_of(table, c, text) {
+                let format = if n.fract() == 0.0 { &cell_integer } else { &cell_number };
+                sheet.write_number_with_format(row, c as u16, n, format).map_err(xe)?;
             } else {
                 sheet
                     .write_string_with_format(row, c as u16, text, format)
@@ -123,6 +135,7 @@ mod tests {
             ],
             widths: vec![10.0, 30.0, 5.0],
             centered_from: Some(2),
+            number_cols: Vec::new(),
         }
     }
 
@@ -135,6 +148,18 @@ mod tests {
         assert_eq!(safe_csv_cell("a-b"), "a-b");
         assert_eq!(safe_csv_cell("Dàn lạnh"), "Dàn lạnh");
         assert_eq!(safe_csv_cell(""), "");
+    }
+
+    #[test]
+    fn number_columns_keep_numbers() {
+        let mut t = sample();
+        t.number_cols = vec![1];
+        assert_eq!(number_of(&t, 1, "1234,5"), Some(1234.5));
+        assert_eq!(number_of(&t, 1, "Dàn lạnh"), None);
+        assert_eq!(number_of(&t, 0, "12"), None);
+        let text = String::from_utf8(to_csv(&t).unwrap()[3..].to_vec()).unwrap();
+        assert!(text.contains(",-5,") && !text.contains("'-5"), "{text}");
+        assert!(to_xlsx(&t).is_ok());
     }
 
     #[test]

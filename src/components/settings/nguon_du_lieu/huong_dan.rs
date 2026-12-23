@@ -1,6 +1,7 @@
 //! "Hướng dẫn cài đặt" của một nhóm nguồn: 6 bước + lưu ý riêng. Email để chia sẻ ghi ở dòng nguồn, không ghi ở đây.
 
 use leptos::prelude::*;
+use crate::nang_luong::cot::la_nang_luong;
 
 /// Cột tiêu đề cho từng loại: (tên tiêu đề, bắt buộc). Khớp `server::sheet_sync::parse` (test bên dưới so sánh).
 /// Viết lại ở đây vì WASM không dùng được module `server`.
@@ -46,12 +47,12 @@ pub(super) const REPAIR_COLUMNS: &[(&str, bool)] = &[
     ("GHI CHÚ", false),
 ];
 
-pub(super) fn columns_for(kind: &str) -> &'static [(&'static str, bool)] {
+pub(super) fn columns_for(kind: &str) -> Vec<(&'static str, bool)> {
     match kind {
-        "equipment" => EQUIPMENT_COLUMNS,
-        "maintenance_log" => MAINTENANCE_COLUMNS,
-        "repair_log" => REPAIR_COLUMNS,
-        _ => &[],
+        "equipment" => EQUIPMENT_COLUMNS.to_vec(),
+        "maintenance_log" => MAINTENANCE_COLUMNS.to_vec(),
+        "repair_log" => REPAIR_COLUMNS.to_vec(),
+        k => crate::nang_luong::cot::cot_cua(k),
     }
 }
 
@@ -70,6 +71,11 @@ fn notes_for(kind: &str) -> &'static [&'static str] {
             "Dòng có ID THIẾT BỊ chưa có trong danh sách thiết bị sẽ bị bỏ qua, nên đồng bộ Danh sách thiết bị trước.",
             "Ngày ghi nhận là ngày phát hiện hỏng; ngày bắt đầu và ngày hoàn thành có thể để trống khi chưa sửa xong.",
         ],
+        k if la_nang_luong(k) => &[
+            "Mỗi ngày một dòng. Ứng dụng lấy các cột tổng có sẵn trong Sheet, không tự tính lại.",
+            "Ngày không hợp lệ thì dòng đó không được đồng bộ. Thiếu tổng thì vẫn đồng bộ, Tổng quan không tính ngày đó.",
+            "Dòng đã xóa khỏi Sheet thì lần đồng bộ sau cũng xóa khỏi ứng dụng.",
+        ],
         _ => &[
             "Lịch Banquet đọc theo vị trí cột, không theo tên tiêu đề: C = ngày, D = giờ, E = sự kiện, F = số khách, G = sảnh.",
             "Dòng không có ngày hợp lệ (ví dụ dòng tiêu đề) được bỏ qua. Mỗi lần đồng bộ thay toàn bộ lịch Banquet bằng nội dung sheet.",
@@ -81,6 +87,7 @@ fn notes_for(kind: &str) -> &'static [&'static str] {
 fn share_step(kind: &str) -> (&'static str, Option<&'static str>) {
     match kind {
         "banquet" => ("Người xem", None),
+        k if la_nang_luong(k) => ("Người xem", Some(" (ứng dụng chỉ đọc)")),
         _ => ("Người chỉnh sửa", Some(" (ứng dụng đọc và ghi vào sheet)")),
     }
 }
@@ -95,11 +102,12 @@ pub(super) fn HuongDan(kind: &'static str) -> impl IntoView {
         let join = |required: bool| {
             columns.iter().filter(|(_, r)| *r == required).map(|(h, _)| *h).collect::<Vec<_>>().join(" · ")
         };
+        let optional = join(false);
         view! {
             <span>
                 "Mỗi sheet có một hàng tiêu đề chứa các cột sau (tên không phân biệt hoa thường)."
                 <span class="mt-1 block"><b class="text-white">"Bắt buộc: "</b>{join(true)}</span>
-                <span class="mt-1 block"><b class="text-white">"Không bắt buộc: "</b>{join(false)}</span>
+                {(!optional.is_empty()).then(|| view! { <span class="mt-1 block"><b class="text-white">"Không bắt buộc: "</b>{optional}</span> })}
             </span>
         }
         .into_any()
@@ -136,7 +144,7 @@ mod tests {
     #[test]
     fn columns_match_parser() {
         for (name, kind) in [("equipment", Kind::Equipment), ("maintenance_log", Kind::MaintenanceLog), ("repair_log", Kind::RepairLog)] {
-            assert_eq!(columns_for(name), expected_headers(kind).as_slice(), "kind {name}");
+            assert_eq!(columns_for(name), expected_headers(kind), "kind {name}");
         }
     }
 }
@@ -148,6 +156,7 @@ mod share_tests {
     #[test]
     fn share_step_text() {
         assert_eq!(share_step("banquet"), ("Người xem", None));
+        assert_eq!(share_step("energy_dien"), ("Người xem", Some(" (ứng dụng chỉ đọc)")));
         for kind in ["equipment", "maintenance_log", "repair_log"] {
             assert_eq!(share_step(kind), ("Người chỉnh sửa", Some(" (ứng dụng đọc và ghi vào sheet)")), "{kind}");
         }

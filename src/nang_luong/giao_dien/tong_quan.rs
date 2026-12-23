@@ -1,0 +1,83 @@
+//! Trang Tổng quan Năng Lượng (`/nang-luong/tong-quan`, bản vẽ `NangLuong`, `MobileNangLuong`).
+
+use leptos::prelude::*;
+
+use super::SoSanhText;
+use crate::components::ui::{overview_page, use_period_query, BlockGrid, SectionCard};
+use crate::nang_luong::api::{nangluong_overview, BieuDo, Dong, OSo, SoSanh, TongQuan};
+use crate::nang_luong::cot::So;
+use crate::nang_luong::logic::viet_so;
+
+#[component]
+pub fn TongQuanPage() -> impl IntoView {
+    let query = use_period_query();
+    let data = Resource::new(move || query.get(), |q| nangluong_overview(q.ky.map(|k| k.param()), q.nam));
+    overview_page("nangluong", data, body)
+}
+
+fn body(d: TongQuan) -> AnyView {
+    if !d.co_nguon && d.o_so.iter().all(|o| o.gia_tri.is_none()) {
+        return view! { <p class="m-0 rounded-xl border border-ui-line bg-ui-surface p-8 text-center text-sm text-ui-muted">"Chưa có số liệu"</p> }.into_any();
+    }
+    view! {
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))]">{d.o_so.into_iter().map(o_so).collect_view()}</div>
+        {d.dang_chay.then(|| view! { <p class="m-0 -mt-1 text-xs text-ui-muted md:-mt-2">"Kỳ đang chạy: so với cùng số ngày của kỳ kia."</p> })}
+        <BlockGrid>{d.bieu_do.into_iter().map(bieu_do).collect_view()}</BlockGrid>
+    }
+    .into_any()
+}
+
+fn o_so(o: OSo) -> impl IntoView {
+    let so = if o.don_vi == "đ" { So::Tien } else { So::Luong };
+    let dong = |s: SoSanh| view! { <span><SoSanhText phan_tram=s.phan_tram />{format!(" so với {}", s.voi)}</span> };
+    let gia_tri = match o.gia_tri {
+        Some(v) => view! { <span class="text-2xl font-bold leading-[1.1] md:text-[28px]">{viet_so(v, so)}" "<span class="text-sm font-medium text-ui-ink-3">{o.don_vi}</span></span> }.into_any(),
+        None => view! { <span class="text-sm text-ui-muted">"Chưa có số liệu"</span> }.into_any(),
+    };
+    view! {
+        <div class="flex min-w-0 flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface px-3.5 py-3 md:px-[18px] md:py-4">
+            <span class="text-[13px] text-ui-ink-3">{o.ten}</span>
+            {gia_tri}
+            {o.gia_tri.is_some().then(|| view! { <span class="flex flex-col gap-0.5 text-sm text-ui-ink-3">{dong(o.ky_truoc)}{dong(o.nam_truoc)}</span> })}
+        </div>
+    }
+}
+
+fn bieu_do(b: BieuDo) -> impl IntoView {
+    let lon_nhat = b.dong.iter().map(|d| if let Dong::So { gia_tri, .. } = d { *gia_tri } else { 0.0 }).fold(0.0_f64, f64::max);
+    let don_vi = b.don_vi;
+    let co_so = b.dong.iter().any(|d| matches!(d, Dong::So { .. }));
+    // Nhãn "Tháng 12" của kỳ quý rộng hơn "01/12"
+    let luoi = if b.dong.iter().any(|d| matches!(d, Dong::So { nhan, .. } | Dong::Trong { nhan } if nhan.starts_with('T'))) {
+        "grid-cols-[62px_minmax(0,1fr)_max-content]"
+    } else {
+        "grid-cols-[44px_minmax(0,1fr)_max-content]"
+    };
+    let dong = b
+        .dong
+        .into_iter()
+        .map(|d| match d {
+            Dong::So { nhan, gia_tri, hom_nay } => {
+                let chu = format!("{} {don_vi}", viet_so(gia_tri, So::Luong));
+                let rong = if lon_nhat > 0.0 { (gia_tri.max(0.0) * 100.0 / lon_nhat * 10.0).round() / 10.0 } else { 0.0 };
+                let (dam, mau) = if hom_nay { ("font-bold text-ui-ink", "bg-ui-accent-2") } else { ("", "bg-[#cfdedd]") };
+                let mo_ta = format!("{nhan}: {chu}");
+                view! {
+                    <li class=format!("grid {luoi} items-center gap-2 {dam}") title=mo_ta>
+                        <span class=if hom_nay { "" } else { "text-ui-muted" }>{nhan}</span>
+                        <span class="h-3.5 overflow-hidden rounded-[3px] bg-ui-chip-soft"><span class=format!("block h-full rounded-[3px] {mau}") style=format!("width: {rong}%")></span></span>
+                        <span class="min-w-[78px] text-right tabular-nums">{chu}</span>
+                    </li>
+                }
+                .into_any()
+            }
+            Dong::Trong { nhan } => view! { <li class="text-ui-muted">{format!("{nhan}: chưa có số liệu")}</li> }.into_any(),
+        })
+        .collect_view();
+    let than = if co_so { view! { <ul class="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">{dong}</ul> }.into_any() } else { view! { <p class="m-0 text-sm text-ui-muted">"Chưa có số liệu"</p> }.into_any() };
+    view! {
+        <SectionCard title=b.ten scope=b.pham_vi>
+            <div class="px-4 pb-4 pt-1 md:px-5 md:pb-5">{than}</div>
+        </SectionCard>
+    }
+}

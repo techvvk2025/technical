@@ -114,6 +114,7 @@ fn note_skipped(kind: &str, label: &str, ok: bool, msg: &str) {
         "equipment" => lookup::THIET_BI,
         "maintenance_log" => lookup::BAO_TRI,
         "repair_log" => lookup::SUA_CHUA,
+        k if crate::nang_luong::cot::la_nang_luong(k) => "so_lieu_nang_luong",
         _ => return,
     };
     let db_error = msg.starts_with("Lỗi database") || msg.contains("chỉ xem") || msg.contains("Quá thời gian");
@@ -158,6 +159,18 @@ pub async fn run_one(pool: &PgPool, actor: Uuid, id: Uuid, kind: &str) -> Option
         };
         crate::server::source_issues::ensure_gid(pool, &src, false).await;
         return match crate::event_visual::sync::run_rows_as(pool, actor, &src, values, true, true).await {
+            Ok(p) => Some(summary(&p)),
+            Err(SyncError::Busy) => None,
+            Err(e) => Some((false, e.to_string())),
+        };
+    }
+    if crate::nang_luong::cot::la_nang_luong(kind) {
+        let src = match sheet_sources::get(pool, id).await {
+            Ok(Some(s)) => s,
+            Ok(None) => return Some((false, "Không tìm thấy nguồn".to_string())),
+            Err(e) => return Some((false, format!("Lỗi database: {e}"))),
+        };
+        return match crate::nang_luong::sync::chay_nguon(pool, actor, &src, true, false, true).await {
             Ok(p) => Some(summary(&p)),
             Err(SyncError::Busy) => None,
             Err(e) => Some((false, e.to_string())),

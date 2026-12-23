@@ -22,8 +22,8 @@ struct TokenResp {
 }
 
 #[derive(Deserialize)]
-struct ValuesResp {
-    values: Option<Vec<Vec<String>>>,
+struct ValuesResp<T> {
+    values: Option<Vec<Vec<T>>>,
 }
 
 #[derive(Deserialize)]
@@ -255,6 +255,21 @@ pub fn column_letter(index: usize) -> String {
 
 /// Read one range. Rows are returned as Google gives them (ragged).
 pub async fn fetch_values(app: GoogleApp, sheet_id: &str, range: &str) -> Result<Vec<Vec<String>>, SheetError> {
+    read_range(app, sheet_id, range, &[]).await
+}
+
+/// Same, but number cells come as numbers (no "3.379" vs "3,379" guessing) and date cells as Google serial numbers,
+/// so the result does not depend on how the sheet formats them.
+pub async fn fetch_cells(app: GoogleApp, sheet_id: &str, range: &str) -> Result<Vec<Vec<serde_json::Value>>, SheetError> {
+    read_range(app, sheet_id, range, &[("valueRenderOption", "UNFORMATTED_VALUE"), ("dateTimeRenderOption", "SERIAL_NUMBER")]).await
+}
+
+async fn read_range<T: serde::de::DeserializeOwned>(
+    app: GoogleApp,
+    sheet_id: &str,
+    range: &str,
+    options: &[(&str, &str)],
+) -> Result<Vec<Vec<T>>, SheetError> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(20))
         .build()
@@ -272,6 +287,9 @@ pub async fn fetch_values(app: GoogleApp, sheet_id: &str, range: &str) -> Result
     url.path_segments_mut()
         .map_err(|_| SheetError::Network)?
         .extend([sheet_id, "values", range]);
+    if !options.is_empty() {
+        url.query_pairs_mut().extend_pairs(options);
+    }
 
     let resp = client.get(url).bearer_auth(token).send().await.map_err(|e| {
         tracing::warn!("sheets: read request failed: {}", e.without_url());
@@ -283,7 +301,7 @@ pub async fn fetch_values(app: GoogleApp, sheet_id: &str, range: &str) -> Result
         tracing::warn!("sheets: read error {status}: {}", cut(&body, 300));
         return Err(classify(status.as_u16(), &body));
     }
-    let v: ValuesResp = resp.json().await.map_err(|_| SheetError::Other(200))?;
+    let v: ValuesResp<T> = resp.json().await.map_err(|_| SheetError::Other(200))?;
     Ok(v.values.unwrap_or_default())
 }
 

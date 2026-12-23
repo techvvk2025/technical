@@ -5,7 +5,16 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::equipment::MutationResult;
 
-pub const KINDS: [&str; 4] = ["equipment", "maintenance_log", "repair_log", "banquet"];
+pub const KINDS: [&str; 8] = [
+    "equipment",
+    "maintenance_log",
+    "repair_log",
+    "banquet",
+    "energy_dien",
+    "energy_nuoc_cap",
+    "energy_w_cafe",
+    "energy_nuoc_thai",
+];
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SheetSourceItem {
@@ -385,11 +394,15 @@ pub async fn test_sheet_source(
             SheetCheckResult::failure(m)
         }
         Ok(rows) => {
-            if let Some(kind) = crate::server::sheet_sync::parse::Kind::parse(&saved_kind) {
-                use crate::server::import::report::IssueCode;
-                let (code, header) = crate::server::sheet_sync::parse::classify_refusal(kind, &rows, header_row);
+            use crate::server::import::report::IssueCode;
+            let found = match crate::server::sheet_sync::parse::Kind::parse(&saved_kind) {
+                Some(kind) => Some(crate::server::sheet_sync::parse::classify_refusal(kind, &rows, header_row)),
+                None => crate::nang_luong::cot::theo_kind(&saved_kind)
+                    .map(|f| (IssueCode::MissingColumn, crate::nang_luong::sync::bao_cao_cot(f, &rows, header_row))),
+            };
+            if let Some((code, header)) = found {
                 if let Some(h) = &header {
-                    if code != IssueCode::Other || !h.missing_required.is_empty() {
+                    if code == IssueCode::WrongSheet || !h.missing_required.is_empty() {
                         let what = if code == IssueCode::WrongSheet {
                             "Sheet này giống loại sheet khác, không phải loại của nguồn."
                         } else {

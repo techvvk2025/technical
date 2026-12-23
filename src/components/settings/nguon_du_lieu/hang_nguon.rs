@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use crate::components::toast::Toasts;
 use crate::api::sheet_sync::{preview_sheet_sync, SyncPreview};
 use crate::event_visual::api::preview_banquet_sync;
+use crate::nang_luong::api::preview_energy_sync;
 use crate::api::sheet_sources::{set_sheet_source_active, set_sheet_source_interval, test_sheet_source, SheetCheckResult, SheetSourceItem};
 use super::chi_tiet_loi::ChiTietLoi;
 use super::nhan_khop_cot::NhanKhopCot;
@@ -84,9 +85,10 @@ pub(super) fn HangNguon(
     // không có nút "Đồng bộ sheet".
     let id_for_data = item.id.clone();
     let is_banquet = item.kind == "banquet";
+    let is_energy = crate::nang_luong::cot::la_nang_luong(&item.kind);
     let data_check = Action::new(move |_: &()| {
         let id = id_for_data.clone();
-        async move { if is_banquet { preview_banquet_sync(id).await } else { preview_sheet_sync(id).await } }
+        async move { if is_banquet { preview_banquet_sync(id).await } else if is_energy { preview_energy_sync(id).await } else { preview_sheet_sync(id).await } }
     });
     let data_result = Signal::derive(move || {
         data_check.value().get().map(|r| r.unwrap_or_else(|_| SyncPreview::blocked(NETWORK_ERROR)))

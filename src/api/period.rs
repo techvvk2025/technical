@@ -20,7 +20,7 @@ fn db_error(e: sqlx::Error) -> ServerFnError {
 }
 
 /// Year list for the period select box of one app (spec T14) plus today's date (Vietnam time).
-/// One function serves four apps, so the app permission is checked inside, not by a URL prefix.
+/// One function serves five apps, so the app permission is checked inside, not by a URL prefix.
 #[server(name = GetPeriodYears)]
 pub async fn period_years(app: String) -> Result<PeriodYears, ServerFnError> {
     use crate::api::auth::require_user;
@@ -30,7 +30,7 @@ pub async fn period_years(app: String) -> Result<PeriodYears, ServerFnError> {
     use crate::server::db;
 
     let user = require_user().await?;
-    if !["maintenance", "suachua", "events", "hoso"].contains(&app.as_str()) {
+    if !["maintenance", "suachua", "events", "hoso", "nangluong"].contains(&app.as_str()) {
         return Err(ServerFnError::new("Ứng dụng không hợp lệ"));
     }
     let pool = db::pool();
@@ -52,15 +52,18 @@ pub async fn period_years(app: String) -> Result<PeriodYears, ServerFnError> {
             "SELECT EXTRACT(YEAR FROM LEAST((SELECT min(event_date) FROM events), \
              (SELECT min(event_date) FROM banquet_events)))::int",
         ),
+        "nangluong" => Some("SELECT EXTRACT(YEAR FROM min(ngay))::int FROM nang_luong_ngay"),
         // Technical records live in Google Drive; the database has no record dates.
         _ => None,
     };
     // Lịch tiệc's tables belong to the data group "tiec", which may live on another database (Cài đặt › D)
     let events_pool = crate::server::databases::routing::pool_or("tiec", pool);
     let repairs_pool = crate::server::databases::routing::pool_or("phieu_yeu_cau", pool);
+    let energy_pool = crate::server::databases::routing::pool_or("so_lieu_nang_luong", pool);
     let read_pool = match app.as_str() {
         "events" => &events_pool,
         "suachua" => &repairs_pool,
+        "nangluong" => &energy_pool,
         _ => pool,
     };
     let earliest = match earliest_sql {

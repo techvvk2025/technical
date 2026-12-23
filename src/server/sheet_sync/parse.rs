@@ -218,7 +218,7 @@ pub fn expected_headers(kind: Kind) -> Vec<(&'static str, bool)> {
 }
 
 /// So tên tiêu đề: không phân biệt hoa thường và bỏ mọi khoảng trắng ("Tình Trạng/ Mã lỗi" = "TÌNH TRẠNG/MÃ LỖI").
-fn norm_header(s: &str) -> String {
+pub fn norm_header(s: &str) -> String {
     key(s).chars().filter(|c| !c.is_whitespace()).collect()
 }
 
@@ -314,6 +314,11 @@ pub fn near_match(missing: &str, candidates: &[(String, String)]) -> Option<(Str
 
 /// How the header row matches what this kind of sheet needs (never fails; used for the "khớp cột" label).
 pub fn header_report(kind: Kind, header: &[String]) -> HeaderReport {
+    header_report_for(&expected_headers(kind), header)
+}
+
+/// Same for any list of (header name, required), e.g. the Năng Lượng files.
+pub fn header_report_for(expected: &[(&'static str, bool)], header: &[String]) -> HeaderReport {
     let by_name: HashMap<String, usize> = {
         let mut m = HashMap::new();
         for (i, h) in header.iter().enumerate() {
@@ -328,14 +333,14 @@ pub fn header_report(kind: Kind, header: &[String]) -> HeaderReport {
     let mut matched = 0;
     let mut missing_required = Vec::new();
     let mut missing_optional = Vec::new();
-    for s in specs(kind) {
-        match by_name.get(&norm_header(s.header)) {
+    for &(name, required) in expected {
+        match by_name.get(&norm_header(name)) {
             Some(&i) => {
                 matched += 1;
                 used.insert(i);
             }
-            None if s.required => missing_required.push(s.header.to_string()),
-            None => missing_optional.push(s.header.to_string()),
+            None if required => missing_required.push(name.to_string()),
+            None => missing_optional.push(name.to_string()),
         }
     }
     let read: Vec<(String, String)> = header
@@ -355,7 +360,7 @@ pub fn header_report(kind: Kind, header: &[String]) -> HeaderReport {
         .iter()
         .filter_map(|m| near_match(m, &free).map(|(letter, title)| (m.clone(), letter, title)))
         .collect();
-    HeaderReport { expected: specs(kind).len(), matched, missing_required, missing_optional, read, near }
+    HeaderReport { expected: expected.len(), matched, missing_required, missing_optional, read, near }
 }
 
 /// Why a sheet was refused before any row was read, for the stored problem list:
@@ -379,6 +384,16 @@ pub fn classify_refusal(kind: Kind, rows: &[Vec<String>], header_row: i32) -> (I
 pub fn header_report_of(kind: Kind, rows: &[Vec<String>], header_row: i32) -> Option<HeaderReport> {
     let (header, _) = split_header(rows, header_row).ok()?;
     Some(header_report(kind, header))
+}
+
+/// Câu báo khi thiếu cột bắt buộc: tên các cột thiếu và các tiêu đề đang có.
+pub fn missing_columns_text(missing: &[&str], header: &[String]) -> String {
+    let have: Vec<String> = header.iter().map(|h| clean(h)).filter(|h| !h.is_empty()).collect();
+    format!(
+        "Không tìm thấy cột bắt buộc: {}. Các tiêu đề đang đọc được: {}",
+        missing.join(", "),
+        if have.is_empty() { "(không có)".to_string() } else { have.join(" | ") }
+    )
 }
 
 /// Ghép cột theo tên tiêu đề. Thiếu cột bắt buộc thì trả lỗi liệt kê rõ các cột thiếu và các tiêu đề đang có.
@@ -405,12 +420,7 @@ pub fn map_columns(kind: Kind, header: &[String]) -> Result<Mapping, String> {
         matches.push(ColumnMatch { field: s.field, expected: s.header, found });
     }
     if !missing.is_empty() {
-        let have: Vec<String> = header.iter().map(|h| clean(h)).filter(|h| !h.is_empty()).collect();
-        return Err(format!(
-            "Không tìm thấy cột bắt buộc: {}. Các tiêu đề đang đọc được: {}",
-            missing.join(", "),
-            if have.is_empty() { "(không có)".to_string() } else { have.join(" | ") }
-        ));
+        return Err(missing_columns_text(&missing, header));
     }
     Ok(Mapping { matches })
 }
@@ -446,7 +456,7 @@ fn is_blank_row(row: &[String]) -> bool {
 }
 
 /// Tách hàng tiêu đề khỏi dữ liệu. `header_row` tính từ 1.
-fn split_header(rows: &[Vec<String>], header_row: i32) -> Result<(&[String], &[Vec<String>]), String> {
+pub fn split_header(rows: &[Vec<String>], header_row: i32) -> Result<(&[String], &[Vec<String>]), String> {
     if header_row < 1 {
         return Err("Đồng bộ ghép cột theo tên tiêu đề nên cần hàng tiêu đề (đặt từ 1 trở lên trong phần Sửa nguồn).".to_string());
     }

@@ -79,6 +79,7 @@ fn all_server_functions() -> Vec<Found> {
     files.push(root.join("ho_so").join("api.rs"));
     files.push(root.join("ho_so").join("huong_dan").join("api.rs"));
     files.push(root.join("sua_chua").join("api.rs"));
+    files.push(root.join("nang_luong").join("api.rs"));
     let mut out = Vec::new();
     for f in &files {
         scan(f, &mut out);
@@ -98,6 +99,8 @@ fn every_server_function_has_the_prefix_of_its_app() {
         } else if f.file.ends_with("sua_chua/api.rs") {
             // mọi hàm server của gói Sửa chữa thuộc app "suachua"
             Some("suachua")
+        } else if f.file.ends_with("nang_luong/api.rs") {
+            Some("nangluong")
         } else if f.file.ends_with("event_visual/api.rs") || f.file.ends_with("event_visual/api/ccdc.rs") {
             match app_of_event_fn(&f.name) {
                 Some(app) => app,

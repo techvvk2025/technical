@@ -118,6 +118,7 @@ pub async fn table(pool: &sqlx::PgPool, a: &Actor, f: &RepairFilter) -> Result<T
         rows: items.into_iter().map(row).collect(),
         widths: heads.iter().map(|h| h.1).collect(),
         centered_from: None,
+        number_cols: Vec::new(),
     })
 }
 
