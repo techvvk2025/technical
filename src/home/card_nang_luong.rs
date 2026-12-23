@@ -31,7 +31,7 @@ pub fn resource(features: FeaturesContext) -> Data {
 fn so_to(o: &OSo) -> impl IntoView {
     let so = match o.gia_tri {
         Some(v) => view! {
-            <div class="text-xl font-bold leading-[1.1] md:text-[28px]">{so_luong(v)}" "<span class="text-xs font-medium text-ui-ink-3 md:text-[13px]">{o.don_vi.clone()}</span></div>
+            <div class="text-xl font-bold leading-[1.1] md:text-[28px]">{so_luong(v.round())}" "<span class="text-xs font-medium text-ui-ink-3 md:text-[13px]">{o.don_vi.clone()}</span></div>
         }
         .into_any(),
         None => view! { <div class="text-xl font-bold leading-[1.1] text-ui-muted md:text-[28px]">"–"</div> }.into_any(),
@@ -47,7 +47,8 @@ fn dong_so_sanh(so: &[OSo], lay: fn(&OSo) -> &SoSanh) -> impl IntoView {
         .enumerate()
         .map(|(i, o)| view! { {(i > 0).then_some(" · ")}{o.ten.clone()}" "<SoSanhText phan_tram=lay(o).phan_tram /> })
         .collect_view();
-    view! { <span>{format!("So với {voi}: ")}{phan}</span> }
+    let thieu = so.iter().any(|o| o.gia_tri.is_some() && (o.thieu > 0 || (lay(o).phan_tram.is_some() && lay(o).thieu > 0)));
+    view! { <span>{format!("So với {voi}: ")}{phan}{thieu.then(|| view! { <span class="text-xs text-ui-muted">" (có ngày thiếu số liệu)"</span> })}</span> }
 }
 
 #[component]

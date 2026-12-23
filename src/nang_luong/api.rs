@@ -12,6 +12,8 @@ pub struct SoSanh {
     pub phan_tram: Option<f64>,
     /// "tháng 11", "tháng 12/2025", "quý 3"
     pub voi: String,
+    /// Số ngày kỳ kia thiếu số liệu trong khoảng đem so (phần trăm khi đó chỉ để tham khảo)
+    pub thieu: u32,
 }
 
 /// Một số kèm hai dòng so sánh.
@@ -21,6 +23,8 @@ pub struct OSo {
     pub don_vi: String,
     /// `None` = kỳ này chưa có số liệu
     pub gia_tri: Option<f64>,
+    /// Số ngày kỳ này thiếu số liệu (kỳ đang chạy: tính tới ngày có số gần nhất)
+    pub thieu: u32,
     pub ky_truoc: SoSanh,
     pub nam_truoc: SoSanh,
 }

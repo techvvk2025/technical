@@ -29,7 +29,13 @@ fn body(d: TongQuan) -> AnyView {
 
 fn o_so(o: OSo) -> impl IntoView {
     let so = if o.don_vi == "đ" { So::Tien } else { So::Luong };
-    let dong = |s: SoSanh| view! { <span><SoSanhText phan_tram=s.phan_tram />{format!(" so với {}", s.voi)}</span> };
+    let dong = |s: SoSanh| match s.phan_tram {
+        None => view! { <span class="text-ui-muted">{format!("Chưa có số liệu {} để so", s.voi)}</span> }.into_any(),
+        Some(_) => {
+            let thieu = if s.thieu > 0 { format!(" ({} thiếu {} ngày)", s.voi, s.thieu) } else { String::new() };
+            view! { <span><SoSanhText phan_tram=s.phan_tram />{format!(" so với {}", s.voi)}<span class="text-xs text-ui-muted">{thieu}</span></span> }.into_any()
+        }
+    };
     let gia_tri = match o.gia_tri {
         Some(v) => view! { <span class="text-2xl font-bold leading-[1.1] md:text-[28px]">{viet_so(v, so)}" "<span class="text-sm font-medium text-ui-ink-3">{o.don_vi}</span></span> }.into_any(),
         None => view! { <span class="text-sm text-ui-muted">"Chưa có số liệu"</span> }.into_any(),
@@ -38,6 +44,7 @@ fn o_so(o: OSo) -> impl IntoView {
         <div class="flex min-w-0 flex-col gap-1.5 rounded-xl border border-ui-line bg-ui-surface px-3.5 py-3 md:px-[18px] md:py-4">
             <span class="text-[13px] text-ui-ink-3">{o.ten}</span>
             {gia_tri}
+            {(o.gia_tri.is_some() && o.thieu > 0).then(|| view! { <span class="text-xs text-ui-warn-ink">{format!("Kỳ này thiếu số liệu {} ngày", o.thieu)}</span> })}
             {o.gia_tri.is_some().then(|| view! { <span class="flex flex-col gap-0.5 text-sm text-ui-ink-3">{dong(o.ky_truoc)}{dong(o.nam_truoc)}</span> })}
         </div>
     }

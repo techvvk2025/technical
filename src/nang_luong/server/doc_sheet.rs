@@ -153,9 +153,9 @@ pub fn doc(f: &FileNangLuong, rows: &[Vec<Value>], header_row: i32, today: Naive
         let dong = i + 1;
         let cac_o: Vec<O> = c_so.iter().map(|c| doc_so(r.get(*c))).collect();
         let nguoi_nhap = chu(r.get(c_nguoi));
-        // Dòng chưa nhập: Sheet hay điền sẵn ngày và kéo sẵn công thức, chỉ số đồng hồ còn trống
+        // Dòng chưa nhập: Sheet hay điền sẵn ngày, đơn giá và kéo sẵn công thức; chỉ số đồng hồ còn trống, tổng không có
         let chua_nhap = f.nhap.iter().all(|n| matches!(cac_o[*n], O::Trong))
-            && !cac_o.iter().any(|o| matches!(o, O::So(x) | O::Doan(x) if *x > 0.0));
+            && !matches!(cac_o[f.tong], O::So(x) | O::Doan(x) if x > 0.0);
         if chua_nhap {
             kq.dong_trong += 1;
             continue;

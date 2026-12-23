@@ -400,6 +400,14 @@ App `suachua`: yêu cầu sửa thiết bị và cơ sở vật chất (cửa, b
 - Dữ liệu: bảng `facility_repairs`, `facility_repair_events/parts/photos/settings`, `repair_categories`, `repair_areas`. Mỗi yêu cầu luôn lưu trong database và được ghi ra Google Sheet riêng theo mẫu tiêu đề (cột nhận theo tên, thiếu thì thêm ở cuối; `sheet_map.rs`); ảnh lưu ở thư mục Drive riêng. Cần quyền Người chỉnh sửa cho cả Sheet và thư mục.
 - Khác với `maintenance.repairs` (trang `/maintenance/repairs`, chỉ xem lịch sử đồng bộ từ nguồn "Sửa chữa" của `sheet_sources`).
 
+## Gói NĂNG LƯỢNG (đóng kín, 23/12/2026, migration 0039 và `migrations_nhom/so_lieu_nang_luong`)
+
+App `nangluong`: số điện, nước theo ngày, đọc từ 4 Google Sheet (Điện, Nước thủy cục, Điện W Cafe, Nước thải). App không ghi lên Sheet. Mã nằm trong `src/nang_luong/`, lộ ra qua các cửa ở `mod.rs`: `api` (`/api/nangluong/...`), `cot`, `pages`, `ui`, `http` (`GET /nang-luong/xuat`), `sync`. `tests/nang_luong_isolation.rs` canh ranh giới.
+- **Đổi, thêm cột:** chỉ sửa `src/nang_luong/cot.rs` (đọc Sheet, bảng, thẻ điện thoại, file xuất, hướng dẫn đều lấy từ đó). Số lưu thành mảng theo thứ tự khai: chỉ thêm vào cuối, không đổi thứ tự.
+- Bảng `nang_luong_ngay` (nhóm dữ liệu `so_lieu_nang_luong`, chuyển được sang database khác); nguồn là `sheet_sources` với `kind` bắt đầu bằng `energy_`; khóa đồng bộ số 6.
+- Đọc ô bằng `sheets::fetch_cells` (số thật, không phải chữ đã định dạng); `server/doc_sheet.rs` đổi thành ngày số liệu, `server/dong_bo.rs` ghi, `logic.rs` tính ô số, so sánh, biểu đồ.
+- Chờ bổ sung: Điều kiện kiểm tra, Chỉ số điện tòa nhà (`docs/giao-dien/nang-luong.md`).
+
 ## Bộ phận và ngoại lệ theo người (migration 0018, 0019)
 
 - `departments`: mỗi người thuộc tối đa một bộ phận (có thể trống); mỗi bộ phận có thể có nhiều trưởng. Trang `/my-department` cho trưởng bộ phận xem/thêm/gỡ thành viên (không đổi được vai trò, không tạo tài khoản). Tab Bộ phận ở Cài đặt (ADMIN).
@@ -452,7 +460,7 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 | `tiec` | Tiệc | Lịch tiệc | events, event_layouts, banquet_events, banquet_event_links, processed_mails | `src/event_visual/` |
 | `ho_so` | Hồ sơ | Hồ sơ | ho_so_log | `src/ho_so/` |
 | `huong_dan_van_hanh` | Hướng dẫn vận hành | Hồ sơ | (chưa có bảng) | (chưa có code) |
-| `so_lieu_nang_luong` | Số liệu năng lượng | Năng Lượng | (chưa có bảng) | (chưa có code) |
+| `so_lieu_nang_luong` | Số liệu năng lượng | Năng Lượng | nang_luong_ngay | `src/nang_luong/` |
 | `bang_dung_chung` | Bảng dùng chung | Dữ liệu chung | (chưa có bảng) | (chưa có code) |
 | `he_thong` | Tài khoản, nhật ký, khóa (không đổi tên, luôn ở database chính) | Hệ thống | users, sessions, login_attempts, departments, feature_settings, feature_user_overrides, app_settings, google_keys, app_google_keys, server_settings, data_databases, data_groups, maintenance_history, import_logs, export_logs, sheet_sources, sheet_source_issues, facility_repair_settings, ho_so_settings, _sqlx_migrations | `src/server/auth/`, `src/server/google_keys.rs`, `src/server/databases/`, `src/api/settings.rs` |
 
@@ -470,7 +478,8 @@ Database (Neon) ở xa server nên MỖI truy vấn nối tiếp cộng thêm đ
 | `lich_su_bao_tri` | Không | Khóa ngoại tới `equipment`, `users`, `sheet_sources`; `plan_page.rs`, `period.rs` đọc chung câu lệnh với `repair_log_entries`. |
 | `lich_su_sua_chua` | Không | `repair_history.rs` (UNION với phiếu yêu cầu, thiết bị), `plan_page.rs`, `period.rs` đọc chung câu lệnh. |
 | `phieu_yeu_cau` | Không | Khóa ngoại tới `equipment`, `users`, `departments`. |
-| `huong_dan_van_hanh`, `so_lieu_nang_luong`, `bang_dung_chung` | Không | Chưa có bảng. |
+| `so_lieu_nang_luong` | Được | `nang_luong_ngay` không có khóa ngoại; nguồn, nhật ký đọc và ghi riêng ở database chính (23/12/2026). |
+| `huong_dan_van_hanh`, `bang_dung_chung` | Không | Chưa có bảng. |
 | `he_thong` | Không bao giờ | Luôn ở database chính. |
 
 **Cách chạy (code):**

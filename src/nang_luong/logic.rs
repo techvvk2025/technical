@@ -64,6 +64,12 @@ fn tong(so: &TheoNgay, tu: Day, den: Day) -> Option<f64> {
     Some(it.sum())
 }
 
+/// Số ngày trong khoảng (cùng một năm) chưa có số.
+fn so_ngay_thieu(so: &TheoNgay, tu: Day, den: Day) -> u32 {
+    let ca: u32 = (tu.month..=den.month).map(|m| if m == den.month { den.day } else { days_in_month(tu.year, m) }).sum::<u32>() + 1 - tu.day;
+    ca.saturating_sub(so.range(tu..=den).count() as u32)
+}
+
 fn phan_tram(nay: Option<f64>, kia: Option<f64>) -> Option<f64> {
     match (nay, kia) {
         (Some(a), Some(b)) if b > 0.0 => Some(((a - b) * 1000.0 / b).round() / 10.0),
@@ -75,15 +81,16 @@ fn phan_tram(nay: Option<f64>, kia: Option<f64>) -> Option<f64> {
 pub fn o_so(ten: &str, don_vi: &str, so: &TheoNgay, p: Period, today: Day) -> OSo {
     let (dau, cuoi) = p.range();
     let gia_tri = tong(so, dau, cuoi);
+    let toi = match so.range(dau..=cuoi).next_back() {
+        Some((toi, _)) if p.contains(today) => *toi,
+        _ => cuoi,
+    };
     let so_voi = |kia: Period| {
         let (d, c) = kia.range();
-        let den = match so.range(dau..=cuoi).next_back() {
-            Some((toi, _)) if p.contains(today) => cung_ngay(p, kia, *toi),
-            _ => c,
-        };
-        SoSanh { phan_tram: phan_tram(gia_tri, tong(so, d, den)), voi: ten_ky(kia, p.year) }
+        let den = if toi == cuoi { c } else { cung_ngay(p, kia, toi) };
+        SoSanh { phan_tram: phan_tram(gia_tri, tong(so, d, den)), voi: ten_ky(kia, p.year), thieu: so_ngay_thieu(so, d, den) }
     };
-    OSo { ten: ten.to_string(), don_vi: don_vi.to_string(), gia_tri, ky_truoc: so_voi(ky_truoc(p)), nam_truoc: so_voi(nam_truoc(p)) }
+    OSo { ten: ten.to_string(), don_vi: don_vi.to_string(), gia_tri, thieu: so_ngay_thieu(so, dau, toi), ky_truoc: so_voi(ky_truoc(p)), nam_truoc: so_voi(nam_truoc(p)) }
 }
 
 fn ngay_thang(d: Day) -> String {
@@ -176,11 +183,14 @@ mod tests {
         }
         let o = o_so("x", "Kw", &so, thang(12, 2026), d(2026, 12, 15));
         assert_eq!(o.gia_tri, Some(1540.0));
-        assert_eq!(o.ky_truoc, SoSanh { phan_tram: Some(10.0), voi: "tháng 11".into() });
-        assert_eq!(o.nam_truoc, SoSanh { phan_tram: None, voi: "tháng 12/2025".into() });
+        assert_eq!(o.ky_truoc, SoSanh { phan_tram: Some(10.0), voi: "tháng 11".into(), thieu: 0 });
+        assert_eq!(o.nam_truoc, SoSanh { phan_tram: None, voi: "tháng 12/2025".into(), thieu: 14 });
         // tháng đã qua: so cả kỳ
         let o = o_so("x", "Kw", &so, thang(12, 2026), d(2027, 1, 5));
-        assert_eq!(o.ky_truoc.phan_tram, Some(-48.7));
+        assert_eq!((o.ky_truoc.phan_tram, o.ky_truoc.thieu, o.thieu), (Some(-48.7), 0, 17));
+        // quý đang chạy: quý này thiếu cả tháng 10
+        let o = o_so("x", "Kw", &so, Period { ky: Ky::Quarter(4), year: 2026 }, d(2026, 12, 15));
+        assert_eq!((o.thieu, o.ky_truoc.thieu), (31, 31 + 31 + 14));
         assert_eq!(o_so("x", "Kw", &so, thang(10, 2026), d(2026, 12, 15)).gia_tri, None);
     }
 

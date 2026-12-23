@@ -138,10 +138,13 @@ async fn chay_trong(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, f: &FileNa
                 "{} Cần người xác nhận: mở Quản trị → Nguồn dữ liệu → Đồng bộ app, xem trước, tick xác nhận rồi bấm Đồng bộ app. Chưa ghi gì.",
                 p.confirm_reason
             );
+            tx.rollback().await?;
             return Ok(p);
         }
     }
     if !commit {
+        // Chờ nhả khóa xong mới trả lời: bấm Đồng bộ ngay sau xem trước không bị báo "đang có lượt khác"
+        tx.rollback().await?;
         return Ok(p);
     }
 

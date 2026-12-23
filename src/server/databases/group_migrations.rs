@@ -365,6 +365,8 @@ mod tests {
             }
             checked += 1;
             let sql = std::fs::read_to_string(&f).unwrap().to_lowercase();
+            // `'equipment'` alone in quotes is a value (sheet_sources.kind), not the table
+            let sql = tables.iter().fold(sql, |s, t| s.replace(&format!("'{t}'"), "''"));
             let words: BTreeSet<&str> = sql.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).collect();
             let hit: Vec<_> = tables.iter().filter(|t| words.contains(**t)).collect();
             assert!(hit.is_empty(), "{name} nhắc tới bảng của nhóm có migrations_nhom/: {hit:?}. Viết vào migrations_nhom/<mã nhóm>/ thay vì migrations/.");
