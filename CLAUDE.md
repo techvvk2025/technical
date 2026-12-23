@@ -15,5 +15,5 @@ Dự án: app nội bộ quản lý kỹ thuật (Rust, Leptos 0.8, axum, sqlx 0
 - Repo public: không đưa ID thật, khóa, mật khẩu, email thật, tên khách thật, PDF BEO thật vào repo/docs.
 - **Không tự tạo thông tin, không báo cáo sai sự thật:** chỉ báo "đã xong" khi đã kiểm thật và ghi rõ kiểm bằng gì; đọc docs đúng chữ, chữ chưa rõ thì hỏi.
 - Lỗi ghi vào `read.md` Nhật ký lỗi; "Đã xong" chỉ khi người dùng xác nhận.
-- Code tối ưu ngay khi viết; giữ `RUSTFLAGS="--cfg erase_components"` trong `Dockerfile` (Render chỉ có 8 GB RAM khi build).
+- Code tối ưu ngay khi viết; giữ `RUSTFLAGS="--cfg erase_components"` trong `Dockerfile` (Render chỉ có 8 GB RAM khi build; người dùng chốt tổng RAM tối đa **7 GB**, phần code lớn phải đo trước khi merge).
 - **Xong mỗi phần (merge vào `main`) hoặc có câu trả lời mới của người dùng: cập nhật `docs/tien-do.md` ngay.**

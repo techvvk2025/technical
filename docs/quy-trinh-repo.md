@@ -205,7 +205,7 @@ Chia theo 3 dạng, mỗi dạng theo cấp bậc **chung → từng thẻ → t
 ### 5.1 Tối ưu khi viết code (người dùng yêu cầu 22/12/2026)
 
 - Tối ưu là yêu cầu khi viết, không phải việc làm sau khi có lỗi. Có hai cách viết cho cùng kết quả thì chọn cách tốn ít RAM/thời gian build và chạy nhanh hơn; ghi lý do chọn trong báo cáo.
-- **Build:** giữ cờ `erase_components` (Dockerfile). Render gói free chỉ có 8 GB RAM khi build; mỗi phần code lớn đo bộ nhớ build trên máy thử như `read.md` L029 (build đầy đủ `cargo leptos build --release`, `CARGO_BUILD_JOBS=1`) và ghi số đo. Còn dư dưới 2 GB so với 8 GB thì báo người dùng trước khi merge.
+- **Build:** giữ cờ `erase_components` (Dockerfile). Render gói free chỉ có 8 GB RAM khi build, **người dùng chốt 23/12/2026: tổng RAM tối đa 7 GB** (đo trên 7 GB thì không merge, phải tối ưu trước); mỗi phần code lớn đo bộ nhớ build trên máy thử như `read.md` L029 (build đầy đủ `cargo leptos build --release`, `CARGO_BUILD_JOBS=1`) và ghi số đo. Còn dư dưới 2 GB so với 8 GB thì báo người dùng trước khi merge.
 - **Thư viện mới:** chỉ thêm khi cần, bật ít tính năng nhất (`features`), chỉ cho phần dùng (`ssr` hoặc `hydrate`), và đo lại bộ nhớ build.
 - **Chạy:** truy vấn database gọn (không đọc cả bảng khi chỉ cần vài dòng, tránh gọi lặp trong vòng lặp), không tải dữ liệu người dùng không cần (cùng ý "chỉ hiện cái người dùng cần").
 
