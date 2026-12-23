@@ -717,7 +717,7 @@ Lưu ý font: chỉ dùng được font **máy đã có** hoặc font **app đã
 
 | Muốn đổi gì | Mở file | Tìm đoạn này | Sửa thành (ví dụ) | Ảnh hưởng |
 |---|---|---|---|---|
-| Tên app (thanh trên) | `src/home/config.rs` | `"TECH // VẬN HÀNH"` | `"KỸ THUẬT // KHÁCH SẠN"` | Thanh trên, mọi trang |
+| **Tên app** | `src/home/config.rs` | `APP_NAME: &str = "Quản Lý Vận Hành"` | `"Kỹ Thuật Khách Sạn"` | Một chỗ duy nhất: menu trái, thanh trên điện thoại, trang đăng nhập, tab trình duyệt, tên biểu tượng khi thêm vào màn hình chính |
 | Phụ đề cạnh tên app | `src/home/config.rs` | `"// BẢO TRÌ & SỰ KIỆN"` | `"// PHÒNG KỸ THUẬT"` | Thanh trên (ẩn trên điện thoại) |
 | Chữ góc phải chân trang chủ | `src/home/config.rs` | `FOOTER_RIGHT` | sửa chữ trong ngoặc kép | Chân trang chủ |
 | Chữ góc trái chân trang chủ | `src/home/mod.rs` | `HỆ THỐNG ỔN ĐỊNH • CẬP NHẬT` | `ĐANG HOẠT ĐỘNG • CẬP NHẬT` (giữ nguyên `{}`) | Chân trang chủ |
@@ -725,7 +725,7 @@ Lưu ý font: chỉ dùng được font **máy đã có** hoặc font **app đã
 | Tiêu đề khối trang chủ | `src/home/blocks.rs` | `title="Sắp đến hạn"` | `title="Việc sắp tới"` | Khối "Sắp đến hạn" |
 | Mục menu chính | `src/components/nav.rs` | `label: "BẢO TRÌ"` | `label: "BẢO DƯỠNG"` (không đổi `href`) | Menu chính |
 | Mục menu con BẢO TRÌ | `src/components/nav.rs` | `label: "Lịch sử"` | `label: "Thực hiện"` (không đổi `href`) | Menu con |
-| Tiêu đề tab trình duyệt | `src/app.rs` | `<Title text="Quản lý bảo trì thiết bị"/>` | `<Title text="Kỹ thuật — Vận hành"/>` | Tab trình duyệt |
+| Thứ tự thẻ mặc định | `src/components/nav.rs` | `CARD_KEYS` và `SECTIONS` | đổi chỗ các dòng ở cả hai | Trang chủ, menu của người chưa tự xếp. Từng người tự đổi ở Quản trị › Tài khoản của tôi › Thứ tự thẻ |
 
 *D. Màu chữ*
 
@@ -746,9 +746,9 @@ Lưu ý font: chỉ dùng được font **máy đã có** hoặc font **app đã
 
 ```rust
 // trước
-pub const APP_NAME: &str = "TECH // VẬN HÀNH";
+pub const APP_NAME: &str = "Quản Lý Vận Hành";
 // sau
-pub const APP_NAME: &str = "KỸ THUẬT // KHÁCH SẠN";
+pub const APP_NAME: &str = "Kỹ Thuật Khách Sạn";
 ```
 
 Chỉ sửa chữ **bên trong** ngoặc kép `"…"`; giữ nguyên ngoặc, dấu phẩy và dấu `;` cuối dòng. Các khối của trang chủ (6 thẻ số, biểu đồ tuần, Sắp đến hạn, Quá hạn, Theo nhóm, Lịch tiệc, Hoạt động gần đây) nằm ở `src/home/blocks.rs`; mỗi khối gắn với một tính năng và tự ẩn khi tính năng bị tắt — thêm/bớt khối là việc cho bot.

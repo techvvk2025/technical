@@ -71,7 +71,7 @@ pub fn LoginLogPanel() -> impl IntoView {
                         .into_any()
                     }
                     Err(e) => view! {
-                        <ErrorNotice title="Không tải được nhật ký đăng nhập." message=e.to_string() />
+                        <ErrorNotice title="Không tải được nhật ký đăng nhập." message=crate::components::ui::err_text(&e) />
                     }
                     .into_any(),
                 })

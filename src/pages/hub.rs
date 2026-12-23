@@ -59,7 +59,7 @@ pub fn HubPage() -> impl IntoView {
                                 let show = user.0.get().is_some_and(|u| sees_errors(&u));
                                 view! {
                                     <div class="mt-6">
-                                        <LoadError show=show title="Không tải được danh sách ứng dụng." message=e.to_string() />
+                                        <LoadError show=show title="Không tải được danh sách ứng dụng." message=crate::components::ui::err_text(&e) />
                                     </div>
                                 }
                                 .into_any()

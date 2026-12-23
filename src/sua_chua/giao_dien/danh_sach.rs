@@ -173,7 +173,7 @@ pub fn SuaChuaPage() -> impl IntoView {
 
         <Transition fallback=|| view! { <TableSkeleton /> }>
             {move || rows.get().map(|result| match result {
-                Err(e) => view! { <ErrorNotice title="Không tải được danh sách sửa chữa." message=e.to_string() /> }.into_any(),
+                Err(e) => view! { <ErrorNotice title="Không tải được danh sách sửa chữa." message=crate::components::ui::err_text(&e) /> }.into_any(),
                 Ok(data) => {
                     let pages = data.total_pages();
                     let current = data.page;

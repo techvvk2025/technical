@@ -1,6 +1,7 @@
 //! Cài đặt → Nguồn dữ liệu → Hồ sơ kỹ thuật (ADMIN): link Sheet, tên tab, thư mục Drive gốc, ngưỡng "sắp hết hạn", kiểm tra kết nối.
 
 use leptos::prelude::*;
+use crate::components::ui::err_text;
 use leptos::task::spawn_local;
 
 use super::api::*;
@@ -9,13 +10,6 @@ const INPUT_CLASS: &str = "h-11 w-full rounded-xl border border-white/10 bg-slat
 const LABEL_CLASS: &str = "mb-1.5 block text-xs font-medium text-slate-300";
 const SUBMIT_CLASS: &str = "h-11 rounded-xl bg-cyan-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60";
 const SECONDARY_CLASS: &str = "h-11 rounded-xl border border-white/10 px-5 text-sm text-slate-200 transition hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-60";
-
-fn err_text(e: &ServerFnError) -> String {
-    match e {
-        ServerFnError::ServerError(m) => m.clone(),
-        other => other.to_string(),
-    }
-}
 
 /// `loaded` do trang Nguồn dữ liệu tạo (cùng lý do với `SuaChuaSourcePanel`, L032).
 #[component]

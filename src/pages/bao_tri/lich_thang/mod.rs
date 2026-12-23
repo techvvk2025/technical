@@ -108,7 +108,7 @@ pub fn LichThangPage() -> impl IntoView {
                         .into_any(),
                         Err(e) => {
                             let show = errors_visible(user).await;
-                            view! { <LoadError show=show title="Không tải được lịch tháng." message=e.to_string() /> }.into_any()
+                            view! { <LoadError show=show title="Không tải được lịch tháng." message=crate::components::ui::err_text(&e) /> }.into_any()
                         }
                     }
                 })}

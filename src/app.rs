@@ -16,6 +16,8 @@ use crate::pages::{
 };
 use crate::state::{AppState, AppsContext, FeaturesContext, UserContext};
 use crate::components::toast::Toasts;
+use crate::home::config::APP_NAME;
+
 pub fn shell(options: LeptosOptions) -> impl IntoView {
     view! {
         <!DOCTYPE html>
@@ -23,6 +25,11 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
             <head>
                 <meta charset="utf-8"/>
                 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+                // Tên biểu tượng khi thêm app vào màn hình chính (iPhone, Android)
+                <meta name="apple-mobile-web-app-title" content=APP_NAME/>
+                <meta name="application-name" content=APP_NAME/>
+                // Đứng trước wasm: bọc fetch để báo mất kết nối
+                <script src="/xem/ket-noi.js"></script>
                 <AutoReload options=options.clone() />
                 <HashedStylesheet options=options.clone() id="leptos"/>
                 <HydrationScripts options/>
@@ -62,7 +69,7 @@ pub fn App() -> impl IntoView {
     let (is_routing, set_is_routing) = signal(false);
 
     view! {
-        <Title text="Quản lý bảo trì thiết bị"/>
+        <Title text=APP_NAME/>
 
         <Router set_is_routing>
             // Thanh tiến trình mảnh ở mép trên + vòng tròn xoay ở góc phải dưới khi chờ lâu

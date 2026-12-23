@@ -76,7 +76,7 @@ pub fn KeHoachNamPage() -> impl IntoView {
                         .into_any(),
                         Err(e) => {
                             let show = errors_visible(user).await;
-                            view! { <LoadError show=show title="Không tải được kế hoạch năm." message=e.to_string() /> }.into_any()
+                            view! { <LoadError show=show title="Không tải được kế hoạch năm." message=crate::components::ui::err_text(&e) /> }.into_any()
                         }
                     }
                 })}

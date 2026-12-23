@@ -4,7 +4,7 @@ use leptos_router::components::A;
 use leptos_router::hooks::use_location;
 
 use super::icons::{Icon, IconKind};
-use super::nav::{active_section, effective_tab, settings_href, sub_item_active, sub_item_exact, sub_items, sub_items_for, SECTIONS, SETTINGS_SECTION};
+use super::nav::{active_section, order_sections, effective_tab, settings_href, sub_item_active, sub_item_exact, sub_items, sub_items_for, SECTIONS, SETTINGS_SECTION};
 use crate::api::auth::logout;
 use crate::browser::hard_navigate;
 use crate::home::config::APP_NAME;
@@ -118,15 +118,17 @@ fn is_admin_user(user: UserContext) -> bool {
 
 /// Indexes into `SECTIONS` of the main items the user may see (same rules as the old top menu).
 fn visible_sections(user: UserContext, apps: AppsContext, features: FeaturesContext) -> Vec<usize> {
-    let admin = is_admin_user(user);
-    SECTIONS
+    let me = user.0.get().and_then(|r| r.ok()).flatten();
+    let admin = me.as_ref().is_some_and(|u| u.is_admin());
+    let list = SECTIONS
         .iter()
         .enumerate()
         .filter(|(_, s)| !s.admin_only || admin)
         .filter(|(_, s)| app_visible(apps, s.app))
         .filter(|(i, _)| section_has_items(*i, apps, features))
         .map(|(i, _)| i)
-        .collect()
+        .collect();
+    order_sections(list, me.map(|u| u.card_order).unwrap_or_default().as_slice())
 }
 
 /// Value of the `tab` query parameter from a raw search string such as `?tab=users&x=1`.

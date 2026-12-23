@@ -1,16 +1,10 @@
 //! Khung đăng nhập của các trang Hồ sơ kỹ thuật (`Protected`) và hàm đổi lỗi thành chữ.
 
 use leptos::prelude::*;
+pub(in crate::ho_so) use crate::components::ui::err_text;
 use leptos_router::components::Redirect;
 use crate::components::app_header::AppShell;
 use crate::state::UserContext;
-
-pub(in crate::ho_so) fn err_text(e: &ServerFnError) -> String {
-    match e {
-        ServerFnError::ServerError(m) => m.clone(),
-        other => other.to_string(),
-    }
-}
 
 /// Khung chung: thanh menu của app + nền giấy; chỉ cho người đã đăng nhập.
 #[component]

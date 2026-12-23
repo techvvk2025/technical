@@ -157,7 +157,7 @@ pub fn ThietBiPage() -> impl IntoView {
                         Ok(d) => view! { <BangThietBi data=d /> }.into_any(),
                         Err(e) => {
                             let show = errors_visible(user).await;
-                            view! { <LoadError show=show title="Không tải được danh sách thiết bị." message=e.to_string() /> }.into_any()
+                            view! { <LoadError show=show title="Không tải được danh sách thiết bị." message=crate::components::ui::err_text(&e) /> }.into_any()
                         }
                     }
                 })}
@@ -197,7 +197,7 @@ mod tests {
     use super::*;
 
     fn user(role: &str) -> Result<Option<CurrentUser>, ServerFnError> {
-        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false }))
+        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false, card_order: Vec::new() }))
     }
 
     fn features(keys: &[&str]) -> Result<Vec<String>, ServerFnError> {

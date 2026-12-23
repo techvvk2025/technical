@@ -8,6 +8,15 @@ use crate::components::equipment_table::ErrorNotice;
 use crate::components::ui::CardError;
 use crate::state::UserContext;
 
+/// Lỗi của hàm máy chủ thành câu tiếng Việt cho người dùng (dùng ở mọi trang, không hiện nguyên văn lỗi của trình duyệt).
+pub fn err_text(e: &ServerFnError) -> String {
+    match e {
+        ServerFnError::ServerError(m) => m.clone(),
+        ServerFnError::Request(_) => "Mất kết nối với máy chủ. Kiểm tra mạng rồi bấm Thử lại.".to_string(),
+        _ => "Máy chủ chưa trả lời được. Hãy tải lại trang.".to_string(),
+    }
+}
+
 /// Who sees load errors: only an Admin. A failed or missing user counts as "not an Admin".
 pub fn sees_errors(user: &Result<Option<CurrentUser>, ServerFnError>) -> bool {
     matches!(user, Ok(Some(u)) if u.is_admin())
@@ -40,8 +49,17 @@ mod tests {
             username: "u".into(),
             full_name: "U".into(),
             role: role.into(),
-            must_change_password: false,
+            must_change_password: false, card_order: Vec::new(),
         }))
+    }
+
+    #[test]
+    fn network_errors_are_shown_in_vietnamese() {
+        assert_eq!(err_text(&ServerFnError::new("Mã tiệc không hợp lệ.")), "Mã tiệc không hợp lệ.");
+        for e in [ServerFnError::Request("TypeError: Load failed".into()), ServerFnError::Deserialization("expected value".into()), ServerFnError::Response("x".into())] {
+            let t = err_text(&e);
+            assert!(!t.contains("TypeError") && !t.contains("error") && !t.contains("expected"), "{t}");
+        }
     }
 
     #[test]

@@ -177,7 +177,7 @@ pub fn DataSourcesPanel() -> impl IntoView {
                                     .into_any()
                                 }
                             }
-                            Err(e) => view! { <ErrorNotice title="Không tải được danh sách nguồn." message=e.to_string() /> }.into_any(),
+                            Err(e) => view! { <ErrorNotice title="Không tải được danh sách nguồn." message=crate::components::ui::err_text(&e) /> }.into_any(),
                         }
                     })}
                 </Transition>

@@ -9,12 +9,6 @@ fn map_user(user: crate::server::auth::users::AuthUser) -> UserInfo {
     }
 }
 
-/// Đọc phiên đăng nhập chung của toàn ứng dụng (cookie md_session).
-pub async fn current_user() -> Result<Option<UserInfo>, ServerFnError> {
-    let user = crate::api::auth::request_user().await?;
-    Ok(user.map(map_user))
-}
-
 pub async fn require_user() -> Result<UserInfo, ServerFnError> {
     let user = crate::api::auth::request_user()
         .await?

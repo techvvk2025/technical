@@ -86,7 +86,7 @@ pub(super) fn KhoiMail(
         <Transition fallback=|| view! { <p class="m-0 py-2 text-[13px] text-ui-muted">"Đang tải…"</p> }>
             {move || Suspend::new(async move {
                 match mail.await {
-                    Err(e) => view! { <p class=ERROR_BOX role="alert">{format!("Không tải được cấu hình mail. {e}")}</p> }.into_any(),
+                    Err(e) => view! { <p class=ERROR_BOX role="alert">{format!("Không tải được cấu hình mail. {}", crate::components::ui::err_text(&e))}</p> }.into_any(),
                     Ok(v) => {
                         let (pill_class, pill_text) = status_pill(&v);
                         let configured = v.configured;

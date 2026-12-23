@@ -38,7 +38,7 @@ pub(super) fn CardActionHost(id: String, action: CardAction, options: Option<Opt
     view! {
         <Suspense fallback=|| ()>
             {move || data.get().map(|r| match r {
-                Err(e) => view! { <Modal title="Không tải được yêu cầu" on_close=on_close><ErrorNotice message=e.to_string() /></Modal> }.into_any(),
+                Err(e) => view! { <Modal title="Không tải được yêu cầu" on_close=on_close><ErrorNotice message=crate::components::ui::err_text(&e) /></Modal> }.into_any(),
                 Ok(None) => view! { <Modal title="Không tìm thấy yêu cầu" on_close=on_close><p class="text-sm text-slate-300">"Không tìm thấy yêu cầu (có thể bạn không có quyền xem)."</p></Modal> }.into_any(),
                 Ok(Some(d)) => match action {
                     CardAction::Claim => view! { <ClaimModal detail=d on_close=on_close on_done=on_done /> }.into_any(),

@@ -50,3 +50,7 @@ html.tx-mo, html.tx-mo body{ overflow: hidden; }
 /* bảng tính: nút phóng nằm trên dãy sheet */
 .tx-vo:has(.tx-tab) .tx-zoom{ bottom: 52px; }
 .tx-man .tx-zoom{ position: fixed; }
+
+/* Thanh báo mất kết nối (ket-noi.js), nằm trên cùng mọi thứ */
+.kn-thanh{ position: fixed; left: 12px; right: 12px; top: max(12px, env(safe-area-inset-top)); z-index: 9999; display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 640px; margin: 0 auto; padding: 10px 12px 10px 16px; border: 1px solid #e8c98a; border-radius: 12px; background: #fdf3dc; color: #5c4308; font-size: 14px; line-height: 1.4; box-shadow: 0 10px 30px rgba(22,32,42,.2); }
+.kn-thanh button{ flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #115e63; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }

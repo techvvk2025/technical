@@ -373,6 +373,20 @@ pub async fn list_users(pool: &PgPool) -> Result<Vec<UserSummary>, sqlx::Error> 
         .collect())
 }
 
+/// Thứ tự thẻ đã lưu. Lỗi đọc thì dùng mặc định: chỉ là cách sắp xếp, không được làm hỏng việc mở app.
+pub async fn card_order(pool: &PgPool, id: Uuid) -> Vec<String> {
+    sqlx::query_scalar::<_, Option<Vec<String>>>("SELECT thu_tu_the FROM users WHERE id = $1").bind(id).fetch_one(pool).await.unwrap_or_else(|e| {
+        eprintln!("Không đọc được thứ tự thẻ: {e}");
+        None
+    })
+    .unwrap_or_default()
+}
+
+/// `keys` rỗng = xóa lựa chọn, về mặc định.
+pub async fn save_card_order(pool: &PgPool, id: Uuid, keys: &[String]) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE users SET thu_tu_the = $2 WHERE id = $1").bind(id).bind((!keys.is_empty()).then_some(keys)).execute(pool).await.map(|_| ())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

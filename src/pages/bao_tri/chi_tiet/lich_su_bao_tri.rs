@@ -48,7 +48,7 @@ pub fn LichSuBaoTri(log: Result<Vec<MaintenanceLogItem>, ServerFnError>, show_er
         Ok(items) => view! { <Frame><Entries items=items /></Frame> }.into_any(),
         Err(e) => view! {
             <Frame>
-                <LoadError show=show_errors title="Không tải được lịch sử bảo trì." message=e.to_string() />
+                <LoadError show=show_errors title="Không tải được lịch sử bảo trì." message=crate::components::ui::err_text(&e) />
             </Frame>
         }
         .into_any(),

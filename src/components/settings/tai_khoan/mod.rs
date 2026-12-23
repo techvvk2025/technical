@@ -1,6 +1,7 @@
-//! Thẻ "Tài khoản của tôi" (mọi vai trò): thông tin tài khoản + đổi mật khẩu ngay trong thẻ.
+//! Thẻ "Tài khoản của tôi" (mọi vai trò): thông tin tài khoản + đổi mật khẩu ngay trong thẻ + thứ tự thẻ.
 
 pub mod doi_mat_khau;
+mod thu_tu_the;
 
 use leptos::prelude::*;
 
@@ -14,6 +15,7 @@ use doi_mat_khau::DoiMatKhauForm;
 pub fn TaiKhoanCuaToi(user: CurrentUser) -> impl IntoView {
     let role_text = role_label(&user.role);
     let mine = Resource::new(|| (), |_| my_department());
+    let me = user.clone();
     let editing = RwSignal::new(false);
     let toasts = expect_context::<Toasts>();
     let on_done = Callback::new(move |_| {
@@ -75,5 +77,6 @@ pub fn TaiKhoanCuaToi(user: CurrentUser) -> impl IntoView {
                 {move || editing.get().then(|| view! { <DoiMatKhauForm on_done=on_done on_cancel=on_cancel light=true /> })}
             </div>
         </div>
+        <thu_tu_the::ThuTuThe user=me />
     }
 }

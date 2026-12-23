@@ -318,11 +318,6 @@ pub struct ScanReport {
     pub messages: Vec<String>,
 }
 
-#[server(name = EventCurrentUser)]
-pub async fn current_user() -> Result<Option<UserInfo>, ServerFnError> {
-    crate::event_visual::server::auth::current_user().await
-}
-
 #[server(prefix = "/api/events")]
 pub async fn load_week(year: Option<i32>, week: Option<u32>) -> Result<WeekView, ServerFnError> {
     crate::event_visual::server::auth::require_user().await?;

@@ -25,7 +25,7 @@ pub fn AuditPanel() -> impl IntoView {
                     page.get().map(|result| match result {
                         Ok(data) => view! { <AuditTable data=data filter=filter /> }.into_any(),
                         Err(e) => view! {
-                            <ErrorNotice title="Không tải được nhật ký." message=e.to_string() />
+                            <ErrorNotice title="Không tải được nhật ký." message=crate::components::ui::err_text(&e) />
                         }
                         .into_any(),
                     })

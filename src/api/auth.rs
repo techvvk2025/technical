@@ -8,6 +8,9 @@ pub struct CurrentUser {
     pub full_name: String,
     pub role: String,
     pub must_change_password: bool,
+    /// Thứ tự thẻ người này đã lưu (khóa ứng dụng); rỗng = mặc định. Xếp bằng `components::nav::card_order`.
+    #[serde(default)]
+    pub card_order: Vec<String>,
 }
 
 fn first_upper(word: &str) -> String {
@@ -225,12 +228,28 @@ pub async fn allowed_features(user: &crate::server::auth::users::AuthUser) -> Re
 #[server(name = GetCurrentUser)]
 pub async fn current_user() -> Result<Option<CurrentUser>, ServerFnError> {
     let user = request_user().await?;
+    let card_order = match &user {
+        Some(u) => crate::server::auth::users::card_order(crate::server::db::pool(), u.id).await,
+        None => Vec::new(),
+    };
     Ok(user.map(|u| CurrentUser {
         username: u.username,
         full_name: u.full_name,
         role: u.role.as_str().to_string(),
         must_change_password: u.must_change_password,
+        card_order,
     }))
+}
+
+/// Lưu thứ tự thẻ của chính người đang đăng nhập. `order`: khóa ứng dụng cách nhau bằng dấu phẩy; rỗng = về mặc định.
+#[server]
+pub async fn save_card_order(order: String) -> Result<(), ServerFnError> {
+    let user = require_user().await?;
+    let keys: Vec<String> = order.split(',').filter(|k| !k.is_empty()).map(String::from).collect();
+    if keys.iter().any(|k| !crate::components::nav::CARD_KEYS.contains(&k.as_str())) {
+        return Err(ServerFnError::new("Thứ tự thẻ không hợp lệ."));
+    }
+    crate::server::auth::users::save_card_order(crate::server::db::pool(), user.id, &keys).await.map_err(db_error)
 }
 
 /// Người đang đăng nhập có phải admin gốc không (để ẩn/hiện tab Cài đặt; máy chủ vẫn tự kiểm tra ở từng thao tác).
@@ -414,6 +433,7 @@ mod tests {
             full_name: full_name.into(),
             role: role.into(),
             must_change_password: false,
+            card_order: Vec::new(),
         }
     }
 

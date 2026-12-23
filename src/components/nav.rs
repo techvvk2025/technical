@@ -26,6 +26,32 @@ pub const SECTIONS: [Section; 7] = [
     Section { label: "QUẢN TRỊ", href: "/settings", admin_only: false, app: None, icon: IconKind::Settings },
 ];
 
+/// Khóa các ứng dụng có thẻ, theo thứ tự mặc định. Mỗi người đổi được thứ tự của mình (Tài khoản của tôi › Thứ tự thẻ).
+pub const CARD_KEYS: [&str; 5] = ["maintenance", "suachua", "events", "hoso", "nangluong"];
+
+/// Thứ tự thẻ của một người: các khóa đã lưu còn dùng, rồi đến các khóa chưa có trong bản lưu (ứng dụng mới thêm).
+pub fn card_order(saved: &[String]) -> Vec<&'static str> {
+    let mut out: Vec<&'static str> = Vec::with_capacity(CARD_KEYS.len());
+    for s in saved {
+        if let Some(k) = CARD_KEYS.iter().find(|k| *k == s).filter(|k| !out.contains(k)) {
+            out.push(k);
+        }
+    }
+    out.extend(CARD_KEYS.iter().filter(|k| !saved.iter().any(|s| s == *k)));
+    out
+}
+
+/// Xếp các mục chính (vị trí trong `SECTIONS`) theo thứ tự thẻ: TRANG CHỦ luôn đầu, QUẢN TRỊ luôn cuối.
+pub fn order_sections(mut sections: Vec<usize>, saved: &[String]) -> Vec<usize> {
+    let order = card_order(saved);
+    sections.sort_by_key(|i| match SECTIONS[*i].app {
+        Some(app) => 1 + order.iter().position(|k| *k == app).unwrap_or(order.len()),
+        None if *i == SETTINGS_SECTION => usize::MAX,
+        None => 0,
+    });
+    sections
+}
+
 pub struct SubItem {
     pub label: &'static str,
     pub href: &'static str,
@@ -196,6 +222,17 @@ pub fn is_active(current: &str, href: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn card_order_keeps_saved_order_and_adds_missing() {
+        let v = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(card_order(&[]), CARD_KEYS);
+        assert_eq!(card_order(&v(&["events", "xyz", "events", "maintenance"])), ["events", "maintenance", "suachua", "hoso", "nangluong"]);
+        assert_eq!(order_sections((0..7).collect(), &[]), [0, 1, 2, 3, 4, 5, 6]);
+        assert_eq!(order_sections(vec![0, 1, 3, 5, 6], &v(&["nangluong", "events"])), [0, 5, 3, 1, 6]);
+        let apps: Vec<_> = SECTIONS.iter().filter_map(|s| s.app).collect();
+        assert_eq!(apps, CARD_KEYS);
+    }
 
     #[test]
     fn active_section_by_path() {

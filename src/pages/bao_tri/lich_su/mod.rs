@@ -150,7 +150,7 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                         // Only an Admin sees the error frame; everyone else gets an empty area (Tuấn msg 20922).
                         Err(e) => {
                             let show = errors_visible(user).await;
-                            view! { <LoadError show=show title="Không tải được Lịch sử bảo trì." message=e.to_string() /> }.into_any()
+                            view! { <LoadError show=show title="Không tải được Lịch sử bảo trì." message=crate::components::ui::err_text(&e) /> }.into_any()
                         }
                     }
                 })}
@@ -227,7 +227,7 @@ mod tests {
     use super::*;
 
     fn user(role: &str) -> Result<Option<CurrentUser>, ServerFnError> {
-        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false }))
+        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false, card_order: Vec::new() }))
     }
 
     fn features(keys: &[&str]) -> Result<Vec<String>, ServerFnError> {

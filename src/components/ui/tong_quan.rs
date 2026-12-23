@@ -87,7 +87,7 @@ where
                         Ok(None) => view! { <p class="text-sm text-ui-muted">"Bạn không có quyền xem trang này."</p> }.into_any(),
                         Err(e) => {
                             let show = errors_visible(user).await;
-                            view! { <LoadError show=show title="Không tải được số liệu." message=e.to_string() /> }.into_any()
+                            view! { <LoadError show=show title="Không tải được số liệu." message=crate::components::ui::err_text(&e) /> }.into_any()
                         }
                     }
                 })}

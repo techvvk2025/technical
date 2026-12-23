@@ -3,6 +3,7 @@
 
 use leptos::form::ActionForm;
 use leptos::prelude::*;
+use crate::components::ui::err_text;
 
 use crate::components::ui::DateInput;
 
@@ -12,13 +13,6 @@ const LABEL_CLASS: &str = "mb-1.5 block text-xs font-medium text-slate-300";
 const SUBMIT_CLASS: &str = "h-11 rounded-xl bg-cyan-400 px-5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60";
 const SECONDARY_CLASS: &str = "h-11 rounded-xl border border-white/10 px-5 text-sm text-slate-200 transition hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-60";
 const ERROR_CLASS: &str = "rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-sm text-rose-200";
-
-fn err_text(e: &ServerFnError) -> String {
-    match e {
-        ServerFnError::ServerError(m) => m.clone(),
-        other => other.to_string(),
-    }
-}
 
 /// Báo cáo sau khi quét: số liệu và các dòng thông báo; hoặc lỗi.
 fn report_view(r: Result<ScanReport, ServerFnError>) -> AnyView {
@@ -125,7 +119,7 @@ pub fn MatchPanel() -> impl IntoView {
                                 .into_any()
                         }
                         Err(e) => {
-                            view! { <p class="text-sm text-rose-300">{e.to_string()}</p> }.into_any()
+                            view! { <p class="text-sm text-rose-300">{crate::components::ui::err_text(&e)}</p> }.into_any()
                         }
                     })
                 }}

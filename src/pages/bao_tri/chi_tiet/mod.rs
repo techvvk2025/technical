@@ -98,7 +98,7 @@ fn ChiTiet(code: String) -> impl IntoView {
                         }
                         .into_any(),
                         Err(e) => view! {
-                            <LoadError show=sees_errors(&u) title="Không tải được thiết bị." message=e.to_string() />
+                            <LoadError show=sees_errors(&u) title="Không tải được thiết bị." message=crate::components::ui::err_text(&e) />
                         }
                         .into_any(),
                     }

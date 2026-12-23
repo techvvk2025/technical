@@ -25,7 +25,7 @@ pub fn CanXuLyCaiDatPage() -> impl IntoView {
                     match data.await {
                         _ if !admin => view! { <p class="text-sm">"Trang này chỉ dành cho Admin."</p> }.into_any(),
                         Ok(s) => view! { <Form saved=s /> }.into_any(),
-                        Err(e) => view! { <p class="text-sm text-ui-danger">{format!("Không tải được cài đặt. {e}")}</p> }.into_any(),
+                        Err(e) => view! { <p class="text-sm text-ui-danger">{format!("Không tải được cài đặt. {}", crate::components::ui::err_text(&e))}</p> }.into_any(),
                     }
                 })}
             </Suspense>
@@ -70,7 +70,7 @@ fn Form(saved: TodoSettings) -> impl IntoView {
                     let _ = saved.try_set(next);
                 }
                 Err(ServerFnError::ServerError(m)) => toasts.push(false, m),
-                Err(e) => toasts.push(false, e.to_string()),
+                Err(e) => toasts.push(false, crate::components::ui::err_text(&e)),
             }
             let _ = busy.try_set(false);
         });

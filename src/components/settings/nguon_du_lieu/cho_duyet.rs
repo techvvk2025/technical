@@ -92,7 +92,7 @@ pub(super) fn ChoDuyetPanel(ds: Resource<Result<ChoDuyetData, ServerFnError>>, r
                             <BangCho items=d.items loc=loc nhom_dlc=nhom_dlc chon=chon busy=busy on_lam=Callback::new(move |v| { lam.dispatch(v); }) />
                         }
                         .into_any(),
-                        Err(e) => view! { <ErrorNotice title="Không tải được danh sách chờ duyệt." message=e.to_string() /> }.into_any(),
+                        Err(e) => view! { <ErrorNotice title="Không tải được danh sách chờ duyệt." message=crate::components::ui::err_text(&e) /> }.into_any(),
                     }
                 })}
             </Transition>

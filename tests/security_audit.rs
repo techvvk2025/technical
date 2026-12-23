@@ -30,6 +30,7 @@ const USER: &[&str] = &[
     "home_recent_activity",
     "period_years",
     "can_xu_ly",
+    "save_card_order", // ghi duy nhất cột thứ tự thẻ của chính người gọi
 ];
 
 /// Editor và Admin: GHI dữ liệu bảo trì.

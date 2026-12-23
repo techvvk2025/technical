@@ -121,7 +121,7 @@ pub fn DepartmentsPanel() -> impl IntoView {
                     }
                     .into_any()
                 }
-                Err(e) => view! { <ErrorNotice title="Không tải được danh sách bộ phận." message=e.to_string() /> }.into_any(),
+                Err(e) => view! { <ErrorNotice title="Không tải được danh sách bộ phận." message=crate::components::ui::err_text(&e) /> }.into_any(),
             })}
         </Transition>
 

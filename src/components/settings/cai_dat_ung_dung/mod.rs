@@ -92,7 +92,7 @@ pub fn AppsPanel() -> impl IntoView {
                             }
                         }
                         Ok(None) => ().into_any(),
-                        Err(e) => view! { <ErrorNotice title="Không xem thử được." message=e.to_string() /> }.into_any(),
+                        Err(e) => view! { <ErrorNotice title="Không xem thử được." message=crate::components::ui::err_text(&e) /> }.into_any(),
                     }
                 })}
             </Transition>
@@ -104,7 +104,7 @@ pub fn AppsPanel() -> impl IntoView {
                         let data = scope.await;
                         match items {
                             Ok(items) => view! { <NoiDung tab=tab items=items scope=data actions=actions /> }.into_any(),
-                            Err(e) => view! { <ErrorNotice title="Không tải được danh sách ứng dụng." message=e.to_string() /> }.into_any(),
+                            Err(e) => view! { <ErrorNotice title="Không tải được danh sách ứng dụng." message=crate::components::ui::err_text(&e) /> }.into_any(),
                         }
                     })
                 }}

@@ -24,7 +24,7 @@ pub(super) fn DetailModal(id: String, title: String, on_close: Callback<()>, on_
         <Modal title=title on_close=on_close wide=true>
             <Suspense fallback=|| view! { <p class="text-sm text-slate-400">"Đang tải…"</p> }>
                 {move || data.get().map(|r| match r {
-                    Err(e) => view! { <ErrorNotice message=e.to_string() /> }.into_any(),
+                    Err(e) => view! { <ErrorNotice message=crate::components::ui::err_text(&e) /> }.into_any(),
                     Ok(None) => view! { <p class="text-sm text-slate-300">"Không tìm thấy yêu cầu (có thể bạn không có quyền xem)."</p> }.into_any(),
                     Ok(Some(d)) => {
                         let a = d.allowed;

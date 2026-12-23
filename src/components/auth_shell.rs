@@ -18,10 +18,7 @@ pub fn AuthShell(
                     <div class="flex size-11 items-center justify-center rounded-2xl bg-cyan-400 text-slate-950">
                         <Icon kind=IconKind::Equipment />
                     </div>
-                    <div class="leading-tight">
-                        <p class="text-sm font-semibold text-white">"Bảo trì thiết bị"</p>
-                        <p class="text-xs text-slate-400">"Maintenance Dashboard"</p>
-                    </div>
+                    <p class="text-base font-semibold text-white">{crate::home::config::APP_NAME}</p>
                 </div>
                 <h1 class="text-2xl font-semibold tracking-tight text-white">{title}</h1>
                 <p class="mb-6 mt-1 text-sm text-slate-400">{subtitle}</p>

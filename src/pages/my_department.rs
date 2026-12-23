@@ -53,7 +53,7 @@ fn AddMemberModal(on_close: Callback<()>, on_done: Callback<()>) -> impl IntoVie
                     Err(e) => {
                         // Only an Admin sees a load error (TASK-161); everyone else gets an empty area
                         let show = user.0.get().map(|u| sees_errors(&u)).unwrap_or(false);
-                        view! { <LoadError show=show title="Không tải được danh sách." message=e.to_string() /> }.into_any()
+                        view! { <LoadError show=show title="Không tải được danh sách." message=crate::components::ui::err_text(&e) /> }.into_any()
                     }
                 })}
             </Transition>
@@ -173,7 +173,7 @@ pub fn MyDepartmentPage() -> impl IntoView {
                     .into_any()
                 }
                 Ok(None) => view! { <p class="text-sm text-slate-400">"Bạn chưa thuộc bộ phận nào. Liên hệ Admin để được xếp vào bộ phận."</p> }.into_any(),
-                Err(e) => view! { <p class=ERROR_CLASS role="alert">{e.to_string()}</p> }.into_any(),
+                Err(e) => view! { <p class=ERROR_CLASS role="alert">{crate::components::ui::err_text(&e)}</p> }.into_any(),
             })}
         </Suspense>
     }

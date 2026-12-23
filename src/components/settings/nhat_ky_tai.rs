@@ -62,7 +62,7 @@ pub fn ExportLogPanel() -> impl IntoView {
                         .into_any()
                     }
                     Err(e) => view! {
-                        <ErrorNotice title="Không tải được nhật ký tải dữ liệu." message=e.to_string() />
+                        <ErrorNotice title="Không tải được nhật ký tải dữ liệu." message=crate::components::ui::err_text(&e) />
                     }
                     .into_any(),
                 })

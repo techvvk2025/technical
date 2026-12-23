@@ -178,7 +178,7 @@ pub fn AccountsPanel() -> impl IntoView {
                         .into_any()
                     }
                     Err(e) => view! {
-                        <ErrorNotice title="Không tải được danh sách tài khoản." message=e.to_string() />
+                        <ErrorNotice title="Không tải được danh sách tài khoản." message=crate::components::ui::err_text(&e) />
                     }
                     .into_any(),
                 })

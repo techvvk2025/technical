@@ -2,6 +2,7 @@
 //! kiểm tra dữ liệu + "Đồng bộ app" (Sheet → app) / "Đồng bộ sheet" (app → Sheet), và danh sách hạng mục dùng trong form báo sửa (S3: đã bỏ danh mục Khu vực; bảng `repair_areas` giữ nguyên dữ liệu cũ).
 
 use leptos::prelude::*;
+use crate::components::ui::err_text;
 use leptos::task::spawn_local;
 
 use super::api::*;
@@ -21,13 +22,6 @@ fn interval_label(m: i32) -> String {
         m if m < 1440 => format!("Mỗi {} giờ", m / 60),
         1440 => "Mỗi ngày".to_string(),
         m => format!("Mỗi {} ngày", m / 1440),
-    }
-}
-
-fn err_text(e: &ServerFnError) -> String {
-    match e {
-        ServerFnError::ServerError(m) => m.clone(),
-        other => other.to_string(),
     }
 }
 

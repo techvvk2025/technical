@@ -25,7 +25,7 @@ pub use dialog::{close_on_escape, Dialog, DialogActions, DialogSize};
 pub use export_buttons::ExportButtons;
 pub use theo_quyen::TheoQuyen;
 pub use filter_box::{FilterBox, FilterBoxPlaceholder};
-pub use load_error::{errors_visible, sees_errors, CardLoadError, LoadError};
+pub use load_error::{err_text, errors_visible, sees_errors, CardLoadError, LoadError};
 pub use missing_groups::MissingGroups;
 pub use nut_an_hien::NutAnHien;
 pub use period::{Ky, Period, PeriodQuery};
