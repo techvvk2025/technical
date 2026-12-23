@@ -405,7 +405,7 @@ pub async fn suachua_list(filter: RepairFilter) -> Result<RepairRows, ServerFnEr
 
 /// Việc cho ô "Cần xử lý hôm nay" ở Trang chủ (chỉ gọi trong server).
 #[cfg(feature = "ssr")]
-pub use crate::sua_chua::server::tong_quan::viec_hom_nay;
+pub use crate::sua_chua::server::tong_quan::{bong_bong, viec_hom_nay};
 
 /// Trang Tổng quan (`/sua-chua/tong-quan`): số hiện tại giống thẻ ở Trang chủ; "Đã đóng" và "Mới báo" theo kỳ.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

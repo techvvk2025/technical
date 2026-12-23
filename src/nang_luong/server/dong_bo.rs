@@ -223,6 +223,16 @@ pub async fn chay_du_lieu(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, rows
     ket_qua
 }
 
+/// Bong bóng thông báo: nguồn Năng Lượng bắt đầu đồng bộ lỗi sau `tu` và vẫn đang lỗi.
+pub async fn bong_bong(tu: chrono::DateTime<chrono::Utc>) -> Result<i64, leptos::prelude::ServerFnError> {
+    sqlx::query_scalar("SELECT count(*) FROM sheet_sources WHERE is_active AND fail_since > $1 AND kind = ANY($2)")
+        .bind(tu)
+        .bind(crate::nang_luong::cot::KINDS.map(String::from).to_vec())
+        .fetch_one(crate::server::db::pool())
+        .await
+        .map_err(|e| leptos::prelude::ServerFnError::new(e.to_string()))
+}
+
 /// Đọc Sheet của nguồn rồi chạy. Dùng cho cả nút bấm và bộ lập lịch.
 pub async fn chay_nguon(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, commit: bool, xac_nhan: bool, tu_dong: bool) -> Result<SyncPreview, SyncError> {
     let loi = |e: SheetError| {

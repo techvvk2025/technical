@@ -544,7 +544,7 @@ pub async fn events_summary() -> Result<Option<EventsSummary>, ServerFnError> {
 
 /// Việc cho ô "Cần xử lý hôm nay" ở Trang chủ (chỉ gọi trong server).
 #[cfg(feature = "ssr")]
-pub use crate::event_visual::server::tong_quan::viec_hom_nay;
+pub use crate::event_visual::server::tong_quan::{bong_bong, viec_hom_nay};
 
 /// Số ngày giữ file BEO và layout kể từ ngày tiệc (người dùng 23/12/2026: xoá file, giữ thông tin).
 pub const FILE_GIU_NGAY: i64 = 30;

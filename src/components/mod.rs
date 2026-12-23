@@ -11,6 +11,7 @@ pub mod format;
 pub mod icons;
 pub mod layout;
 pub mod modal;
+pub mod bong_bong;
 pub mod mua;
 pub mod nav;
 pub mod page;

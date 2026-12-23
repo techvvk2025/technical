@@ -5,6 +5,7 @@ use leptos::prelude::*;
 
 use super::chon_bo_phan::ChonBoPhan;
 use super::chung::{next_roles, Actions, ScopeData, Switch, CHECK_CLASS};
+use super::nguoi_nhan::NutNguoiNhan;
 use super::thu_tu::{dept_summary, AppTab};
 use crate::api::apps::{set_app_enabled, set_app_roles, set_feature_departments, AppAdminItem};
 use crate::api::equipment::MutationResult;
@@ -67,6 +68,8 @@ pub(super) fn HangUngDung(tab: AppTab, item: AppAdminItem, scope: ScopeData, act
         });
     });
 
+    let nhan = scope.nhan.iter().find(|n| n.app == key).cloned();
+    let scope_nhan = scope.clone();
     let toggle_key = key.clone();
     let on_toggle = Callback::new(move |_| {
         let key = toggle_key.clone();
@@ -86,6 +89,12 @@ pub(super) fn HangUngDung(tab: AppTab, item: AppAdminItem, scope: ScopeData, act
                     <span class="text-ui-muted">"Bộ phận"</span>
                     <ChonBoPhan label=label departments=scope.departments.clone() initial=initial busy=busy on_save=on_save align_end=true />
                 </span>
+                {nhan.map(|n| view! {
+                    <span class="flex items-center gap-1.5">
+                        <span class="text-ui-muted">"Thông báo"</span>
+                        <NutNguoiNhan ten=app_name nhan=n scope=scope_nhan busy=busy actions=actions />
+                    </span>
+                })}
                 <span class="flex items-center gap-1.5">
                     <span class="text-ui-muted">{if enabled { "Đang bật" } else { "Đang tắt" }}</span>
                     <Switch on=enabled busy=busy on_click=on_toggle label=format!("Bật/tắt {app_name}") />

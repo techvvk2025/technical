@@ -12,7 +12,7 @@ fn app_of_api_file(file: &str) -> Option<Option<&'static str>> {
         "annual.rs" | "dashboard.rs" | "equipment.rs" | "history.rs" | "import.rs" | "maintenance_overview.rs" | "maintenance_summary.rs" | "monthly.rs" | "repair_history.rs" | "sheet_sync.rs" => {
             Some("maintenance")
         }
-        "auth.rs" | "settings.rs" | "google_keys.rs" | "databases.rs" | "sheet_sources.rs" | "ghi_sheet.rs" | "apps.rs" | "departments.rs" | "period.rs" | "can_xu_ly.rs" | "du_lieu_chung.rs" | "mua.rs" => None,
+        "auth.rs" | "settings.rs" | "google_keys.rs" | "databases.rs" | "sheet_sources.rs" | "ghi_sheet.rs" | "apps.rs" | "departments.rs" | "period.rs" | "can_xu_ly.rs" | "du_lieu_chung.rs" | "mua.rs" | "bong_bong.rs" => None,
         _ => return None,
     })
 }

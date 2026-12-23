@@ -107,6 +107,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 23/12 | Tô màu theo nội dung ở thẻ Trang chủ và 5 trang Tổng quan, tên mục trên số dưới, bỏ dòng 60 ngày ở thẻ Hồ sơ (L042); quy tắc màu bắt buộc cho app mới + test; 750 test qua, 0 hỏng, 5 bỏ qua; xem trên app thử, máy tính + khung iPhone, dữ liệu giả; chưa đo lại RAM build (chỉ đổi giao diện, bản ngay trước đo 5.063 MB) | nhánh `trang-chu-mau` |
 | 23/12 | Giảm thời gian chờ database ở Trang chủ, MAINTENANCE REQUIRED, Danh sách thiết bị; pool 5 → 10 (L043, có số đo); 750 test qua, 0 hỏng, 5 bỏ qua; chưa đo trên Render + Neon | nhánh `nhanh-hon` |
 | 23/12 | Giao diện theo cỡ màn hình (máy tính bảng, màn hình lớn), hiệu ứng nổi khối toàn app, biểu đồ tô màu theo mức, file `docs/giao-dien/tieu-chuan-thiet-ke.md`, sửa menu "⋯" bị che (L044), giao diện theo mùa (bật tắt, thêm ngày lễ), trang đăng nhập sáng nổi khối; người dùng xem ảnh và chốt | đã merge `main` (nhánh `man-hinh`) |
+| 23/12 | Bong bóng thông báo theo ứng dụng và tài khoản, migration `0048` (đã merge dev `main`): 760 test qua, 0 hỏng, 5 bỏ qua; chạy thử trên app thật bằng dữ liệu giả; RAM bản phát hành chưa đo |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

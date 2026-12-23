@@ -11,6 +11,7 @@ mod dau_trang;
 mod hang_ung_dung;
 mod khoi_dien_thoai;
 mod ngoai_le;
+mod nguoi_nhan;
 mod o_ung_dung;
 mod theo_mua;
 mod thu_tu;
@@ -46,6 +47,7 @@ pub fn AppsPanel() -> impl IntoView {
                 departments: list_departments().await.unwrap_or_default(),
                 overrides: list_feature_overrides().await.unwrap_or_default(),
                 accounts: list_accounts().await.unwrap_or_default(),
+                nhan: crate::api::bong_bong::bong_bong_nguoi_nhan().await.unwrap_or_default(),
             }
         },
     );

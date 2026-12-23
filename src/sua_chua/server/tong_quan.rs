@@ -44,6 +44,13 @@ pub async fn viec_hom_nay(user: &AuthUser, kinds: &[&str]) -> Result<Vec<TodoIte
     Ok(tabs.iter().zip(tab_kinds).flat_map(|(items, k)| items.iter().filter_map(move |i| todo(i, k, kinds, today))).collect())
 }
 
+/// Bong bóng thông báo: số phiếu được xem có thay đổi do người khác làm sau `tu`.
+pub async fn bong_bong(user: &AuthUser, tu: chrono::DateTime<chrono::Utc>) -> Result<i64, ServerFnError> {
+    let main = crate::server::db::pool();
+    let loi = |e: sqlx::Error| ServerFnError::new(e.to_string());
+    repo::dem_moi(main, &service::actor(user).await.map_err(loi)?, tu).await.map_err(loi)
+}
+
 fn todo(i: &RepairItem, tab_kind: &str, kinds: &[&str], today: NaiveDate) -> Option<TodoItem> {
     let due = NaiveDateTime::parse_from_str(&i.reported_at, "%d/%m/%Y %H:%M").ok()? + chrono::Duration::days(logic::limit_days(&i.priority));
     let (status, tone) = if i.age_level == 2 && kinds.contains(&"suachua.overdue") {

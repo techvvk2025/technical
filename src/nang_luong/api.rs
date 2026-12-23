@@ -3,6 +3,9 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
+#[cfg(feature = "ssr")]
+pub use crate::nang_luong::server::dong_bo::bong_bong;
+
 use crate::api::sheet_sync::SyncPreview;
 
 /// So với kỳ trước hoặc cùng kỳ năm trước.

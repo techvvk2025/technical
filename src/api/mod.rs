@@ -1,6 +1,7 @@
 pub mod annual;
 pub mod apps;
 pub mod auth;
+pub mod bong_bong;
 pub mod can_xu_ly;
 pub mod dashboard;
 pub mod databases;

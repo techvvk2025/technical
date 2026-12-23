@@ -364,3 +364,16 @@ Cập nhật 16/12/2026 (F10):
 - **Đã vẽ đủ** các màn hình Quản trị trên máy tính, gồm ô Năng Lượng của Cài đặt ứng dụng (A8) và Nguồn dữ liệu, Chờ duyệt ghi Sheet, cài đặt ô "Cần xử lý hôm nay" (G1, xem `tong-quan.md`).
 - Bản điện thoại ô Năng Lượng của Cài đặt ứng dụng: đã vẽ và chốt (`MUngDung_NangLuong`, kiểu như `MUngDung`: 7 khối Tổng quan, 5 trang dữ liệu, Xuất file). Nguồn dữ liệu không vẽ bản điện thoại (đã chốt). Hiện không còn màn hình Quản trị nào chưa vẽ.
 - **Chưa làm code:** Dữ liệu chung, ô Nguồn dữ liệu của MAINTENANCE REQUIRED / Lịch tiệc / Hồ sơ / Năng Lượng theo bản vẽ, tab Cài đặt (khóa, nhiều database, server mail). (Cài đặt ô "Cần xử lý hôm nay" đã làm 23/12/2026.)
+
+## Bong bóng thông báo (23/12/2026)
+
+> 🔒 **CHỐT ý (23/12/2026):** "khi có thay đổi thì hiện bong bóng thông báo cho từng thẻ và từng tài khoản được chỉ định"; "bong bóng làm song song" · `src/api/bong_bong.rs`, `src/server/bong_bong.rs`, `src/components/bong_bong.rs`, `cai_dat_ung_dung/nguoi_nhan.rs`, migration 0048
+
+- Số đỏ ở thẻ Trang chủ và menu (máy tính, điện thoại); điện thoại có chấm đỏ trên nút mở menu. Trên 99 ghi "99+".
+- Admin chọn người nhận: Quản trị › Cài đặt ứng dụng › từng ứng dụng › **Thông báo**. Chưa chọn thì không ai nhận. Người không có quyền xem ứng dụng thì không có số.
+- **Điểm tự chọn (chờ duyệt):**
+  - Đếm: Bảo trì = lần bảo trì mới (nhập tay và từ Google Sheet); MAINTENANCE REQUIRED = số phiếu mới hoặc đổi trạng thái mà người đó được xem, không đếm ảnh và ghi chú; Lịch tiệc = phiếu BEO mới hoặc bản sửa của tiệc từ hôm nay; Hồ sơ = file, hạng mục mới; Năng Lượng = nguồn bắt đầu đồng bộ lỗi.
+  - Mở ứng dụng là hết số của ứng dụng đó. Việc do chính mình làm không đếm (Lịch tiệc và Năng Lượng không ghi ai làm nên ai cũng thấy).
+  - Người mới được chọn đếm từ lúc được chọn.
+  - Số cập nhật khi chuyển trang hoặc quay lại tab, không tự nhảy khi để yên.
+- **Chưa có:** dòng lịch tiệc đổi trong Google Sheet (mỗi lần đồng bộ ghi lại cả bảng nên không biết dòng nào mới), hồ sơ sắp hết hạn (đã có ở "Cần xử lý hôm nay").

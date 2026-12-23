@@ -34,6 +34,16 @@ pub async fn viec_hom_nay(kinds: &[&str]) -> Result<Vec<TodoItem>, ServerFnError
     Ok(parties.iter().filter_map(|p| todo(p, &infos, kinds, today)).collect())
 }
 
+/// Bong bóng thông báo: phiếu BEO mới hoặc bản sửa, của tiệc từ hôm nay trở đi, sau `tu`.
+pub async fn bong_bong(tu: chrono::DateTime<chrono::Utc>) -> Result<i64, ServerFnError> {
+    sqlx::query_scalar("SELECT count(*) FROM events WHERE updated_at > $1 AND event_date >= $2")
+        .bind(tu)
+        .bind(today_vn())
+        .fetch_one(&super::pool())
+        .await
+        .map_err(|e| ServerFnError::new(e.to_string()))
+}
+
 fn todo(p: &Party, infos: &HashMap<i64, StageInfo>, kinds: &[&str], today: NaiveDate) -> Option<TodoItem> {
     let r = row(p, infos);
     let (kind, suffix) = match (&p.beo, r.tone) {

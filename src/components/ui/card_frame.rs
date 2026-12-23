@@ -5,6 +5,7 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 
 use super::mau::mau_theo_ten;
+use crate::components::bong_bong::BongBong;
 use crate::components::format::fmt_int;
 
 /// Border and light background in the application's colour (`.mau-<app>` in style/tailwind.css); white outside of it.
@@ -33,7 +34,10 @@ pub fn CardFrame(
     const SCOPE_CLASS: &str = "shrink-0 whitespace-nowrap text-[0.8125rem] font-medium";
     let head = view! {
         <div class=format!("flex items-baseline justify-between gap-2 px-4 py-2.5 md:px-5 {APP_STRIP}")>
-            <h2 class="m-0 min-w-0 text-[1.0625rem] font-bold leading-[normal] [overflow-wrap:anywhere]">{title}</h2>
+            <div class="flex min-w-0 items-center gap-2">
+                <h2 class="m-0 min-w-0 text-[1.0625rem] font-bold leading-[normal] [overflow-wrap:anywhere]">{title}</h2>
+                <BongBong app=app />
+            </div>
             // `scope` may come from a Resource: read it inside Suspense (hydrate rule), same size while loading
             // The scope never wraps (a long title wraps instead, like "MAINTENANCE REQUIRED" in a 237px card)
             <Suspense fallback=|| view! { <span class=SCOPE_CLASS>"\u{a0}"</span> }>

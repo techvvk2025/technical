@@ -55,6 +55,16 @@ pub async fn save(pool: &PgPool, user: Uuid, s: &Settings) -> Result<(), sqlx::E
         .map(|_| ())
 }
 
+/// Bong bóng thông báo: file, hạng mục người khác thêm sau `tu`.
+pub async fn bong_bong(user: Uuid, tu: chrono::DateTime<chrono::Utc>) -> Result<i64, leptos::prelude::ServerFnError> {
+    sqlx::query_scalar("SELECT count(*) FROM ho_so_log WHERE created_at > $1 AND user_id IS DISTINCT FROM $2")
+        .bind(tu)
+        .bind(user)
+        .fetch_one(&crate::server::databases::routing::pool("ho_so"))
+        .await
+        .map_err(|e| leptos::prelude::ServerFnError::new(e.to_string()))
+}
+
 pub struct LogEntry<'a> {
     pub user_id: Uuid,
     pub username: &'a str,

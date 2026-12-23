@@ -23,6 +23,8 @@ pub struct ScopeData {
     pub departments: Vec<DepartmentItem>,
     pub overrides: Vec<OverrideItem>,
     pub accounts: Vec<AccountItem>,
+    /// Người nhận bong bóng thông báo của từng ứng dụng
+    pub nhan: Vec<crate::api::bong_bong::NguoiNhan>,
 }
 
 /// Everything an action needs after the server answers: the toast handle and the "reload table + menu" callback.

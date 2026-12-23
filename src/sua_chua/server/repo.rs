@@ -626,6 +626,21 @@ pub async fn summary(main: &PgPool, a: &Actor) -> Result<RepairSummary, sqlx::Er
     Ok(RepairSummary { waiting, in_progress, pending_approval, closed_this_month, month: month as u32 })
 }
 
+/// Số phiếu có thay đổi sau `tu` do người khác làm: báo mới, đổi trạng thái (không đếm ảnh, ghi chú). Người ngoài kỹ thuật
+/// không được báo khi phiếu chuyển sang Đang theo dõi (họ vẫn thấy "Đang sửa", xem `Actor::masked`).
+pub async fn dem_moi(main: &PgPool, a: &Actor, tu: chrono::DateTime<chrono::Utc>) -> Result<i64, sqlx::Error> {
+    let mut qb = QueryBuilder::<Postgres>::new(
+        "SELECT count(DISTINCT r.id) FROM facility_repair_events ev JOIN facility_repairs r ON r.id = ev.repair_id \
+         WHERE ev.kind NOT IN ('PHOTO', 'NOTE') AND ev.created_at > ",
+    );
+    qb.push_bind(tu).push(" AND ev.user_id IS DISTINCT FROM ").push_bind(a.id);
+    if !a.is_tech {
+        qb.push(" AND (ev.kind <> 'MONITOR' OR r.claimed_by = ").push_bind(a.id).push(")");
+    }
+    visibility(&mut qb, a);
+    qb.build_query_scalar().fetch_one(&data(main)).await
+}
+
 pub async fn detail(main: &PgPool, a: &Actor, id: &str) -> Result<Option<RepairDetail>, sqlx::Error> {
     let pool = &data(main);
     let Ok(rid) = Uuid::parse_str(id.trim()) else { return Ok(None) };

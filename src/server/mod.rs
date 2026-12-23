@@ -2,6 +2,7 @@ pub mod apps;
 pub mod assets;
 pub mod auto_plan;
 pub mod auth;
+pub mod bong_bong;
 pub mod can_xu_ly;
 pub mod databases;
 pub mod db;

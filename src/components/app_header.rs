@@ -3,6 +3,7 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::use_location;
 
+use super::bong_bong::{BongBong, ChamDo};
 use super::icons::{Icon, IconKind};
 use super::nav::{active_section, order_sections, effective_tab, settings_href, sub_item_active, sub_item_exact, sub_items, sub_items_for, SECTIONS, SETTINGS_SECTION};
 use crate::api::auth::logout;
@@ -226,6 +227,7 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                                         attr:class=format!("flex min-h-10 items-center gap-2 rounded-lg px-3 text-[0.8125rem] tracking-[0.04em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent-2 {cls}")
                                     >
                                         {s.label}
+                                        {s.app.map(|a| view! { <BongBong app=a class="ml-auto" /> })}
                                         {off.then(|| view! { <span class="ml-auto shrink-0 whitespace-nowrap rounded-full bg-ui-warn-bg px-1.5 py-px text-[0.625rem] font-semibold normal-case tracking-normal text-ui-warn-ink">"Đang tắt"</span> })}
                                     </A>
                                     {subs}
@@ -355,6 +357,7 @@ fn BottomNav() -> impl IntoView {
                                                 >
                                                     <Icon kind=icon class="size-5" />
                                                     {label}
+                                                    {s.app.map(|a| view! { <BongBong app=a class="ml-auto" /> })}
                                                     {off.then(|| view! { <span class="ml-auto rounded-full bg-ui-warn-bg px-1.5 py-px text-[0.625rem] font-semibold normal-case tracking-normal text-ui-warn-ink">"Đang tắt"</span> })}
                                                 </A>
                                             }
@@ -376,6 +379,7 @@ fn BottomNav() -> impl IntoView {
                                 >
                                     <Icon kind=icon class="size-5" />
                                     <span>{label}</span>
+                                    <ChamDo />
                                     {current_off.then(|| view! {
                                         <span class="size-1.5 shrink-0 rounded-full bg-ui-warn-ink" title="Đang tắt" aria-label="Đang tắt"></span>
                                     })}

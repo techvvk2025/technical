@@ -32,6 +32,7 @@ const USER: &[&str] = &[
     "home_recent_activity",
     "period_years",
     "can_xu_ly",
+    "bong_bong_so",    // chỉ đọc và ghi mốc xem của chính người gọi
     "mua_tat_rieng",   // ghi duy nhất cột tắt giao diện theo mùa của chính người gọi
     "save_card_order", // ghi duy nhất cột thứ tự thẻ của chính người gọi
 ];
@@ -99,6 +100,8 @@ const ADMIN: &[&str] = &[
     "list_apps_admin",
     "can_xu_ly_cai_dat",
     "can_xu_ly_luu",
+    "bong_bong_nguoi_nhan",
+    "bong_bong_luu",
     "mua_cai_dat",
     "mua_bat_chung",
     "mua_luu",
