@@ -696,7 +696,7 @@ Cập nhật theo lần chạy gần nhất; xem lịch sử commit để biết
 - Hai nguồn: `banquet_events` (Google Sheet, tên tiệc dự kiến, bị xóa và nạp lại mỗi lần đồng bộ nên `id` không ổn định) và `events` (phiếu BEO từ mail, khóa `event_key` = số hợp đồng viết hoa; phiếu mới cùng khóa có `revision` lớn hơn hoặc bằng sẽ thay phiếu cũ).
 - Logic thuần ở `src/event_visual/server/matching.rs` (có test đơn vị): cùng ngày mới xét; điểm = giờ 20 (bằng nhau 20, lệch ≤ 30 phút 10) + sảnh 30 (cùng nhóm và cùng số) + tên 50 (token chứa nhau, bỏ dấu, bỏ cụm như "LỄ THÀNH HÔN", "HAPPY WEDDING"); **chỉ ghép khi tổng lớn hơn 80**. Sảnh FELIX (kể cả FOYER FELIX, GRAND FELIX) xếp trước NORA, rồi sảnh khác. Mỗi phiếu chỉ dùng cho một tiệc (ghép tay trước, rồi tham lam theo điểm giảm dần).
 - Ghép tay lưu ở `banquet_event_links (banquet_key, event_id)`; `banquet_key` là khóa văn bản "ngày|giờ|sảnh|tên" đã bỏ dấu, vì id Banquet không ổn định. Xóa phiếu thì dòng ghép tự xóa (`ON DELETE CASCADE`); đổi tên/giờ/sảnh của tiệc ở Google Sheet thì khóa đổi và ghép tay không còn áp dụng.
-- Truy vấn và dựng dữ liệu ở `src/event_visual/server/parties.rs`; giao diện ở `src/event_visual/giao_dien/` (lich_thang.rs, lich_tuan.rs, khop_beo.rs). Lịch tuần chỉ liệt kê phiếu trong khoảng hôm nay ±30 ngày.
+- Truy vấn và dựng dữ liệu ở `src/event_visual/server/parties.rs`; giao diện ở `src/event_visual/giao_dien/` (lich_thang.rs, lich_tuan.rs, khop_beo.rs). Lịch tuần, Tổng quan và thẻ Trang chủ cùng đếm phiếu BEO (`parties::load_beos`). File BEO và layout quá 30 ngày do `don_file.rs` xoá, thông tin giữ nguyên.
 - Trang chi tiết `/events/:id` nhận `?from=month&y&m&d` hoặc `?from=week&y&w` để « QUAY LẠI đúng thẻ; không có thì về Lịch tuần của tuần chứa tiệc.
 - Chưa làm (để task sau): tự quét mail theo giờ đặt (mặc định 00:00); nút QUÉT NGAY vẫn dùng như cũ. Trang `/events/banquet` cũ và app `banquet` đã xóa.
 
@@ -1038,3 +1038,16 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Cách sửa:** Lịch tiệc dùng thông tin đăng nhập đã tải sẵn (`UserContext`), menu nằm ngoài phần chờ dữ liệu; mọi câu lỗi hiện qua `components::ui::err_text` (tiếng Việt); `public/xem/ket-noi.js` hiện thanh "Mất kết nối với máy chủ. Kiểm tra mạng rồi bấm Thử lại", 3 giây thử lại một lần, có mạng thì tự tải lại trang (tối đa 2 lần / phút; đang nhập dở hoặc đang mở hộp thoại thì không tự tải, chỉ nhắc).
 - **Không tự gửi lại yêu cầu bị rớt:** lệnh lưu có thể đã tới máy chủ, gửi lại sẽ ghi hai lần.
 - **Kiểm:** test `err_text`; cắt mạng ở 7 trang trên iPhone 13 giả lập (Lịch tuần, Lịch tháng, CHECKS-CC-DC, Hồ sơ, MAINTENANCE REQUIRED, Danh sách thiết bị, Điện).
+
+### L036. Năng Lượng: phần trăm so với tháng trước không đúng ý, tên kỳ thiếu năm — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 23/12/2026 (người dùng báo).
+- **Nguyên nhân (đọc code):** kỳ đang chạy chỉ so với cùng số ngày của kỳ kia. Đây là điểm tự chọn lúc viết code, chưa được duyệt. Kỳ cùng năm thì chỉ ghi "tháng 11".
+- **Cách sửa:** `src/nang_luong/logic.rs`: so tổng kỳ này với tổng cả kỳ kia; tên kỳ luôn có năm. Test `thang_dang_chay_so_tong_voi_tong`.
+
+### L037. Tổng quan Lịch tiệc không đổi theo tháng / quý / năm đang chọn — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 23/12/2026 (người dùng báo).
+- **Nguyên nhân (đọc code):** chỉ một ô "Tháng N" theo kỳ; Hôm nay, 7 ngày tới, sân khấu và bảng luôn tính từ hôm nay; số đếm lấy từ Lịch tháng chứ không từ phiếu BEO của Lịch tuần.
+- **Cách sửa:** `src/event_visual/server/tong_quan.rs` lấy phiếu BEO của đúng kỳ; Lịch tuần bỏ giới hạn ±30 ngày (trước đây chỉ là **ẩn**, không có code xoá phiếu). Test `so_lieu_dung_ky_dang_chon`.
+- **Kèm theo:** xoá file BEO, layout của tiệc đã qua hơn 30 ngày (`don_file.rs`), test `chi_xoa_file_qua_cu_giu_thong_tin`.

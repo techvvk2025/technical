@@ -93,6 +93,14 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
   - dòng "Thứ · ngày · buổi" trên tiêu đề → **người dùng làm rõ 22/12/2026: không bỏ, dời xuống dưới tên tiệc** (máy tính giống điện thoại: tên tiệc; hàng dưới nút quay lại bên trái, thứ · ngày · buổi bên phải);
   - ~~câu giải thích khi chưa có PDF ("Admin quét lại từ ngày cần xem…")~~ → người dùng chốt 20/12/2026: **giữ câu báo** này (tiệc chưa lưu file PDF BEO thì ẩn nút Chi tiết BEO và hiện câu báo).
 
+> 🔒 **CHỐT lưu file BEO, layout (người dùng 23/12/2026):** "File thì nên xoá đi. Để thông tin thôi tránh làm đầy data", "File layout và file mô tả sân khấu cũng xoá luôn" · `src/event_visual/server/don_file.rs`
+>
+> - Tiệc đã qua hơn **30 ngày**: app tự xoá file BEO và file layout (sau khi khởi động 1 phút, rồi 12 giờ một lần). Thông tin phiếu và số đo sân khấu giữ nguyên; Lịch tuần xem được mọi tuần (bỏ giới hạn ±30 ngày).
+> - Nút Chi tiết BEO / Xem layout vẫn còn; mở ra thì báo **"Không hiển thị file do quá cũ."**
+> - Mô phỏng sân khấu không có file riêng: app vẽ từ số đo đã lưu, nên không có gì để xoá và vẫn mở được.
+> - Quét mail gặp tiệc quá cũ: chỉ lưu thông tin, không lưu file.
+> - Hệ quả: phiếu đã xoá file thì app không đọc lại được khi sau này biết đọc thêm ô mới của BEO.
+
 ### Xem phiếu BEO / layout (`/events/:id/xem-beo`, `/xem-layout`)
 
 - **Một khung dùng cho cả hai trang:**

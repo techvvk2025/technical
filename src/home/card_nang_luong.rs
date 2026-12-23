@@ -39,7 +39,7 @@ fn so_to(o: &OSo) -> impl IntoView {
     view! { <div class="min-w-0">{so}<div class="text-xs leading-[normal] text-ui-muted">{o.ten.clone()}</div></div> }
 }
 
-/// "So với tháng 11: Điện ▲ 3,8% · W Cafe ▲ 6,0% · Nước ▼ 2,5%"
+/// "So với tháng 11/2026: Điện ▲ 3,8% · W Cafe ▲ 6,0% · Nước ▼ 2,5%"
 fn dong_so_sanh(so: &[OSo], lay: fn(&OSo) -> &SoSanh) -> impl IntoView {
     let voi = so.first().map(|o| lay(o).voi.clone()).unwrap_or_default();
     let phan = so

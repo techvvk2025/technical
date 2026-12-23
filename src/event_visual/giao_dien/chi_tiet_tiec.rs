@@ -101,6 +101,8 @@ fn EventView(e: EventDetail) -> impl IntoView {
     };
     // Trang xem BEO/layout nhớ nơi người dùng đi từ đâu, để nút quay lại cuối cùng vẫn về đúng lịch.
     let carry = carry_query(&query.get_untracked());
+    // File BEO quá cũ đã bị xoá: vẫn giữ nút, trang xem file sẽ báo "Không hiển thị file do quá cũ."
+    let co_beo = e.has_pdf || e.file_qua_cu;
     let title = if e.event_name.is_empty() {
         e.event_type.clone()
     } else {
@@ -123,7 +125,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
                 <span class="eyebrow">{when}</span>
             </div>
             <div class="head-actions">
-                {e.has_pdf
+                {co_beo
                     .then(|| {
                         view! {
                             <TheoQuyen feature="events.beo">
@@ -149,7 +151,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
                         }
                     })}
             </div>
-            {(!e.has_pdf)
+            {(!co_beo)
                 .then(|| {
                     view! {
                         <p class="meta">
@@ -167,7 +169,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
                 <span class="eyebrow">{when_desk}</span>
             </div>
             <div class="head-actions">
-                {if e.has_pdf {
+                {if co_beo {
                     view! {
                         <TheoQuyen feature="events.beo">
                         <A href=beo_desk.clone() attr:class="btn sim">

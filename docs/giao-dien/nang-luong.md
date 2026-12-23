@@ -13,7 +13,7 @@ Trạng thái: **đã chốt giao diện (người dùng xác nhận 16/12/2026,
 
 **Điểm tự chọn (chờ duyệt, 23/12/2026):**
 
-1. Kỳ đang chạy chỉ so với **cùng số ngày** của kỳ kia (ví dụ có số tới 14/12 thì so với 1–14/11). Có dòng ghi rõ dưới 6 ô số.
+1. ~~Kỳ đang chạy chỉ so với cùng số ngày của kỳ kia~~ → **người dùng bỏ 23/12/2026**: so **tổng kỳ này với tổng cả kỳ kia**, tên kỳ luôn ghi năm ("tháng 11/2026"). Kỳ chưa hết thì dưới 6 ô số có dòng "Kỳ này chưa hết: đang so tổng tới nay với tổng cả kỳ kia." (dòng này là điểm tự chọn).
 2. App lấy tổng có sẵn trong Sheet, không tự tính lại. Thiếu ô tổng thì cảnh báo, ngày đó không vào Tổng quan.
 3. Dòng có ngày nhưng chưa gõ chỉ số đồng hồ: bỏ qua, không báo lỗi. Ngày sau hôm nay: báo lỗi, không lấy.
 4. Một ngày có 2 dòng trong Sheet: lấy dòng dưới, có cảnh báo. Có ở 2 nguồn cùng loại: lấy dòng đồng bộ sau.
@@ -50,6 +50,9 @@ Trạng thái: **đã chốt giao diện (người dùng xác nhận 16/12/2026,
 - Mục "Chỉ số điện tòa nhà" hiện trên menu; trang đã vẽ khung tạm `NangLuong_ChiSoDienToaNha` (tên cột thật chờ người dùng gửi, G5).
 - Tổng quan gồm: ô số theo kỳ lọc · so với kỳ trước · biểu đồ theo kỳ lọc (năm → tháng, tháng → ngày; xem mục "Biểu đồ"). Kỳ mặc định và cách đổi kỳ theo `tong-quan.md` (A12, J13).
 - 6 ô số có 2 dòng so sánh (14px): so với kỳ trước; so với cùng kỳ năm trước.
+
+> 🔒 **CHỐT cách so sánh (người dùng 23/12/2026):** tổng kỳ này so với tổng cả kỳ kia; tên kỳ ghi đủ tháng và năm · `src/nang_luong/logic.rs` (`o_so`, `ten_ky`), dùng chung cho Tổng quan và thẻ Trang chủ
+
 - Thông báo số liệu bất thường: nằm giữa 6 ô số và biểu đồ; chỉ hiện khi có dòng tiêu thụ bất thường trong kỳ đang lọc. Bảng: Ngày · File · Lỗi · User nhập; bấm tên file mở trang file đó. Khung `NangLuong` (không có lỗi) và `NangLuong_BatThuong` (có lỗi).
 - Ngưỡng cao/thấp bất thường: đổi tên thành **Điều kiện kiểm tra**; xem mục "Quản trị › Nguồn dữ liệu › Năng Lượng" bên dưới.
 

@@ -27,7 +27,7 @@ fn body(d: TongQuan) -> AnyView {
     let mo = expect_context::<DangMo>().0;
     view! {
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))]">{d.o_so.into_iter().map(o_so).collect_view()}</div>
-        {d.dang_chay.then(|| view! { <p class="m-0 -mt-1 text-xs text-ui-muted md:-mt-2">"Kỳ đang chạy: so với cùng số ngày của kỳ kia."</p> })}
+        {d.dang_chay.then(|| view! { <p class="m-0 -mt-1 text-xs text-ui-muted md:-mt-2">"Kỳ này chưa hết: đang so tổng tới nay với tổng cả kỳ kia."</p> })}
         <BlockGrid>{d.bieu_do.into_iter().zip(mo).map(|(b, mo)| bieu_do(b, mo)).collect_view()}</BlockGrid>
     }
     .into_any()

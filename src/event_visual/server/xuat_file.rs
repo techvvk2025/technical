@@ -178,7 +178,7 @@ mod tests {
         };
         let day = |date: &str, cards| BeoDay { date: date.into(), label: "Thứ 7".into(), display: String::new(), is_today: false, cards, totals: None };
         let w = BeoWeek {
-            year: 2026, week: 51, from: "14/12".into(), to: "20/12/2026".into(), prev: (2026, 50), next: (2026, 52), outside: false, today: String::new(),
+            year: 2026, week: 51, from: "14/12".into(), to: "20/12/2026".into(), prev: (2026, 50), next: (2026, 52), today: String::new(),
             days: vec![day("2026-12-19", vec![card("B", Some("left"))]), day("2026-12-15", vec![card("A", None)])], total: 2,
         };
         let t = bang_tuan(&w);

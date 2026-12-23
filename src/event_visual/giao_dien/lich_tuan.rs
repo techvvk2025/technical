@@ -39,9 +39,7 @@ pub fn LichTuanPage() -> impl IntoView {
 fn WeekBody(w: BeoWeek) -> impl IntoView {
     let link = |(y, wk): (i32, u32)| format!("/events/week?y={y}&w={wk}");
     let (year, week) = (w.year, w.week);
-    let body = if w.outside {
-        view! { <div class="lt-note"><div>"∅"</div><b>"Không có dữ liệu"</b></div> }.into_any()
-    } else {
+    let body = {
         let empty = w.days.iter().all(|d| d.cards.is_empty()).then(|| {
             view! { <p class="lt-empty">"Chưa có phiếu trong tuần này."</p> }
         });

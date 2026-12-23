@@ -54,4 +54,5 @@ pub mod sync {
 pub mod khoi_dong {
     pub use super::server::ccdc::bo_phan_kt::chay_khi_khoi_dong as sua_ma_bo_phan_ccdc;
     pub use super::server::doc_lai::chay_nen as doc_lai_beo;
+    pub use super::server::don_file::chay_nen as don_file_beo;
 }

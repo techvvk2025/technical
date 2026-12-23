@@ -80,7 +80,7 @@ Quy tắc:
 | Bảo trì | Tháng hiện tại (C1) | Đã hoàn thành · Sắp đến hạn · Trễ hạn | Thanh tiến độ "đã hoàn thành / kế hoạch" |
 | MAINTENANCE REQUIRED | Đang mở | Chờ xử lý · Đang sửa · Đang chờ duyệt | "Đã đóng trong tháng: N phiếu" |
 | Năng Lượng | Tháng này | Điện · W Cafe · Nước | So với tháng trước; so với cùng kỳ năm trước (xem `nang-luong.md`) |
-| Lịch tiệc | Tính từ hôm nay | Hôm nay · 7 ngày tới · Tháng này | "N tiệc cần kiểm tra sân khấu": tiệc từ hôm nay tới hết 7 ngày tới có phiếu BEO ghi sân khấu lệch hoặc kích thước trong BEO khác layout; tiệc chưa có BEO không tính (T7) |
+| Lịch tiệc | Tính từ hôm nay | Hôm nay · 7 ngày tới · Tháng này | "N tiệc cần kiểm tra sân khấu": tiệc từ hôm nay tới hết 7 ngày tới có phiếu BEO ghi sân khấu lệch hoặc kích thước trong BEO khác layout; tiệc chưa có BEO không tính (T7). Từ 23/12/2026 cả 3 số đếm phiếu BEO |
 | Hồ sơ | Hiện tại | Hết hạn · Sắp hết hạn · Còn hiệu lực | "Sắp hết hạn = trong N ngày tới" (N đặt ở Quản trị → Nguồn dữ liệu → ô Hồ sơ, mặc định 60 theo `migrations/0017_ho_so.sql`; dòng ghi chú tự hiện số N) |
 
 - Bên dưới các thẻ: ô **"Cần xử lý hôm nay"**.
@@ -140,7 +140,7 @@ Quy tắc:
   - 2a: bảng hiện 5 dòng + nút xem tất cả. **Phải ghi tổng số thật**, nguyên văn: "phải có số báo là bao nhiêu. Ví dụ thưc tế 10 nhưng hiển thị 5 thì phải có số 10 để người dùng biết mà xem".
   - 3a: ai dùng được ứng dụng thì xem được Tổng quan, số tính theo phạm vi người đó được xem; không thêm dòng quyền.
   - ✅ Đã làm 23/12/2026. Điểm tự chọn, người dùng duyệt 23/12/2026 ("Ok"):
-    1. Lịch tiệc, ô "Tháng N": kỳ hiện tại đếm từ hôm nay đến hết kỳ (cùng phạm vi với thẻ ở Trang chủ); chọn kỳ khác thì đếm cả kỳ.
+    1. ~~Lịch tiệc, ô "Tháng N": kỳ hiện tại đếm từ hôm nay đến hết kỳ~~ → người dùng đổi 23/12/2026: mọi số của Tổng quan Lịch tiệc theo kỳ đang chọn, xem mục 4 "Lịch tiệc".
     2. Hồ sơ, bảng Cần gia hạn: kỳ hiện tại hiện mọi hồ sơ hết hạn + sắp hết hạn (khớp 2 ô số); chọn kỳ khác thì hiện hồ sơ có ngày hết hạn trong kỳ đó.
     3. Bấm "Xem cả N …" thì mở rộng tại chỗ, tối đa 300 dòng; nhiều hơn thì ghi "Còn N … khác".
     4. Bấm LỊCH TIỆC vẫn mở Lịch tuần (anh chọn 20/12/2026, sau T16); MAINTENANCE REQUIRED và Hồ sơ mở Tổng quan.
@@ -179,9 +179,24 @@ Quy tắc:
 
 ### Lịch tiệc
 
-- Ô số: Hôm nay · 7 ngày tới · Tháng này · Cần kiểm tra sân khấu.
-- 7 ngày tới (số tiệc mỗi ngày).
-- Hôm nay và ngày mai (Giờ · Sảnh · Tiệc · Sân khấu: "Khớp BEO" / "Cần kiểm tra").
+**Người dùng đổi 23/12/2026** (thay 1a của riêng Lịch tiệc, thay bản vẽ `LichTiec`, `MobileLichTiec`): "phải liệt kê đúng số liệu của kỳ đang xem", "lấy thông tin từ lịch tuần (lịch tuần luôn là beo chuẩn)".
+
+- Mọi số đếm trên **phiếu BEO** như Lịch tuần, trong đúng tháng / quý / năm đang chọn.
+- Ô số: Tháng 12/2026 (tổng) · Đã diễn ra · Hôm nay · Sắp tới · Cần kiểm tra sân khấu. Ba ô giữa cộng lại bằng tổng.
+- Tiệc theo ngày (chọn tháng: lưới 7 cột như tờ lịch) / Tiệc theo tháng (chọn quý: 3 ô). Nút Ẩn / Hiện, mở trang thì thu gọn.
+- Danh sách tiệc: Ngày giờ · Sảnh · Tiệc · Sân khấu; 5 dòng + "Xem cả N tiệc". Bấm tên mở Chi tiết tiệc.
+- Tiệc mới có trong Lịch tháng mà **chưa có phiếu BEO thì chưa tính**.
+
+> 🔒 **CHỐT Tổng quan Lịch tiệc theo kỳ (23/12/2026):** số liệu của kỳ đang chọn, nguồn là phiếu BEO của Lịch tuần · `src/event_visual/server/tong_quan.rs`, `src/event_visual/giao_dien/tong_quan.rs`
+
+Điểm tự chọn (chờ duyệt, 23/12/2026):
+
+1. Tên các ô, khung lưới ngày và nhãn "Bình thường" (sân khấu không lệch, số đo khớp layout).
+2. Ô "Hôm nay" chỉ hiện khi kỳ đang xem có hôm nay.
+3. Danh sách: kỳ có hôm nay thì từ hôm nay trở đi lên đầu, ngày đã qua ở dưới; kỳ khác theo ngày tăng dần.
+4. Cần kiểm tra sân khấu đếm cả kỳ, kể cả tiệc đã qua.
+5. Thẻ Lịch tiệc ở Trang chủ (Hôm nay · 7 ngày tới · Tháng này) cũng đếm phiếu BEO, để cùng một ngày không ra hai số. Ô "Cần xử lý hôm nay" giữ nguyên: vẫn ghép Lịch tháng để báo "Chưa có BEO".
+
 - **Đã bỏ**: Theo sảnh, Tấm sàn theo ngày, ô số "Tấm sàn dùng tuần này".
 
 ### Hồ sơ

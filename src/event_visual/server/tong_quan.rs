@@ -1,35 +1,27 @@
-//! Số liệu trang Tổng quan Lịch tiệc. Ghép BEO và kiểm tra sân khấu dùng chung với thẻ ở Trang chủ (`summary.rs`).
+//! Số liệu trang Tổng quan Lịch tiệc: phiếu BEO của kỳ đang chọn, cùng nguồn với Lịch tuần và thẻ ở Trang chủ (`summary.rs`).
 
-use super::events::today_vn;
-use super::parties::{build_parties, load_range};
+use super::events::{iso, today_vn};
+use super::parties::{build_parties, load_beos, load_range, the_cua_ngay, EvRow};
 use super::stage_info::{self, StageInfo};
-use super::summary::{needs_check, stage_check_count, windows};
-use super::{internal, pool};
+use super::summary::needs_check;
 use crate::components::ui::day::Day;
-use crate::components::ui::{OverviewRow, Period, PeriodQuery, TodoItem, Tone};
-use crate::event_visual::api::{EventsOverview, Party};
+use crate::components::ui::period::Ky;
+use crate::components::ui::{OverviewRow, Period, PeriodQuery, TodoItem, Tone, ROWS_MAX};
+use crate::event_visual::api::{BeoCard, EventsOverview, Party, PartyCell};
 use chrono::{Datelike, Duration, NaiveDate};
 use leptos::prelude::ServerFnError;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
+/// Mọi số của kỳ đang chọn, đếm trên phiếu BEO (cùng nguồn và cách xếp với Lịch tuần).
 pub async fn load(query: PeriodQuery) -> Result<EventsOverview, ServerFnError> {
     let today = today_vn();
-    let (week_end, _) = windows(today);
     let period = query.resolve(Day::from(today));
-    let (from, to) = count_range(period, today);
-    let count = async {
-        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM banquet_events WHERE event_date BETWEEN $1 AND $2")
-            .bind(from)
-            .bind(to)
-            .fetch_one(&pool())
-            .await
-            .map_err(internal)
-    };
-    let (in_period, (bq, beos, links)) = tokio::try_join!(count, load_range(today, week_end))?;
-    let parties = build_parties(&bq, &beos, &links);
-    let ids: Vec<i64> = parties.iter().filter_map(|p| p.beo.as_ref().map(|b| b.id)).collect();
+    let (first, last) = period.range();
+    let (from, to) = (first.to_naive().unwrap_or(today), last.to_naive().unwrap_or(today));
+    let beos = load_beos(from, to).await?;
+    let ids: Vec<i64> = beos.iter().map(|r| r.0).collect();
     let infos = stage_info::load(&ids).await?;
-    Ok(EventsOverview { ky: period.ky.label(), in_period, ..build(&parties, &infos, today) })
+    Ok(build(period, &beos, &infos, today))
 }
 
 /// Ô "Cần xử lý hôm nay": tiệc hôm nay và ngày mai (người dùng chọn 2a, 23/12/2026).
@@ -43,7 +35,7 @@ pub async fn viec_hom_nay(kinds: &[&str]) -> Result<Vec<TodoItem>, ServerFnError
 }
 
 fn todo(p: &Party, infos: &HashMap<i64, StageInfo>, kinds: &[&str], today: NaiveDate) -> Option<TodoItem> {
-    let r = row(p, infos, "");
+    let r = row(p, infos);
     let (kind, suffix) = match (&p.beo, r.tone) {
         (None, _) => ("events.no_beo", ""),
         (Some(_), Tone::Warn) => ("events.stage", " – kiểm tra sân khấu"),
@@ -64,29 +56,56 @@ fn todo(p: &Party, infos: &HashMap<i64, StageInfo>, kinds: &[&str], today: Naive
     })
 }
 
-/// Kỳ hiện tại đếm từ hôm nay (cùng phạm vi với thẻ ở Trang chủ); kỳ khác đếm cả kỳ.
-fn count_range(p: Period, today: NaiveDate) -> (NaiveDate, NaiveDate) {
-    let (first, last) = p.range();
-    let from = if p.contains(Day::from(today)) { today } else { first.to_naive().unwrap_or(today) };
-    (from, last.to_naive().unwrap_or(today))
+fn build(p: Period, beos: &[EvRow], infos: &HashMap<i64, StageInfo>, today: NaiveDate) -> EventsOverview {
+    let mut moi_ngay: BTreeMap<NaiveDate, i64> = BTreeMap::new();
+    for r in beos {
+        *moi_ngay.entry(r.1).or_default() += 1;
+    }
+    let dem = |f: &dyn Fn(&NaiveDate) -> bool| moi_ngay.iter().filter(|(d, _)| f(d)).map(|(_, n)| n).sum::<i64>();
+    let dang_chay = p.contains(Day::from(today));
+
+    // Kỳ đang chạy: hôm nay và các ngày tới lên đầu, ngày đã qua (mới nhất trước) ở dưới. Kỳ khác: theo ngày tăng dần.
+    let (mut ngay, mut da_qua): (Vec<NaiveDate>, Vec<NaiveDate>) = moi_ngay.keys().partition(|d| !dang_chay || **d >= today);
+    da_qua.reverse();
+    ngay.append(&mut da_qua);
+    let rows = ngay
+        .iter()
+        .flat_map(|d| the_cua_ngay(beos, *d, infos).into_iter().map(|c| dong_beo(*d, c, infos)))
+        .take(ROWS_MAX as usize)
+        .collect();
+
+    let (o_trong, cells) = match p.ky {
+        Ky::Month(m) => {
+            let days = (1..=31).filter_map(|n| NaiveDate::from_ymd_opt(p.year, m, n));
+            let cells = days.map(|d| PartyCell { nhan: d.day().to_string(), so: moi_ngay.get(&d).copied().unwrap_or(0), hom_nay: d == today }).collect();
+            (NaiveDate::from_ymd_opt(p.year, m, 1).map(|d| d.weekday().num_days_from_monday()), cells)
+        }
+        Ky::Quarter(_) => {
+            let cells = p.months().map(|m| PartyCell { nhan: format!("Tháng {m}"), so: dem(&|d| d.month() == m), hom_nay: dang_chay && today.month() == m });
+            (None, cells.collect())
+        }
+    };
+    EventsOverview {
+        ky: p.label(),
+        tong: beos.len() as i64,
+        da_dien_ra: dem(&|d| *d < today),
+        hom_nay: dang_chay.then(|| dem(&|d| *d == today)),
+        sap_toi: dem(&|d| *d > today),
+        stage_check: beos.iter().filter(|r| infos.get(&r.0).is_some_and(needs_check)).count() as i64,
+        o_trong,
+        cells,
+        rows,
+    }
 }
 
-/// `parties` = tiệc từ hôm nay đến hôm nay + 6, đã sắp theo ngày và buổi.
-fn build(parties: &[Party], infos: &HashMap<i64, StageInfo>, today: NaiveDate) -> EventsOverview {
-    let on = |d: NaiveDate| {
-        let iso = d.to_string();
-        parties.iter().filter(move |p| p.date == iso)
-    };
-    let tomorrow = today + Duration::days(1);
-    let near: Vec<OverviewRow> = on(today).map(|p| row(p, infos, "")).chain(on(tomorrow).map(|p| row(p, infos, weekday(tomorrow)))).collect();
-    EventsOverview {
-        today: on(today).count() as i64,
-        next_7_days: parties.len() as i64,
-        stage_check: stage_check_count(parties, infos),
-        days: (0..7).map(|i| today + Duration::days(i)).map(|d| (format!("{} {}", weekday(d), d.day()), on(d).count() as i64)).collect(),
-        near_total: near.len() as i64,
-        near,
-        ..Default::default()
+fn dong_beo(d: NaiveDate, c: BeoCard, infos: &HashMap<i64, StageInfo>) -> OverviewRow {
+    let start = c.time.split(['-', '–']).next().unwrap_or("").trim();
+    let (stage, tone) = if infos.get(&c.id).is_some_and(needs_check) { ("Cần kiểm tra", Tone::Warn) } else { ("Bình thường", Tone::Ok) };
+    let (y, w) = iso(d);
+    OverviewRow {
+        cells: vec![format!("{} {} {start}", weekday(d), d.format("%d/%m")).trim().to_string(), c.hall_label, c.title, stage.to_string()],
+        tone,
+        href: Some(format!("/events/{}?from=week&y={y}&w={w}", c.id)),
     }
 }
 
@@ -94,7 +113,7 @@ fn weekday(d: NaiveDate) -> &'static str {
     ["T2", "T3", "T4", "T5", "T6", "T7", "CN"][d.weekday().num_days_from_monday() as usize]
 }
 
-fn row(p: &Party, infos: &HashMap<i64, StageInfo>, prefix: &str) -> OverviewRow {
+fn row(p: &Party, infos: &HashMap<i64, StageInfo>) -> OverviewRow {
     let start = p.time_text.split(['-', '–']).next().unwrap_or("").trim();
     let (stage, tone) = match &p.beo {
         None => ("Chưa có BEO", Tone::Plain),
@@ -105,7 +124,7 @@ fn row(p: &Party, infos: &HashMap<i64, StageInfo>, prefix: &str) -> OverviewRow 
         let d: NaiveDate = p.date.parse().ok()?;
         Some(format!("/events/{}?from=month&y={}&m={}&d={}", b.id, d.year(), d.month(), d.day()))
     });
-    OverviewRow { cells: vec![format!("{prefix} {start}").trim().to_string(), p.hall_label.clone(), p.name.clone(), stage.to_string()], tone, href }
+    OverviewRow { cells: vec![start.to_string(), p.hall_label.clone(), p.name.clone(), stage.to_string()], tone, href }
 }
 
 #[cfg(test)]
@@ -135,17 +154,38 @@ mod tests {
         }
     }
 
+    fn beo(id: i64, date: NaiveDate) -> EvRow {
+        (id, date, 11, "Happy Wedding".into(), format!("Tiệc {id}"), "FELIX 3".into(), None, None, "11:00 - 14:00".into())
+    }
+
+    fn ky(ky: &str, nam: i32, today: NaiveDate) -> Period {
+        PeriodQuery::from_raw(Some(ky), Some(nam)).resolve(Day::from(today))
+    }
+
     #[test]
-    fn hom_nay_ngay_mai_va_bay_ngay() {
-        let infos: HashMap<i64, StageInfo> = [(1, StageInfo { skew: Some(Skew::Left), ..Default::default() }), (2, StageInfo::default())].into_iter().collect();
-        let list = [party("2026-12-31", Some(1)), party("2026-12-31", None), party("2027-01-01", Some(2)), party("2027-01-04", Some(1))];
-        let o = build(&list, &infos, d(2026, 12, 31));
-        assert_eq!((o.today, o.next_7_days, o.near_total, o.stage_check), (2, 4, 3, 2));
-        assert_eq!(o.near.iter().map(|r| (r.cells[0].as_str(), r.cells[3].as_str())).collect::<Vec<_>>(), [("11:00", "Cần kiểm tra"), ("11:00", "Chưa có BEO"), ("T6 11:00", "Khớp BEO")]);
-        assert_eq!(o.near[2].href.as_deref(), Some("/events/2?from=month&y=2027&m=1&d=1"));
-        assert_eq!(o.near[1].href, None);
-        assert_eq!(o.days.len(), 7);
-        assert_eq!((o.days[0].clone(), o.days[4].clone()), (("T5 31".to_string(), 2), ("T2 4".to_string(), 1)));
+    fn so_lieu_dung_ky_dang_chon() {
+        let today = d(2026, 12, 15);
+        let infos: HashMap<i64, StageInfo> = [(1, StageInfo { skew: Some(Skew::Left), ..Default::default() })].into_iter().collect();
+        let t12 = [beo(1, d(2026, 12, 1)), beo(2, d(2026, 12, 2)), beo(3, today), beo(4, today), beo(5, d(2026, 12, 20))];
+        let o = build(ky("t12", 2026, today), &t12, &infos, today);
+        assert_eq!((o.ky.as_str(), o.tong, o.da_dien_ra, o.hom_nay, o.sap_toi, o.stage_check), ("Tháng 12/2026", 5, 2, Some(2), 1, 1));
+        // 01/12/2026 là thứ 3: một ô trống trước ngày 1
+        assert_eq!((o.o_trong, o.cells.len(), o.cells[14].clone()), (Some(1), 31, PartyCell { nhan: "15".into(), so: 2, hom_nay: true }));
+        let ngay: Vec<&str> = o.rows.iter().map(|r| r.cells[0].as_str()).collect();
+        assert_eq!(ngay, ["T3 15/12 11:00", "T3 15/12 11:00", "CN 20/12 11:00", "T4 02/12 11:00", "T3 01/12 11:00"]);
+        assert_eq!((o.rows[4].cells[3].as_str(), o.rows[4].href.as_deref()), ("Cần kiểm tra", Some("/events/1?from=week&y=2026&w=49")));
+
+        // Kỳ đã qua: không có "Hôm nay", danh sách theo ngày tăng dần
+        let t11 = [beo(6, d(2026, 11, 3)), beo(7, d(2026, 11, 30))];
+        let o = build(ky("t11", 2026, today), &t11, &infos, today);
+        assert_eq!((o.tong, o.da_dien_ra, o.hom_nay, o.sap_toi, o.cells.len()), (2, 2, None, 0, 30));
+        assert_eq!(o.rows[0].cells[0], "T3 03/11 11:00");
+
+        // Quý: 3 ô tháng, cộng lại bằng tổng
+        let q4: Vec<EvRow> = t11.iter().chain(&t12).cloned().collect();
+        let o = build(ky("q4", 2026, today), &q4, &infos, today);
+        assert_eq!((o.tong, o.o_trong), (7, None));
+        assert_eq!(o.cells.iter().map(|c| (c.nhan.as_str(), c.so, c.hom_nay)).collect::<Vec<_>>(), [("Tháng 10", 0, false), ("Tháng 11", 2, false), ("Tháng 12", 5, true)]);
     }
 
     #[test]
@@ -157,14 +197,5 @@ mod tests {
         assert_eq!(run(party("2027-01-01", None), &["events.no_beo"]), Some(("2027-01-01 11:00".into(), "Ngày mai 11:00".into(), "Chưa có BEO".into())));
         assert_eq!(run(party("2027-01-01", None), &["events.stage"]), None);
         assert_eq!(run(party("2026-12-31", Some(2)), &["events.stage", "events.no_beo"]), None);
-    }
-
-    #[test]
-    fn ky_hien_tai_dem_tu_hom_nay() {
-        let today = d(2026, 12, 15);
-        let r = |ky: Option<&str>, nam| count_range(PeriodQuery::from_raw(ky, nam).resolve(Day::from(today)), today);
-        assert_eq!(r(None, None), (today, d(2026, 12, 31)));
-        assert_eq!(r(Some("q4"), Some(2026)), (today, d(2026, 12, 31)));
-        assert_eq!(r(Some("t11"), Some(2026)), (d(2026, 11, 1), d(2026, 11, 30)));
     }
 }

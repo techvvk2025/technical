@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod doc_lai;
+pub mod don_file;
 pub mod events;
 pub mod mail;
 pub mod mail_settings;

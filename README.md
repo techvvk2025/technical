@@ -577,7 +577,7 @@ Cài đặt (Sheet, tab, thư mục ảnh, chu kỳ tự đồng bộ, hạng m�
 
 ### D6. Lịch tiệc
 
-- Hai thẻ ở đầu trang: **LỊCH THÁNG** (từ Google Sheet "Lịch Banquet") và **LỊCH TUẦN** (phiếu BEO lấy từ mail, trong khoảng hôm nay ±30 ngày). Mục HÔM NAY luôn hiện đầu; Lịch tuần thu gọn các ngày đã qua (bấm mới mở).
+- Hai thẻ ở đầu trang: **LỊCH THÁNG** (từ Google Sheet "Lịch Banquet") và **LỊCH TUẦN** (phiếu BEO lấy từ mail, xem được mọi tuần; file BEO và layout của tiệc đã qua hơn 30 ngày thì tự xoá, thông tin vẫn giữ). Mục HÔM NAY luôn hiện đầu; Lịch tuần thu gọn các ngày đã qua (bấm mới mở).
 - Tiệc trong Sheet **tự ghép** với phiếu BEO cùng ngày khi điểm khớp trên 80 % (giờ 20 + sảnh 30 + tên 50). Chưa ghép được thì hiện nhãn **"Tiệc chưa gửi beo"**. Admin bấm chip "khớp %" của tiệc để xem điểm, xác nhận hoặc đổi phiếu thủ công.
 - Trang chi tiết có **CHI TIẾT BEO ▸**, **XEM LAYOUT ▸**, **MÔ PHỎNG SÂN KHẤU ▸**. Sân khấu lệch có dòng đỏ "Sân khấu lệch, xem kỹ layout sân khấu."
 - Dữ liệu vào bằng **quét mail** ([A6](#a6-hộp-thư-nhận-phiếu-beo-tuỳ-chọn)) và **đồng bộ Sheet Banquet** ([D9](#d9-nguồn-dữ-liệu-và-đồng-bộ-google-sheet)); mỗi lần đồng bộ **thay toàn bộ** lịch Banquet (hộp xem trước liệt kê dòng sẽ bị xoá).
@@ -931,7 +931,7 @@ Render chỉ chuyển người dùng sang bản mới khi app đã in `listening
 | "Sheet đã thay đổi sau khi xem trước. Đóng hộp thoại và mở lại để xem trước bản mới. Chưa ghi gì." | Có người sửa sheet giữa lúc xem trước và lúc bấm | — | Đóng hộp, mở lại, xem trước và đồng bộ lại |
 | Nguồn ghi "Lượt tự động dừng: … Hãy đồng bộ tay và xác nhận." | Lượt tự động gặp thay đổi lớn nên dừng | "Lần gần nhất" của nguồn | Bấm Đồng bộ tay, xem và tick xác nhận |
 | Đồng bộ Banquet xoá dòng ngoài ý muốn | Mỗi lần **thay toàn bộ** lịch theo sheet | Hộp xem trước "SẼ BỊ XÓA" | Sửa sheet đủ dòng rồi đồng bộ lại |
-| Lịch tuần "Không có dữ liệu" | Tiệc ngoài ±30 ngày, hoặc chưa quét mail | Admin xem Nguồn dữ liệu → Mail | Bấm **Quét ngay** |
+| Lịch tuần "Chưa có phiếu trong tuần này" | Tuần đó chưa có phiếu BEO, hoặc chưa quét mail | Admin xem Nguồn dữ liệu → Mail | Bấm **Quét ngay** |
 | Quét mail: "Chưa cấu hình mail — mở tab Cài đặt → E. Cài đặt server." hoặc lỗi đăng nhập POP3/chứng chỉ | Chưa có/sai cấu hình mail | **Cài đặt › E. Cài đặt server**, bấm **Kiểm tra kết nối** | Điền đủ máy chủ, tài khoản, mật khẩu; chứng chỉ nội bộ: bật "chấp nhận chứng chỉ không hợp lệ" |
 | "Chưa có PDF cho tiệc này. Admin quét lại từ ngày cần xem (trang Quản trị) để lưu PDF." | Phiếu quét trước khi có tính năng lưu PDF | — | Nguồn dữ liệu → Mail → **Quét lại từ ngày** |
 | Hồ sơ: "Chưa khai báo nguồn dữ liệu cho Hồ sơ kỹ thuật. Admin vào Cài đặt → Nguồn dữ liệu → Hồ sơ kỹ thuật…" | Chưa nhập Sheet/Drive | — | Admin khai báo ([D7](#d7-hồ-sơ-kỹ-thuật)) |

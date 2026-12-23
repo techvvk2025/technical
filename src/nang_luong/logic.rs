@@ -43,18 +43,9 @@ pub fn nam_truoc(p: Period) -> Period {
     Period { year: p.year - 1, ..p }
 }
 
-/// "tháng 11" (cùng năm) hoặc "tháng 12/2025".
-fn ten_ky(p: Period, nam: i32) -> String {
-    let t = p.ky.label().to_lowercase();
-    if p.year == nam { t } else { format!("{t}/{}", p.year) }
-}
-
-/// Ngày cuối dùng để so ở kỳ `kia`, khi kỳ đang xem mới có số tới ngày `toi`: cùng tháng thứ mấy trong kỳ, cùng ngày.
-fn cung_ngay(p: Period, kia: Period, toi: Day) -> Day {
-    let month = kia.months().start() + (toi.month - p.months().start());
-    let het_thang = toi.day == days_in_month(toi.year, toi.month);
-    let cuoi = days_in_month(kia.year, month);
-    Day { year: kia.year, month, day: if het_thang { cuoi } else { toi.day.min(cuoi) } }
+/// "tháng 11/2026", "quý 3/2026": luôn ghi năm (người dùng 23/12/2026).
+fn ten_ky(p: Period) -> String {
+    p.label().to_lowercase()
 }
 
 /// Tổng trong khoảng; `None` = không có ngày nào có số.
@@ -77,7 +68,7 @@ fn phan_tram(nay: Option<f64>, kia: Option<f64>) -> Option<f64> {
     }
 }
 
-/// Một ô số và hai dòng so sánh. Kỳ đang chạy chỉ so cùng số ngày đã có số liệu.
+/// Một ô số và hai dòng so sánh. Luôn so tổng của kỳ này với tổng CẢ kỳ kia (người dùng 23/12/2026).
 pub fn o_so(ten: &str, don_vi: &str, so: &TheoNgay, p: Period, today: Day) -> OSo {
     let (dau, cuoi) = p.range();
     let gia_tri = tong(so, dau, cuoi);
@@ -87,8 +78,7 @@ pub fn o_so(ten: &str, don_vi: &str, so: &TheoNgay, p: Period, today: Day) -> OS
     };
     let so_voi = |kia: Period| {
         let (d, c) = kia.range();
-        let den = if toi == cuoi { c } else { cung_ngay(p, kia, toi) };
-        SoSanh { phan_tram: phan_tram(gia_tri, tong(so, d, den)), voi: ten_ky(kia, p.year), thieu: so_ngay_thieu(so, d, den) }
+        SoSanh { phan_tram: phan_tram(gia_tri, tong(so, d, c)), voi: ten_ky(kia), thieu: so_ngay_thieu(so, d, c) }
     };
     OSo { ten: ten.to_string(), don_vi: don_vi.to_string(), gia_tri, thieu: so_ngay_thieu(so, dau, toi), ky_truoc: so_voi(ky_truoc(p)), nam_truoc: so_voi(nam_truoc(p)) }
 }
@@ -168,12 +158,12 @@ mod tests {
     fn ky_truoc_qua_nam() {
         assert_eq!(ky_truoc(thang(1, 2026)), thang(12, 2025));
         assert_eq!(ky_truoc(Period { ky: Ky::Quarter(1), year: 2026 }), Period { ky: Ky::Quarter(4), year: 2025 });
-        assert_eq!(ten_ky(thang(11, 2026), 2026), "tháng 11");
-        assert_eq!(ten_ky(thang(12, 2025), 2026), "tháng 12/2025");
+        assert_eq!(ten_ky(thang(11, 2026)), "tháng 11/2026");
+        assert_eq!(ten_ky(Period { ky: Ky::Quarter(3), year: 2026 }), "quý 3/2026");
     }
 
     #[test]
-    fn thang_dang_chay_chi_so_cung_so_ngay() {
+    fn thang_dang_chay_so_tong_voi_tong() {
         let mut so = TheoNgay::new();
         for day in 1..=30 {
             so.insert(d(2026, 11, day), 100.0);
@@ -183,24 +173,15 @@ mod tests {
         }
         let o = o_so("x", "Kw", &so, thang(12, 2026), d(2026, 12, 15));
         assert_eq!(o.gia_tri, Some(1540.0));
-        assert_eq!(o.ky_truoc, SoSanh { phan_tram: Some(10.0), voi: "tháng 11".into(), thieu: 0 });
-        assert_eq!(o.nam_truoc, SoSanh { phan_tram: None, voi: "tháng 12/2025".into(), thieu: 14 });
-        // tháng đã qua: so cả kỳ
+        assert_eq!(o.ky_truoc, SoSanh { phan_tram: Some(-48.7), voi: "tháng 11/2026".into(), thieu: 0 });
+        assert_eq!(o.nam_truoc, SoSanh { phan_tram: None, voi: "tháng 12/2025".into(), thieu: 31 });
+        // tháng đã qua: phần trăm không đổi, chỉ số ngày thiếu tính cả tháng
         let o = o_so("x", "Kw", &so, thang(12, 2026), d(2027, 1, 5));
         assert_eq!((o.ky_truoc.phan_tram, o.ky_truoc.thieu, o.thieu), (Some(-48.7), 0, 17));
         // quý đang chạy: quý này thiếu cả tháng 10
         let o = o_so("x", "Kw", &so, Period { ky: Ky::Quarter(4), year: 2026 }, d(2026, 12, 15));
-        assert_eq!((o.thieu, o.ky_truoc.thieu), (31, 31 + 31 + 14));
+        assert_eq!((o.thieu, o.ky_truoc.thieu), (31, 31 + 31 + 30));
         assert_eq!(o_so("x", "Kw", &so, thang(10, 2026), d(2026, 12, 15)).gia_tri, None);
-    }
-
-    #[test]
-    fn cung_ngay_khi_thang_dai_ngan_khac_nhau() {
-        assert_eq!(cung_ngay(thang(3, 2026), thang(2, 2026), d(2026, 3, 30)), d(2026, 2, 28));
-        // đã đủ tháng thì so đủ tháng kia (30/11 với 31/10)
-        assert_eq!(cung_ngay(thang(11, 2026), thang(10, 2026), d(2026, 11, 30)), d(2026, 10, 31));
-        let (q4, q3) = (Period { ky: Ky::Quarter(4), year: 2026 }, Period { ky: Ky::Quarter(3), year: 2026 });
-        assert_eq!(cung_ngay(q4, q3, d(2026, 12, 14)), d(2026, 9, 14));
     }
 
     #[test]

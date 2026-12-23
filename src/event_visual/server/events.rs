@@ -155,6 +155,7 @@ pub async fn get_event(id: i64) -> Result<EventDetail, ServerFnError> {
         technical,
         updated_at,
         has_pdf,
+        file_qua_cu: super::don_file::qua_cu(date, today_vn()),
         week: iso(date),
         banner,
         skew: info.skew_key(),
@@ -209,9 +210,9 @@ pub async fn read_pdf(pool: &PgPool, id: i64) -> Result<Option<Vec<u8>>, sqlx::E
     Ok(row.flatten())
 }
 
-/// File layout đi kèm phiếu lệch của tiệc `id`, đọc ở database đang giữ nhóm Tiệc (`pool`).
+/// File layout đi kèm phiếu lệch của tiệc `id`, đọc ở database đang giữ nhóm Tiệc (`pool`). `None` = không có, hoặc đã xoá vì quá cũ.
 pub async fn read_layout_pdf(pool: &PgPool, id: i64) -> Result<Option<Vec<u8>>, sqlx::Error> {
-    sqlx::query_scalar("SELECT pdf FROM event_layouts WHERE event_id = $1").bind(id).fetch_optional(pool).await
+    sqlx::query_scalar("SELECT pdf FROM event_layouts WHERE event_id = $1 AND octet_length(pdf) > 0").bind(id).fetch_optional(pool).await
 }
 
 /// GET /events/{id}/pdf: trả PDF gốc, chỉ cho người đã đăng nhập. Đọc ở database của nhóm Tiệc (L026: trước đây
@@ -230,7 +231,10 @@ pub async fn pdf_handler(
     let pool = crate::server::databases::routing::pool_or("tiec", &main);
     match read_pdf(&pool, id).await {
         Ok(Some(bytes)) => pdf_ok(bytes, "beo.pdf", download),
-        Ok(None) => pdf_error(StatusCode::NOT_FOUND, "Không tìm thấy PDF của tiệc này."),
+        Ok(None) => match super::don_file::phieu_qua_cu(&pool, id).await {
+            Ok(true) => pdf_error(StatusCode::GONE, crate::event_visual::api::FILE_QUA_CU),
+            _ => pdf_error(StatusCode::NOT_FOUND, "Không tìm thấy PDF của tiệc này."),
+        },
         Err(e) => {
             tracing::error!("đọc PDF: {e}");
             pdf_error(StatusCode::INTERNAL_SERVER_ERROR, PDF_READ_ERROR)
@@ -253,7 +257,10 @@ pub async fn layout_pdf_handler(
     let pool = crate::server::databases::routing::pool_or("tiec", &main);
     match read_layout_pdf(&pool, id).await {
         Ok(Some(bytes)) => pdf_ok(bytes, "layout.pdf", download),
-        Ok(None) => pdf_error(StatusCode::NOT_FOUND, "Không tìm thấy file layout của tiệc này."),
+        Ok(None) => match super::don_file::phieu_qua_cu(&pool, id).await {
+            Ok(true) => pdf_error(StatusCode::GONE, crate::event_visual::api::FILE_QUA_CU),
+            _ => pdf_error(StatusCode::NOT_FOUND, "Không tìm thấy file layout của tiệc này."),
+        },
         Err(e) => {
             tracing::error!("đọc PDF layout: {e}");
             pdf_error(StatusCode::INTERNAL_SERVER_ERROR, PDF_READ_ERROR)

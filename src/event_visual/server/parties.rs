@@ -1,5 +1,5 @@
 //! Dữ liệu cho mục LỊCH TIỆC: Lịch Tháng (tiệc Banquet kèm phiếu BEO đã ghép), Lịch Tuần (phiếu BEO từ mail,
-//! 30 ngày trước đến 30 ngày sau hôm nay) và thao tác ghép thủ công của quản trị viên.
+//! mọi tuần: thông tin phiếu giữ lâu dài) và thao tác ghép thủ công của quản trị viên.
 //!
 //! Việc tính điểm khớp nằm ở `matching.rs`; ở đây chỉ nạp dữ liệu, gọi ghép rồi dựng kiểu dữ liệu cho giao diện.
 //! Các hàm `build_*` là hàm thuần để kiểm thử.
@@ -16,8 +16,6 @@ use std::collections::HashMap;
 
 /// Tiệc bắt đầu trước 14:30 là SÁNG (cùng quy tắc của lịch tháng Banquet).
 const MORNING_BEFORE_MINUTES: i32 = 14 * 60 + 30;
-/// Lịch Tuần chỉ hiện phiếu trong khoảng này quanh hôm nay.
-pub const WINDOW_DAYS: i64 = 30;
 
 /// event_date, time_text, start_minutes, event_name, hall, guests
 pub type BqRow = (NaiveDate, String, i32, String, String, String);
@@ -118,6 +116,32 @@ pub fn build_parties(bq: &[BqRow], beos: &[EvRow], links: &HashMap<String, i64>)
 
 const WEEKDAY_LABELS: [&str; 7] = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"];
 
+/// Thẻ các phiếu BEO của một ngày, đã sắp: buổi, sảnh, giờ (dùng chung cho Lịch tuần và Tổng quan).
+pub(super) fn the_cua_ngay(rows: &[EvRow], d: NaiveDate, infos: &HashMap<i64, StageInfo>) -> Vec<BeoCard> {
+    let mut cards: Vec<(_, BeoCard)> = rows
+        .iter()
+        .filter(|r| r.1 == d)
+        .map(|r| {
+            let hall = parse_hall(&r.5);
+            let morning = r.2 <= 11;
+            let key = (!morning, hall_order(&hall), ev_start(r), r.0);
+            let card = BeoCard {
+                id: r.0,
+                time: ev_time(r),
+                title: ev_title(r),
+                hall_label: hall.label,
+                hall_detail: hall.detail,
+                morning,
+                skew: infos.get(&r.0).and_then(StageInfo::skew_key),
+                tiles: infos.get(&r.0).map(|i| i.tiles.clone()).unwrap_or_default(),
+            };
+            (key, card)
+        })
+        .collect();
+    cards.sort_by(|a, b| a.0.cmp(&b.0));
+    cards.into_iter().map(|(_, c)| c).collect()
+}
+
 /// Gom phiếu BEO theo ngày. Chỉ giữ ngày có phiếu và ngày hôm nay (nếu nằm trong tuần).
 pub fn build_week_days(
     today: NaiveDate,
@@ -128,31 +152,10 @@ pub fn build_week_days(
     let mut days: Vec<BeoDay> = Vec::new();
     for i in 0..7 {
         let d = monday + Duration::days(i);
-        let mut cards: Vec<(_, BeoCard)> = rows
-            .iter()
-            .filter(|r| r.1 == d)
-            .map(|r| {
-                let hall = parse_hall(&r.5);
-                let morning = r.2 <= 11;
-                let key = (!morning, hall_order(&hall), ev_start(r), r.0);
-                let card = BeoCard {
-                    id: r.0,
-                    time: ev_time(r),
-                    title: ev_title(r),
-                    hall_label: hall.label,
-                    hall_detail: hall.detail,
-                    morning,
-                    skew: infos.get(&r.0).and_then(StageInfo::skew_key),
-                    tiles: infos.get(&r.0).map(|i| i.tiles.clone()).unwrap_or_default(),
-                };
-                (key, card)
-            })
-            .collect();
+        let cards = the_cua_ngay(rows, d, infos);
         if cards.is_empty() && d != today {
             continue;
         }
-        cards.sort_by(|a, b| a.0.cmp(&b.0));
-        let cards: Vec<BeoCard> = cards.into_iter().map(|(_, c)| c).collect();
         let totals = day_totals(&cards);
         days.push(BeoDay {
             date: d.format("%Y-%m-%d").to_string(),
@@ -238,6 +241,18 @@ pub(super) async fn next_party_after(pool: &sqlx::PgPool, today: NaiveDate) -> R
         .map_err(internal)
 }
 
+/// Phiếu BEO có ngày tiệc trong khoảng: nguồn số liệu của Lịch tuần, Tổng quan và thẻ Trang chủ.
+pub(super) async fn load_beos(from: NaiveDate, to: NaiveDate) -> Result<Vec<EvRow>, ServerFnError> {
+    sqlx::query_as(&format!(
+        "SELECT {EV_COLS} FROM events WHERE event_date BETWEEN $1 AND $2 ORDER BY event_date, slot, event_start NULLS LAST, id"
+    ))
+    .bind(from)
+    .bind(to)
+    .fetch_all(&pool())
+    .await
+    .map_err(internal)
+}
+
 pub async fn beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWeek, ServerFnError> {
     let today = today_vn();
     let (cy, cw) = iso(today);
@@ -248,28 +263,10 @@ pub async fn beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWeek, S
     let monday =
         NaiveDate::from_isoywd_opt(year, week, Weekday::Mon).ok_or_else(|| ServerFnError::new("Tuần không hợp lệ."))?;
     let sunday = monday + Duration::days(6);
-    let (win_from, win_to) = (today - Duration::days(WINDOW_DAYS), today + Duration::days(WINDOW_DAYS));
-    let outside = sunday < win_from || monday > win_to;
-    let rows: Vec<EvRow> = if outside {
-        Vec::new()
-    } else {
-        sqlx::query_as(&format!(
-            "SELECT {EV_COLS} FROM events WHERE event_date BETWEEN $1 AND $2 \
-             ORDER BY event_date, slot, event_start NULLS LAST, id"
-        ))
-        .bind(monday.max(win_from))
-        .bind(sunday.min(win_to))
-        .fetch_all(&pool())
-        .await
-        .map_err(internal)?
-    };
-    let infos = if outside {
-        HashMap::new()
-    } else {
-        let ids: Vec<i64> = rows.iter().map(|r| r.0).collect();
-        stage_info::load(&ids).await?
-    };
-    let (days, total) = if outside { (Vec::new(), 0) } else { build_week_days(today, monday, &rows, &infos) };
+    let rows = load_beos(monday, sunday).await?;
+    let ids: Vec<i64> = rows.iter().map(|r| r.0).collect();
+    let infos = stage_info::load(&ids).await?;
+    let (days, total) = build_week_days(today, monday, &rows, &infos);
     Ok(BeoWeek {
         year,
         week,
@@ -277,7 +274,6 @@ pub async fn beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWeek, S
         to: sunday.format("%d/%m/%Y").to_string(),
         prev: iso(monday - Duration::days(7)),
         next: iso(monday + Duration::days(7)),
-        outside,
         today: today.format("%Y-%m-%d").to_string(),
         days,
         total,

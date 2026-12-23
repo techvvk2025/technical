@@ -10,9 +10,9 @@ use crate::api::sheet_sync::SyncPreview;
 pub struct SoSanh {
     /// Phần trăm tăng (dương) / giảm (âm), đã làm tròn 1 số lẻ; `None` = kỳ kia chưa có số để so
     pub phan_tram: Option<f64>,
-    /// "tháng 11", "tháng 12/2025", "quý 3"
+    /// "tháng 11/2026", "quý 3/2026"
     pub voi: String,
-    /// Số ngày kỳ kia thiếu số liệu trong khoảng đem so (phần trăm khi đó chỉ để tham khảo)
+    /// Số ngày kỳ kia thiếu số liệu, tính cả kỳ (phần trăm khi đó chỉ để tham khảo)
     pub thieu: u32,
 }
 
@@ -53,7 +53,7 @@ pub struct TongQuan {
     pub co_nguon: bool,
     pub o_so: Vec<OSo>,
     pub bieu_do: Vec<BieuDo>,
-    /// Kỳ đang chạy: các dòng so sánh chỉ lấy cùng số ngày với kỳ kia
+    /// Kỳ đang chạy (chưa hết): tổng tới nay so với tổng cả kỳ kia, trang ghi chú điều này
     pub dang_chay: bool,
 }
 

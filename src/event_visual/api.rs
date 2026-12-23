@@ -147,6 +147,8 @@ pub struct EventDetail {
     pub updated_at: String,
     /// Đã lưu PDF gốc (tiệc nhập trước khi có tính năng này thì chưa có).
     pub has_pdf: bool,
+    /// Ngày tiệc đã quá thời gian lưu file BEO, layout (`FILE_GIU_NGAY`): file bị xoá, thông tin phiếu vẫn còn.
+    pub file_qua_cu: bool,
     /// (năm, tuần) để quay lại lịch đúng tuần
     pub week: (i32, u32),
     /// Mục "BIỂU NGỮ & PHÔNG MÀN" của phiếu (rỗng nếu phiếu không có).
@@ -239,7 +241,7 @@ pub struct BeoDay {
     pub totals: Option<DayTotals>,
 }
 
-/// Lịch Tuần từ mail BEO, chỉ hiện phiếu trong khoảng 30 ngày trước đến 30 ngày sau hôm nay.
+/// Lịch Tuần từ mail BEO. Xem được mọi tuần: thông tin phiếu giữ lâu dài, chỉ file BEO và layout bị xoá khi quá cũ.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct BeoWeek {
     pub year: i32,
@@ -249,8 +251,6 @@ pub struct BeoWeek {
     pub to: String,
     pub prev: (i32, u32),
     pub next: (i32, u32),
-    /// Cả tuần nằm ngoài khoảng 30 ngày -> "Không có dữ liệu".
-    pub outside: bool,
     /// Hôm nay (giờ Việt Nam, YYYY-MM-DD): ngày nhỏ hơn thì là ngày đã qua (thu gọn mặc định).
     pub today: String,
     /// Chỉ gồm ngày có phiếu và ngày hôm nay.
@@ -475,7 +475,7 @@ pub async fn load_party_month(year: Option<i32>, month: Option<u32>) -> Result<P
     crate::event_visual::server::parties::party_month(year, month).await
 }
 
-/// Lịch Tuần của mục LỊCH TIỆC: phiếu BEO từ mail trong khoảng 30 ngày trước đến 30 ngày sau hôm nay.
+/// Lịch Tuần của mục LỊCH TIỆC: phiếu BEO từ mail, tuần nào cũng xem được.
 #[server(prefix = "/api/events")]
 pub async fn load_beo_week(year: Option<i32>, week: Option<u32>) -> Result<BeoWeek, ServerFnError> {
     crate::event_visual::server::auth::require_user().await?;
@@ -546,21 +546,38 @@ pub async fn events_summary() -> Result<Option<EventsSummary>, ServerFnError> {
 #[cfg(feature = "ssr")]
 pub use crate::event_visual::server::tong_quan::viec_hom_nay;
 
-/// Trang Tổng quan Lịch tiệc: số hiện tại giống thẻ ở Trang chủ, chỉ ô "Tháng này" theo kỳ.
+/// Số ngày giữ file BEO và layout kể từ ngày tiệc (người dùng 23/12/2026: xoá file, giữ thông tin).
+pub const FILE_GIU_NGAY: i64 = 30;
+/// Câu báo khi mở file BEO, layout đã quá thời gian lưu.
+pub const FILE_QUA_CU: &str = "Không hiển thị file do quá cũ.";
+
+/// Một ô của khung "Tiệc theo ngày" (chọn tháng) hoặc "Tiệc theo tháng" (chọn quý).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PartyCell {
+    /// "23" hoặc "Tháng 12"
+    pub nhan: String,
+    pub so: i64,
+    /// Ô chứa hôm nay
+    pub hom_nay: bool,
+}
+
+/// Trang Tổng quan Lịch tiệc: mọi số đều của KỲ ĐANG CHỌN, đếm phiếu BEO như Lịch tuần (người dùng 23/12/2026).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct EventsOverview {
-    pub today: i64,
-    pub next_7_days: i64,
-    /// "Tháng 12" / "Quý 4"
+    /// "Tháng 12/2026" / "Quý 4/2026"
     pub ky: String,
-    /// Kỳ hiện tại: từ hôm nay đến hết kỳ (như Trang chủ); kỳ khác: cả kỳ
-    pub in_period: i64,
+    /// Đã diễn ra + Hôm nay + Sắp tới
+    pub tong: i64,
+    pub da_dien_ra: i64,
+    /// `None` = kỳ không chứa hôm nay
+    pub hom_nay: Option<i64>,
+    pub sap_toi: i64,
     pub stage_check: i64,
-    /// ("T2 14", số tiệc), 7 ngày kể từ hôm nay
-    pub days: Vec<(String, i64)>,
-    /// Giờ · Sảnh · Tiệc · Sân khấu, của hôm nay và ngày mai
-    pub near: Vec<crate::components::ui::OverviewRow>,
-    pub near_total: i64,
+    /// Chọn tháng: số ô trống trước ngày 1 (tuần bắt đầu từ thứ 2). Chọn quý: `None`
+    pub o_trong: Option<u32>,
+    pub cells: Vec<PartyCell>,
+    /// Ngày giờ · Sảnh · Tiệc · Sân khấu
+    pub rows: Vec<crate::components::ui::OverviewRow>,
 }
 
 /// `None` = không được dùng `events.overview`. `ky`, `nam` lấy nguyên từ địa chỉ trang.

@@ -507,7 +507,9 @@ async fn attach_layout(
             None
         }
     };
-    match events::store_layout(pool, beo, name, bytes, read.as_ref()).await {
+    // Tiệc đã quá thời gian lưu file: chỉ lưu số đo đọc được, không lưu file.
+    let file: &[u8] = if super::don_file::qua_cu(beo.event_date, events::today_vn()) { &[] } else { bytes };
+    match events::store_layout(pool, beo, name, file, read.as_ref()).await {
         Ok(true) => {
             if let Some(r) = &read {
                 if r.stage.is_none() {
@@ -600,7 +602,9 @@ pub async fn scan(since: String, recent_days: Option<i64>) -> Result<ScanReport,
                 report.messages.push(format!("{name}: {w}"));
             }
             let is_skewed = events::is_skewed(&beo);
-            match events::upsert(&pool, &beo, Some(bytes.as_slice())).await {
+            // Tiệc đã quá thời gian lưu file: chỉ lưu thông tin phiếu.
+            let file = (!super::don_file::qua_cu(beo.event_date, events::today_vn())).then_some(bytes.as_slice());
+            match events::upsert(&pool, &beo, file).await {
                 Ok(events::UpsertResult::Inserted) => {
                     report.inserted += 1;
                     if is_skewed {

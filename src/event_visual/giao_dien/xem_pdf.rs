@@ -58,11 +58,11 @@ fn PdfViewer(kind: PdfKindView) -> impl IntoView {
                                 format!("{} · {}", e.event_type, e.event_name)
                             };
                             let back = format!("/events/{}{}", e.id, carry);
-                            if available {
+                            if available && !e.file_qua_cu {
                                 view! { <TrinhXem loai="pdf" url=src.clone() ten=format!("{label} · {title} · {}", e.date) dong=back nut_tai=format!("{src}?dl=1") quyen_tai="events.beo_download"/> }.into_any()
                             } else {
                                 view! {
-                                    <p class="error">"Chưa có file này cho tiệc này."</p>
+                                    <p class="error">{if e.file_qua_cu { FILE_QUA_CU } else { "Chưa có file này cho tiệc này." }}</p>
                                     <A href=back>"‹ Chi tiết tiệc"</A>
                                 }
                                     .into_any()

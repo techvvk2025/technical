@@ -32,4 +32,4 @@ pub use period::{Ky, Period, PeriodQuery};
 pub use period_select::{provide_period_years, use_period_query, PeriodQueryHandle, PeriodSelect};
 pub use section_card::SectionCard;
 pub use stat_tile::StatTile;
-pub use tong_quan::{overview_page, BlockGrid, OverviewList, OverviewRow, StatGrid, TodoItem, Tone};
+pub use tong_quan::{overview_page, BlockGrid, OverviewList, OverviewRow, StatGrid, TodoItem, Tone, ROWS_MAX};
