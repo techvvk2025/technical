@@ -39,6 +39,10 @@ fn o_chu(d: &calamine::Data) -> String {
 }
 
 pub fn doc(bytes: Vec<u8>) -> Result<BangTinh, String> {
+    doc_toi_da(bytes, MAX_ROWS, MAX_COLS)
+}
+
+pub fn doc_toi_da(bytes: Vec<u8>, max_rows: usize, max_cols: usize) -> Result<BangTinh, String> {
     use calamine::Reader;
     let mut wb = calamine::open_workbook_auto_from_rs(Cursor::new(bytes))
         .map_err(|_| "Không đọc được file bảng tính này (file hỏng hoặc định dạng không hỗ trợ).".to_string())?;
@@ -54,8 +58,8 @@ pub fn doc(bytes: Vec<u8>) -> Result<BangTinh, String> {
             Some((r, c)) => (r as usize + 1, c as usize + 1),
             None => (0, 0),
         };
-        let cat_bot = h > MAX_ROWS || w > MAX_COLS;
-        let (h, w) = (h.min(MAX_ROWS), w.min(MAX_COLS));
+        let cat_bot = h > max_rows || w > max_cols;
+        let (h, w) = (h.min(max_rows), w.min(max_cols));
         let mut dong = vec![vec![String::new(); w]; h];
         for (r, c, d) in range.used_cells() {
             if r < h && c < w {

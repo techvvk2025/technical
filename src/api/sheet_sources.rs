@@ -345,7 +345,7 @@ pub async fn delete_sheet_source(id: String) -> Result<MutationResult, ServerFnE
     // Nguồn Dữ liệu chung: mục của nguồn chuyển sang "Ngừng" trước khi mất khai báo
     if sheet_sources::get(db::pool(), id).await.map_err(db_error)?.is_some_and(|s| s.kind == crate::api::du_lieu_chung::KIND) {
         use crate::server::sheet_sync::db::SyncError;
-        match crate::server::du_lieu_chung::dong_bo::nguon_sap_go(db::pool(), id).await {
+        match crate::server::du_lieu_chung::dong_bo::nguon_sap_go(db::pool(), me.id, id).await {
             Ok(()) => {}
             Err(SyncError::Db(e)) => return Err(db_error(e)),
             Err(e) => return Ok(MutationResult::failure(e.to_string())),

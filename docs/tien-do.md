@@ -28,7 +28,7 @@
 
 | Việc | Ở đâu | Trạng thái |
 |---|---|---|
-| **Dữ liệu chung đợt 2, đợt 3** | chưa viết | Đợt 1 đã merge (mục 5). Đợt 2: xử lý mã trùng, so sánh, lịch sử và khôi phục. Đợt 3: thêm / sửa mục, ghi ngược qua Chờ duyệt |
+| **Dữ liệu chung đợt 2, đợt 3** | nhánh `dlc-dot2` | Đợt 1 đã merge (mục 5). Đợt 2 phần 1 (So sánh nguồn, Lịch sử) đã viết và kiểm, chờ người dùng xem ảnh rồi merge. Phần 2 (Xử lý mã trùng, Khôi phục) chờ chốt cách chạy. **Chuyển đổi dữ liệu (23/12/2026):** đã viết đủ máy chủ và giao diện (4 bước, Lịch sử, Trả lại như cũ, hướng dẫn lấy khóa); kiểm thử đạt 792/792, người dùng xem ảnh và đồng ý merge 23/12/2026, đã vào `main`; chưa thử với Google Sheet thật. RAM dựng bản release: 5.913 MB (trước tool này 5.140 MB, trần 7 GB); phần sau phải để ý giảm. |
 
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
 

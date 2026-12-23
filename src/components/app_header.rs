@@ -5,7 +5,7 @@ use leptos_router::hooks::use_location;
 
 use super::bong_bong::{BongBong, ChamDo};
 use super::icons::{Icon, IconKind};
-use super::nav::{active_section, order_sections, effective_tab, settings_href, sub_item_active, sub_item_exact, sub_items, sub_items_for, SECTIONS, SETTINGS_SECTION};
+use super::nav::{active_section, CHI_MAY_TINH, order_sections, effective_tab, settings_href, sub_item_active, sub_item_exact, sub_items, sub_items_for, SECTIONS, SETTINGS_SECTION};
 use crate::api::auth::logout;
 use crate::browser::hard_navigate;
 use crate::home::config::APP_NAME;
@@ -350,10 +350,11 @@ fn BottomNav() -> impl IntoView {
                                             } else {
                                                 "text-ui-ink active:bg-ui-chip-soft"
                                             };
+                                            let an = if s.app == Some(CHI_MAY_TINH) { "max-md:hidden" } else { "" };
                                             view! {
                                                 <A
                                                     href=href
-                                                    attr:class=format!("flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold tracking-wide {cls}")
+                                                    attr:class=format!("flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold tracking-wide {cls} {an}")
                                                 >
                                                     <Icon kind=icon class="size-5" />
                                                     {label}

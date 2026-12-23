@@ -3,7 +3,7 @@
 //! - mod.rs: dữ liệu dùng chung (`DlcCtx`), hàng tiêu đề, mỗi danh sách một nhóm nguồn
 //! - `form_danh_sach`: Tạo danh sách / Cột · `them_nguon`: Thêm (sửa) nguồn 3 bước · `xem_muc`: Xem mục
 //!
-//! Chưa có (đợt 2, 3): So sánh nguồn, Lịch sử, Xử lý mã trùng, Thêm / sửa mục, Hai chiều.
+//! So sánh nguồn, Lịch sử nằm ở Tool hỗ trợ (`src/tool`). Chưa có (đợt 3): Thêm / sửa mục, Hai chiều.
 
 mod form_danh_sach;
 mod them_nguon;
@@ -111,7 +111,10 @@ pub(super) fn ODuLieuChung(
         <div data-testid="o-du-lieu-chung">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-sm font-semibold text-white">"Danh sách dùng chung " <span class="font-normal text-slate-400" data-testid="so-danh-sach">{so}</span></h3>
-                <button type="button" class=SUBMIT_CLASS on:click=move |_| cua_so.set(Some(CuaSo::TaoDanhSach))>"+ Tạo danh sách"</button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href=crate::tool::ui::HREF class=format!("{SMALL_BTN_CLASS} inline-flex items-center no-underline max-md:hidden")>"Mở Tool hỗ trợ"</a>
+                    <button type="button" class=SUBMIT_CLASS on:click=move |_| cua_so.set(Some(CuaSo::TaoDanhSach))>"+ Tạo danh sách"</button>
+                </div>
             </div>
             {(so == 0).then(|| view! {
                 <p class="border-t border-white/10 py-4 text-sm text-slate-500">"Chưa có danh sách nào. Bấm \"+ Tạo danh sách\", đặt tên và cột, rồi thêm nguồn Google Sheet cho danh sách đó."</p>

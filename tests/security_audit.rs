@@ -34,6 +34,25 @@ const USER: &[&str] = &[
     "can_xu_ly",
     "bong_bong_so",    // chỉ đọc và ghi mốc xem của chính người gọi
     "mua_tat_rieng",   // ghi duy nhất cột tắt giao diện theo mùa của chính người gọi
+    // Tool hỗ trợ: quyền `tool.dlc` do lớp `guard` kiểm theo tên hàm
+    // Chuyển đổi dữ liệu: chỉ sửa bản nháp của chính người gọi; ghi ra bảng thì `tool_cd_chay` kiểm thêm `tool.cd_ghi`
+    "tool_cd_mo",
+    "tool_cd_them_sheet",
+    "tool_cd_email", // chỉ email của tài khoản dịch vụ, không có khóa
+    "tool_cd_cac_bang",
+    "tool_cd_them_bang",
+    "tool_cd_lam",
+    "tool_cd_khop",
+    "tool_cd_so",
+    "tool_cd_ke",
+    "tool_cd_chay",
+    "tool_cd_lich_su",
+    "tool_cd_mot_lan",
+    "tool_dlc_danh_sach",
+    "tool_dlc_so_sanh",
+    "tool_dlc_lich_su",
+    "tool_dlc_mot_lan",
+    "tool_dlc_mot_muc",
     "save_card_order", // ghi duy nhất cột thứ tự thẻ của chính người gọi
 ];
 
@@ -44,6 +63,8 @@ const EDITOR: &[&str] = &[
     "hide_equipment",
     "delete_history_entry",
     "delete_repair_entry",
+    "tool_cd_tra_lai",  // quyền `tool.cd_ghi` do lớp `guard` kiểm
+    "tool_dlc_dong_bo", // quyền `tool.dlc_sync` do lớp `guard` kiểm
 ];
 
 /// Mọi người dùng đã đăng nhập, nhưng hàm GHI chỉ chạy khi đúng dòng ở Cài đặt ứng dụng bật cho người đó
@@ -61,6 +82,7 @@ const EDITOR_FEATURE: &[(&str, &str)] = &[("delete_repair_entry", "maintenance.r
 
 /// Chỉ Admin: người dùng, nhập dữ liệu, nhật ký.
 const ADMIN: &[&str] = &[
+    "tool_cd_cho_ghi",
     "dlc_danh_sach",
     "dlc_luu_danh_sach",
     "dlc_doc_thu",
@@ -160,7 +182,7 @@ fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-/// Tìm mọi hàm `#[server]` trong src/api. Thân hàm kết thúc ở dòng chỉ có một dấu `}` sát lề trái.
+/// Tìm mọi hàm `#[server]` trong src/api và Tool hỗ trợ. Thân hàm kết thúc ở dòng chỉ có một dấu `}` sát lề trái.
 fn read_server_functions() -> Vec<ServerFn> {
     let dir = manifest_dir().join("src").join("api");
     let mut files: Vec<PathBuf> = fs::read_dir(&dir)
@@ -169,6 +191,7 @@ fn read_server_functions() -> Vec<ServerFn> {
         .map(|entry| entry.path())
         .filter(|p| p.extension().map(|e| e == "rs").unwrap_or(false))
         .collect();
+    files.push(manifest_dir().join("src/tool/api.rs"));
     files.sort();
 
     let mut found = Vec::new();

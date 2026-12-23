@@ -329,7 +329,8 @@ pub(crate) async fn read_range_with<T: serde::de::DeserializeOwned>(
 
 /// Tab name of an A1 range ("Tab 1!A:Z" or "'Tab 1'!A:Z" -> "Tab 1"); `None` when the range has no tab part.
 pub fn range_tab(range: &str) -> Option<String> {
-    let (tab, _) = range.split_once('!')?;
+    // Dấu ! cuối cùng: tên tab có thể chứa dấu !, phần ô thì không
+    let (tab, _) = range.rsplit_once('!')?;
     let tab = tab.trim();
     let tab = tab.strip_prefix('\'').and_then(|t| t.strip_suffix('\'')).unwrap_or(tab);
     let tab = tab.replace("''", "'");
@@ -402,6 +403,21 @@ async fn tab_props(client: &reqwest::Client, token: &str, sheet_id: &str) -> Res
     }
     let meta: MetaResp = resp.json().await.map_err(|_| SheetError::Other(200))?;
     Ok(meta.sheets.unwrap_or_default().into_iter().filter_map(|s| s.properties).collect())
+}
+
+/// Tên file Google Sheet.
+pub async fn ten_file(app: GoogleApp, sheet_id: &str) -> Result<String, SheetError> {
+    let client = http_client()?;
+    let token = access_token(&client, app).await?;
+    let mut url = api_url(&[sheet_id])?;
+    url.query_pairs_mut().append_pair("fields", "properties(title)");
+    let resp = client.get(url).bearer_auth(token).send().await.map_err(|_| SheetError::Network)?;
+    if !resp.status().is_success() {
+        let status = resp.status();
+        return Err(classify(status.as_u16(), &resp.text().await.unwrap_or_default()));
+    }
+    let v: serde_json::Value = resp.json().await.map_err(|_| SheetError::Other(200))?;
+    Ok(v["properties"]["title"].as_str().unwrap_or_default().to_string())
 }
 
 /// Every tab of the file: (title, number of rows), in the order of the file.

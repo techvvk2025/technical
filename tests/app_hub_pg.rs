@@ -60,7 +60,7 @@ async fn app_hub_toggles_apps_independently() {
 
     apps::ensure_defaults(&pool).await.unwrap();
     let map = apps::settings(&pool).await.unwrap();
-    assert_eq!(map.len(), 6);
+    assert_eq!(map.len(), 7);
     assert!(map.values().all(|s| s.enabled));
     assert_eq!(map["mail"].allowed_roles, vec!["ADMIN".to_string()], "Quét mail mặc định chỉ dành cho quản trị viên");
 
@@ -96,6 +96,15 @@ async fn app_hub_toggles_apps_independently() {
         .route("/sua-chua/anh", post(ok))
         .route("/sua-chua/anh/{id}", get(ok))
         .route("/api/suachua/suachua_list123", post(ok))
+        .route("/tool/chuyen-doi", get(ok))
+        .route("/tool/chuyen-doi/xuat", get(ok))
+        .route("/tool/chuyen-doi/tep", post(ok))
+        .route("/api/tool/tool_cd_chay123", post(ok))
+        .route("/api/tool/tool_cd_tra_lai123", post(ok))
+        .route("/tool/du-lieu-chung", get(ok))
+        .route("/tool/du-lieu-chung/xuat", get(ok))
+        .route("/api/tool/tool_dlc_so_sanh123", post(ok))
+        .route("/api/tool/tool_dlc_dong_bo123", post(ok))
         .route("/nang-luong/dien", get(ok))
         .route("/nang-luong/xuat", get(ok))
         .route("/api/nangluong/nangluong_dien123", post(ok))
@@ -127,6 +136,18 @@ async fn app_hub_toggles_apps_independently() {
     assert_eq!((s, loc.as_str()), (303, "/apps?app=mail&why=role"));
     assert_eq!(c.status("POST", "/api/mail/scan_mail123", &viewer_tok).await.0, 403);
     assert_eq!(c.status("GET", "/events/admin", &admin_tok).await.0, 200);
+
+    // Tool hỗ trợ: mặc định chỉ Admin
+    for (tok, trang, ham) in [(&admin_tok, 200, 200), (&editor_tok, 303, 403), (&viewer_tok, 303, 403)] {
+        for p in ["/tool/du-lieu-chung", "/tool/du-lieu-chung/xuat", "/tool/chuyen-doi", "/tool/chuyen-doi/xuat"] {
+            assert_eq!(c.status("GET", p, tok).await.0, trang, "{p}");
+        }
+        for p in ["/api/tool/tool_dlc_so_sanh123", "/api/tool/tool_dlc_dong_bo123", "/api/tool/tool_cd_chay123", "/api/tool/tool_cd_tra_lai123"] {
+            assert_eq!(c.status("POST", p, tok).await.0, ham, "{p}");
+        }
+        // Tải file Excel lên: người không được cấp quyền không gửi được
+        assert_eq!(c.status("POST", "/tool/chuyen-doi/tep", tok).await.0 == 200, ham == 200);
+    }
 
     // 1b. Hồ sơ kỹ thuật: ai cũng xem được, chỉ EDITOR trở lên được thêm file
     for tok in [&admin_tok, &editor_tok, &viewer_tok] {

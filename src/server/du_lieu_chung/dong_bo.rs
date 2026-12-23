@@ -8,7 +8,7 @@ use sqlx::{PgConnection, PgPool};
 
 use super::danh_sach::{self, cot_tim, Hang};
 use super::doc_sheet::{self, Dong, KetQua, Loi};
-use super::NHOM;
+use super::{lich_su, NHOM};
 use crate::api::du_lieu_chung::{Cot, Kieu, KIND};
 use crate::api::sheet_sync::{SyncChange, SyncLine, SyncPreview, MAX_LIST};
 use crate::server::databases::routing;
@@ -27,6 +27,12 @@ const KHUC_GHI: usize = 5_000;
 const COT_CHU: [&str; 7] = ["ma_cty", "du_an", "hang_muc", "loai", "ten", "model", "vi_tri"];
 /// Nội dung của một mục (so sánh, ghi đè). `ma` là khóa.
 const NOI_DUNG: &str = "ma_cty, ngay, du_an, hang_muc, loai, ten, model, vi_tri, them";
+
+/// Biểu thức SQL gom nội dung một mục của bảng `b` thành `{khóa: chữ}` (không gồm mã).
+pub(super) fn doi_tuong(b: &str) -> String {
+    let v = NOI_DUNG.split(", ").filter(|c| *c != "them").map(|c| format!("'{c}', {b}.{c}::text")).collect::<Vec<_>>().join(", ");
+    format!("jsonb_build_object({v}) || {b}.them")
+}
 
 /// Khai báo của một nguồn: danh sách và ghép cột.
 pub async fn khai_bao(pool: &PgPool, source: Uuid) -> Result<Option<(Hang, BTreeMap<String, String>)>, sqlx::Error> {
@@ -88,9 +94,9 @@ async fn vao_bang_tam(tx: &mut PgConnection, cot: &[Cot], dong: &[Dong]) -> Resu
 }
 
 /// Đọc một mục thành `{khóa: chữ}` để so từng cột.
-type O = Json<BTreeMap<String, Option<String>>>;
+pub(super) type O = Json<BTreeMap<String, Option<String>>>;
 
-fn doi_gi(cot: &[Cot], cu: &O, moi: &O, tung_ngung: bool) -> (String, String) {
+pub(super) fn doi_gi(cot: &[Cot], cu: &O, moi: &O, tung_ngung: bool) -> (String, String) {
     let (mut ten, mut chi_tiet) = (Vec::new(), Vec::new());
     if tung_ngung {
         ten.push("Tình trạng".to_string());
@@ -107,7 +113,8 @@ fn doi_gi(cot: &[Cot], cu: &O, moi: &O, tung_ngung: bool) -> (String, String) {
     (ten.join(", "), chi_tiet.join("; "))
 }
 
-async fn chay_trong(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, h: &Hang, kq: &KetQua, commit: bool, xac_nhan: bool) -> Result<SyncPreview, SyncError> {
+#[allow(clippy::too_many_arguments)]
+async fn chay_trong(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, h: &Hang, kq: &KetQua, commit: bool, xac_nhan: bool, tu_dong: bool) -> Result<SyncPreview, SyncError> {
     let cot = h.cot();
     let mut p = SyncPreview {
         ok: true,
@@ -157,10 +164,6 @@ async fn chay_trong(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, h: &Hang, 
         p.new_items = v.into_iter().map(|(code, text)| SyncLine { code, text }).collect();
     }
     if sua > 0 {
-        let doi_tuong = |b: &str| {
-            let v = NOI_DUNG.split(", ").filter(|c| *c != "them").map(|c| format!("'{c}', {b}.{c}::text")).collect::<Vec<_>>().join(", ");
-            format!("jsonb_build_object({v}) || {b}.them")
-        };
         let v: Vec<(String, O, O, bool)> = sqlx::query_as(&format!(
             "SELECT m.ma, {}, {}, c.ngung FROM dlc_moi m JOIN dlc_muc c ON c.source_id = $1 AND c.ma = m.ma WHERE {khac} ORDER BY m.ma LIMIT $2",
             doi_tuong("c"),
@@ -204,17 +207,36 @@ async fn chay_trong(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, h: &Hang, 
         return Ok(p);
     }
 
+    // Giữ bản cũ trước khi ghi đè; lần chạy không có gì đổi thì không ghi lịch sử
+    let lan = if moi + sua + se_ngung > 0 {
+        let nguoi = if tu_dong { String::new() } else { lich_su::ten_nguoi(pool, actor).await? };
+        let so = lich_su::So { them: moi, sua, ngung: se_ngung, loi: kq.dong_loi as i64 };
+        let lan = lich_su::mo_lan(&mut tx, h.id, src.id, &src.label, &nguoi, tu_dong, "", so).await?;
+        sqlx::query(&format!(
+            "INSERT INTO dlc_cu (muc_id, lan_id, cu, ngung) SELECT c.id, $2, {}, c.ngung FROM dlc_muc c LEFT JOIN dlc_moi m ON m.ma = c.ma \
+             WHERE c.source_id = $1 AND ((m.ma IS NULL AND NOT c.ngung) OR (m.ma IS NOT NULL AND {khac}))",
+            doi_tuong("c")
+        ))
+        .bind(src.id)
+        .bind(lan)
+        .execute(&mut *tx)
+        .await?;
+        Some(lan)
+    } else {
+        None
+    };
     if moi + sua > 0 {
         let gan = NOI_DUNG.split(", ").map(|c| format!("{c} = EXCLUDED.{c}")).collect::<Vec<_>>().join(", ");
         let ex = NOI_DUNG.split(", ").map(|c| format!("EXCLUDED.{c}")).collect::<Vec<_>>().join(", ");
         sqlx::query(&format!(
-            "INSERT INTO dlc_muc AS c (danh_sach_id, source_id, ma, {NOI_DUNG}, tim) SELECT $1, $2, m.ma, {m_nd}, {} FROM dlc_moi m \
+            "INSERT INTO dlc_muc AS c (danh_sach_id, source_id, ma, {NOI_DUNG}, tim, lan_tao) SELECT $1, $2, m.ma, {m_nd}, {}, $3 FROM dlc_moi m \
              ON CONFLICT (source_id, ma) DO UPDATE SET {gan}, tim = EXCLUDED.tim, ngung = false, sua_luc = now() \
              WHERE c.ngung OR ({c_nd}) IS DISTINCT FROM ({ex})",
             cot_tim(&cot, "m")
         ))
         .bind(h.id)
         .bind(src.id)
+        .bind(lan)
         .execute(&mut *tx)
         .await?;
     }
@@ -255,7 +277,7 @@ async fn chay_trong(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, h: &Hang, 
 pub async fn chay_du_lieu(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, h: &Hang, doc: Result<KetQua, Loi>, commit: bool, xac_nhan: bool, tu_dong: bool) -> Result<SyncPreview, SyncError> {
     let (ket_qua, bao_cao) = match doc {
         Ok(kq) => {
-            let r = chay_trong(pool, actor, src, h, &kq, commit, xac_nhan).await;
+            let r = chay_trong(pool, actor, src, h, &kq, commit, xac_nhan, tu_dong).await;
             let bc = match &r {
                 Ok(p) => RunReport::from_preview(p, kq.bao_cao),
                 Err(SyncError::Blocked(m)) => RunReport::refusal(m, IssueCode::Other, kq.bao_cao),
@@ -319,9 +341,26 @@ pub async fn bam_tay(pool: &PgPool, actor: Uuid, source: &str, commit: bool, xac
 }
 
 /// Gỡ một nguồn: mục của nguồn đó chuyển sang "Ngừng" (không xóa). Gọi trước khi xóa khai báo nguồn.
-pub async fn nguon_sap_go(pool: &PgPool, source: Uuid) -> Result<(), SyncError> {
+pub async fn nguon_sap_go(pool: &PgPool, actor: Uuid, source: Uuid) -> Result<(), SyncError> {
+    let khai = khai_bao(pool, source).await?;
+    let src = sheet_sources::get(pool, source).await?;
+    let nguoi = lich_su::ten_nguoi(pool, actor).await?;
     let w = routing::writer_with(NHOM, pool).map_err(SyncError::Blocked)?;
-    sqlx::query("UPDATE dlc_muc SET ngung = true, sua_luc = now() WHERE source_id = $1 AND NOT ngung").bind(source).execute(&w.pool).await?;
+    let mut tx = w.pool.begin().await?;
+    if !sync_lock::try_xact(&mut tx, SyncTarget::DuLieuChung).await? {
+        return Err(SyncError::Busy);
+    }
+    let so: i64 = sqlx::query_scalar("SELECT count(*) FROM dlc_muc WHERE source_id = $1 AND NOT ngung").bind(source).fetch_one(&mut *tx).await?;
+    if let (true, Some((h, _)), Some(src)) = (so > 0, khai, src) {
+        let lan = lich_su::mo_lan(&mut tx, h.id, source, &src.label, &nguoi, false, "Gỡ nguồn", lich_su::So { ngung: so, ..Default::default() }).await?;
+        sqlx::query(&format!("INSERT INTO dlc_cu (muc_id, lan_id, cu, ngung) SELECT c.id, $2, {}, false FROM dlc_muc c WHERE c.source_id = $1 AND NOT c.ngung", doi_tuong("c")))
+            .bind(source)
+            .bind(lan)
+            .execute(&mut *tx)
+            .await?;
+    }
+    sqlx::query("UPDATE dlc_muc SET ngung = true, sua_luc = now() WHERE source_id = $1 AND NOT ngung").bind(source).execute(&mut *tx).await?;
+    tx.commit().await?;
     Ok(())
 }
 

@@ -4,6 +4,7 @@ pub mod auto_plan;
 pub mod auth;
 pub mod bong_bong;
 pub mod can_xu_ly;
+pub mod chuyen_doi;
 pub mod databases;
 pub mod db;
 pub mod doc_bang;

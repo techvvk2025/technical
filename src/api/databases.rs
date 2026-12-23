@@ -50,7 +50,7 @@ pub const GROUPS: &[GroupDef] = &[
     GroupDef { code: "ho_so", app: "Hồ sơ", default_name: "Hồ sơ", tables: &["ho_so_log"] },
     GroupDef { code: "huong_dan_van_hanh", app: "Hồ sơ", default_name: "Hướng dẫn vận hành", tables: &[] },
     GroupDef { code: "so_lieu_nang_luong", app: "Năng Lượng", default_name: "Số liệu năng lượng", tables: &["nang_luong_ngay"] },
-    GroupDef { code: "bang_dung_chung", app: "Dữ liệu chung", default_name: "Bảng dùng chung", tables: &["dlc_muc"] },
+    GroupDef { code: "bang_dung_chung", app: "Dữ liệu chung", default_name: "Bảng dùng chung", tables: &["dlc_muc", "dlc_lan", "dlc_cu"] },
     GroupDef {
         code: SYSTEM_GROUP,
         app: "Hệ thống",
@@ -60,6 +60,7 @@ pub const GROUPS: &[GroupDef] = &[
             "google_keys", "app_google_keys", "server_settings", "data_databases", "data_groups", "data_group_locations",
             "data_transfers", "_nhom_migrations", "maintenance_history", "ccdc_nguoi_sua", "home_todo_settings", "mua_trang_tri", "bong_bong_nhan",
             "import_logs", "export_logs", "sheet_sources", "sheet_source_issues", "sheet_cho_ghi", "facility_repair_settings", "ho_so_settings", "ho_so_cho_ghi", "dlc_danh_sach", "dlc_nguon",
+            "cd_phien", "cd_nguon", "cd_bang", "cd_bang_dong", "cd_mau", "cd_lan", "cd_doi",
             "_sqlx_migrations",
         ],
     },

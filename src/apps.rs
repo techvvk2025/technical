@@ -69,6 +69,15 @@ pub const APPS: &[AppDef] = &[
         default_roles: &["ADMIN", "EDITOR", "VIEWER"],
     },
     AppDef {
+        key: "tool",
+        name: "Tool hỗ trợ",
+        description: "Công cụ không dùng hằng ngày: chuyển đổi dữ liệu giữa Google Sheet, Excel, Database. Chỉ dùng trên máy tính.",
+        icon: "🧰",
+        href: "/tool/chuyen-doi",
+        // Ai được cấp quyền mới thấy (người dùng chốt 17/12/2026)
+        default_roles: &["ADMIN"],
+    },
+    AppDef {
         key: "mail",
         name: "Quét mail",
         description: "Quét hộp thư để tạo sự kiện.",
@@ -91,6 +100,7 @@ pub const ROUTE_RULES: &[(&str, &str)] = &[
     ("/ho-so", "hoso"),
     ("/sua-chua", "suachua"),
     ("/nang-luong", "nangluong"),
+    ("/tool", "tool"),
     ("/bao-tri", "maintenance"),
     ("/dashboard", "maintenance"),
     ("/equipment", "maintenance"),
@@ -148,7 +158,7 @@ impl FeatureDef {
 
 /// Tính năng mới tạo chỉ bật cho vai trò từ mức này trở lên, dù code cho phép thấp hơn (`min_role`). "Sửa chữa thiết bị":
 /// mặc định Admin + Người quản trị, Admin bật thêm Người theo dõi ở Cài đặt ứng dụng (1b, điểm tự chọn chờ duyệt).
-pub const INITIAL_ROLES_FROM: &[(&str, &str)] = &[("maintenance.repair_add", "EDITOR")];
+pub const INITIAL_ROLES_FROM: &[(&str, &str)] = &[("maintenance.repair_add", "EDITOR"), ("tool.dlc", "ADMIN"), ("tool.dlc_sync", "ADMIN"), ("tool.cd", "ADMIN"), ("tool.cd_ghi", "ADMIN")];
 
 /// Các vai trò từ `min` trở lên (ADMIN > EDITOR > VIEWER), theo thứ tự chuẩn.
 pub fn roles_at_least(min: &str) -> Vec<&'static str> {
@@ -222,6 +232,10 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "nangluong.toa_nha", name: "Chỉ số điện tòa nhà", description: "Trang Chỉ số điện tòa nhà (chờ bổ sung).", min_role: "VIEWER" },
     FeatureDef { key: "nangluong.export", name: "Xuất file (CSV/Excel)", description: "Tải bảng số liệu của kỳ đang xem (chỉ những trang người tải được xem).", min_role: "VIEWER" },
     FeatureDef { key: "nangluong.sync", name: "Đồng bộ Năng Lượng", description: "Đồng bộ số liệu từ Google Sheet.", min_role: "ADMIN" },
+    FeatureDef { key: "tool.cd", name: "Chuyển đổi dữ liệu", description: "Đọc, so sánh nhiều nguồn, xuất file, xem lịch sử của mình.", min_role: "VIEWER" },
+    FeatureDef { key: "tool.cd_ghi", name: "Chuyển đổi dữ liệu: ghi vào bảng", description: "Điền vào Google Sheet, Database, tạo bảng mới, trả lại như cũ.", min_role: "EDITOR" },
+    FeatureDef { key: "tool.dlc", name: "Dữ liệu chung", description: "So sánh nguồn, lịch sử, xuất file.", min_role: "VIEWER" },
+    FeatureDef { key: "tool.dlc_sync", name: "Đồng bộ lại nguồn", description: "Đọc lại một nguồn của Dữ liệu chung từ Google Sheet.", min_role: "EDITOR" },
     FeatureDef { key: "mail.scan", name: "Quét mail theo ngày", description: "Quét hộp thư từ một ngày bắt đầu.", min_role: "ADMIN" },
     FeatureDef { key: "mail.refresh", name: "Làm mới kết quả quét", description: "Quét lại để làm mới.", min_role: "ADMIN" },
 ];
@@ -354,6 +368,26 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("nangluong_nuoc_thai", "nangluong.nuoc_thai"),
     ("preview_energy_sync", "nangluong.sync"),
     ("commit_energy_sync", "nangluong.sync"),
+    ("tool_cd_mo", "tool.cd"),
+    ("tool_cd_them_sheet", "tool.cd"),
+    ("tool_cd_email", "tool.cd"),
+    ("tool_cd_cac_bang", "tool.cd"),
+    ("tool_cd_them_bang", "tool.cd"),
+    ("tool_cd_lam", "tool.cd"),
+    ("tool_cd_khop", "tool.cd"),
+    ("tool_cd_so", "tool.cd"),
+    ("tool_cd_ke", "tool.cd"),
+    ("tool_cd_chay", "tool.cd"),
+    ("tool_cd_lich_su", "tool.cd"),
+    ("tool_cd_mot_lan", "tool.cd"),
+    ("tool_cd_tra_lai", "tool.cd_ghi"),
+    ("tool_cd_cho_ghi", "tool.cd"),
+    ("tool_dlc_danh_sach", "tool.dlc"),
+    ("tool_dlc_so_sanh", "tool.dlc"),
+    ("tool_dlc_lich_su", "tool.dlc"),
+    ("tool_dlc_mot_lan", "tool.dlc"),
+    ("tool_dlc_mot_muc", "tool.dlc"),
+    ("tool_dlc_dong_bo", "tool.dlc_sync"),
     ("scan_mail", "mail.scan"),
     ("refresh_mail", "mail.refresh"),
 ];
@@ -382,6 +416,8 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/nang-luong/nuoc-thai", false, Some("nangluong.nuoc_thai")),
     ("/nang-luong/chi-so-dien-toa-nha", false, Some("nangluong.toa_nha")),
     ("/nang-luong/xuat", false, Some("nangluong.export")),
+    ("/tool/chuyen-doi", true, Some("tool.cd")),
+    ("/tool/du-lieu-chung", true, Some("tool.dlc")),
     ("/events/admin", false, None),
     ("/events/week", false, Some("events.week")),
     ("/events/tong-quan", false, Some("events.overview")),

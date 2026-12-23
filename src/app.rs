@@ -123,6 +123,8 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/nang-luong/nuoc-thai") view=crate::nang_luong::pages::NuocThaiPage/>
                     <Route path=path!("/nang-luong/chi-so-dien-toa-nha") view=crate::nang_luong::pages::ChiSoToaNhaPage/>
                     <Route path=path!("/sua-chua") view=crate::sua_chua::pages::SuaChuaPage/>
+                    <Route path=path!("/tool/chuyen-doi") view=crate::tool::pages::ChuyenDoiPage/>
+                    <Route path=path!("/tool/du-lieu-chung") view=crate::tool::pages::DuLieuChungPage/>
                     <Route path=path!("/import-export") view=ImportExportPage/>
                     <Route path=path!("/settings") view=SettingsPage/>
                     // Mở từ nút ⚙ ở Trang chủ, không có mục trên menu

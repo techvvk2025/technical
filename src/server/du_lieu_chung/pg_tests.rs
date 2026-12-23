@@ -9,8 +9,8 @@ use sqlx::PgPool;
 
 use super::doc_sheet::{BoDoc, KetQua};
 use super::dong_bo::{chay_du_lieu, khai_bao, nguon_sap_go};
-use super::{danh_sach, muc, NHOM};
-use crate::api::du_lieu_chung::{cot_goc, Cot, Kieu, LocMuc, TinhTrang, KIND};
+use super::{danh_sach, lich_su, muc, so_sanh, NHOM};
+use crate::api::du_lieu_chung::{cot_goc, Cot, Kieu, KieuSo, LocLan, LocMuc, LocSoSanh, TinhTrang, KIND};
 use crate::api::sheet_sync::SyncPreview;
 use crate::server::databases::group_migrations::run_bundled_on;
 use crate::server::sheet_sources::{self, SheetSourceRow};
@@ -118,7 +118,7 @@ async fn them_sua_ngung_roi_dung_lai() {
     let ds = &danh_sach::tat_ca(&t.p).await.unwrap()[0];
     assert_eq!((ds.ten.as_str(), ds.so_muc, ds.so_trung, ds.nguon.len(), ds.cot_text()), ("Vật tư", 4, 1, 2, "9 cột gốc + 2 cột thêm".into()));
     // gỡ nguồn: mục chuyển sang Ngừng, còn trong app
-    nguon_sap_go(&t.p, b.id).await.unwrap();
+    nguon_sap_go(&t.p, t.me, b.id).await.unwrap();
     sheet_sources::delete(&t.p, t.me, b.id).await.unwrap();
     assert_eq!(t.xem(LocMuc::default()).await.1, [4, 3, 0, 1]);
 }
@@ -167,6 +167,62 @@ async fn ngung_qua_nua_phai_xac_nhan_va_loi_thi_giu_nguyen() {
     assert_eq!(t.xem(LocMuc::default()).await.1, [30, 10, 0, 20]);
 }
 
+#[tokio::test]
+async fn lich_su_giu_ban_cu() {
+    let Some(t) = dung().await else { return };
+    let a = t.nguon("a").await;
+    t.chay(&a, &[A, B], true, false).await.unwrap();
+    let mut a2 = A;
+    a2[1] = "Đèn 9W";
+    t.chay(&a, &[a2, B, C], true, false).await.unwrap();
+    t.chay(&a, &[a2, B, C], true, false).await.unwrap(); // không đổi: không thêm lần nào
+    a2[1] = "Đèn 12W";
+    t.chay(&a, &[a2, C], true, false).await.unwrap();
+    let l = lich_su::cac_lan(&t.p, &LocLan::default()).await.unwrap();
+    assert_eq!((l.tong, l.lan.iter().map(|l| [l.them, l.sua, l.ngung]).collect::<Vec<_>>()), (3, vec![[0, 1, 1], [1, 1, 0], [2, 0, 0]]));
+    assert_eq!((l.lan[0].nguoi.as_str(), l.lan[0].danh_sach.as_str()), ("Thử", "Vật tư"));
+    // xem một lần cũ: đúng nội dung lúc đó, không lẫn thay đổi sau này
+    let doi = |v: Vec<crate::api::du_lieu_chung::ThayDoi>| v.into_iter().map(|d| format!("{}|{}", d.ma, d.doi)).collect::<Vec<_>>();
+    assert_eq!(doi(lich_su::mot_lan(&t.p, &l.lan[1].id).await.unwrap()), ["VT-01|Tên hạng mục: \"Bóng đèn LED\" → \"Đèn 9W\"", "VT-03|Tạo mục"]);
+    assert_eq!(doi(lich_su::mot_lan(&t.p, &l.lan[0].id).await.unwrap()), ["VT-01|Tên hạng mục: \"Đèn 9W\" → \"Đèn 12W\"", "VT-02|Ngừng"]);
+    // một mục: mới nhất trước, bản cuối là lúc tạo
+    let m = lich_su::mot_muc(&t.p, &t.ds.to_string(), " VT-01 ").await.unwrap();
+    assert_eq!((m.len(), m[0].ban.len(), m[0].ban[0].hien_tai, m[0].ban[1].hien_tai, m[0].ban[2].doi.as_str()), (1, 3, true, false, "Tạo mục"));
+    // VT-02 có lại rồi gỡ nguồn: cũng có trong lịch sử
+    t.chay(&a, &[a2, B, C], true, false).await.unwrap();
+    nguon_sap_go(&t.p, t.me, a.id).await.unwrap();
+    let l = lich_su::cac_lan(&t.p, &LocLan { ds: t.ds.to_string(), ..Default::default() }).await.unwrap();
+    assert_eq!((l.tong, l.lan[0].ghi_chu.as_str(), l.lan[0].ngung), (5, "Gỡ nguồn", 3));
+    let m = lich_su::mot_muc(&t.p, &t.ds.to_string(), "VT-02").await.unwrap();
+    assert_eq!(m[0].ban.iter().map(|b| b.doi.as_str()).collect::<Vec<_>>(), ["Ngừng", "Tình trạng: \"Ngừng\" → \"Đang dùng\"", "Ngừng", "Tạo mục"]);
+}
+
+#[tokio::test]
+async fn so_sanh_hai_nguon() {
+    let Some(t) = dung().await else { return };
+    let (a, b) = (t.nguon("a").await, t.nguon("b").await);
+    let mut a2 = A;
+    (a2[2], a2[5]) = ("06/01/2026", "1.300");
+    t.chay(&a, &[A, B, C], true, false).await.unwrap();
+    t.chay(&b, &[a2, B, ["VT-09", "Chỉ B", "", "", "", ""]], true, false).await.unwrap();
+    let so = |kieu, a: Uuid, b: Uuid| {
+        let l = LocSoSanh { ds: t.ds.to_string(), a: a.to_string(), b: b.to_string(), kieu, trang: 1 };
+        let p = t.p.clone();
+        async move { so_sanh::trang(&p, &l, 50).await.unwrap() }
+    };
+    let s = so(KieuSo::Khac, a.id, b.id).await.unwrap();
+    assert_eq!((s.dem, s.dong.iter().map(|d| [d.ma.as_str(), &d.cot, &d.a, &d.b]).collect::<Vec<_>>()), ([1, 1, 1, 1], vec![["VT-01", "Ngày", "05/01/2026", "06/01/2026"], ["VT-01", "Số lượng", "1.200", "1.300"]]));
+    let mut ma = Vec::new();
+    for k in [KieuSo::ChiA, KieuSo::ChiB, KieuSo::Giong] {
+        ma.push(so(k, a.id, b.id).await.unwrap().dong[0].ma.clone());
+    }
+    assert_eq!(ma, ["VT-03", "VT-09", "VT-02"]);
+    assert!(so(KieuSo::Khac, a.id, t.me).await.is_none(), "id không phải nguồn của danh sách");
+    // mục Ngừng không đem so
+    t.chay(&a, &[A, B], true, false).await.unwrap();
+    assert_eq!(so(KieuSo::Khac, a.id, b.id).await.unwrap().dem, [1, 0, 1, 1]);
+}
+
 /// Danh sách lớn: đo tốc độ tìm và đồng bộ. Chạy tay: `cargo test do_toc_do -- --ignored --nocapture`.
 #[tokio::test]
 #[ignore]
@@ -189,5 +245,23 @@ async fn do_toc_do_danh_sach_lon() {
         t.chay(&a, &dong, true, true).await.unwrap();
         println!("{lan}: {:?}", d.elapsed());
     }
+    // Đổi cả 50.000 dòng (giữ 50.000 bản cũ), rồi so với một nguồn 50.000 dòng khác
+    let doi: Vec<[&str; 6]> = ma.iter().map(|m| [m.as_str(), "Bóng đèn", "05/01/2026", "Điện", "cái", "13"]).collect();
+    let b = t.nguon("b").await;
+    for (ten, src, d2) in [("đổi 50.000 dòng", &a, &doi), ("nguồn thứ hai 50.000 dòng", &b, &dong)] {
+        let d = std::time::Instant::now();
+        t.chay(src, d2, true, true).await.unwrap();
+        println!("{ten}: {:?}", d.elapsed());
+    }
+    let l = LocSoSanh { ds: t.ds.to_string(), a: a.id.to_string(), b: b.id.to_string(), kieu: KieuSo::Khac, trang: 1 };
+    let d = std::time::Instant::now();
+    let s = so_sanh::trang(&t.p, &l, 50).await.unwrap().unwrap();
+    println!("so sánh hai nguồn: {:?} {:?}", d.elapsed(), s.dem);
+    let d = std::time::Instant::now();
+    let lan = lich_su::cac_lan(&t.p, &LocLan::default()).await.unwrap();
+    let n = lich_su::mot_lan(&t.p, &lan.lan[1].id).await.unwrap().len();
+    println!("lịch sử và xem một lần ({n} dòng đầu): {:?}", d.elapsed());
+    let co: Vec<(String, i64)> = sqlx::query_as("SELECT c, pg_total_relation_size(c::regclass) / 1024 FROM unnest(ARRAY['dlc_cu', 'dlc_lan']) c").fetch_all(&t.p).await.unwrap();
+    println!("dung lượng (KB): {co:?}");
     let _ = KetQua::default();
 }

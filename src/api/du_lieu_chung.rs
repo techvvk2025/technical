@@ -1,6 +1,6 @@
 //! Dữ liệu chung (Quản trị › Nguồn dữ liệu › Dữ liệu chung), đợt 1: danh sách do Admin đặt, nguồn Google Sheet CHỈ ĐỌC,
 //! đồng bộ vào app, xem và tìm mục. Mọi hàm chỉ dành cho Admin. Đã chốt: `docs/giao-dien/quan-tri.md`, "Ô Dữ liệu chung".
-//! Đợt 2: xử lý mã trùng, so sánh nguồn, lịch sử. Đợt 3: thêm / sửa mục, ghi ngược Sheet qua Chờ duyệt.
+//! Đợt 2 (so sánh nguồn, lịch sử): hàm máy chủ ở `src/tool/api.rs`, kiểu dữ liệu ở đây. Đợt 3: thêm / sửa mục, ghi ngược Sheet qua Chờ duyệt.
 
 use std::collections::BTreeMap;
 
@@ -243,6 +243,142 @@ pub struct TrangMuc {
     pub dem: [i64; 4],
     pub loai: Vec<String>,
     pub du_an: Vec<String>,
+}
+
+/// Bộ lọc của "Lịch sử và khôi phục".
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LocLan {
+    /// Rỗng = mọi danh sách
+    pub ds: String,
+    pub ngay: i32,
+    /// Từ 1
+    pub trang: i64,
+}
+
+impl Default for LocLan {
+    fn default() -> Self {
+        LocLan { ds: String::new(), ngay: 7, trang: 1 }
+    }
+}
+
+/// Một lần có thay đổi.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Lan {
+    pub id: String,
+    pub luc: String,
+    pub danh_sach: String,
+    pub nguon: String,
+    /// "Tự động" hoặc tên người chạy
+    pub nguoi: String,
+    /// "Gỡ nguồn"; rỗng = đồng bộ
+    pub ghi_chu: String,
+    pub them: i32,
+    pub sua: i32,
+    pub ngung: i32,
+    pub loi: i32,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TrangLan {
+    pub lan: Vec<Lan>,
+    pub tong: i64,
+}
+
+/// Một mục đổi trong một lần.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ThayDoi {
+    pub ma: String,
+    pub ten: String,
+    /// "Tạo mục" · "Ngừng" · `Vị trí: "a" → "b"`
+    pub doi: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct BanCu {
+    pub luc: String,
+    /// "Đồng bộ · Kho chính"
+    pub boi: String,
+    pub doi: String,
+    pub hien_tai: bool,
+}
+
+/// Lịch sử một mục (mã trùng ở hai nguồn thì mỗi nguồn một mục).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MucLichSu {
+    pub ma: String,
+    pub ten: String,
+    pub nguon: String,
+    pub ban: Vec<BanCu>,
+}
+
+/// Tab của "So sánh nguồn".
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum KieuSo {
+    #[default]
+    Khac,
+    ChiA,
+    ChiB,
+    Giong,
+}
+
+impl KieuSo {
+    pub const ALL: [KieuSo; 4] = [KieuSo::Khac, KieuSo::ChiA, KieuSo::ChiB, KieuSo::Giong];
+
+    pub fn ten(self) -> &'static str {
+        match self {
+            KieuSo::Khac => "Cùng mã, khác giá trị",
+            KieuSo::ChiA => "Chỉ có ở A",
+            KieuSo::ChiB => "Chỉ có ở B",
+            KieuSo::Giong => "Giống nhau",
+        }
+    }
+
+    pub fn ma(self) -> &'static str {
+        match self {
+            KieuSo::Khac => "khac",
+            KieuSo::ChiA => "chi_a",
+            KieuSo::ChiB => "chi_b",
+            KieuSo::Giong => "giong",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LocSoSanh {
+    pub ds: String,
+    /// id nguồn
+    pub a: String,
+    pub b: String,
+    pub kieu: KieuSo,
+    /// Từ 1
+    pub trang: i64,
+}
+
+impl LocSoSanh {
+    pub fn query(&self) -> String {
+        crate::api::export::build(&[("ds", self.ds.clone()), ("a", self.a.clone()), ("b", self.b.clone()), ("kieu", self.kieu.ma().to_string())])
+    }
+}
+
+/// Một dòng so sánh. Tab "khác giá trị": mỗi cột khác nhau một dòng; tab khác: `cot` rỗng, `a` = Tên hạng mục.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DongSo {
+    pub ma: String,
+    pub cot: String,
+    pub a: String,
+    pub b: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SoSanh {
+    pub ten_ds: String,
+    pub ten_a: String,
+    pub ten_b: String,
+    /// Số mã theo thứ tự `KieuSo::ALL`
+    pub dem: [i64; 4],
+    pub dong: Vec<DongSo>,
 }
 
 /// Số trang của `tong` mục (ít nhất 1).

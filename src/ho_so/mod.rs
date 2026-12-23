@@ -31,6 +31,7 @@ pub mod pages {
 /// Thành phần giao diện đặt vào trang của module khác.
 pub mod ui {
     pub use super::settings::HoSoSourcePanel;
+    pub use super::upload::{pick, send_fields, Picked};
 }
 
 /// Việc nền: đưa file đã lưu lên Google Drive và ghi Sheet.

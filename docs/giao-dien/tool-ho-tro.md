@@ -1,4 +1,4 @@
-# Tool hỗ trợ (dự án tương lai — CHƯA VIẾT CODE)
+# Tool hỗ trợ (Dữ liệu chung: có code; Tạo mã QR code: chưa viết code)
 
 > **Bản vẽ làm bình thường; chưa viết code phần này.** Code chỉ bắt đầu khi mọi phần đang làm tới nay đã chốt xong và người dùng ra lệnh bắt đầu. File này chỉ lưu các ý đã chốt (17/12/2026).
 
@@ -14,6 +14,7 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
 - **Không có thẻ ở trang chủ.** Tool hỗ trợ chỉ nằm ở menu trái. Chỉ ai được cấp quyền mới thấy.
 - **Chỉ có trên máy tính.** Điện thoại không hiện mục Tool hỗ trợ (cả menu lẫn các trang tạo mẫu, danh sách mã, in tem, lịch sử), vì khi làm cần so nhiều nội dung.
 - **Tool hỗ trợ chứa nhiều tool.** Mỗi tool là một **mục con trong menu trái** dưới Tool hỗ trợ. Sắp xếp (chốt 17/12/2026):
+  - Tool hỗ trợ › **Chuyển đổi dữ liệu** (xem mục cùng tên ở cuối file; thay cho "Dữ liệu chung", 23/12/2026)
   - Tool hỗ trợ › **Tạo mã QR code**
     1. **Tạo mã QR code:** tạo / sửa mẫu, tạo form, danh sách mã, in tem, tải ảnh.
     2. **Lịch sử mã đã tạo:** 3 tab Tạo tool / Quét mã / In tem – tải ảnh.
@@ -94,3 +95,111 @@ Hướng làm (đã duyệt 17/12/2026, chưa viết code):
 - `MQuetQR_DangNhap`: đăng nhập, xong vào thẳng danh sách form của mã.
 - `MQuetQR_Form`: điền form tự tạo (ô hiện dữ liệu, ô nhập, bảng lịch sử).
 - `MQuetQR_DaGui`: đã gửi, cho biết lúc ghi vào Sheet.
+
+## Dữ liệu chung
+
+> 🔒 **CHỐT chuyển vào Tool hỗ trợ (23/12/2026):** "sẽ tạo 1 thẻ mới mang tên là Tool hỗ trợ. Thẻ này đặt trong đó. Bởi vì khi kiểm tra xong thì cần đồng bộ lại 1 lần, và không phải lúc nào cũng dùng đến"; chọn đề xuất 1a, 2a, 3a · `src/tool/`, nhánh `dlc-dot2`
+
+- **1a:** So sánh nguồn, Lịch sử, Xử lý mã trùng, Khôi phục nằm ở Tool hỗ trợ. Khai báo nguồn, cột, khóa Google, Xem mục vẫn ở Quản trị › Nguồn dữ liệu › Dữ liệu chung.
+- **2a:** không có thẻ ở Trang chủ, chỉ ở menu trái, chỉ trên máy tính, ai được cấp quyền mới thấy.
+- **3a:** so sánh, thấy sai thì sửa trên Google Sheet rồi bấm **Đồng bộ lại** ngay trong Tool. Nguồn mới của Dữ liệu chung mặc định "Chỉ khi bấm" (không tự đồng bộ).
+- **Quyền** (Quản trị › Cài đặt ứng dụng › Tool hỗ trợ): "Dữ liệu chung" (xem, xuất file; cấp được tới Người theo dõi) và "Đồng bộ lại nguồn" (cấp được tới Người quản trị). Ban đầu chỉ Admin.
+- **Chưa làm:** Xử lý mã trùng, Khôi phục (chờ chốt cách chạy).
+- **Điểm tự chọn (chờ duyệt):** nguồn đã tạo trước đó giữ nguyên lịch tự đồng bộ đang đặt; "Đồng bộ lại" xem trước số Thêm / Cập nhật / Ngừng / Không đổi / Lỗi rồi mới lưu; máy tính bảng dọc (từ 768 px) vẫn dùng được.
+
+## Chuyển đổi dữ liệu (ĐÃ CHỐT bản vẽ 4 bước 23/12/2026, đã viết code, người dùng đồng ý merge 23/12/2026)
+
+> Người dùng (23/12/2026): "định nghĩa tool là phải sử dụng được nhiều nguồn, có cho phép ghép vào nguồn hay không, phải đọc được nội dung của nguồn. ví dụ cột tên gì ở bảng chính, cột ở bảng phụ tên gì. đây là điều kiện đầu tiên. tên thẻ là dữ liệu chung chưa đúng. đổi thành chuyển đổi dữ liệu … đây là lên ý tưởng cho phần này"
+
+**Người dùng đã nói rõ**
+- Tên: **Chuyển đổi dữ liệu** (thay cho "Dữ liệu chung" ở menu Tool hỗ trợ).
+- Điều kiện đầu tiên của tool: (1) dùng được nhiều nguồn; (2) chọn có cho ghép vào nguồn hay không; (3) đọc được nội dung nguồn, hiện tên cột của bảng chính và bảng phụ.
+- 6 cặp nguồn: Excel–Excel · Excel–Database · Excel–Google Sheet · Database–Database · Database–Google Sheet · Google Sheet–Google Sheet.
+
+**Đề xuất của người làm (chờ duyệt)**
+1. Chọn nguồn: Bảng chính, Bảng phụ; mỗi bên Excel / Database / Google Sheet; bấm Kiểm tra nguồn, hiện tên cột, kiểu, vài dòng mẫu.
+2. (THAY bằng "Bước 3: so sánh" bên dưới, 23/12/2026) Ghép cột: cột bảng chính ↔ cột bảng phụ, app gợi ý cột tên giống; chọn cột khóa để biết hai dòng là một.
+3. Chọn cách ghép: chỉ so sánh / cho ghép vào bảng chính.
+4. Xem mẫu: thêm, sửa, giống nhau, lỗi.
+5. Đồng ý mẫu rồi mới chạy; lưu bản cũ; có lịch sử.
+
+**Ràng buộc đã có:** không thêm cột ở Google Sheet; ghi Google Sheet cần quyền Người chỉnh sửa; chỉ trên máy tính; Admin cấp quyền.
+
+**Phần đã viết ở nhánh `dlc-dot2` (So sánh nguồn, Lịch sử của Dữ liệu chung):** chưa merge, chờ quyết định.
+
+### Bước 3: so sánh (ĐỀ XUẤT, chờ chốt)
+
+> Người dùng (23/12/2026): "bước 3 là bước quan trọng. không thể kiểm tra sơ sài như vậy. nếu không có id thì kiểm tra như thế nào. cơ chế nào để xác định giống nhau, khác nhau, gần giống để điền. việc so sánh là để tìm ra điểm giống nhau. chứ không phải dựa sẵn trên nội dung đang có."
+
+1. **Đưa giá trị về cùng dạng để so** (không sửa nguồn): chữ hoa/thường, dấu, khoảng trắng, dạng số, dạng ngày, bảng chữ viết tắt (ĐHKK = điều hòa).
+2. **Tìm cột khớp bằng giá trị bên trong**, không dựa tên cột: tỷ lệ giá trị trùng + tỷ lệ từ trùng. Chỉ tự nhận khi hơn hẳn cột đứng nhì; không rõ thì hỏi.
+3. **Không có ID: chấm điểm cả dòng.** Mỗi cột chấm 0–100% giống; cột càng nhiều giá trị khác nhau (model, tên có số) càng nặng, cột ít giá trị (tầng, tình trạng) càng nhẹ.
+4. **Luật chặn, điểm cao mấy cũng không được xếp Giống:** khác số/mã (số 9 với số 40, KV54 với KV190); một bên thiếu ô ở cột phân biệt; có dòng khác điểm gần bằng (nhiều dòng y hệt nhau); hai dòng phụ cùng nhận một dòng chính.
+5. **Ba nhóm:** Giống (từ 90%, không vướng luật chặn) / Gần giống (60–90% hoặc vướng luật chặn, ghi rõ lý do, chờ duyệt) / Khác (dưới 60%).
+
+**Đo bằng bản thử (Python, dữ liệu giả có đáp án, 5 bộ mỗi loại):** bộ thường 1.650 dòng: Giống 709 đúng cả, Gần giống 541 (291 đúng là một, 250 không phải), Khác 400 đúng cả. Bộ khó (không cột ngày, thiếu model nhiều, có dòng y hệt) 1.700 dòng: Giống 248 đúng cả, Gần giống 1.116 (741 đúng dòng, 9 đúng thiết bị nhưng chỉ nhầm dòng, 366 không có thật), Khác 336 (sót 2). Khi CHƯA có luật "thiếu ô phân biệt": 34 dòng xếp Giống sai, nâng ngưỡng 90% lên 95% không giảm. Chưa thử với dữ liệu thật.
+
+> 🔒 **CHỐT bảng chính (23/12/2026):** "không file nào chính. cái này là tự chọn. người dùng muốn cái nào chính thì nó chính thôi" · chưa có code
+
+- Bảng chính do người dùng chọn mỗi lần chạy; app không đoán và không định sẵn. Đổi bảng chính thì kết quả tính lại.
+
+**Bổ sung vào bước 3 sau khi xem một danh sách thiết bị thật (1.084 dòng; đề xuất, chờ chốt):**
+- ID chỉ là một dấu hiệu: 29 ID lặp ở 90 dòng, 26 ID trong đó trỏ tới các tên khác nhau. Kiểm ID có lặp không trước khi dùng; cùng ID khác tên thì xếp Gần giống.
+- 231 dòng (21%) trùng hệt nhau ở nhóm, loại, mã thiết bị, tên, vị trí, model. Các dòng y hệt thì so theo số lượng ("lệch 2 cái"), không đoán từng cái.
+
+**Thử trên 4 Google Sheet thật (23/12/2026, bản thử Python, giấu ID rồi dùng ID chấm):**
+- Hai cặp trang có ID chung (319 và 226 dòng): Giống 476, đúng cả; Gần giống 40 (34 đúng, 6 không phải); Khác 29, đúng cả. Hai cặp này nhiều khả năng cùng một nguồn nên dễ hơn thực tế.
+- Phiếu kiểm kê (tiêu đề ở dòng 4, tên cột khác) so với danh mục tài sản: tự tìm đúng 3 cột; 165 Giống, 25 Gần giống, 7 Khác trên 197 dòng.
+- **Luật thêm (đề xuất):** (1) tự tìm dòng tiêu đề, bỏ cột trống, cột lỗi công thức, link ảnh, email. (2) Cột số lượng không dùng để nhận dạng, chỉ báo lệch. (3) Các cột khớp được phải nhận ra riêng ít nhất 30% số dòng, không đủ thì dừng và để người dùng tự chỉ cột. (4) Ô trống cả hai bên thì bỏ qua, chỉ một bên trống mới nghi ngờ.
+- **Còn yếu:** luật 4 làm bộ dữ liệu giả khó có 5 dòng Giống sai trên 328 (thiếu model ở cả hai bên). Danh sách đặt tên khác kiểu thì phải tự chỉ cột và phần lớn rơi vào Khác.
+
+> 🔒 **CHỐT khi soi kết quả thử (23/12/2026):** hai dòng trùng hẳn tên nhưng khác mã quy cách là "2 máy khác nhau" · chưa có code
+
+- Trùng tên thì ít nhất là Gần giống, chờ người duyệt; khác mã thì không bao giờ tự xếp Giống.
+- Dòng chỉ có ở bảng phụ vẫn gợi ý món gần nhất: người dùng xác nhận có cặp cùng món mà app xếp Khác (tên gọi khác nhau, không có mã chung).
+- Người dùng báo không sửa được file Excel kết quả: phải duyệt ngay trên màn hình.
+- **Bản vẽ 4 bước đã gửi, chờ duyệt:** Chọn nguồn · Khớp cột · So sánh (nút Cùng món / Khác món / Chọn món khác) · Điền và chạy (chọn cách điền từng cột, tick dòng thêm mới, xem mẫu, đồng ý). Dòng chưa duyệt thì không điền.
+
+> 🔒 **CHỐT bản vẽ 4 bước, cách điền, ghi Database (23/12/2026):** "ok. 3 a" · đang viết code, nhánh `dlc-dot2`
+
+- Bốn bước như bản vẽ. Cách điền chọn cho từng cột; dòng chỉ có ở bảng phụ thì tick từng dòng muốn thêm.
+- Database (3a): chỉ ghi được vào bảng Admin cho phép; bảng tài khoản không đọc, không ghi.
+
+> 🔒 **CHỐT thêm (23/12/2026):** "bảng dữ liệu trên database tự sinh ra cho đúng với cột đúng không. thêm nữa vì đây là tool hỗ trợ nên phải thêm ghi chú rõ ràng để người dùng biết mà thực hiện. thêm 1 việc nữa. nếu người dùng muốn điều chỉnh nội dung cho phù hợp thì các bản phụ có điều chỉnh theo hay không. người dùng có quyền chọn có hoặc không"
+
+- **Bảng tự sinh:** đưa một nguồn vào Database thì app tạo bảng có đúng các cột của nguồn đó.
+- **Ghi chú:** mỗi bước có ghi chú việc cần làm (ngoại lệ của quy tắc "không chữ giải thích", chỉ cho tool này).
+- **Sửa nội dung:** người dùng sửa được giá trị; công tắc **"Điều chỉnh bảng phụ theo": Có / Không**.
+
+**Điểm tự chọn (chờ duyệt):** bảng tự sinh lưu tách khỏi bảng của app, không đụng cấu trúc bảng đang có; công tắc bảng phụ chọn riêng từng bảng, mặc định Không; bảng phụ chỉ sửa ô ở cột đã khớp, không thêm cột, không thêm hay xóa dòng; bảng phụ là file Excel thì xuất file mới, không sửa được file trên máy người dùng.
+
+> 🔒 **CHỐT Lịch sử (23/12/2026):** "Thiếu lịch sử. Để người dùng biết đã làm gì" · bản vẽ đã gửi, chưa có code
+
+- Mỗi lần bấm chạy là một dòng: lúc, người làm, việc, bảng, số dòng thêm, số ô sửa ở bảng chính và bảng phụ, kết quả. Mở ra thấy từng ô trước / sau và do đâu (sửa tay, lấy từ bảng phụ, sửa theo bảng chính), các dòng đã duyệt Cùng món / Khác món, cách đã chọn.
+- **Điểm tự chọn (chờ duyệt):** nút "Trả lại như cũ" cho từng lần, ô đã có người sửa sau đó thì giữ nguyên và báo ra; lịch sử không xóa được; "Tải file của lần này".
+
+> 🔒 **CHỐT trả lại như cũ, quyền xem lịch sử (23/12/2026):** "ok, có nút trả lại như cũ, admin xem hết lịch sử" · `src/server/chuyen_doi/chay.rs`, `lich_su.rs`, nhánh `dlc-dot2`
+
+- Nút "Trả lại như cũ" ở từng lần chạy. Ô đã có người sửa sau đó thì giữ nguyên và báo ra. Admin thấy mọi lần, người khác chỉ thấy lần của mình.
+
+> **Người dùng yêu cầu thêm (23/12/2026), đã có code, người dùng xem ảnh và đồng ý merge:**
+
+- "phải có key json, vậy có hướng dẫn người dùng lấy key và add key như thế nào chưa" · "Add cả tài khoản cần để truy cập": ô thêm Google Sheet hiện email của khóa kèm nút chép, quyền cần cấp, 7 bước lấy khóa và thêm vào app · `huong_dan.rs`
+- "Cần thêm mô tả cho tool này": khung "Tool này để làm gì" ở bước 1.
+- "Đừng ghi bản chính hay phụ nữa mà ghi rõ là bảng cần điền kết quả và bảng dữ liệu": đổi trên mọi màn hình, thông báo, lịch sử. Các đoạn cũ trong file này còn chữ "bảng chính", "bảng phụ" là hai bảng đó.
+- "ghi là ghi nội dung chọn hay toàn bộ nội dung, ví dụ bảng 1 có số lượng, bảng 2 có ngày bảo trì": chỉ ghi các cột đã ghép. Cột chỉ có ở bảng dữ liệu: ghi ra bảng mới hoặc file mới thì tích "Lấy thêm cột"; ghi vào Google Sheet thì không thêm cột.
+- "Nếu bảng chính là excel thì sao": file gốc giữ nguyên, kết quả là file Excel mới, tích lấy thêm cột được.
+
+**Điểm tự chọn (chờ duyệt):**
+- Giới hạn: 6 nguồn, mỗi nguồn 20.000 dòng, 100 cột, 400.000 ô; file Excel 10 MB; 2.000 ô sửa tay một lần.
+- Bảng của app (Danh sách thiết bị, Lịch sử bảo trì, Lịch sử sửa chữa năm nay, Dữ liệu chung) chỉ đọc, ai có quyền xem bảng đó mới chọn được.
+- Bảng tự sinh do Admin tạo thì ghi được ngay; người khác tạo thì chờ Admin bật "Cho phép ghi".
+- Hai quyền ở Quản trị: dùng tool (đọc, so sánh, xuất file) và ghi vào bảng; ban đầu chỉ Admin có. Người có quyền dùng tool đọc được mọi Sheet đã chia sẻ cho email của khóa "Dữ liệu chung".
+- Ô có công thức không ghi đè. Số chưa rõ như "1.234" không ghi, báo để sửa tay. Dòng mới thêm sau dòng cuối có nội dung, cột công thức thì chép công thức dòng trên.
+- Trước khi ghi đọc lại nơi ghi, ghi xong đọc lại để kiểm. Mỗi lúc chỉ một lần ghi.
+- File kết quả chỉ có nội dung, không giữ màu, công thức, gộp ô, các tab khác. Tải lại file được trong 90 ngày; nhật ký từng ô giữ mãi.
+- Chạy xong thì bản nháp mới trống; mẫu khớp cột đã lưu dùng lại được. Lần "Tạo bảng mới" không có nút trả lại cho bảng mới tạo.
+- Trang Dữ liệu chung cũ (So sánh nguồn, Lịch sử) không còn trên menu, vẫn mở được bằng đường dẫn.
+
+**Đã có code (23/12/2026):** phần lõi so sánh `src/server/chuyen_doi/{chu,cot,dong}.rs`, 18 bài kiểm. Chạy trên dữ liệu thật: 476 dòng Giống đúng cả, Khác đúng cả, Gần giống 34 đúng và 7 không có thật (luật trùng tên đưa thêm 1 dòng vào chờ duyệt). 12.000 dòng so 12.000 dòng dưới 1 giây (máy thử, bản tối ưu). Phần còn lại (đọc nguồn, bản nháp, ghi, lịch sử, giao diện) đã có code và merge cùng ngày.
+

@@ -37,6 +37,13 @@ impl SheetThat {
         let token = sheets::access_token_scoped(&client, GoogleApp::from_source_kind(&src.kind), QUYEN_GHI).await?;
         Ok(Self { client, token, sheet_id: src.sheet_id.clone(), vung: src.sheet_range.clone() })
     }
+
+    /// Một tab không nằm trong Nguồn dữ liệu (Tool hỗ trợ › Chuyển đổi dữ liệu).
+    pub async fn mo_tab(app: GoogleApp, sheet_id: &str, vung: &str) -> Result<Self, SheetError> {
+        let client = sheets::http_client()?;
+        let token = sheets::access_token_scoped(&client, app, QUYEN_GHI).await?;
+        Ok(Self { client, token, sheet_id: sheet_id.to_string(), vung: vung.to_string() })
+    }
 }
 
 impl Bang for SheetThat {
@@ -52,7 +59,7 @@ impl Bang for SheetThat {
     }
 
     async fn tab(&self) -> Result<Option<(i64, usize)>, SheetError> {
-        sheets::tab_with(&self.client, &self.token, &self.sheet_id, &self.vung).await
+        sheets::tab_with(&self.client, &self.token, &self.sheet_id, &vung_tim_tab(&self.vung)).await
     }
 
     async fn gui(&self, lenh: Vec<Value>) -> Result<(), SheetError> {
@@ -71,6 +78,11 @@ impl Bang for SheetThat {
     }
 }
 
+/// Vùng là cả tab ('Tên tab', không có dấu !) thì thêm một ô: `tab_with` coi tên không có dấu ! là vùng đặt tên, không phải tab.
+fn vung_tim_tab(vung: &str) -> String {
+    if vung.len() > 1 && vung.starts_with('\'') && vung.ends_with('\'') { format!("{vung}!A1") } else { vung.to_string() }
+}
+
 /// Câu báo khi ghi lỗi. Khác câu của lượt đọc: ghi cần quyền "Người chỉnh sửa".
 pub fn cau_loi(e: &SheetError, src: &SheetSourceRow) -> String {
     let email = sheets::service_account_email(GoogleApp::from_source_kind(&src.kind));
@@ -80,5 +92,18 @@ pub fn cau_loi(e: &SheetError, src: &SheetSourceRow) -> String {
             email.as_deref().unwrap_or("(chưa đọc được email của khóa)")
         ),
         e => sheets::user_message(e, &src.sheet_id, &src.sheet_range, email.as_deref()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ca_tab_van_tim_ra_tab() {
+        let l = vec![(Some(0), Some("Tổng hợp".to_string())), (Some(7), Some("Tháng 11".to_string())), (Some(8), Some("Kho! 'A'".to_string()))];
+        let tim = |t: &str| sheets::pick_gid(&l, &vung_tim_tab(&crate::server::du_lieu_chung::doc_sheet::ten_tab(t)));
+        assert_eq!((tim("Tháng 11"), tim("Kho! 'A'"), tim("Không có")), (Some(7), Some(8), None));
+        assert_eq!(vung_tim_tab("'Tháng 11'!A:Z"), "'Tháng 11'!A:Z");
     }
 }

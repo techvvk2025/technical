@@ -104,6 +104,7 @@ pub const ORDER: &[(&str, &[Row])] = &[
             page("nangluong.export", "Xuất file (CSV/Excel)"),
         ],
     ),
+    ("tool", &[page("tool.dlc", "Dữ liệu chung"), sub("tool.dlc_sync", "Đồng bộ lại nguồn")]),
 ];
 
 /// Keys that exist in the data but are not shown in the table (still stored; only the row is hidden).
@@ -123,8 +124,8 @@ pub const HIDDEN: &[&str] = &[
 /// Apps that never appear (mail scanning lives under Nguồn dữ liệu).
 pub const HIDDEN_APPS: &[&str] = &["mail"];
 
-/// The five app tabs: (value of `o` in the URL, app key). The first one is the default.
-pub const TABS: [(&str, &str); 5] = [("bao-tri", "maintenance"), ("mr", "suachua"), ("lich-tiec", "events"), ("ho-so", "hoso"), ("nang-luong", "nangluong")];
+/// The app tabs: (value of `o` in the URL, app key). The first one is the default.
+pub const TABS: [(&str, &str); 6] = [("bao-tri", "maintenance"), ("mr", "suachua"), ("lich-tiec", "events"), ("ho-so", "hoso"), ("nang-luong", "nangluong"), ("tool", "tool")];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AppTab {
@@ -133,10 +134,11 @@ pub enum AppTab {
     LichTiec,
     HoSo,
     NangLuong,
+    Tool,
 }
 
 impl AppTab {
-    pub const ALL: [AppTab; 5] = [AppTab::BaoTri, AppTab::Mr, AppTab::LichTiec, AppTab::HoSo, AppTab::NangLuong];
+    pub const ALL: [AppTab; 6] = [AppTab::BaoTri, AppTab::Mr, AppTab::LichTiec, AppTab::HoSo, AppTab::NangLuong, AppTab::Tool];
 
     fn index(self) -> usize {
         match self {
@@ -145,6 +147,7 @@ impl AppTab {
             AppTab::LichTiec => 2,
             AppTab::HoSo => 3,
             AppTab::NangLuong => 4,
+            AppTab::Tool => 5,
         }
     }
     /// Value of `o` in the URL.
@@ -162,6 +165,7 @@ impl AppTab {
             AppTab::LichTiec => "Lịch tiệc",
             AppTab::HoSo => "Hồ sơ",
             AppTab::NangLuong => "Năng Lượng",
+            AppTab::Tool => "Tool hỗ trợ",
         }
     }
     pub fn href(self) -> String {

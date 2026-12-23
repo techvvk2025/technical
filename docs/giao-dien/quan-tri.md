@@ -170,8 +170,18 @@ Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh d�
 - **Điện thoại:** không vẽ, theo quy định chung của Nguồn dữ liệu (mục Điện thoại bên dưới).
 - **Code, chia 3 đợt:**
   - **Đợt 1 (23/12/2026, đã có):** Tạo danh sách / Cột · Thêm nguồn, Sửa nguồn 3 bước · đồng bộ Sheet → app (bấm hoặc tự động) · Xem mục (tìm, lọc, tình trạng, 50 mục một trang) · Xuất Excel / CSV · đếm mã trùng. Kiến trúc: `read.md` mục 9p.
-  - **Đợt 2 (chưa làm):** Xử lý mã trùng · So sánh nguồn · Lịch sử và khôi phục.
+  - **Đợt 2, phần 1 (23/12/2026, nhánh `dlc-dot2`, chờ người dùng xem ảnh; đặt ở Tool hỗ trợ, xem `tool-ho-tro.md`):** So sánh nguồn · Lịch sử (các lần có thay đổi, xem từng lần, lịch sử một mục). Kiến trúc: `read.md` mục 9q.
+  - **Đợt 2, phần 2 (chưa làm, chờ người dùng chốt cách chạy):** Xử lý mã trùng · Trả về trước lần này · Khôi phục bản này. Lý do phải hỏi: nguồn đang Chỉ đọc nên lần đồng bộ sau sẽ ghi đè bản vừa khôi phục hoặc vừa chọn.
   - **Đợt 3 (chưa làm):** Hai chiều, Thêm / sửa mục, ghi ngược Sheet qua Chờ duyệt (tình trạng "Chờ ghi").
+- **Điểm tự chọn đợt 2, phần 1 (chờ người dùng duyệt):**
+  1. So sánh nguồn chỉ so hai nguồn trong app, mục đang dùng. Bản vẽ còn có "Database" và "Google Sheet hiện tại": so app với Sheet đã có ở nút Kiểm tra dữ liệu nên không làm thêm.
+  2. Lần đồng bộ không có gì đổi thì không ghi vào Lịch sử (bản vẽ có dòng toàn số 0).
+  3. Bảng Lịch sử thêm cột Danh sách. Điện thoại ẩn cột Danh sách và Người chạy; hai nội dung này có trong cửa sổ "Xem".
+  4. "Xem" một lần hiện tối đa 100 mục; lịch sử một mục hiện tối đa 100 bản.
+  5. Bấm ID Hạng mục ở Xem mục thì mở lịch sử của mục đó.
+  6. Gỡ nguồn cũng là một lần trong Lịch sử, ghi "Gỡ nguồn".
+  7. Mục có trước khi cập nhật bản này không có bản cũ, chỉ có dòng "Tạo mục".
+  8. Bản cũ hiện giữ mãi, chưa tự xóa (đo thử: 50.000 bản cũ khoảng 15 MB).
 - **Điểm tự chọn đợt 1 (chờ người dùng duyệt):**
   1. Nút giữ như các ô khác: Kiểm tra dữ liệu, Đồng bộ app, ⋯ (bản vẽ ghi "Đồng bộ ngay"). "Hai chiều" hiện mờ, ghi "chưa có". Nút của đợt 2, 3 chưa hiện.
   2. Cả ô Dữ liệu chung chỉ Admin thấy và dùng.

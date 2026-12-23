@@ -28,7 +28,7 @@ fn ghep_sau_khi_doc(cu: &BTreeMap<String, String>, d: &DocThu) -> BTreeMap<Strin
 pub(super) fn ThemNguon(ds: DanhSach, id: String, on_close: Callback<()>, on_saved: Callback<()>) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
     let sua = !id.is_empty();
-    let n = RwSignal::new(NguonInput { id: id.clone(), danh_sach_id: ds.id.clone(), hang_tieu_de: 1, tu_dong_bo: 1440, ..Default::default() });
+    let n = RwSignal::new(NguonInput { id: id.clone(), danh_sach_id: ds.id.clone(), hang_tieu_de: 1, tu_dong_bo: 0, ..Default::default() });
     let hang = RwSignal::new("1".to_string());
     let buoc = RwSignal::new(1u8);
     let doc = RwSignal::new(None::<DocThu>);

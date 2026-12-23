@@ -7,13 +7,12 @@ use leptos::leptos_dom::helpers::TimeoutHandle;
 use leptos::prelude::*;
 
 use super::{DlcCtx, CHIP_CHU_Y, CHIP_OK, TD, TH, VE};
-use crate::api::du_lieu_chung::{cac_trang, so_trang, LocMuc, Muc, TinhTrang, TrangMuc, MOI_TRANG};
+use crate::api::du_lieu_chung::{so_trang, LocMuc, Muc, TinhTrang, TrangMuc, MOI_TRANG};
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::format::fmt_int;
-use crate::components::ui::{ExportButtons, NutAnHien};
+use crate::components::ui::{ExportButtons, NutAnHien, PhanTrang, CHON};
+use crate::tool::ui::href_muc;
 
-const CHON: &str = "h-9 max-w-[13.75rem] rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-[0.8125rem] text-ui-ink";
-const NUT_TRANG: &str = "inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs disabled:cursor-not-allowed disabled:opacity-50";
 const CHIP_NGUNG: &str = "inline-flex items-center rounded-full bg-ui-chip px-2 py-0.5 text-xs font-semibold text-ui-muted";
 
 #[component]
@@ -124,6 +123,7 @@ fn Bang(t: TrangMuc, loc: RwSignal<LocMuc>, mo: RwSignal<bool>) -> impl IntoView
     let cot: Vec<String> = ds.cot.iter().map(|c| c.ten.clone()).collect();
     let i_ten = ds.cot.iter().position(|c| c.key == "ten");
     let so_cot = cot.len() + 2;
+    let id_ds = StoredValue::new(ds.id.clone());
     let muc = StoredValue::new(t.muc);
     let cot = StoredValue::new(cot);
     let nguon: Vec<(String, String)> = ds.nguon.iter().map(|n| (n.id.clone(), n.ten.clone())).collect();
@@ -147,7 +147,7 @@ fn Bang(t: TrangMuc, loc: RwSignal<LocMuc>, mo: RwSignal<bool>) -> impl IntoView
                 let than = if muc.with_value(|m| m.is_empty()) {
                     view! { <tr><td colspan=so_cot.to_string() class="px-2 py-6 text-center text-[0.8125rem] text-ui-muted">"Không có mục nào."</td></tr> }.into_any()
                 } else {
-                    muc.get_value().into_iter().map(|m| view! { <Dong m=m i_ten=i_ten /> }).collect_view().into_any()
+                    muc.get_value().into_iter().map(|m| view! { <Dong m=m i_ten=i_ten ds=id_ds.get_value() /> }).collect_view().into_any()
                 };
                 view! {
                     <div class="bang-cuon overflow-x-auto">
@@ -160,7 +160,7 @@ fn Bang(t: TrangMuc, loc: RwSignal<LocMuc>, mo: RwSignal<bool>) -> impl IntoView
                             <tbody>{than}</tbody>
                         </table>
                     </div>
-                    <PhanTrang loc=loc trang=trang tong=so_trang(tong) />
+                    <PhanTrang trang=trang tong=so_trang(tong) on_toi=Callback::new(move |t| loc.update(|l| l.trang = t)) />
                 }
             })}
         </div>
@@ -168,7 +168,7 @@ fn Bang(t: TrangMuc, loc: RwSignal<LocMuc>, mo: RwSignal<bool>) -> impl IntoView
 }
 
 #[component]
-fn Dong(m: Muc, i_ten: Option<usize>) -> impl IntoView {
+fn Dong(m: Muc, i_ten: Option<usize>, ds: String) -> impl IntoView {
     let mo_nhat = if m.tinh_trang == TinhTrang::Ngung { "opacity-60" } else { "" };
     let chip = match m.tinh_trang {
         TinhTrang::Ngung => CHIP_NGUNG,
@@ -181,7 +181,12 @@ fn Dong(m: Muc, i_ten: Option<usize>) -> impl IntoView {
         .enumerate()
         .map(|(i, v)| {
             let c = if i == 0 { "whitespace-nowrap font-mono" } else if Some(i) == i_ten { "font-semibold" } else { "" };
-            view! { <td class=format!("{TD} {c}")>{if v.is_empty() { "—".to_string() } else { v }}</td> }
+            // Bấm ID Hạng mục: mở lịch sử của mục
+            if i == 0 {
+                let href = href_muc(&ds, &v);
+                return view! { <td class=format!("{TD} {c}")><a href=href title="Lịch sử của mục" class="text-ui-accent no-underline hover:underline">{v}</a></td> }.into_any();
+            }
+            view! { <td class=format!("{TD} {c}")>{if v.is_empty() { "—".to_string() } else { v }}</td> }.into_any()
         })
         .collect_view();
     view! {
@@ -191,23 +196,4 @@ fn Dong(m: Muc, i_ten: Option<usize>) -> impl IntoView {
             <td class=TD><span class=format!("{chip} whitespace-nowrap")>{m.tinh_trang.ten()}</span></td>
         </tr>
     }
-}
-
-#[component]
-fn PhanTrang(loc: RwSignal<LocMuc>, trang: i64, tong: i64) -> impl IntoView {
-    let toi = move |t: i64| loc.update(|l| l.trang = t);
-    let (het_truoc, het_sau) = (trang <= 1, trang >= tong);
-    let thuong = "border-ui-line-strong bg-ui-surface text-ui-ink";
-    (tong > 1).then(|| view! {
-        <nav class="flex flex-wrap items-center justify-end gap-1" aria-label="Trang">
-            <button type="button" class=format!("{NUT_TRANG} {thuong}") aria-label="Trang trước" disabled=het_truoc on:click=move |_| toi(trang - 1)>"‹"</button>
-            {cac_trang(trang, tong).into_iter().map(|t| if t == 0 {
-                view! { <span class="px-1 text-xs text-ui-muted">"…"</span> }.into_any()
-            } else {
-                let c = if t == trang { "border-ui-accent-2 font-semibold text-ui-accent" } else { thuong };
-                view! { <button type="button" class=format!("{NUT_TRANG} {c}") aria-current=(t == trang).then_some("page") on:click=move |_| toi(t)>{fmt_int(t)}</button> }.into_any()
-            }).collect_view()}
-            <button type="button" class=format!("{NUT_TRANG} {thuong}") aria-label="Trang sau" disabled=het_sau on:click=move |_| toi(trang + 1)>"›"</button>
-        </nav>
-    })
 }

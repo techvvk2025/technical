@@ -24,6 +24,15 @@ const BANG_MAU: &[(&str, &str)] = &[
     ("7 ngày tới", "sac-xanh-duong"),
     // Tím: chờ duyệt
     ("đang chờ duyệt", "sac-tim"),
+    // Chuyển đổi dữ liệu
+    ("giống", "sac-xanh-la"),
+    ("dòng của bảng mới", "sac-xanh-la"),
+    ("gần giống", "sac-vang"),
+    ("chỉ có ở bảng dữ liệu", "sac-do"),
+    ("chỉ có ở bảng cần điền", "sac-xanh-duong"),
+    ("thêm dòng", "sac-xanh-la"),
+    ("sửa ô", "sac-xanh-duong"),
+    ("chưa duyệt", "sac-vang"),
     // Cam: hôm nay
     ("hôm nay", "sac-cam"),
     // Xám: đã qua

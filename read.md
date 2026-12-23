@@ -641,6 +641,15 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
 - **Tìm** (`muc.rs`): cột `tim` là các cột "Dùng để tìm" nối lại, bỏ dấu, chữ thường, có chỉ mục `pg_trgm` (database không cho cài `pg_trgm` thì vẫn tìm được, chậm hơn).
 - Khóa cột thêm `c1`, `c2`… không dùng lại; xóa cột chỉ đánh dấu `bo`, dữ liệu cũ còn trong `them`.
 
+## 9q. Dữ liệu chung đợt 2, phần 1: So sánh nguồn, Lịch sử (`bang_dung_chung/0002`, 23/12/2026)
+
+- **Bảng** (cùng nhóm `bang_dung_chung`, cùng database với `dlc_muc`): `dlc_lan` (một lần có thay đổi: nguồn, người chạy, số Thêm / Sửa / Ngừng / Lỗi; tên nguồn và người chạy chép lại vì ở database chính) · `dlc_cu` (nội dung mục NGAY TRƯỚC thay đổi) · `dlc_muc.lan_tao` (lần tạo ra mục).
+- Nội dung SAU một thay đổi không lưu riêng: lấy bản cũ kế tiếp của mục, không có thì lấy mục hiện tại (`lich_su.rs`).
+- Đồng bộ (`dong_bo.rs`) và gỡ nguồn ghi lịch sử trong **cùng giao dịch** với dữ liệu: lỗi thì cả hai cùng không ghi.
+- **So sánh** (`so_sanh.rs`): FULL JOIN theo mã, bọc `OFFSET 0`. Đừng bỏ `OFFSET 0`: nguồn vừa đồng bộ chưa có thống kê, PostgreSQL ghép lồng từng dòng, 50.000 dòng chạy quá 8 phút (có `OFFSET 0`: 0,6 giây).
+- Giao diện và hàm máy chủ ở `src/tool/` (ứng dụng `tool`, quyền `tool.dlc`, `tool.dlc_sync`), phần xử lý ở `src/server/du_lieu_chung/`.
+- Đo tốc độ: `DLC_SO_DONG=300000 cargo test … do_toc_do -- --ignored --nocapture`.
+
 ## 10. Chạy test
 
 Yêu cầu: Rust nightly (theo `rust-toolchain.toml`), target `wasm32-unknown-unknown`.

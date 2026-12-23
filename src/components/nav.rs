@@ -12,7 +12,7 @@ pub struct Section {
 }
 
 /// Main menu. Edit labels here; do not change `href`.
-pub const SECTIONS: [Section; 7] = [
+pub const SECTIONS: [Section; 8] = [
     Section { label: "TRANG CHỦ", href: "/", admin_only: false, app: None, icon: IconKind::Home },
     Section { label: "BẢO TRÌ", href: "/bao-tri/tong-quan", admin_only: false, app: Some("maintenance"), icon: IconKind::Equipment },
     // Thẻ chính riêng (báo sửa thiết bị/cơ sở vật chất, xử lý, kết quả), trang riêng /sua-chua; tên hiển thị = hằng số SUACHUA_NAME.
@@ -22,9 +22,14 @@ pub const SECTIONS: [Section; 7] = [
     Section { label: "LỊCH TIỆC", href: "/events/week", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
     Section { label: "HỒ SƠ", href: "/ho-so/tong-quan", admin_only: false, app: Some("hoso"), icon: IconKind::Folder },
     Section { label: "NĂNG LƯỢNG", href: "/nang-luong/tong-quan", admin_only: false, app: Some("nangluong"), icon: IconKind::Energy },
+    // Không có thẻ ở Trang chủ, chỉ hiện trên máy tính (xem `CHI_MAY_TINH`)
+    Section { label: "TOOL HỖ TRỢ", href: "/tool/chuyen-doi", admin_only: false, app: Some("tool"), icon: IconKind::Dashboard },
     // Quản trị = Cài đặt (phần lõi, luôn có). Mọi người thấy mục này; mục con theo vai trò (xem `sub_items_for`).
     Section { label: "QUẢN TRỊ", href: "/settings", admin_only: false, app: None, icon: IconKind::Settings },
 ];
+
+/// Ứng dụng chỉ dùng trên máy tính: điện thoại không hiện trên menu.
+pub const CHI_MAY_TINH: &str = "tool";
 
 /// Khóa các ứng dụng có thẻ, theo thứ tự mặc định. Mỗi người đổi được thứ tự của mình (Tài khoản của tôi › Thứ tự thẻ).
 pub const CARD_KEYS: [&str; 5] = ["maintenance", "suachua", "events", "hoso", "nangluong"];
@@ -67,7 +72,7 @@ pub struct SubItem {
 }
 
 /// Vị trí mục QUẢN TRỊ trong `SECTIONS` (mục cuối).
-pub const SETTINGS_SECTION: usize = 6;
+pub const SETTINGS_SECTION: usize = 7;
 
 /// Sub menu shown under BẢO TRÌ.
 pub const MAINTENANCE_SUB: [SubItem; 6] = [
@@ -109,6 +114,9 @@ pub const NANGLUONG_SUB: [SubItem; 6] = [
     SubItem { label: "Nước thải", href: "/nang-luong/nuoc-thai" },
     SubItem { label: "Chỉ số điện tòa nhà", href: "/nang-luong/chi-so-dien-toa-nha" },
 ];
+
+/// Sub menu shown under TOOL HỖ TRỢ (mỗi công cụ một mục; "Tạo mã QR code" thêm sau).
+pub const TOOL_SUB: [SubItem; 1] = [SubItem { label: "Chuyển đổi dữ liệu", href: "/tool/chuyen-doi" }];
 
 /// Trang Hướng dẫn vận hành nằm dưới `/ho-so`: mục "Danh sách hồ sơ" không sáng khi đang ở trang này.
 pub const HOSO_GUIDE_HREF: &str = "/ho-so/huong-dan";
@@ -186,6 +194,9 @@ pub fn active_section(path: &str) -> Option<usize> {
     if is_active(p, "/nang-luong") {
         return Some(5);
     }
+    if is_active(p, "/tool") {
+        return Some(6);
+    }
     if is_active(p, "/events") {
         return Some(3);
     }
@@ -210,6 +221,7 @@ pub fn sub_items(section: Option<usize>) -> &'static [SubItem] {
         Some(3) => &EVENTS_SUB,
         Some(4) => &HOSO_SUB,
         Some(5) => &NANGLUONG_SUB,
+        Some(6) => &TOOL_SUB,
         Some(SETTINGS_SECTION) => &SETTINGS_TABS,
         _ => &[],
     }
@@ -237,9 +249,9 @@ mod tests {
         let v = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(card_order(&[]), CARD_KEYS);
         assert_eq!(card_order(&v(&["events", "xyz", "events", "maintenance"])), ["events", "maintenance", "suachua", "hoso", "nangluong"]);
-        assert_eq!(order_sections((0..7).collect(), &[]), [0, 1, 2, 3, 4, 5, 6]);
-        assert_eq!(order_sections(vec![0, 1, 3, 5, 6], &v(&["nangluong", "events"])), [0, 5, 3, 1, 6]);
-        let apps: Vec<_> = SECTIONS.iter().filter_map(|s| s.app).collect();
+        assert_eq!(order_sections((0..8).collect(), &[]), [0, 1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(order_sections(vec![0, 1, 3, 5, 6, 7], &v(&["nangluong", "events"])), [0, 5, 3, 1, 6, 7]);
+        let apps: Vec<_> = SECTIONS.iter().filter_map(|s| s.app).filter(|a| *a != CHI_MAY_TINH).collect();
         assert_eq!(apps, CARD_KEYS);
     }
 
@@ -258,6 +270,7 @@ mod tests {
         for p in ["/ho-so", "/ho-so/8", "/ho-so/r12"] {
             assert_eq!(active_section(p), Some(4), "{p}");
         }
+        assert_eq!(active_section("/tool/chuyen-doi"), Some(6));
         assert_eq!(active_section("/events/admin"), Some(SETTINGS_SECTION));
         assert_eq!(active_section("/settings"), Some(SETTINGS_SECTION));
         for p in ["/login", "/change-password", "/xyz", "/overview"] {
