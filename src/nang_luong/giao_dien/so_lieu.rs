@@ -3,7 +3,7 @@
 
 use leptos::prelude::*;
 
-use crate::components::ui::{errors_visible, use_period_query, ExportButtons, LoadError, PeriodSelect};
+use crate::components::ui::{errors_visible, use_period_query, ExportButtons, LoadError, NutAnHien, PeriodSelect};
 use crate::nang_luong::api::{nangluong_dien, nangluong_nuoc_cap, nangluong_nuoc_thai, nangluong_w_cafe, Ngay, SoLieu};
 use crate::nang_luong::cot::{Cot, FileNangLuong, So, DIEN, FILES, NUOC_CAP, NUOC_THAI, W_CAFE};
 use crate::nang_luong::logic::viet_so;
@@ -40,6 +40,8 @@ fn khung(file: usize, data: DuLieu) -> impl IntoView {
     let f = &FILES[file];
     let user = expect_context::<UserContext>();
     let query = use_period_query();
+    // Ở thân trang: đổi kỳ không làm bảng đang mở bị thu lại; mở trang thì thu gọn
+    let mo = RwSignal::new(false);
     let xuat = Signal::derive(move || {
         let q = query.get();
         let mut s = format!("loai={}", f.slug);
@@ -67,10 +69,16 @@ fn khung(file: usize, data: DuLieu) -> impl IntoView {
                             view! { <p class="m-0 rounded-xl border border-ui-line bg-ui-surface p-8 text-center text-sm text-ui-muted">{chu}</p> }.into_any()
                         }
                         Ok(Some(d)) => {
-                            let the = d.ngay.iter().map(|n| the_ngay(f, n)).collect_view();
+                            let dau = format!("{} · {} ngày có số liệu", d.ky, d.ngay.len());
                             view! {
-                                {bang(f, &d.ngay)}
-                                <div class="flex flex-col gap-2.5 md:hidden">{the}</div>
+                                <div class="flex items-center justify-between gap-2 rounded-xl border border-ui-line bg-ui-surface px-4 py-2 text-sm">
+                                    <span class="font-semibold">{dau}</span>
+                                    <NutAnHien mo/>
+                                </div>
+                                {move || mo.get().then(|| view! {
+                                    {bang(f, &d.ngay)}
+                                    <div class="flex flex-col gap-2.5 md:hidden">{d.ngay.iter().map(|n| the_ngay(f, n)).collect_view()}</div>
+                                })}
                             }
                             .into_any()
                         }
