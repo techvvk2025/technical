@@ -138,6 +138,18 @@ pub fn html_in(v: &CcdcView, bo_phan: &str) -> String {
 pub fn in_pdf(html: &str) {
     #[cfg(feature = "hydrate")]
     {
+        use wasm_bindgen::{JsCast, JsValue};
+        // Điện thoại: lớp phủ trong app có nút ✕ Đóng (public/xem/tai-file.js); máy tính: cửa sổ in như cũ
+        let trong_app = web_sys::js_sys::Reflect::get(&window(), &JsValue::from_str("__taiFile"))
+            .and_then(|t| web_sys::js_sys::Reflect::get(&t, &JsValue::from_str("inTrang")))
+            .ok()
+            .and_then(|f| f.dyn_into::<web_sys::js_sys::Function>().ok())
+            .and_then(|f| f.call1(&JsValue::NULL, &JsValue::from_str(html)).ok())
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        if trong_app {
+            return;
+        }
         if let Ok(Some(w)) = window().open_with_url_and_target("", "_blank") {
             if let Some(el) = w.document().and_then(|d| d.document_element()) {
                 el.set_inner_html(html);

@@ -21,11 +21,9 @@ fn rank(role: &str) -> usize {
     ROLES.iter().position(|r| *r == role).unwrap_or(ROLES.len())
 }
 
-/// Ngoại lệ "Luôn hiện" đặt được cho vai trò `role` ở tính năng `def` không: vai trò phải đạt mức tối thiểu trong code,
-/// trừ các tính năng trong `EXCEPTION_ABOVE_ROLE` (chỉ khi `min_role = EDITOR`; read.md L019, L027).
+/// Ngoại lệ "Luôn hiện" đặt được cho vai trò `role` ở tính năng `def` không: vai trò phải đạt mức tối thiểu trong code.
 fn show_allowed(role: &str, def: &FeatureDef) -> bool {
     rank(role) <= rank(def.min_role)
-        || (crate::server::apps::EXCEPTION_ABOVE_ROLE.contains(&def.key) && def.min_role == "EDITOR")
 }
 
 async fn log(
@@ -230,10 +228,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn show_above_role_only_for_listed_features() {
+    fn show_never_exceeds_the_minimum_role() {
         let add = apps::find_feature("maintenance.history_add").unwrap();
         let delete = apps::find_feature("maintenance.history_delete").unwrap();
-        assert!(show_allowed("VIEWER", add), "Thêm lần bảo trì: Người theo dõi đặt được Luôn hiện (L027)");
+        assert!(show_allowed("VIEWER", add), "Thêm lần bảo trì: Người theo dõi dùng được (L041)");
         assert!(show_allowed("EDITOR", add));
         assert!(!show_allowed("VIEWER", delete), "Xóa lần bảo trì vẫn chặn");
         assert!(show_allowed("EDITOR", delete));

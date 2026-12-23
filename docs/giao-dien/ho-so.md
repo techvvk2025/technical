@@ -131,3 +131,5 @@ Thanh dưới có 3 tab: Tổng quan · Danh sách hồ sơ · Hướng dẫn v�
 9. Máy tính cũng dùng nút "Chọn file / chụp ảnh" (docs chỉ ghi cho điện thoại).
 
 > 🔒 **CHỐT giao diện Hồ sơ phần còn lại (theo bản vẽ đã chốt, code 22/12/2026):** · `src/ho_so/giao_dien/{danh_sach,chi_tiet,them_file}.rs`, `public/ho-so.css`, nhánh `giao-dien-lt-hoso`
+
+> 🔒 **CHỐT lưu xong ngay (người dùng, 23/12/2026):** bấm Lưu thì form đóng ngay, việc đưa lên Drive và ghi Sheet chạy sau. Trang hiện dải "đang đưa lên Google"; lỗi thì tự thử lại tối đa 8 lần rồi dừng, có nút Thử lại / Bỏ · `src/ho_so/server/hang_cho.rs`, `src/ho_so/giao_dien/cho_ghi.rs`, `migrations/0045_ho_so_cho_ghi.sql`, nhánh `luu-nhanh`

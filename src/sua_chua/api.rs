@@ -323,6 +323,9 @@ pub struct TechDepartment {
     /// (mã, tên) các bộ phận đang dùng (và bộ phận đang chọn nếu đã ngừng)
     #[serde(default)]
     pub departments: Vec<(String, String)>,
+    /// Ô "Bộ phận người hỗ trợ": tên bộ phận dùng khi để mặc định ("" = chưa có)
+    #[serde(default)]
+    pub default_name: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -569,6 +572,20 @@ pub async fn suachua_tech_department_get() -> Result<TechDepartment, ServerFnErr
 pub async fn suachua_tech_department_save(id: String) -> Result<Outcome, ServerFnError> {
     let user = crate::sua_chua::server::auth::admin().await?;
     crate::sua_chua::server::service::save_tech_department(&user, &id).await
+}
+
+/// Bộ phận có người được chọn ở ô "Người hỗ trợ" của form Bảo trì thiết bị (Cài đặt ứng dụng › Bảo trì).
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_support_department_get() -> Result<TechDepartment, ServerFnError> {
+    crate::sua_chua::server::auth::admin().await?;
+    crate::sua_chua::server::service::support_department().await
+}
+
+/// Chọn bộ phận người hỗ trợ (`id` rỗng = theo Bộ phận kỹ thuật).
+#[server(prefix = "/api/suachua")]
+pub async fn suachua_support_department_save(id: String) -> Result<Outcome, ServerFnError> {
+    let user = crate::sua_chua::server::auth::admin().await?;
+    crate::sua_chua::server::service::save_support_department(&user, &id).await
 }
 
 /// Kiểm tra kết nối Sheet và Drive bằng đúng giá trị đang có trong ô (chưa cần Lưu, không tự lưu).

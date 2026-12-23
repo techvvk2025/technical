@@ -7,9 +7,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use leptos::prelude::ServerFnError;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::google::{GErr, Google, Grid};
+use super::hang_cho::TrenDrive;
 use super::store::{self, Settings};
 use crate::ho_so::api::*;
 use crate::ho_so::logic::*;
@@ -30,7 +31,7 @@ pub fn today_vn() -> Ymd {
     Ymd::from_days((secs + 7 * 3600).div_euclid(86_400))
 }
 
-fn sa_email() -> Option<String> {
+pub(super) fn sa_email() -> Option<String> {
     crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::HoSo)
 }
 
@@ -494,7 +495,7 @@ pub async fn fetch_file(g: &Google, s: &Settings, id: &str) -> Result<FileBody, 
 
 // ---------------------------------------------------------------- Thêm / gia hạn file
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct AddRequest {
     /// "renew" | "new"
     pub mode: String,
@@ -523,6 +524,7 @@ pub struct AddRequest {
 #[derive(Debug)]
 pub struct Added {
     pub message: String,
+    #[cfg_attr(not(test), allow(dead_code))] // STT của dòng, chỉ test đối chiếu
     pub key: String,
     pub action: &'static str,
     pub kind: String,
@@ -539,16 +541,15 @@ fn canonical(list: Option<&Vec<String>>, value: &str) -> Result<String, String> 
     }
 }
 
-pub async fn add_file(g: &Google, s: &Settings, req: &AddRequest, data: &[u8]) -> Result<Added, String> {
-    let email = sa_email();
-    let err = |e: GErr| e.message(email.as_deref());
+/// Kiểm các ô của form, không cần Google (chạy ngay lúc bấm Lưu). Trả về (tên file, bắt đầu, kết thúc, đơn giá).
+pub fn check_request(s: &Settings, req: &AddRequest, size: usize) -> Result<(String, Ymd, Ymd, Option<f64>), String> {
     if !s.has_sheet() || !s.has_folder() {
         return Err("Chưa khai báo đủ Sheet và thư mục gốc Drive trong Cài đặt → Nguồn dữ liệu.".into());
     }
-    if data.is_empty() {
+    if size == 0 {
         return Err("Chưa chọn file hoặc file trống.".into());
     }
-    if data.len() > MAX_UPLOAD_BYTES {
+    if size > MAX_UPLOAD_BYTES {
         return Err(too_large_text(MAX_UPLOAD_BYTES / 1_048_576));
     }
     let file_name = clean_file_name(&req.file_name)?;
@@ -558,15 +559,31 @@ pub async fn add_file(g: &Google, s: &Settings, req: &AddRequest, data: &[u8]) -
         return Err("Ngày kết thúc phải sau ngày bắt đầu.".into());
     }
     let price = parse_money(&req.price)?;
+    match req.mode.as_str() {
+        "renew" => {}
+        "new" => {
+            clean_folder_name(&req.name)?;
+            if req.kind.trim().is_empty() {
+                return Err("Chưa chọn Loại hồ sơ.".into());
+            }
+        }
+        _ => return Err("Yêu cầu không hợp lệ.".into()),
+    }
+    Ok((file_name, start, end, price))
+}
+
+/// Đưa file lên Drive rồi ghi Sheet. `da_tai`: file đã nằm trên Drive từ lần thử trước (không tải lên nữa); tải xong thì ghi vào đây.
+pub async fn add_file(g: &Google, s: &Settings, req: &AddRequest, data: &[u8], da_tai: &mut Option<TrenDrive>) -> Result<Added, String> {
+    let email = sa_email();
+    let err = |e: GErr| e.message(email.as_deref());
+    // Đã lên Drive thì database không còn giữ nội dung file
+    let size = if da_tai.is_some() { 1 } else { data.len() };
+    let (file_name, start, end, price) = check_request(s, req, size)?;
 
     // Đọc lại Sheet ngay lúc ghi để không ghi nhầm dòng nếu có người vừa chèn/xóa dòng.
     let loaded = load_table(g, s).await?;
     let t = &loaded.table;
-    let renew = match req.mode.as_str() {
-        "renew" => true,
-        "new" => false,
-        _ => return Err("Yêu cầu không hợp lệ.".into()),
-    };
+    let renew = req.mode == "renew";
 
     // 1) xác định hạng mục
     let (kind, item, target_row0, stt_key, new_item) = if renew {
@@ -587,7 +604,21 @@ pub async fn add_file(g: &Google, s: &Settings, req: &AddRequest, data: &[u8]) -
             Some(c) if !req.priority.trim().is_empty() => canonical(loaded.grid.lists.get(&c), &req.priority)?,
             _ => String::new(),
         };
-        if t.rows.iter().any(|r| fold(&r.kind) == fold(&kind) && fold(&r.name) == fold(&item)) {
+        if let Some(r) = t.rows.iter().find(|r| fold(&r.kind) == fold(&kind) && fold(&r.name) == fold(&item)) {
+            // Lần trước Google đã ghi dòng nhưng trả lời bị mất: dòng có đúng file này thì coi như xong
+            if let Some(d) = da_tai.as_ref().filter(|d| r.file_uri.as_deref().is_some_and(|u| u.contains(&d.id))) {
+                clear_cache();
+                return Ok(Added {
+                    message: format!("Dòng {} đã có trong Sheet từ lần trước.", r.row),
+                    key: r.stt.clone(),
+                    action: "new_item",
+                    kind,
+                    item,
+                    file_name: d.ten.clone(),
+                    drive_file_id: d.id.clone(),
+                    sheet_row: r.row,
+                });
+            }
             return Err(format!("Hạng mục \"{item}\" đã có trong Loại \"{kind}\". Hãy dùng tab Gia hạn để thêm file cho hạng mục đó."));
         }
         let next = t.max_stt + 1;
@@ -597,9 +628,15 @@ pub async fn add_file(g: &Google, s: &Settings, req: &AddRequest, data: &[u8]) -
 
     // 2) thư mục (tạo nếu thiếu) rồi tải file lên, tránh trùng tên
     let (folder_id, kind_name, item_name) = ensure_folder(g, &s.folder_id, &kind, &item).await?;
-    let existing: Vec<String> = g.children(&folder_id, false).await.map_err(err)?.into_iter().map(|i| i.name).collect();
-    let final_name = unique_name(&existing, &file_name);
-    let file_id = g.upload(&folder_id, &final_name, mime_for_ext(&final_name), data).await.map_err(err)?;
+    let TrenDrive { id: file_id, ten: final_name } = match da_tai.clone() {
+        Some(d) => d,
+        None => {
+            let existing: Vec<String> = g.children(&folder_id, false).await.map_err(err)?.into_iter().map(|i| i.name).collect();
+            let ten = unique_name(&existing, &file_name);
+            let id = g.upload(&folder_id, &ten, mime_for_ext(&ten), data).await.map_err(err)?;
+            da_tai.insert(TrenDrive { id, ten }).clone()
+        }
+    };
     let uri = drive_view_link(&file_id);
 
     // 3) ghi Sheet (chỉ các ô cần thiết, không đụng cột Tình trạng)
@@ -610,7 +647,7 @@ pub async fn add_file(g: &Google, s: &Settings, req: &AddRequest, data: &[u8]) -
     if let Err(e) = g.write_cells(&s.sheet_id, loaded.grid.gid, target_row0, &writes).await {
         tracing::warn!("ho_so: đã tải file {file_id} lên Drive nhưng ghi Sheet lỗi: {e:?}");
         return Err(format!(
-            "File đã được tải lên Drive (thư mục {kind_name} / {item_name}) nhưng ghi vào Sheet bị lỗi: {} Sheet chưa đổi. Sửa lỗi rồi thử lại (file sẽ được lưu thêm bản (2)).",
+            "File đã được tải lên Drive (thư mục {kind_name} / {item_name}) nhưng ghi vào Sheet bị lỗi: {} Sheet chưa đổi.",
             e.message(email.as_deref())
         ));
     }
@@ -839,6 +876,14 @@ pub fn options_from(loaded: &Loaded, today: Ymd, soon: i64) -> AddOptions {
     }
 }
 
+pub async fn cho_ghi(user: &AuthUser, huong_dan: bool) -> Result<Vec<ChoGhi>, ServerFnError> {
+    super::hang_cho::danh_sach(&pool(), if huong_dan { "HUONG_DAN" } else { "HO_SO" }, user).await.map_err(internal)
+}
+
+pub async fn cho_ghi_xu_ly(user: &AuthUser, id: &str, bo: bool) -> Result<bool, ServerFnError> {
+    super::hang_cho::xu_ly(&pool(), user, id, bo).await.map_err(internal)
+}
+
 pub async fn add_options() -> Result<AddOptions, ServerFnError> {
     let s = settings().await?;
     if !s.has_sheet() {
@@ -889,7 +934,7 @@ pub async fn check_connection(sheet: &str, tab: &str, folder: &str) -> Result<Ve
 }
 
 #[cfg(test)]
-mod tests {
+pub(in crate::ho_so) mod tests {
     use super::super::fake::{self, Shared};
     use super::*;
     use serde_json::{json, Value};
@@ -935,17 +980,17 @@ mod tests {
         ] } ] } ] })
     }
 
-    fn settings(root: &str) -> Settings {
-        Settings { sheet_id: "SHEETID".into(), tab_name: "DANH MỤC HỒ SƠ".into(), folder_id: root.into(), soon_days: 60 }
+    pub fn settings(root: &str) -> Settings {
+        Settings { sheet_id: "SHEETID00000000000001".into(), tab_name: "DANH MỤC HỒ SƠ".into(), folder_id: root.into(), soon_days: 60 }
     }
 
-    async fn setup(root: &str) -> (Google, Shared) {
+    pub async fn setup(root: &str) -> (Google, Shared) {
         clear_cache();
         let (base, shared) = fake::start().await;
         {
             let mut f = shared.lock().unwrap();
             f.sheet = sheet();
-            f.files.push(fake::FFile { id: "SHEETID".into(), name: "DANH MỤC".into(), mime: "application/vnd.google-apps.spreadsheet".into(), parents: vec![], modified: "2026-01-01T00:00:00Z".into(), trashed: false, data: vec![] });
+            f.files.push(fake::FFile { id: "SHEETID00000000000001".into(), name: "DANH MỤC".into(), mime: "application/vnd.google-apps.spreadsheet".into(), parents: vec![], modified: "2026-01-01T00:00:00Z".into(), trashed: false, data: vec![] });
             f.add_folder(root, "Hồ sơ kỹ thuật", None);
             f.add_folder("KFOLDER0001", "Kiểm Định", Some(root));
             f.add_folder("GFOLDER0001", "Giấy Phép", Some(root));
@@ -962,11 +1007,11 @@ mod tests {
         batch["requests"].as_array().unwrap().iter().map(|r| r["updateCells"]["start"]["columnIndex"].as_i64().unwrap()).collect()
     }
 
-    fn renew_req(name_on_screen: &str, file: &str) -> AddRequest {
+    pub fn renew_req(name_on_screen: &str, file: &str) -> AddRequest {
         AddRequest { mode: "renew".into(), file_name: file.into(), start: "2026-12-09".into(), end: "2027-12-09".into(), price: "3.500.000".into(), key: "8".into(), name: name_on_screen.into(), kind: String::new(), priority: String::new(), freq: String::new(), note: String::new() }
     }
 
-    fn new_req(name: &str, kind: &str) -> AddRequest {
+    pub fn new_req(name: &str, kind: &str) -> AddRequest {
         AddRequest { mode: "new".into(), file_name: "PCCC 2026.pdf".into(), start: "2026-12-15".into(), end: "2027-12-15".into(), price: String::new(), key: String::new(), name: name.into(), kind: kind.into(), priority: "không bắt buộc".into(), freq: "1 năm".into(), note: String::new() }
     }
 
@@ -1289,7 +1334,7 @@ mod tests {
     async fn renew_uploads_to_the_item_folder_and_updates_only_four_cells() {
         let (g, f) = setup("ROOT_RENEW01").await;
         let s = settings("ROOT_RENEW01");
-        let a = add_file(&g, &s, &renew_req("Hệ thống gaz", "Kiem Dinh Gas 2027.pdf"), b"%PDF-2027").await.unwrap();
+        let a = add_file(&g, &s, &renew_req("Hệ thống gaz", "Kiem Dinh Gas 2027.pdf"), b"%PDF-2027", &mut None).await.unwrap();
         assert_eq!((a.action, a.sheet_row, a.kind.as_str(), a.item.as_str()), ("renew", 2, "Kiểm Định", "Hệ thống gaz"));
         let st = f.lock().unwrap();
         let in_folder: Vec<&str> = st.children_of("GAZFOLDER01").iter().map(|x| x.name.as_str()).collect();
@@ -1310,7 +1355,7 @@ mod tests {
         drop(st);
 
         // tải lại đúng tên file: giữ bản đầu, bản sau thêm (2)
-        let a2 = add_file(&g, &s, &renew_req("Hệ thống gaz", "Kiem Dinh Gas 2027.pdf"), b"%PDF-again").await.unwrap();
+        let a2 = add_file(&g, &s, &renew_req("Hệ thống gaz", "Kiem Dinh Gas 2027.pdf"), b"%PDF-again", &mut None).await.unwrap();
         assert_eq!(a2.file_name, "Kiem Dinh Gas 2027 (2).pdf");
     }
 
@@ -1319,7 +1364,7 @@ mod tests {
         let (g, f) = setup("ROOT_NOPRICE1").await;
         let mut r = renew_req("Hệ thống gaz", "a.pdf");
         r.price = String::new();
-        add_file(&g, &settings("ROOT_NOPRICE1"), &r, b"x").await.unwrap();
+        add_file(&g, &settings("ROOT_NOPRICE1"), &r, b"x", &mut None).await.unwrap();
         assert_eq!(cols_written(&f.lock().unwrap().batches[0]), vec![6, 7, 9]);
     }
 
@@ -1327,7 +1372,7 @@ mod tests {
     async fn renew_refuses_when_the_sheet_row_changed_and_writes_nothing() {
         let (g, f) = setup("ROOT_STALE001").await;
         let before = f.lock().unwrap().files.len();
-        let e = add_file(&g, &settings("ROOT_STALE001"), &renew_req("Hệ thống cũ đã đổi tên", "a.pdf"), b"x").await.err().unwrap();
+        let e = add_file(&g, &settings("ROOT_STALE001"), &renew_req("Hệ thống cũ đã đổi tên", "a.pdf"), b"x", &mut None).await.err().unwrap();
         assert!(e.contains("vừa bị đổi"), "{e}");
         let st = f.lock().unwrap();
         assert_eq!(st.files.len(), before, "không được tải file lên");
@@ -1339,21 +1384,21 @@ mod tests {
         let (g, f) = setup("ROOT_BAD00001").await;
         let s = settings("ROOT_BAD00001");
         let mut r = renew_req("Hệ thống gaz", "virus.exe");
-        assert!(add_file(&g, &s, &r, b"x").await.is_err());
+        assert!(add_file(&g, &s, &r, b"x", &mut None).await.is_err());
         r.file_name = "ok.pdf".into();
         r.end = "2026-01-01".into();
-        assert!(add_file(&g, &s, &r, b"x").await.unwrap_err().contains("sau ngày bắt đầu"));
+        assert!(add_file(&g, &s, &r, b"x", &mut None).await.unwrap_err().contains("sau ngày bắt đầu"));
         r.end = "2027-12-09".into();
-        assert!(add_file(&g, &s, &r, b"").await.unwrap_err().contains("trống"));
+        assert!(add_file(&g, &s, &r, b"", &mut None).await.unwrap_err().contains("trống"));
         let big = vec![0u8; MAX_UPLOAD_BYTES + 1];
-        let e = add_file(&g, &s, &r, &big).await.unwrap_err();
+        let e = add_file(&g, &s, &r, &big, &mut None).await.unwrap_err();
         assert!(e.contains("quá lớn") && e.contains("20 MB"), "{e}");
         r.price = "abc".into();
-        assert!(add_file(&g, &s, &r, b"x").await.is_err());
+        assert!(add_file(&g, &s, &r, b"x", &mut None).await.is_err());
         let mut s2 = s.clone();
         s2.folder_id = String::new();
         r.price = String::new();
-        assert!(add_file(&g, &s2, &r, b"x").await.unwrap_err().contains("Chưa khai báo đủ"));
+        assert!(add_file(&g, &s2, &r, b"x", &mut None).await.unwrap_err().contains("Chưa khai báo đủ"));
         let st = f.lock().unwrap();
         assert!(st.batches.is_empty());
         assert_eq!(st.files.iter().filter(|x| x.name == "ok.pdf").count(), 0);
@@ -1363,7 +1408,7 @@ mod tests {
     async fn new_item_creates_folder_and_appends_one_row_below_the_table() {
         let (g, f) = setup("ROOT_NEWITEM1").await;
         let s = settings("ROOT_NEWITEM1");
-        let a = add_file(&g, &s, &new_req("Hệ thống  PCCC", "kiểm định"), b"%PDF-new").await.unwrap();
+        let a = add_file(&g, &s, &new_req("Hệ thống  PCCC", "kiểm định"), b"%PDF-new", &mut None).await.unwrap();
         assert_eq!((a.action, a.sheet_row, a.key.as_str()), ("new_item", 5, "10"), "dòng 5 = ngay dưới dòng cuối (4); STT = lớn nhất (9) + 1");
         let st = f.lock().unwrap();
         let folder = st.files.iter().find(|x| x.name == "Hệ thống PCCC" && x.mime == fake::FOLDER).expect("thư mục mới (tên đã gọn khoảng trắng)");
@@ -1383,7 +1428,7 @@ mod tests {
     #[tokio::test]
     async fn new_item_in_a_kind_without_folder_creates_both_levels() {
         let (g, f) = setup("ROOT_NEWKIND1").await;
-        let a = add_file(&g, &settings("ROOT_NEWKIND1"), &new_req("Bảo hành máy lạnh", "Bảo hành"), b"x").await.unwrap();
+        let a = add_file(&g, &settings("ROOT_NEWKIND1"), &new_req("Bảo hành máy lạnh", "Bảo hành"), b"x", &mut None).await.unwrap();
         assert_eq!(a.kind, "Bảo hành");
         let st = f.lock().unwrap();
         let kind = st.files.iter().find(|x| x.name == "Bảo hành" && x.mime == fake::FOLDER).unwrap();
@@ -1395,12 +1440,12 @@ mod tests {
     async fn new_item_rejects_values_outside_the_dropdown_and_duplicates() {
         let (g, f) = setup("ROOT_NEWBAD01").await;
         let s = settings("ROOT_NEWBAD01");
-        assert!(add_file(&g, &s, &new_req("Hạng mục X", "Loại lạ"), b"x").await.unwrap_err().contains("danh sách chọn"));
+        assert!(add_file(&g, &s, &new_req("Hạng mục X", "Loại lạ"), b"x", &mut None).await.unwrap_err().contains("danh sách chọn"));
         let mut r = new_req("Hạng mục X", "Kiểm định");
         r.priority = "Mức lạ".into();
-        assert!(add_file(&g, &s, &r, b"x").await.unwrap_err().contains("danh sách chọn"));
-        assert!(add_file(&g, &s, &new_req("HỆ THỐNG GAZ", "Kiểm định"), b"x").await.unwrap_err().contains("đã có"));
-        assert!(add_file(&g, &s, &new_req("a/b", "Kiểm định"), b"x").await.is_err());
+        assert!(add_file(&g, &s, &r, b"x", &mut None).await.unwrap_err().contains("danh sách chọn"));
+        assert!(add_file(&g, &s, &new_req("HỆ THỐNG GAZ", "Kiểm định"), b"x", &mut None).await.unwrap_err().contains("đã có"));
+        assert!(add_file(&g, &s, &new_req("a/b", "Kiểm định"), b"x", &mut None).await.is_err());
         let st = f.lock().unwrap();
         assert!(st.batches.is_empty());
     }
@@ -1409,7 +1454,7 @@ mod tests {
     async fn sheet_write_failure_is_reported_honestly_after_upload() {
         let (g, f) = setup("ROOT_FAILW0001").await;
         f.lock().unwrap().fail_batch = true;
-        let e = add_file(&g, &settings("ROOT_FAILW0001"), &renew_req("Hệ thống gaz", "n.pdf"), b"x").await.unwrap_err();
+        let e = add_file(&g, &settings("ROOT_FAILW0001"), &renew_req("Hệ thống gaz", "n.pdf"), b"x", &mut None).await.unwrap_err();
         assert!(e.contains("đã được tải lên Drive") && e.contains("Sheet chưa đổi"), "{e}");
         assert!(f.lock().unwrap().files.iter().any(|x| x.name == "n.pdf"));
     }

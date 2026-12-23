@@ -123,7 +123,7 @@ pub struct HistoryPageData {
     pub total: i64,
     pub page: i64,
     pub page_size: i64,
-    /// The user may add (role EDITOR+ and feature `maintenance.history_add`). Display only; writes check again.
+    /// The user may add (feature `maintenance.history_add`). Display only; writes check again.
     pub can_add: bool,
     /// The user may delete (role EDITOR+ and feature `maintenance.history_delete`). Display only; writes check again.
     pub can_delete: bool,
@@ -165,7 +165,7 @@ pub async fn history_page(q: PlanQuery) -> Result<Option<HistoryPageData>, Serve
         page_size: HISTORY_PAGE_SIZE,
     };
     let (rows, facets) = tokio::try_join!(history::list(db::pool(), year, &filter, today), history::facets(db::pool(), year, &filter)).map_err(db_error)?;
-    let can_add = user.role.can_edit() && feature_allowed(&user, "maintenance.history_add").await?;
+    let can_add = feature_allowed(&user, "maintenance.history_add").await?;
     let can_delete = user.role.can_edit() && feature_allowed(&user, "maintenance.history_delete").await?;
     Ok(Some(HistoryPageData {
         year,
@@ -196,15 +196,29 @@ pub async fn history_filter_options() -> Result<PlanOptions, ServerFnError> {
     plan_page::options(db::pool(), auto_plan::today_vn()).await.map_err(db_error)
 }
 
-/// Danh sách ID + tên thiết bị đang quản lý, để chọn khi thêm một lần bảo trì. Người quản trị trở lên, hoặc Người theo dõi
-/// có ngoại lệ "Luôn hiện" cho "Thêm lần bảo trì" (read.md L019).
+/// Dữ liệu của form "Bảo trì thiết bị".
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct HistoryFormOptions {
+    pub devices: Vec<DeviceChoice>,
+    /// Người đang đăng nhập = "Người thực hiện" mặc định.
+    pub me: String,
+    /// Người chọn được ở "Người hỗ trợ" (bộ phận chọn ở Cài đặt ứng dụng › Bảo trì); `None` = chưa có bộ phận.
+    pub helpers: Option<Vec<String>>,
+}
+
+/// Danh sách ID + tên thiết bị đang quản lý, để chọn khi thêm một lần bảo trì. Ai được bật
+/// "Thêm lần bảo trì" ở Cài đặt ứng dụng thì dùng được (read.md L041).
 #[server(prefix = "/api/maintenance")]
-pub async fn history_device_options() -> Result<Vec<DeviceChoice>, ServerFnError> {
-    use crate::api::auth::require_editor_or_exception;
+pub async fn history_device_options() -> Result<HistoryFormOptions, ServerFnError> {
+    use crate::api::auth::{feature_allowed, require_user};
     use crate::server::{db, history};
 
-    require_editor_or_exception("maintenance.history_add").await?;
-    history::device_options(db::pool()).await.map_err(db_error)
+    let user = require_user().await?;
+    if !feature_allowed(&user, "maintenance.history_add").await? {
+        return Err(ServerFnError::new("Bạn không có quyền thêm lần bảo trì."));
+    }
+    let (devices, helpers) = tokio::try_join!(history::device_options(db::pool()), crate::sua_chua::ho_tro::support_people(db::pool())).map_err(db_error)?;
+    Ok(HistoryFormOptions { devices, me: user.full_name, helpers })
 }
 
 /// Thêm một lần bảo trì (nhập tay). Chuỗi rỗng = không có. `date` dạng dd/mm/yyyy hoặc yyyy-mm-dd.
@@ -218,16 +232,27 @@ pub async fn add_history_entry(
     helper: String,
     note: String,
 ) -> Result<MutationResult, ServerFnError> {
-    use crate::api::auth::require_editor_or_exception;
+    use crate::api::auth::{feature_allowed, require_user};
     use crate::server::history::{self, HistoryError, NewEntry};
     use crate::server::{auto_plan, db};
 
-    // Người theo dõi có ngoại lệ "Luôn hiện" cũng thêm được (read.md L019, cách c); Xóa vẫn chỉ Người quản trị trở lên.
-    let Ok(user) = require_editor_or_exception("maintenance.history_add").await else {
-        return Ok(MutationResult::failure("Bạn không có quyền thêm lịch sử bảo trì, hoặc phiên đăng nhập đã hết hạn."));
+    // Theo dòng "Thêm lần bảo trì" ở Cài đặt ứng dụng, gồm cả Người theo dõi (L041); Xóa vẫn chỉ Người quản trị trở lên.
+    let Ok(user) = require_user().await else {
+        return Ok(MutationResult::failure("Phiên đăng nhập đã hết hạn."));
     };
+    if !feature_allowed(&user, "maintenance.history_add").await? {
+        return Ok(MutationResult::failure("Bạn không có quyền thêm lịch sử bảo trì."));
+    }
     let pool = db::pool();
     let today = auto_plan::today(pool).await.map_err(db_error)?;
+    // Để trống "Người thực hiện" = người tạo; "Người hỗ trợ" chỉ nhận người của bộ phận đã chọn ở Cài đặt ứng dụng
+    let performed_by = if performed_by.trim().is_empty() { user.full_name.clone() } else { performed_by };
+    if !helper.trim().is_empty() {
+        let list = crate::sua_chua::ho_tro::support_people(pool).await.map_err(db_error)?.unwrap_or_default();
+        if let Some(la) = helper.split(", ").find(|h| !list.iter().any(|x| x.trim() == h.trim())) {
+            return Ok(MutationResult::failure(format!("\"{}\" không có trong danh sách người hỗ trợ. Đóng form, mở lại rồi chọn lại.", la.trim())));
+        }
+    }
     let entry = NewEntry { code, date, form, content, performed_by, helper, note };
     match history::add_entry(pool, user.id, entry, today).await {
         Ok(message) => {

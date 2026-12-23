@@ -245,3 +245,7 @@ Cách trình bày:
 - Nội dung sửa tay trên Sheet không cập nhật vào phiếu; lần sau phiếu đổi thì app ghi đè lại các cột đã nhận (như trước).
 
 > 🔒 **CHỐT 7 câu + form một ô (22/12/2026):** quyền theo bộ phận ở máy chủ, Thêm vật tư, Cập nhật nhà thầu, bộ phận kỹ thuật, giao và duyệt, lỗi mới mở lại phiếu cũ, một ô "Tên hạng mục / Thiết bị", không thêm cột Sheet · `src/sua_chua/server/repo.rs`, `src/sua_chua/giao_dien/`, `migrations/0036_bo_phan_ky_thuat.sql`, `migrations_nhom/phieu_yeu_cau/0005`, `0006`, commit `53b4a3b`
+
+> 🔒 **CHỐT lưu xong ngay (người dùng, 23/12/2026):** mọi form đóng ngay khi yêu cầu đã lưu; ảnh gửi ở phía sau, có thông báo tiến độ, rồi bộ lập lịch đưa lên Drive · `src/components/anh/hang_gui.rs`, `src/sua_chua/server/http.rs`, nhánh `luu-nhanh`
+
+> 🔒 **CHỐT xuất file có đường thoát (người dùng, 23/12/2026), dùng chung mọi trang:** tải file không rời trang; iPhone / iPad có hộp "Lưu / Chia sẻ" và "✕ Đóng" · `public/xem/tai-file.js`, nhánh `luu-nhanh`

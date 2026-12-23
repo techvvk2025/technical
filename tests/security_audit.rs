@@ -45,14 +45,15 @@ const EDITOR: &[&str] = &[
 /// Mọi người dùng đã đăng nhập, nhưng hàm GHI chỉ chạy khi đúng dòng ở Cài đặt ứng dụng bật cho người đó
 /// (`feature_allowed`), không cần ngoại lệ trên vai trò: "Sửa chữa thiết bị" (người dùng chọn 1b).
 const USER_BY_FEATURE: &[(&str, &str)] =
-    &[("repair_device_options", "maintenance.repair_add"), ("add_repair_entry", "maintenance.repair_add")];
+    &[
+        ("repair_device_options", "maintenance.repair_add"),
+        ("add_repair_entry", "maintenance.repair_add"),
+        ("history_device_options", "maintenance.history_add"), // L041
+        ("add_history_entry", "maintenance.history_add"),
+    ];
 
 /// Hàm EDITOR còn phải kiểm đúng dòng của nó ở Cài đặt ứng dụng (3a: "Xóa lần sửa chữa").
 const EDITOR_FEATURE: &[(&str, &str)] = &[("delete_repair_entry", "maintenance.repair_delete")];
-
-/// Editor và Admin, hoặc Người theo dõi có ngoại lệ "Luôn hiện" cho đúng tính năng trong `EXCEPTION_ABOVE_ROLE`
-/// (read.md L019, người dùng chọn cách c 20/12/2026): chỉ Thêm lần bảo trì.
-const EDITOR_OR_EXCEPTION: &[&str] = &["history_device_options", "add_history_entry"];
 
 /// Chỉ Admin: người dùng, nhập dữ liệu, nhật ký.
 const ADMIN: &[&str] = &[
@@ -204,7 +205,6 @@ fn every_server_function_is_classified_and_guarded() {
         .iter()
         .chain(USER)
         .chain(EDITOR)
-        .chain(EDITOR_OR_EXCEPTION)
         .chain(ADMIN)
         .chain(ROOT)
         .chain(HEAD)
@@ -232,8 +232,6 @@ fn every_server_function_is_classified_and_guarded() {
             Some("require_admin().await")
         } else if EDITOR.contains(&name) {
             Some("require_editor().await")
-        } else if EDITOR_OR_EXCEPTION.contains(&name) {
-            Some("require_editor_or_exception(\"maintenance.history_add\").await")
         } else if USER.contains(&name) || HEAD.contains(&name) || USER_BY_FEATURE.iter().any(|(f, _)| *f == name) {
             Some("require_user().await")
         } else {
@@ -257,7 +255,6 @@ fn every_server_function_is_classified_and_guarded() {
             maintenance_dashboard::apps::FEATURE_FNS.contains(&(*name, *key)),
             "Hàm `{name}` phải có trong FEATURE_FNS với khóa {key}"
         );
-        assert!(!body_of(name).contains("require_editor_or_exception"), "`{name}` không dùng ngoại lệ trên vai trò (1b, 3a)");
     }
     assert!(body_of("db_schema_warning").contains("require_admin().await"), "db_schema_warning chỉ được lộ cho Admin");
     assert!(body_of("login").contains("throttle::check"), "login phải kiểm tra khóa tạm");
@@ -404,7 +401,7 @@ fn shared_paths_and_exports_check_rights_themselves() {
     };
     let h = read("src/ho_so/server/http.rs");
     before(&body(&h, "file_handler"), "can_open_file(&user)", "Google::connect()");
-    before(&body(&h, "add_handler"), "add_rights(&user)", "Google::connect()");
+    before(&body(&h, "add_handler"), "add_rights(&user)", "hang_cho::them(");
     before(&body(&read("src/ho_so/api.rs"), "hoso_add_options"), "add_rights(&user)", "service::add_options()");
     before(&body(&read("src/ho_so/server/xuat_file.rs"), "export_handler"), "\"hoso.view\"", "list_view(&user)");
     let e = body(&read("src/event_visual/server/xuat_file.rs"), "export_handler");
@@ -412,28 +409,6 @@ fn shared_paths_and_exports_check_rights_themselves() {
     before(&e, "feature_allowed(&user, feature)", "party_month(");
     before(&body(&read("src/server/export/http.rs"), "respond"), "dataset.view_feature()", "build(pool");
     before(&body(&read("src/event_visual/server/ccdc/mod.rs"), "xuat_excel"), "\"events.export\"", "so_luong(user, q)");
-}
-
-/// L019: ngoại lệ chỉ vượt mức Người quản trị ở đúng "Thêm lần bảo trì"; Xóa vẫn `require_editor`, không bao giờ vượt Admin.
-#[test]
-fn exception_above_role_stays_narrow() {
-    let apps = fs::read_to_string("src/server/apps.rs").expect("đọc src/server/apps.rs");
-    assert!(
-        apps.contains(r#"pub const EXCEPTION_ABOVE_ROLE: [&str; 1] = ["maintenance.history_add"];"#),
-        "EXCEPTION_ABOVE_ROLE chỉ được chứa maintenance.history_add (người dùng duyệt). Thêm tính năng khác phải hỏi người dùng."
-    );
-    assert!(apps.contains(r#"def.min_role == "EDITOR""#), "ngoại lệ không được vượt tính năng có min_role ADMIN");
-    let mut uses = Vec::new();
-    for entry in walk("src") {
-        let text = fs::read_to_string(&entry).unwrap_or_default();
-        for (n, line) in text.lines().enumerate() {
-            if line.contains("require_editor_or_exception(") && !line.contains("pub async fn require_editor_or_exception") {
-                uses.push(format!("{}:{}", entry.display(), n + 1));
-                assert!(line.contains(r#"require_editor_or_exception("maintenance.history_add")"#), "chỉ dùng cho Thêm lần bảo trì: {}:{}", entry.display(), n + 1);
-            }
-        }
-    }
-    assert_eq!(uses.len(), 2, "require_editor_or_exception chỉ ở history_device_options và add_history_entry: {uses:?}");
 }
 
 fn walk(dir: &str) -> Vec<PathBuf> {

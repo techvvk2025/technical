@@ -110,6 +110,9 @@ pub fn tham_so(s: &str) -> String {
     out
 }
 
+/// Câu lỗi khi chưa tới được máy chủ (gửi lại được).
+pub const MAT_MANG: &str = "Không gửi được ảnh. Kiểm tra kết nối mạng.";
+
 /// Gửi một ảnh tới `url` (`POST`, thân là ảnh). Trả về lời nhắn của server.
 #[cfg(feature = "hydrate")]
 pub async fn gui(url: &str, p: &Picked) -> Result<String, String> {
@@ -120,9 +123,7 @@ pub async fn gui(url: &str, p: &Picked) -> Result<String, String> {
     let init = web_sys::RequestInit::new();
     init.set_method("POST");
     init.set_body(&p.blob);
-    let resp = JsFuture::from(leptos::prelude::window().fetch_with_str_and_init(url, &init))
-        .await
-        .map_err(|_| "Không gửi được ảnh. Kiểm tra kết nối mạng.".to_string())?;
+    let resp = JsFuture::from(leptos::prelude::window().fetch_with_str_and_init(url, &init)).await.map_err(|_| MAT_MANG.to_string())?;
     let resp: web_sys::Response = resp.dyn_into().map_err(|_| "Phản hồi không hợp lệ.".to_string())?;
     let is_json = resp.headers().get("content-type").ok().flatten().is_some_and(|c| c.contains("json"));
     if !is_json {

@@ -7,7 +7,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use leptos::prelude::ServerFnError;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use super::api::*;
@@ -15,7 +15,9 @@ use super::logic::{self, Guides, FOLDER, TAB};
 use crate::ho_so::api::AddOutcome;
 use crate::ho_so::logic::{clean_file_name, drive_view_link, find_by_name, fold, mime_for_ext, too_large_text, unique_name, view_kind, Found, Named, Ymd, MAX_UPLOAD_BYTES};
 use crate::ho_so::server::google::{GErr, Google, FOLDER_MIME};
-use crate::ho_so::server::service::{today_vn, under_root};
+use crate::ho_so::api::DA_LUU;
+use crate::ho_so::server::hang_cho::{self, TrenDrive, ViecCho};
+use crate::ho_so::server::service::under_root;
 use crate::ho_so::server::store::{self, Settings};
 use crate::server::auth::users::AuthUser;
 
@@ -150,7 +152,7 @@ pub async fn file(user: &AuthUser, id: &str) -> Result<HdFile, ServerFnError> {
 
 // ---------------------------------------------------------------- Thêm hướng dẫn / file mới
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 pub struct AddRequest {
     /// "new" = hướng dẫn mới · "file" = file (phiên bản) mới cho hướng dẫn có sẵn
     pub mode: String,
@@ -181,31 +183,51 @@ pub async fn ensure_folder(g: &Google, root: &str) -> Result<String, String> {
     }
 }
 
-/// Thêm hướng dẫn / file. `group`, `device` đã được kiểm với Danh sách thiết bị (tên nhóm, mã thiết bị đúng chữ).
-pub async fn add(g: &Google, s: &Settings, req: &AddRequest, group: &str, device: &str, data: &[u8], today: Ymd) -> Result<(String, String), String> {
-    let email = sa_email();
-    let err = |e: GErr| e.message(email.as_deref());
+/// Kiểm các ô của form, không cần Google (chạy ngay lúc bấm Lưu). Trả về (tên file, phiên bản).
+pub fn check_request(s: &Settings, req: &AddRequest, size: usize) -> Result<(String, String), String> {
     if !s.has_sheet() || !s.has_folder() {
         return Err("Chưa khai báo đủ Sheet và thư mục gốc Drive của Hồ sơ trong Cài đặt → Nguồn dữ liệu.".into());
     }
-    if data.is_empty() {
+    if size == 0 {
         return Err("Chưa chọn file hoặc file trống.".into());
     }
-    if data.len() > MAX_UPLOAD_BYTES {
+    if size > MAX_UPLOAD_BYTES {
         return Err(too_large_text(MAX_UPLOAD_BYTES / 1_048_576));
     }
     let file_name = clean_file_name(&req.file_name)?;
     let version = logic::clean_text("Phiên bản", &req.version, 30)?;
+    match req.mode.as_str() {
+        "file" => {}
+        "new" => {
+            if logic::clean_text("Tên hướng dẫn", &req.name, 150)?.is_empty() {
+                return Err("Chưa nhập tên hướng dẫn.".into());
+            }
+            logic::clean_text("Ghi chú", &req.note, 300)?;
+        }
+        _ => return Err("Yêu cầu không hợp lệ.".into()),
+    }
+    Ok((file_name, version))
+}
+
+/// Thêm hướng dẫn / file. `group`, `device` đã được kiểm với Danh sách thiết bị (tên nhóm, mã thiết bị đúng chữ).
+/// `da_tai`: như `service::add_file`.
+#[allow(clippy::too_many_arguments)]
+pub async fn add(g: &Google, s: &Settings, req: &AddRequest, group: &str, device: &str, data: &[u8], today: Ymd, da_tai: &mut Option<TrenDrive>) -> Result<(String, String), String> {
+    let email = sa_email();
+    let err = |e: GErr| e.message(email.as_deref());
+    let size = if da_tai.is_some() { 1 } else { data.len() };
+    let (file_name, version) = check_request(s, req, size)?;
     // Đọc lại Sheet ngay lúc ghi để không ghi nhầm dòng nếu có người vừa chèn/xóa dòng.
     let (guides, gid) = load(g, s).await?;
     let (row0, writes_for, name) = match req.mode.as_str() {
         "new" => {
             let name = logic::clean_text("Tên hướng dẫn", &req.name, 150)?;
-            if name.is_empty() {
-                return Err("Chưa nhập tên hướng dẫn.".into());
-            }
             let note = logic::clean_text("Ghi chú", &req.note, 300)?;
-            if guides.rows.iter().any(|r| fold(&r.name) == fold(&name) && fold(&r.group) == fold(group)) {
+            if let Some(r) = guides.rows.iter().find(|r| fold(&r.name) == fold(&name) && fold(&r.group) == fold(group)) {
+                // Lần trước Google đã ghi dòng nhưng trả lời bị mất
+                if let Some(d) = da_tai.as_ref().filter(|d| r.file_uri.as_deref().is_some_and(|u| u.contains(&d.id))) {
+                    return Ok((format!("Dòng {} đã có trong tab {TAB} từ lần trước.", r.row), d.id.clone()));
+                }
                 return Err(format!("Hướng dẫn \"{name}\" đã có trong nhóm \"{group}\". Dùng nút \"+ File\" ở dòng đó để thêm file mới."));
             }
             (guides.last_row, Some((note, name.clone())), name)
@@ -224,9 +246,15 @@ pub async fn add(g: &Google, s: &Settings, req: &AddRequest, group: &str, device
         _ => return Err("Yêu cầu không hợp lệ.".into()),
     };
     let folder = ensure_folder(g, &s.folder_id).await?;
-    let existing: Vec<String> = g.children(&folder, false).await.map_err(err)?.into_iter().map(|i| i.name).collect();
-    let final_name = unique_name(&existing, &file_name);
-    let file_id = g.upload(&folder, &final_name, mime_for_ext(&final_name), data).await.map_err(err)?;
+    let TrenDrive { id: file_id, ten: final_name } = match da_tai.clone() {
+        Some(d) => d,
+        None => {
+            let existing: Vec<String> = g.children(&folder, false).await.map_err(err)?.into_iter().map(|i| i.name).collect();
+            let ten = unique_name(&existing, &file_name);
+            let id = g.upload(&folder, &ten, mime_for_ext(&ten), data).await.map_err(err)?;
+            da_tai.insert(TrenDrive { id, ten }).clone()
+        }
+    };
     let uri = drive_view_link(&file_id);
     let writes = match &writes_for {
         Some((note, name)) => logic::new_row_cells(&guides.cols, name, group, device, &version, today, note, &uri),
@@ -304,16 +332,17 @@ pub async fn add_handler(Query(q): Query<AddQuery>, headers: HeaderMap, body: By
             return outcome(StatusCode::INTERNAL_SERVER_ERROR, false, "Lỗi hệ thống, vui lòng thử lại.".into());
         }
     };
-    let g = match Google::connect().await {
-        Ok(g) => g,
-        Err(e) => return outcome(StatusCode::BAD_GATEWAY, false, e.message(sa_email().as_deref())),
-    };
-    match add(&g, &s, &req, &group, &device, &body, today_vn()).await {
-        Ok((m, file_id)) => {
-            tracing::info!("ho_so/huong_dan: {} thêm file {file_id} ({})", user.username, req.mode);
-            outcome(StatusCode::OK, true, m)
+    if let Err(m) = check_request(&s, &req, body.len()) {
+        return outcome(StatusCode::UNPROCESSABLE_ENTITY, false, m);
+    }
+    // Trả lời ngay, KHÔNG chờ Google (L038)
+    let viec = ViecCho::HuongDan { yeu_cau: req, nhom: group, thiet_bi: device };
+    match hang_cho::them(&main_pool(), user.id, &user.username, &viec, &body).await {
+        Ok(_) => outcome(StatusCode::OK, true, DA_LUU.into()),
+        Err(e) => {
+            tracing::error!("ho_so/huong_dan: ghi hàng chờ: {e}");
+            outcome(StatusCode::INTERNAL_SERVER_ERROR, false, "Lỗi hệ thống, vui lòng thử lại.".into())
         }
-        Err(m) => outcome(StatusCode::UNPROCESSABLE_ENTITY, false, m),
     }
 }
 
@@ -401,7 +430,7 @@ mod tests {
         let mut r = req("new");
         r.name = "Vận hành chiller".into();
         r.version = "v1".into();
-        let (msg, id) = add(&g, &settings("ROOT_HD_0003"), &r, "Điều hòa", "TB-DH-01", b"%PDF-1", day()).await.unwrap();
+        let (msg, id) = add(&g, &settings("ROOT_HD_0003"), &r, "Điều hòa", "TB-DH-01", b"%PDF-1", day(), &mut None).await.unwrap();
         assert!(msg.contains("dòng 5"), "{msg}");
         let f = f.lock().unwrap();
         let folder = f.files.iter().find(|x| x.name == FOLDER).expect("tạo thư mục Huong dan van hanh");
@@ -425,7 +454,7 @@ mod tests {
         r.key = "r2".into();
         r.name = "VẬN HÀNH MÁY PHÁT DỰ PHÒNG".into();
         r.version = "v4".into();
-        add(&g, &settings("ROOT_HD_0004"), &r, "", "", b"%PDF-2", day()).await.unwrap();
+        add(&g, &settings("ROOT_HD_0004"), &r, "", "", b"%PDF-2", day(), &mut None).await.unwrap();
         let f = f.lock().unwrap();
         assert_eq!(f.files.iter().filter(|x| x.mime == fake::FOLDER && fold(&x.name) == "huong dan van hanh").count(), 1, "không tạo thư mục mới");
         assert!(f.files.iter().any(|x| x.name == "HD may phat (2).pdf"), "trùng tên thì thêm (2)");
@@ -441,17 +470,17 @@ mod tests {
         let mut r = req("file");
         r.key = "r2".into();
         r.name = "Tên khác".into();
-        assert!(add(&g, &s, &r, "", "", b"x", day()).await.unwrap_err().contains("vừa bị đổi"));
+        assert!(add(&g, &s, &r, "", "", b"x", day(), &mut None).await.unwrap_err().contains("vừa bị đổi"));
         let mut r = req("new");
         r.name = "chuyen nguon ats".into();
-        assert!(add(&g, &s, &r, "Điện", "", b"x", day()).await.unwrap_err().contains("đã có"));
+        assert!(add(&g, &s, &r, "Điện", "", b"x", day(), &mut None).await.unwrap_err().contains("đã có"));
         let mut r = req("new");
         r.name = "Mới".into();
         r.file_name = "a.exe".into();
-        assert!(add(&g, &s, &r, "Điện", "", b"x", day()).await.is_err());
-        assert!(add(&g, &s, &req("new"), "Điện", "", b"x", day()).await.unwrap_err().contains("tên hướng dẫn"));
+        assert!(add(&g, &s, &r, "Điện", "", b"x", day(), &mut None).await.is_err());
+        assert!(add(&g, &s, &req("new"), "Điện", "", b"x", day(), &mut None).await.unwrap_err().contains("tên hướng dẫn"));
         let big = vec![0u8; MAX_UPLOAD_BYTES + 1];
-        assert!(add(&g, &s, &req("new"), "Điện", "", &big, day()).await.unwrap_err().contains("giới hạn tối đa 20 MB"));
+        assert!(add(&g, &s, &req("new"), "Điện", "", &big, day(), &mut None).await.unwrap_err().contains("giới hạn tối đa 20 MB"));
         let f = f.lock().unwrap();
         assert!(f.writes_by_gid.is_empty() && !f.files.iter().any(|x| x.mime != fake::FOLDER), "chưa tải gì lên, chưa ghi gì");
     }

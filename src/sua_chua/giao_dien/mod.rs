@@ -17,7 +17,7 @@ mod thiet_bi_links;
 mod tong_quan;
 mod vat_tu;
 
-pub use cai_dat_ky_thuat::TechDepartmentBox;
+pub use cai_dat_ky_thuat::{SupportDepartmentBox, TechDepartmentBox};
 pub use danh_sach::SuaChuaPage;
 pub use tong_quan::TongQuanPage;
 pub use thiet_bi_links::DeviceRepairLinks;

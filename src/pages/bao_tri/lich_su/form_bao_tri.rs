@@ -59,6 +59,10 @@ pub fn FormBaoTri(
     load_failed: bool,
     /// Today (server clock), ISO yyyy-mm-dd: default date and the latest allowed date.
     today: Option<String>,
+    /// Logged-in user: default "Người thực hiện".
+    me: String,
+    /// Choices of "Người hỗ trợ"; `None` = no department set yet.
+    helper_names: Option<Vec<String>>,
     on_close: Callback<()>,
     on_saved: Callback<()>,
 ) -> impl IntoView {
@@ -70,8 +74,9 @@ pub fn FormBaoTri(
     let date_bad = RwSignal::new(false);
     let form = RwSignal::new(String::new());
     let content = RwSignal::new(String::new());
-    let by = RwSignal::new(String::new());
-    let helper = RwSignal::new(String::new());
+    // Mặc định = người tạo (đang đăng nhập)
+    let by = RwSignal::new(me);
+    let helpers = RwSignal::new(Vec::<String>::new());
     let note = RwSignal::new(String::new());
     let error = RwSignal::new(load_failed.then(|| "Không tải được danh sách thiết bị. Đóng hộp rồi mở lại.".to_string()));
 
@@ -111,7 +116,7 @@ pub fn FormBaoTri(
                 form.get_untracked(),
                 content.get_untracked(),
                 by.get_untracked(),
-                helper.get_untracked(),
+                helpers.get_untracked().join(", "),
                 note.get_untracked(),
             ));
         }
@@ -175,16 +180,7 @@ pub fn FormBaoTri(
                             on:input=move |ev| by.set(event_target_value(&ev))
                         />
                     </label>
-                    <label class=LABEL>
-                        <span>"Người hỗ trợ"</span>
-                        <input
-                            type="text"
-                            maxlength="100"
-                            class=INPUT
-                            prop:value=move || helper.get()
-                            on:input=move |ev| helper.set(event_target_value(&ev))
-                        />
-                    </label>
+                    <NguoiHoTro names=helper_names by=by chosen=helpers />
                 </div>
                 <label class=LABEL>
                     <span>"Ghi chú"</span>
@@ -207,6 +203,58 @@ pub fn FormBaoTri(
                 </DialogActions>
             </form>
         </Dialog>
+    }
+}
+
+/// "Người hỗ trợ": chosen from the people of the department set in Cài đặt ứng dụng › Bảo trì; several people allowed.
+#[component]
+fn NguoiHoTro(names: Option<Vec<String>>, by: RwSignal<String>, chosen: RwSignal<Vec<String>>) -> impl IntoView {
+    let ready = names.is_some();
+    let names = StoredValue::new(names.unwrap_or_default());
+    let left = move || {
+        let (me, taken) = (by.get(), chosen.get());
+        names.with_value(|n| n.iter().filter(|x| x.trim() != me.trim() && !taken.contains(x)).cloned().collect::<Vec<_>>())
+    };
+    view! {
+        <div class=LABEL>
+            <label for="bt-ho-tro">"Người hỗ trợ"</label>
+            <select
+                id="bt-ho-tro"
+                class=INPUT
+                disabled=!ready
+                on:change=move |ev| {
+                    let name = event_target_value(&ev);
+                    if !name.is_empty() {
+                        chosen.update(|c| c.push(name));
+                    }
+                }
+            >
+                {move || {
+                    let left = left();
+                    let first = if !ready { "Chưa có bộ phận hỗ trợ" } else if left.is_empty() { "Không còn ai để chọn" } else { "Chọn người…" };
+                    view! {
+                        <option value="" selected=true>{first}</option>
+                        {left.into_iter().map(|n| view! { <option value=n.clone()>{n.clone()}</option> }).collect_view()}
+                    }
+                }}
+            </select>
+            <div class="flex flex-wrap gap-1.5 empty:hidden">
+                {move || chosen.get().into_iter().map(|n| {
+                    let (bo, nhan) = (n.clone(), format!("Bỏ {n}"));
+                    view! {
+                        <button
+                            type="button"
+                            class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-ui-line-strong bg-ui-chip-soft px-3 text-[13px] text-ui-ink"
+                            aria-label=nhan
+                            on:click=move |_| chosen.update(|c| c.retain(|x| *x != bo))
+                        >
+                            {n}<span aria-hidden="true">"✕"</span>
+                        </button>
+                    }
+                }).collect_view()}
+            </div>
+            {(!ready).then(|| view! { <span class="text-xs text-ui-ink-3">"Admin chọn ở Cài đặt ứng dụng › Bảo trì."</span> })}
+        </div>
     }
 }
 

@@ -259,3 +259,6 @@
   .ho-so .hd-fg .hd-short { max-width: none; }
   .ho-so .hd-act2 .hd-btn { flex: 1; }
 }
+
+/* File đã lưu, đang chờ đưa lên Google (giao_dien/cho_ghi.rs) */
+.ho-so .hs-cho-nut { display: inline-flex; gap: 8px; margin-left: 8px; vertical-align: middle; }

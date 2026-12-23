@@ -3,6 +3,7 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use crate::components::toast::Toasts;
 use crate::ho_so::api::*;
 use crate::ho_so::giao_dien::khung::err_text;
 use crate::ho_so::logic::{fold, too_large_text, MAX_UPLOAD_BYTES};
@@ -64,7 +65,7 @@ fn Form(o: Option<HdOptions>, row: Option<HdRow>, on_close: Callback<()>, on_sav
     let file: StoredValue<Option<upload::Picked>, LocalStorage> = StoredValue::new_local(None);
     let file_info = RwSignal::new(None::<(String, f64)>);
     let busy = RwSignal::new(false);
-    let done = RwSignal::new(false);
+    let toasts = expect_context::<Toasts>();
     let msg = RwSignal::new(None::<(bool, String)>);
 
     let submit = move |_| {
@@ -108,9 +109,10 @@ fn Form(o: Option<HdOptions>, row: Option<HdRow>, on_close: Callback<()>, on_sav
             busy.set(false);
             match res {
                 Ok((true, m, _)) => {
-                    msg.set(Some((true, m)));
-                    done.set(true);
+                    // Lưu xong là đóng form; dải "Đang đưa lên Google" ở trang cho biết phần còn lại
+                    toasts.push(true, m);
                     on_saved.run(());
+                    on_close.run(());
                 }
                 Ok((false, m, _)) | Err(m) => msg.set(Some((false, m))),
             }
@@ -189,12 +191,10 @@ fn Form(o: Option<HdOptions>, row: Option<HdRow>, on_close: Callback<()>, on_sav
         </div>
         {move || msg.get().map(|(ok, m)| view! { <p class=if ok { "hs-note ok" } else { "hs-note err" } role="alert">{m}</p> })}
         <div class="hd-act2">
-            <button type="button" class="hd-btn" on:click=move |_| on_close.run(())>{move || if done.get() { "Đóng" } else { "Hủy" }}</button>
-            {move || (!done.get()).then(|| view! {
-                <button type="button" class="hd-btn fill" prop:disabled=move || busy.get() on:click=submit>
-                    {move || if busy.get() { "Đang lưu…" } else { "Lưu" }}
-                </button>
-            })}
+            <button type="button" class="hd-btn" on:click=move |_| on_close.run(())>"Hủy"</button>
+            <button type="button" class="hd-btn fill" prop:disabled=move || busy.get() on:click=submit>
+                {move || if busy.get() { "Đang lưu…" } else { "Lưu" }}
+            </button>
         </div>
     }
 }

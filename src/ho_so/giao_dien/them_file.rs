@@ -2,6 +2,7 @@
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use crate::components::toast::Toasts;
 use crate::components::ui::DateInput;
 use crate::ho_so::api::*;
 use crate::ho_so::logic::{suggested_end, too_large_text, Ymd};
@@ -70,7 +71,7 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
     let new_freq = RwSignal::new(String::new());
     let new_note = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
-    let done = RwSignal::new(false);
+    let toasts = expect_context::<Toasts>();
     let msg = RwSignal::new(None::<(bool, String)>);
 
     // Ngày kết thúc gợi ý = ngày bắt đầu + tần suất, cho tới khi người dùng tự sửa ô này.
@@ -154,9 +155,10 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
             busy.set(false);
             match res {
                 Ok((true, m, _)) => {
-                    msg.set(Some((true, m)));
-                    done.set(true);
+                    // Lưu xong là đóng form; dải "Đang đưa lên Google" ở trang cho biết phần còn lại
+                    toasts.push(true, m);
                     on_saved.run(());
+                    on_close.run(());
                 }
                 Ok((false, m, _)) => msg.set(Some((false, m))),
                 Err(m) => msg.set(Some((false, m))),
@@ -274,12 +276,10 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
         </div>
         {move || msg.get().map(|(ok, m)| view! { <p class=if ok { "hs-note ok" } else { "hs-note err" } role="alert">{m}</p> })}
         <div class="hs-act2">
-            <button type="button" class="hs-btn" on:click=move |_| on_close.run(())>{move || if done.get() { "Đóng" } else { "Hủy" }}</button>
-            {move || (!done.get()).then(|| view! {
-                <button type="button" class="hs-btn fill" prop:disabled=move || busy.get() on:click=submit>
-                    {move || if busy.get() { "Đang lưu…" } else { "Lưu" }}
-                </button>
-            })}
+            <button type="button" class="hs-btn" on:click=move |_| on_close.run(())>"Hủy"</button>
+            <button type="button" class="hs-btn fill" prop:disabled=move || busy.get() on:click=submit>
+                {move || if busy.get() { "Đang lưu…" } else { "Lưu" }}
+            </button>
         </div>
     }
 }

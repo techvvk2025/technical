@@ -224,11 +224,6 @@ pub fn validate_report(i: &ReportInput) -> Result<(), String> {
     Ok(())
 }
 
-/// Kết quả này đưa phiếu về Chờ xử lý (người ghi không còn là người nhận).
-pub fn outcome_releases(outcome: &str) -> bool {
-    matches!(outcome, "NOT_DONE" | "NEED_INFO")
-}
-
 /// Nhãn ô chữ đi kèm từng kết quả (bảng "Kết quả sửa chữa" ở `docs/giao-dien/sua-chua.md`); `*` = bắt buộc.
 pub fn reason_label(outcome: &str) -> &'static str {
     match outcome {
@@ -508,7 +503,6 @@ mod tests {
         assert_eq!(add_days(d(2028, 2, 27), 3), d(2028, 3, 1), "năm nhuận");
         assert_eq!(add_days(d(2026, 12, 22), 0), d(2026, 12, 22));
         assert_eq!(validate_result("NEED_INFO", "", 0).unwrap_err(), "Nhập nội dung cần bổ sung.");
-        assert!(outcome_releases("NEED_INFO") && outcome_releases("NOT_DONE") && !outcome_releases("DONE"));
         assert!(OUTCOMES.contains(&("WAITING_VENDOR", "Chờ nhà thầu phản hồi")) && OUTCOMES.contains(&("NOT_DONE", "Không nhận phiếu này")));
         assert_eq!(status_label("NOT_DONE", None), "Không nhận phiếu này");
     }

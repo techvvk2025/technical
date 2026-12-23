@@ -7,6 +7,7 @@ use crate::components::ui::ExportButtons;
 use crate::state::{feature_visible, FeaturesContext};
 use super::khung::{Protected, err_text};
 use super::hang::row_view;
+use super::cho_ghi::DaiChoGhi;
 use super::them_file::AddDialog;
 
 #[component]
@@ -20,7 +21,9 @@ fn ListInner() -> impl IntoView {
     let list = Resource::new(move || version.get(), |_| hoso_list());
     // Some(khóa) = đang mở cửa sổ thêm file (khóa rỗng = chưa chọn hạng mục)
     let add = RwSignal::new(None::<String>);
+    let da_luu = RwSignal::new(0u32);
     view! {
+        <DaiChoGhi huong_dan=false moi=da_luu on_xong=Callback::new(move |_| version.update(|n| *n += 1)) />
         <Suspense fallback=|| view! { {plain_head()} <p class="hs-loading">"Đang tải danh sách…"</p> }>
             {move || list.get().map(|r| match r {
                 Ok(v) => view! { <ListBody v=v add=add /> }.into_any(),
@@ -31,7 +34,7 @@ fn ListInner() -> impl IntoView {
             <AddDialog
                 init=k
                 on_close=Callback::new(move |_| add.set(None))
-                on_saved=Callback::new(move |_| version.update(|n| *n += 1))
+                on_saved=Callback::new(move |_| da_luu.update(|n| *n += 1))
             />
         })}
     }

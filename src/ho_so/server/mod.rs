@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod google;
+pub mod hang_cho;
 pub mod http;
 pub mod service;
 pub mod store;

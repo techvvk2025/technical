@@ -4,11 +4,11 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
-use crate::components::anh::{AnhChon, Picked};
+use crate::components::anh::{AnhChon, HangGuiAnh, Picked};
 use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
 use super::chung::{ERROR_CLASS, FIELD, FOOTER_WIDE, GHOST_BTN, LABEL, PRIMARY_BTN, READONLY, PhanHoi, fail_text};
-use super::anh::gui_anh;
+use super::anh::gui_anh_ngam;
 
 /// `supplement` = phiếu đang "Cần bổ sung thông tin": form điền sẵn nội dung cũ, gửi bằng `suachua_supplement`.
 #[component]
@@ -59,7 +59,7 @@ pub(super) fn ReportModal(
     let picks: RwSignal<Vec<Picked>, LocalStorage> = RwSignal::new_local(Vec::new());
     let error = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
-    let progress = RwSignal::new(String::new());
+    let hang = expect_context::<HangGuiAnh>();
 
     // Thiết bị chọn sẵn (từ danh sách thiết bị)
     if let Some(id) = prefill {
@@ -132,7 +132,6 @@ pub(super) fn ReportModal(
             match sent {
                 Ok(o) if o.ok => {
                     let list = picks.get_untracked();
-                    let mut failed = 0;
                     if o.code.is_empty() {
                         // Lỗi mới của thiết bị đang có phiếu thuộc bộ phận khác: đã ghi nội dung, không gửi ảnh vào phiếu đó được
                         let photos = if list.is_empty() { "" } else { ". Ảnh không gửi được vì yêu cầu cũ thuộc bộ phận khác" };
@@ -142,15 +141,8 @@ pub(super) fn ReportModal(
                     }
                     // Lỗi mới khi đang theo dõi: ảnh kèm dòng thời gian đó; còn lại là ảnh tình trạng
                     let stage = if o.reopened { "UPDATE" } else { "REQUEST" };
-                    if !list.is_empty() {
-                        let _ = progress.try_set(format!("Đang gửi {} ảnh…", list.len()));
-                        failed = gui_anh(&o.code, stage, &list).await.0;
-                    }
-                    if failed == 0 {
-                        toasts.push(true, o.message);
-                    } else {
-                        toasts.push(false, format!("{} Nhưng {failed} ảnh chưa gửi được: mở yêu cầu và bấm “Thêm ảnh”.", o.message));
-                    }
+                    gui_anh_ngam(hang, toasts, &o.code, stage, list, &o.message);
+                    toasts.push(true, o.message);
                     // Thành công: hộp thoại sắp đóng nên không đụng tới tín hiệu của nó nữa
                     on_done.run(());
                     return;
@@ -159,7 +151,6 @@ pub(super) fn ReportModal(
                 Err(e) => { let _ = error.try_set(fail_text(&e)); }
             }
             let _ = busy.try_set(false);
-            let _ = progress.try_set(String::new());
         });
     };
 
@@ -187,7 +178,7 @@ pub(super) fn ReportModal(
                 </div>
 
                 <div>
-                    <label class=LABEL for="sc-ten">"Tên hạng mục / Thiết bị"</label>
+                    <label class=LABEL for="sc-ten">"Tên hạng mục / Thiết bị *"</label>
                     {move || match device.get() {
                         Some(d) => view! {
                             <div class="flex items-center justify-between gap-3 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-2.5 text-sm text-cyan-100">
@@ -275,7 +266,6 @@ pub(super) fn ReportModal(
 
                 {move || { let e = error.get(); (!e.is_empty()).then(|| view! { <p class=ERROR_CLASS role="alert">{e}</p> }) }}
                 <div class=FOOTER_WIDE>
-                    <span class="col-span-3 text-xs text-slate-400 empty:hidden sm:mr-auto">{move || progress.get()}</span>
                     <button type="button" class=GHOST_BTN on:click=move |_| on_close.run(())>"Hủy"</button>
                     <button type="button" class=format!("{PRIMARY_BTN} col-span-2") disabled=move || busy.try_get().unwrap_or(true) || (category.with(String::is_empty) && description.with(|d| d.trim().is_empty())) on:click=submit>{move || match (busy.try_get().unwrap_or(false), is_supplement) { (true, _) => "Đang gửi…", (false, true) => "Gửi bổ sung", (false, false) => "Gửi yêu cầu" }}</button>
                 </div>

@@ -30,6 +30,7 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
                 <meta name="application-name" content=APP_NAME/>
                 // Đứng trước wasm: bọc fetch để báo mất kết nối
                 <script src="/xem/ket-noi.js"></script>
+                <script src="/xem/tai-file.js" defer=""></script>
                 <AutoReload options=options.clone() />
                 <HashedStylesheet options=options.clone() id="leptos"/>
                 <HydrationScripts options/>
@@ -55,6 +56,7 @@ pub fn App() -> impl IntoView {
     provide_meta_context();
     provide_context(AppState::new());
     provide_context(Toasts::new());
+    provide_context(crate::components::anh::HangGuiAnh::new());
     // Người dùng hiện tại: tải một lần, mọi trang dùng chung qua context
     let user = Resource::new(|| (), |_| current_user());
     provide_context(UserContext(user));

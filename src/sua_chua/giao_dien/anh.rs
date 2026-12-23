@@ -3,14 +3,23 @@
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use crate::sua_chua::api::*;
-use crate::components::anh::{self, AnhMuc, DaiAnh, Picked};
+use crate::components::anh::{self, AnhMuc, DaiAnh, HangGuiAnh, Picked};
 use crate::components::toast::Toasts;
 use super::chung::GHOST_BTN;
+
+fn dia_chi(repair_id: &str, stage: &str) -> String {
+    format!("/sua-chua/anh?repair={}&stage={stage}", anh::nen::tham_so(repair_id))
+}
+
+/// Form vừa lưu xong: ảnh gửi tiếp phía sau, form đóng ngay (`stage` = REQUEST | RESULT | UPDATE).
+pub(super) fn gui_anh_ngam(hang: HangGuiAnh, toasts: Toasts, repair_id: &str, stage: &str, picks: Vec<Picked>, ten: &str) {
+    hang.gui(dia_chi(repair_id, stage), picks, ten.to_string(), toasts);
+}
 
 /// Gửi ảnh của phiếu `repair_id` (`stage` = REQUEST | RESULT) lên `POST /sua-chua/anh`.
 /// Trả về số ảnh gửi thất bại và lời nhắn của ảnh lỗi đầu tiên.
 pub(super) async fn gui_anh(repair_id: &str, stage: &str, picks: &[Picked]) -> (usize, Option<String>) {
-    anh::nen::gui_het(&format!("/sua-chua/anh?repair={}&stage={stage}", anh::nen::tham_so(repair_id)), picks).await
+    anh::nen::gui_het(&dia_chi(repair_id, stage), picks).await
 }
 
 /// Dải ảnh của phiếu (ảnh chưa lên Drive có nhãn "chờ tải lên Drive").

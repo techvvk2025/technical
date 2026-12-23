@@ -5,12 +5,12 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
-use crate::components::anh::{AnhChon, Picked};
+use crate::components::anh::{AnhChon, HangGuiAnh, Picked};
 use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
 use crate::components::ui::date_input::DateInput;
 use super::chung::{ERROR_CLASS, FIELD, FOOTER_WIDE, GHOST_BTN, LABEL, PRIMARY_BTN, fail_text};
-use super::anh::gui_anh;
+use super::anh::gui_anh_ngam;
 use super::vat_tu::{tu_phieu, PartsRows};
 
 #[component]
@@ -28,13 +28,13 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
     let picks: RwSignal<Vec<Picked>, LocalStorage> = RwSignal::new_local(Vec::new());
     let error = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
+    let hang = expect_context::<HangGuiAnh>();
     let repair_id = detail.item.id.clone();
     let n_have = detail.photos.iter().filter(|p| p.stage == "RESULT").count();
     let room = logic::MAX_PHOTOS_PER_STAGE.saturating_sub(n_have);
 
     let choices: Vec<_> = logic::OUTCOMES.iter().filter(|(k, _)| detail.outcomes.iter().any(|o| o == k)).collect();
     // Phiếu Đang theo dõi có thể do người không giữ phiếu ghi kết quả: gửi ảnh trước khi lưu như các kết quả trả phiếu
-    let monitoring = detail.item.status == "MONITORING";
 
     let submit = move |_| {
         error.set(String::new());
@@ -65,22 +65,11 @@ pub(super) fn ResultModal(detail: RepairDetail, on_close: Callback<()>, on_done:
         busy.set(true);
         spawn_local(async move {
             let photos = picks.get_untracked();
-            // Kết quả đưa phiếu về Chờ xử lý thì người ghi không còn là người nhận: gửi ảnh trước khi lưu kết quả
-            let photos_first = monitoring || logic::outcome_releases(&out);
-            let mut failed = 0;
-            if photos_first && !photos.is_empty() {
-                failed = gui_anh(&rid, "RESULT", &photos).await.0;
-            }
             match suachua_result(rid.clone(), input).await {
                 Ok(o) if o.ok => {
-                    if !photos_first && !photos.is_empty() {
-                        failed = gui_anh(&rid, "RESULT", &photos).await.0;
-                    }
-                    if failed == 0 {
-                        toasts.push(true, o.message);
-                    } else {
-                        toasts.push(false, format!("{} Nhưng {failed} ảnh chưa gửi được: bấm “Thêm ảnh kết quả” trong chi tiết.", o.message));
-                    }
+                    // Người vừa ghi kết quả còn được gửi ảnh trong 30 phút dù phiếu đã rời tay (`repo::photo_target`)
+                    gui_anh_ngam(hang, toasts, &rid, "RESULT", photos, &o.message);
+                    toasts.push(true, o.message);
                     on_done.run(());
                     return;
                 }

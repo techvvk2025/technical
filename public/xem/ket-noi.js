@@ -14,9 +14,17 @@
     daNhap = trang;
   }, true);
   function dangNhapDo() {
-    return daNhap === location.href || !!document.querySelector('[role="dialog"]');
+    return dangGui() || daNhap === location.href || !!document.querySelector('[role="dialog"]');
   }
-  function roi() { dangRoi = true; }
+  // Ảnh của form vừa lưu còn đang gửi (components/anh/hang_gui.rs): không tự tải lại, và hỏi trước khi đóng trang
+  function dangGui() { return document.documentElement.hasAttribute('data-dang-gui'); }
+  function roi(e) {
+    dangRoi = true;
+    if (e && e.type === 'beforeunload' && dangGui()) {
+      e.preventDefault();
+      setTimeout(function () { dangRoi = false; }, 1000);
+    }
+  }
   window.addEventListener('beforeunload', roi);
   window.addEventListener('pagehide', roi);
   window.addEventListener('pageshow', function () { dangRoi = false; });

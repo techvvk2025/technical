@@ -15,7 +15,7 @@ use leptos::prelude::*;
 
 use crate::api::auth::CurrentUser;
 use crate::api::export::history_page_query;
-use crate::api::history::{history_device_options, history_filter_options, history_page, HistoryItem};
+use crate::api::history::{history_device_options, history_filter_options, history_page, HistoryFormOptions, HistoryItem};
 use crate::api::plan::{PlanQuery, PlanStatus};
 use crate::components::ui::{errors_visible, ExportButtons, LoadError};
 use crate::pages::bao_tri::ke_hoach_chung::chon_nam::{ChonNam, ChonNamPlaceholder};
@@ -41,7 +41,6 @@ pub(crate) fn can_add_history(
     user: &Result<Option<CurrentUser>, ServerFnError>,
     features: &Result<Vec<String>, ServerFnError>,
 ) -> bool {
-    // Người theo dõi chỉ có khóa này khi có ngoại lệ "Luôn hiện" (vai trò dưới min_role bị bỏ khi lưu), nên đủ để hiện nút.
     let logged_in = matches!(user, Ok(Some(_)));
     logged_in && matches!(features, Ok(list) if list.iter().any(|k| k == "maintenance.history_add"))
 }
@@ -64,7 +63,7 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
             if open {
                 history_device_options().await
             } else {
-                Ok(Vec::new())
+                Ok(HistoryFormOptions::default())
             }
         },
     );
@@ -170,7 +169,9 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                                     let today = data.get_untracked().and_then(|r| r.ok()).flatten().map(|d| d.today);
                                     view! {
                                         <FormBaoTri
-                                            devices=list
+                                            devices=list.devices
+                                            me=list.me
+                                            helper_names=list.helpers
                                             load_failed=load_failed
                                             today=today
                                             on_close=Callback::new(move |_| adding.set(false))
@@ -243,7 +244,7 @@ mod tests {
         let view_only = features(&["maintenance.history_view"]);
         assert!(can_add_history(&user("ADMIN"), &edit));
         assert!(can_add_history(&user("EDITOR"), &edit));
-        // VIEWER only gets the key through an "always show" exception (L019, choice c)
+        // VIEWER follows the settings row as well (L041)
         assert!(can_add_history(&user("VIEWER"), &edit));
         assert!(!can_add_history(&user("VIEWER"), &view_only));
         assert!(!can_add_history(&user("EDITOR"), &view_only));

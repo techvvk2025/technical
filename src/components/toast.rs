@@ -26,6 +26,19 @@ impl Toasts {
         }
     }
 
+    /// Hiện một dòng đang chạy (không tự tắt); trả về mã để `bo` khi xong.
+    pub fn giu(&self, text: impl Into<String>) -> u32 {
+        let id = self.next_id.get_untracked();
+        self.next_id.set(id + 1);
+        let text = text.into();
+        self.items.update(|v| v.push(ToastItem { id, ok: true, text }));
+        id
+    }
+
+    pub fn bo(&self, id: u32) {
+        self.items.update(|v| v.retain(|t| t.id != id));
+    }
+
     /// Hiện một thông báo (tự tắt sau 5 giây). Chỉ gọi từ phía trình duyệt (sự kiện bấm...).
     pub fn push(&self, ok: bool, text: impl Into<String>) {
         let id = self.next_id.get_untracked();

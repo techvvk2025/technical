@@ -8,6 +8,7 @@ use crate::ho_so::api::*;
 use crate::ho_so::logic::kind_class;
 use crate::state::{feature_visible, FeaturesContext};
 use super::khung::{Protected, err_text};
+use super::cho_ghi::DaiChoGhi;
 use super::them_file::AddDialog;
 use super::chon_thu_muc::ThuMucChon;
 use crate::components::trinh_xem::TrinhXem;
@@ -64,7 +65,9 @@ fn ItemInner() -> impl IntoView {
         |(k, _)| async move { hoso_item(k).await },
     );
     let add = RwSignal::new(None::<String>);
+    let da_luu = RwSignal::new(0u32);
     view! {
+        <DaiChoGhi huong_dan=false moi=da_luu on_xong=Callback::new(move |_| version.update(|n| *n += 1)) />
         <Suspense fallback=|| view! { <p class="hs-loading">"Đang tải hồ sơ…"</p> }>
             {move || detail.get().map(|r| match r {
                 Ok(d) => view! { <ItemBody d=d add=add /> }.into_any(),
@@ -79,7 +82,7 @@ fn ItemInner() -> impl IntoView {
             <AddDialog
                 init=k
                 on_close=Callback::new(move |_| add.set(None))
-                on_saved=Callback::new(move |_| version.update(|n| *n += 1))
+                on_saved=Callback::new(move |_| da_luu.update(|n| *n += 1))
             />
         })}
     }

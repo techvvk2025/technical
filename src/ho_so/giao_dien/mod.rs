@@ -2,6 +2,7 @@
 //! Mỗi thẻ/cửa sổ một file riêng (xem `pipelines/knowledge/tech-gop-new-ui-spec.md`).
 
 mod chi_tiet;
+pub(in crate::ho_so) mod cho_ghi;
 mod chon_thu_muc;
 mod danh_sach;
 mod hang;

@@ -273,6 +273,41 @@ pub async fn hoso_item(key: String) -> Result<ItemDetail, ServerFnError> {
     crate::ho_so::server::service::item_detail(&user, &key).await
 }
 
+/// Câu báo khi bấm Lưu xong (file lên Google ở phía sau).
+#[cfg(feature = "ssr")]
+pub const DA_LUU: &str = "Đã lưu. File đang được đưa lên Google Drive và Sheet.";
+
+/// Một file đã lưu trong app, đang chờ đưa lên Google.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ChoGhi {
+    pub id: String,
+    pub ten: String,
+    pub ten_file: String,
+    /// Lỗi của lần thử gần nhất ("" = chưa lỗi)
+    pub loi: String,
+    /// Đã thôi tự thử lại, chờ người bấm
+    pub dung: bool,
+    /// Người đang xem được bấm Thử lại / Bỏ (người đã lưu, hoặc Admin)
+    pub xu_ly_duoc: bool,
+}
+
+/// File đang chờ đưa lên Google của Hồ sơ (`huong_dan` = false) hoặc Hướng dẫn vận hành.
+#[server(prefix = "/api/hoso")]
+pub async fn hoso_cho_ghi(huong_dan: bool) -> Result<Vec<ChoGhi>, ServerFnError> {
+    let user = crate::ho_so::server::auth::viewer().await?;
+    if !user.role.can_edit() {
+        return Ok(Vec::new()); // người theo dõi không thêm file được nên không có gì để xem
+    }
+    crate::ho_so::server::service::cho_ghi(&user, huong_dan).await
+}
+
+/// Thử lại ngay, hoặc bỏ (`bo`) một file đang chờ.
+#[server(prefix = "/api/hoso")]
+pub async fn hoso_cho_ghi_xu_ly(id: String, bo: bool) -> Result<bool, ServerFnError> {
+    let user = crate::ho_so::server::auth::editor().await?;
+    crate::ho_so::server::service::cho_ghi_xu_ly(&user, &id, bo).await
+}
+
 /// Dữ liệu cho cửa sổ "Thêm file / hồ sơ".
 #[server(prefix = "/api/hoso")]
 pub async fn hoso_add_options() -> Result<AddOptions, ServerFnError> {

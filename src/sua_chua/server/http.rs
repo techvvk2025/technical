@@ -13,62 +13,80 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 
 use super::google::Google;
-use super::{repo, store, sync};
+use super::repo;
 use crate::sua_chua::logic;
 
 #[derive(Serialize, Deserialize)]
 pub struct PhotoOutcome {
     pub ok: bool,
     pub message: String,
-    /// true = đã nằm trên Drive; false = đang chờ tải lên
-    pub on_drive: bool,
 }
 
 fn pool() -> sqlx::PgPool {
     crate::server::db::pool().clone()
 }
 
-fn reply(status: StatusCode, ok: bool, message: &str, on_drive: bool) -> Response {
-    (status, Json(PhotoOutcome { ok, message: message.to_string(), on_drive })).into_response()
+fn reply(status: StatusCode, ok: bool, message: &str) -> Response {
+    (status, Json(PhotoOutcome { ok, message: message.to_string() })).into_response()
 }
 
 #[derive(Deserialize)]
 pub struct UploadQuery {
     repair: String,
     stage: String,
+    /// Mã lần gửi của trình duyệt: mất mạng lúc chờ trả lời thì gửi lại cùng mã
+    #[serde(default)]
+    lan: String,
+}
+
+/// Các mã lần gửi vừa lưu xong (200 mã gần nhất, trong bộ nhớ). `them`: ghi nhận; trả về mã đã có chưa.
+fn da_nhan(lan: &str, them: bool) -> bool {
+    static GAN_DAY: std::sync::Mutex<std::collections::VecDeque<String>> = std::sync::Mutex::new(std::collections::VecDeque::new());
+    let mut ds = GAN_DAY.lock().unwrap_or_else(|e| e.into_inner());
+    let co = ds.iter().any(|x| x == lan);
+    if them && !co {
+        if ds.len() >= 200 {
+            ds.pop_front();
+        }
+        ds.push_back(lan.chars().take(40).collect());
+    }
+    co
 }
 
 pub async fn upload_handler(Query(q): Query<UploadQuery>, headers: HeaderMap, body: Bytes) -> Response {
     let Some(user) = super::auth::http_user(&headers).await else {
-        return reply(StatusCode::UNAUTHORIZED, false, "Bạn chưa đăng nhập hoặc phiên đã hết hạn.", false);
+        return reply(StatusCode::UNAUTHORIZED, false, "Bạn chưa đăng nhập hoặc phiên đã hết hạn.");
     };
     if body.is_empty() {
-        return reply(StatusCode::BAD_REQUEST, false, "Ảnh trống.", false);
+        return reply(StatusCode::BAD_REQUEST, false, "Ảnh trống.");
     }
     if body.len() > logic::MAX_PHOTO_BYTES {
-        return reply(StatusCode::PAYLOAD_TOO_LARGE, false, &format!("Ảnh lớn hơn {} MB.", logic::MAX_PHOTO_BYTES / 1_048_576), false);
+        return reply(StatusCode::PAYLOAD_TOO_LARGE, false, &format!("Ảnh lớn hơn {} MB.", logic::MAX_PHOTO_BYTES / 1_048_576));
     }
     // Không tin Content-Type do trình duyệt gửi: xem vài byte đầu
     let Some((mime, ext)) = logic::sniff_image(&body) else {
-        return reply(StatusCode::UNSUPPORTED_MEDIA_TYPE, false, "Chỉ nhận ảnh JPEG, PNG hoặc WebP.", false);
+        return reply(StatusCode::UNSUPPORTED_MEDIA_TYPE, false, "Chỉ nhận ảnh JPEG, PNG hoặc WebP.");
     };
     if !matches!(q.stage.as_str(), "REQUEST" | "RESULT" | "UPDATE") {
-        return reply(StatusCode::BAD_REQUEST, false, "Yêu cầu không hợp lệ.", false);
+        return reply(StatusCode::BAD_REQUEST, false, "Yêu cầu không hợp lệ.");
     }
     let actor = match super::service::actor(&user).await {
         Ok(a) => a,
         Err(e) => {
             tracing::error!("sua_chua: đọc quyền: {e}");
-            return reply(StatusCode::INTERNAL_SERVER_ERROR, false, "Lỗi hệ thống, vui lòng thử lại.", false);
+            return reply(StatusCode::INTERNAL_SERVER_ERROR, false, "Lỗi hệ thống, vui lòng thử lại.");
         }
     };
+    if !q.lan.is_empty() && da_nhan(&q.lan, false) {
+        return reply(StatusCode::OK, true, "Đã lưu ảnh.");
+    }
     let p = pool();
     let target = match repo::photo_target(&p, &actor, &q.repair, &q.stage).await {
         Ok(t) => t,
-        Err(repo::RepairError::Invalid(m)) => return reply(StatusCode::UNPROCESSABLE_ENTITY, false, &m, false),
+        Err(repo::RepairError::Invalid(m)) => return reply(StatusCode::UNPROCESSABLE_ENTITY, false, &m),
         Err(repo::RepairError::Db(e)) => {
             tracing::error!("sua_chua: kiểm quyền ảnh: {e}");
-            return reply(StatusCode::INTERNAL_SERVER_ERROR, false, "Lỗi hệ thống, vui lòng thử lại.", false);
+            return reply(StatusCode::INTERNAL_SERVER_ERROR, false, "Lỗi hệ thống, vui lòng thử lại.");
         }
     };
     let seq: i64 = sqlx::query_scalar("SELECT count(*) + 1 FROM facility_repair_photos WHERE repair_id = $1 AND stage = $2")
@@ -78,30 +96,20 @@ pub async fn upload_handler(Query(q): Query<UploadQuery>, headers: HeaderMap, bo
         .await
         .unwrap_or(1);
     let file_name = format!("{}_{}_{}.{}", target.code, match q.stage.as_str() { "REQUEST" => "bao", "UPDATE" => "cap-nhat", _ => "ket-qua" }, seq, ext);
-    let photo_id = match repo::photo_insert(&p, &actor, &target, &q.stage, &file_name, mime, &body).await {
-        Ok(id) => id,
+    match repo::photo_insert(&p, &actor, &target, &q.stage, &file_name, mime, &body).await {
+        Ok(_) => {}
         Err(e) => {
             tracing::error!("sua_chua: lưu ảnh: {e}");
-            return reply(StatusCode::INTERNAL_SERVER_ERROR, false, "Không lưu được ảnh, vui lòng thử lại.", false);
-        }
-    };
-
-    // Thử đưa lên Drive ngay (tối đa 25 giây); không được thì để bộ lập lịch tải lên sau
-    let settings = store::load(&p).await.unwrap_or_default();
-    if settings.folder_configured() {
-        let attempt = async {
-            let g = Google::connect().await?;
-            sync::upload_photo(&g, &settings.folder_id, &target.month, &target.folder_label, &file_name, mime, &body).await
-        };
-        if let Ok(Ok(file_id)) = tokio::time::timeout(std::time::Duration::from_secs(25), attempt).await {
-            if repo::photo_uploaded(&p, photo_id, &file_id).await.is_ok() {
-                crate::server::scheduler::wake();
-                return reply(StatusCode::OK, true, "Đã lưu ảnh lên Google Drive.", true);
-            }
+            return reply(StatusCode::INTERNAL_SERVER_ERROR, false, "Không lưu được ảnh, vui lòng thử lại.");
         }
     }
+
+    // Ảnh đã nằm trong database: trả lời ngay, KHÔNG chờ Google (L038). Bộ lập lịch đưa lên Drive ở phía sau.
+    if !q.lan.is_empty() {
+        da_nhan(&q.lan, true);
+    }
     crate::server::scheduler::wake();
-    reply(StatusCode::OK, true, "Đã lưu ảnh; sẽ tải lên Google Drive sau.", false)
+    reply(StatusCode::OK, true, "Đã lưu ảnh.")
 }
 
 pub async fn photo_handler(Path(id): Path<String>, headers: HeaderMap) -> Response {

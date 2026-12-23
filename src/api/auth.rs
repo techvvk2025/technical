@@ -155,21 +155,6 @@ pub async fn require_editor() -> Result<crate::server::auth::users::AuthUser, Se
     }
     Ok(user)
 }
-/// Như `require_editor`, nhưng Người theo dõi cũng qua được nếu có ngoại lệ "Luôn hiện" cho `feature_key` và tính năng
-/// nằm trong `server::apps::EXCEPTION_ABOVE_ROLE` (read.md L019). Hiện chỉ dùng cho "Thêm lần bảo trì".
-#[cfg(feature = "ssr")]
-pub async fn require_editor_or_exception(feature_key: &str) -> Result<crate::server::auth::users::AuthUser, ServerFnError> {
-    use crate::server::apps::{exception_above_role, snapshot, Who};
-    let user = require_user().await?;
-    if user.role.can_edit() {
-        return Ok(user);
-    }
-    let snap = snapshot(crate::server::db::pool()).await.map_err(|_| ServerFnError::new("Không đọc được cài đặt quyền"))?;
-    if exception_above_role(&snap, feature_key, &Who::of(&user)) {
-        return Ok(user);
-    }
-    Err(ServerFnError::new("Bạn không có quyền thực hiện thao tác này"))
-}
 /// Dùng ở đầu mọi server function chỉ dành cho quản trị viên.
 #[cfg(feature = "ssr")]
 pub async fn require_admin() -> Result<crate::server::auth::users::AuthUser, ServerFnError> {

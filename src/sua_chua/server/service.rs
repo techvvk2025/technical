@@ -134,6 +134,14 @@ pub async fn save_tech_department(u: &AuthUser, id: &str) -> Result<Outcome, Ser
     outcome_msg(repo::save_tech_department(pool(), &who(u).await?, id).await)
 }
 
+pub async fn support_department() -> Result<TechDepartment, ServerFnError> {
+    repo::support_department_view(pool()).await.map_err(db_error)
+}
+
+pub async fn save_support_department(u: &AuthUser, id: &str) -> Result<Outcome, ServerFnError> {
+    outcome_msg(repo::save_support_department(pool(), &who(u).await?, id).await)
+}
+
 pub async fn release(u: &AuthUser, id: &str, note: &str) -> Result<Outcome, ServerFnError> {
     outcome(repo::release(pool(), &who(u).await?, id, note).await)
 }

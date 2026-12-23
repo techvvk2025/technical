@@ -7,30 +7,27 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use crate::sua_chua::api::*;
 use crate::sua_chua::logic;
-use crate::components::anh::{AnhChon, Picked};
+use crate::components::anh::{AnhChon, HangGuiAnh, Picked};
 use crate::components::modal::Modal;
 use crate::components::toast::Toasts;
 use crate::components::ui::date_input::DateInput;
-use super::anh::gui_anh;
+use super::anh::gui_anh_ngam;
 use super::chung::{ERROR_CLASS, FIELD, FOOTER_WIDE, GHOST_BTN, LABEL, PRIMARY_BTN, DongPhieu, PhanHoi, fail_text};
 use super::vat_tu::{tu_phieu, PartsRows};
 
 /// Gửi cập nhật rồi gửi ảnh kèm lần cập nhật đó (`UPDATE`).
-fn gui<F>(id: String, fut: F, picks: RwSignal<Vec<Picked>, LocalStorage>, busy: RwSignal<bool>, error: RwSignal<String>, toasts: Toasts, on_done: Callback<()>)
+fn gui<F>(id: String, fut: F, picks: RwSignal<Vec<Picked>, LocalStorage>, busy: RwSignal<bool>, error: RwSignal<String>, toasts: (Toasts, HangGuiAnh), on_done: Callback<()>)
 where
     F: Future<Output = Result<Outcome, ServerFnError>> + 'static,
 {
+    let (toasts, hang) = toasts;
     busy.set(true);
     spawn_local(async move {
         let photos = picks.get_untracked();
         match fut.await {
             Ok(o) if o.ok => {
-                let failed = if photos.is_empty() { 0 } else { gui_anh(&id, "UPDATE", &photos).await.0 };
-                if failed == 0 {
-                    toasts.push(true, o.message);
-                } else {
-                    toasts.push(false, format!("{} Nhưng {failed} ảnh chưa gửi được.", o.message));
-                }
+                gui_anh_ngam(hang, toasts, &id, "UPDATE", photos, &o.message);
+                toasts.push(true, o.message);
                 on_done.run(());
                 return;
             }
@@ -43,7 +40,7 @@ where
 
 #[component]
 pub(super) fn PartsModal(detail: RepairDetail, on_close: Callback<()>, on_done: Callback<()>) -> impl IntoView {
-    let toasts = expect_context::<Toasts>();
+    let toasts = (expect_context::<Toasts>(), expect_context::<HangGuiAnh>());
     let parts = RwSignal::new(tu_phieu(&detail.parts));
     let eta = RwSignal::new(detail.parts_eta.as_deref().and_then(crate::components::ui::day::parse_dmy).map(|d| d.iso()).unwrap_or_default());
     let eta_bad = RwSignal::new(false);
@@ -89,7 +86,7 @@ pub(super) fn PartsModal(detail: RepairDetail, on_close: Callback<()>, on_done: 
 
 #[component]
 pub(super) fn VendorModal(detail: RepairDetail, on_close: Callback<()>, on_done: Callback<()>) -> impl IntoView {
-    let toasts = expect_context::<Toasts>();
+    let toasts = (expect_context::<Toasts>(), expect_context::<HangGuiAnh>());
     let reply = RwSignal::new(String::new());
     let date = RwSignal::new(String::new());
     let date_bad = RwSignal::new(false);

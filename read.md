@@ -905,6 +905,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
   - `src/pages/bao_tri/lich_su/mod.rs`: nút Thêm hiện theo khóa tính năng (Người theo dõi chỉ có khóa này khi có ngoại lệ).
   - Test: `exception_above_role_only_for_history_add` (có/không ngoại lệ, Luôn ẩn, Xóa không mở, tính năng hoặc app tắt); `tests/security_audit.rs` thêm nhóm `EDITOR_OR_EXCEPTION` và test `exception_above_role_stays_narrow` (chỉ đúng 1 tính năng, chỉ 2 hàm dùng). Toàn bộ test: 620 đạt, 0 lỗi. Chưa thử bằng tài khoản Người theo dõi trên app thật.
   - Lỗi phụ khi chạy test: Postgres thử bị tắt giữa chừng, 17 test cần database báo lỗi kết nối. Sửa: bật lại Postgres, chạy lại toàn bộ.
+- **23/12/2026:** cách c đã được thay bằng cách ở L041 (tick được cho cả vai trò Người theo dõi); `EXCEPTION_ABOVE_ROLE` không còn trong code.
 
 ### L020. Phần 2: chuyển Danh sách thiết bị và Phiếu yêu cầu sang database phụ lỗi ở bước chép — Đã sửa, chờ người dùng xác nhận
 
@@ -1060,3 +1061,28 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Nguyên nhân (đọc code):** chỉ một ô "Tháng N" theo kỳ; Hôm nay, 7 ngày tới, sân khấu và bảng luôn tính từ hôm nay; số đếm lấy từ Lịch tháng chứ không từ phiếu BEO của Lịch tuần.
 - **Cách sửa:** `src/event_visual/server/tong_quan.rs` lấy phiếu BEO của đúng kỳ; Lịch tuần bỏ giới hạn ±30 ngày (trước đây chỉ là **ẩn**, không có code xoá phiếu). Test `so_lieu_dung_ky_dang_chon`.
 - **Kèm theo:** xoá file BEO, layout của tiệc đã qua hơn 30 ngày (`don_file.rs`), test `chi_xoa_file_qua_cu_giu_thong_tin`.
+
+### L038. Bấm Lưu phải chờ lâu mới đóng form — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 23/12/2026 (người dùng báo: "bấm lưu là xong ngay, việc đồng bộ chờ sau").
+- **Nguyên nhân (đọc code):** (1) MAINTENANCE REQUIRED: form gửi từng ảnh một, mỗi ảnh máy chủ chờ Google Drive nhận xong (tối đa 25 giây) mới trả lời; (2) Hồ sơ và Hướng dẫn vận hành: chờ tải file lên Drive rồi ghi Sheet xong mới trả lời. Form Bảo trì, Danh sách thiết bị đã ghi Sheet ở phía sau từ trước.
+- **Cách sửa:** máy chủ lưu vào database rồi trả lời ngay; bộ lập lịch đưa lên Google sau. Ảnh phiếu sửa gửi ở phía sau khi form đã đóng (`src/components/anh/hang_gui.rs`), có thông báo "Đang gửi ảnh i/n", rớt mạng thì tự gửi lại. Hồ sơ / Hướng dẫn: hàng chờ `ho_so_cho_ghi` (migration 0045, `src/ho_so/server/hang_cho.rs`), trang hiện dải "đang đưa lên Google Drive và Sheet", lỗi thì có nút Thử lại / Bỏ.
+- **Giới hạn:** ảnh phiếu sửa đang gửi dở mà đóng hẳn app thì phần chưa gửi bị mất (trình duyệt hỏi trước khi đóng trang nếu máy hỗ trợ).
+
+### L039. Xuất file trên điện thoại mở màn xem của iOS, không có nút thoát — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 23/12/2026 (người dùng gửi ảnh).
+- **Nguyên nhân [Suy luận]:** app mở từ màn hình chính iPhone không có thanh trình duyệt; liên kết tải file đưa cả cửa sổ sang file nên không còn nút quay lại. Chưa thử được trên iPhone thật.
+- **Cách sửa:** `public/xem/tai-file.js` bắt mọi liên kết `a[download]`, tải file ở phía sau, không rời trang. iPhone / iPad hiện hộp "File đã sẵn sàng" với "Lưu / Chia sẻ" và "✕ Đóng"; máy khác tải thẳng. Lỗi của máy chủ hiện trong app. In trên điện thoại cũng mở trong app, có "✕ Đóng".
+
+### L040. Form "Bảo trì thiết bị": Người thực hiện để trống, Người hỗ trợ là ô gõ tự do — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 23/12/2026 (người dùng gửi ảnh, nói đây là điểm chốt đầu tiên).
+- **Nguyên nhân:** điểm chốt không được ghi vào docs nên code không làm. Nay đã ghi ở `docs/giao-dien/bao-tri.md`.
+- **Cách sửa:** Người thực hiện tự điền người đang đăng nhập; Người hỗ trợ chọn từ danh sách bộ phận đặt ở Cài đặt ứng dụng › Bảo trì (migration 0044), máy chủ kiểm lại.
+
+### L041. Cài đặt ứng dụng: "Thêm lần bảo trì" không mở được cho Người theo dõi — Đã sửa, chờ người dùng xác nhận
+
+- **Ngày ghi:** 23/12/2026 (người dùng nhắc lại; đã yêu cầu ngày 20/12/2026, xem L019).
+- **Nguyên nhân:** L019 chỉ mở qua Ngoại lệ từng người; mức tối thiểu trong code vẫn là Người quản trị nên cột Người theo dõi hiện "—".
+- **Cách sửa:** `min_role` của `maintenance.history_add` thành Người theo dõi, migration 0046 tick sẵn; bỏ cơ chế `EXCEPTION_ABOVE_ROLE`. Xóa lần bảo trì giữ nguyên. Test `viewer_may_add_history_but_not_delete`.

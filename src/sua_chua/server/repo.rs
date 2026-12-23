@@ -1534,7 +1534,7 @@ async fn finish_update(main: &PgPool, mut tx: sqlx::Transaction<'_, Postgres>, a
 pub async fn tech_department_view(main: &PgPool) -> Result<TechDepartment, sqlx::Error> {
     let current = super::store::tech_department(main).await?;
     let rows: Vec<(Uuid, String)> = sqlx::query_as("SELECT id, name FROM departments WHERE is_active OR id = $1 ORDER BY lower(name)").bind(current).fetch_all(main).await?;
-    Ok(TechDepartment { id: current.map(|c| c.to_string()).unwrap_or_default(), departments: rows.into_iter().map(|(id, name)| (id.to_string(), name)).collect() })
+    Ok(TechDepartment { id: current.map(|c| c.to_string()).unwrap_or_default(), departments: rows.into_iter().map(|(id, name)| (id.to_string(), name)).collect(), default_name: String::new() })
 }
 
 pub async fn save_tech_department(main: &PgPool, a: &Actor, id: &str) -> Result<String, RepairError> {
@@ -1551,6 +1551,34 @@ pub async fn save_tech_department(main: &PgPool, a: &Actor, id: &str) -> Result<
     };
     super::store::save_tech_department(main, a.id, dept).await?;
     audit(main, a.id, format!("Cài đặt MAINTENANCE REQUIRED. {message}")).await?;
+    Ok(message)
+}
+
+/// Ô "Bộ phận người hỗ trợ" ở Cài đặt ứng dụng › Bảo trì (`id` rỗng = theo Bộ phận kỹ thuật).
+pub async fn support_department_view(main: &PgPool) -> Result<TechDepartment, sqlx::Error> {
+    let current = super::store::support_department(main).await?;
+    let rows: Vec<(Uuid, String)> = sqlx::query_as("SELECT id, name FROM departments WHERE is_active OR id = $1 ORDER BY lower(name)").bind(current).fetch_all(main).await?;
+    Ok(TechDepartment {
+        id: current.map(|c| c.to_string()).unwrap_or_default(),
+        departments: rows.into_iter().map(|(id, name)| (id.to_string(), name)).collect(),
+        default_name: super::store::default_support_department(main).await?.map(|(_, n)| n).unwrap_or_default(),
+    })
+}
+
+pub async fn save_support_department(main: &PgPool, a: &Actor, id: &str) -> Result<String, RepairError> {
+    if !a.is_admin {
+        return invalid("Chỉ Admin chọn được bộ phận người hỗ trợ.");
+    }
+    let (dept, message) = if id.trim().is_empty() {
+        (None, "Người hỗ trợ: theo bộ phận kỹ thuật".to_string())
+    } else {
+        let did = parse_id(id)?;
+        let name: Option<String> = sqlx::query_scalar("SELECT name FROM departments WHERE id = $1 AND is_active").bind(did).fetch_optional(main).await?;
+        let Some(name) = name else { return invalid("Bộ phận không còn dùng. Chọn bộ phận khác.") };
+        (Some(did), format!("Người hỗ trợ: bộ phận {name}"))
+    };
+    super::store::save_support_department(main, a.id, dept).await?;
+    audit(main, a.id, format!("Cài đặt Bảo trì. {message}")).await?;
     Ok(message)
 }
 
@@ -1701,9 +1729,6 @@ pub async fn audit(pool: &PgPool, user: Uuid, summary: String) -> Result<(), sql
 pub struct PhotoTarget {
     pub repair_id: Uuid,
     pub code: String,
-    pub folder_label: String,
-    /// "yyyy-mm" của ngày báo (giờ Việt Nam)
-    pub month: String,
     /// Ảnh kèm lần cập nhật (`stage` = UPDATE): dòng thời gian chứa ảnh
     pub event_id: Option<Uuid>,
 }
@@ -1714,21 +1739,20 @@ pub async fn photo_target(main: &PgPool, a: &Actor, repair_id: &str, stage: &str
     let mut conn = data(main).acquire().await?;
     let l = {
         // Không cần khóa ghi: chỉ đọc để kiểm quyền
-        type Row = (String, Option<Uuid>, Option<Uuid>, Option<Uuid>, String, Option<String>, String, Option<Uuid>);
+        type Row = (String, Option<Uuid>, Option<Uuid>, Option<Uuid>, String, Option<Uuid>);
         let row: Option<Row> = sqlx::query_as(
-            "SELECT r.status, r.reported_by, r.claimed_by, r.done_by, r.code, e.code, to_char(r.reported_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM'), r.department_id \
-             FROM facility_repairs r LEFT JOIN equipment_lookup e ON e.id = r.equipment_id WHERE r.id = $1",
+            "SELECT r.status, r.reported_by, r.claimed_by, r.done_by, r.code, r.department_id FROM facility_repairs r WHERE r.id = $1",
         )
         .bind(rid)
         .fetch_optional(&mut *conn)
         .await?;
-        let Some((status, reported_by, claimed_by, done_by, code, eq_code, month, dept)) = row else { return invalid("Không tìm thấy yêu cầu sửa.") };
+        let Some((status, reported_by, claimed_by, done_by, code, dept)) = row else { return invalid("Không tìm thấy yêu cầu sửa.") };
         if !a.sees(reported_by, claimed_by, dept) {
             return invalid("Không tìm thấy yêu cầu sửa.");
         }
-        (status, reported_by, claimed_by, done_by, code, eq_code, month)
+        (status, reported_by, claimed_by, done_by, code)
     };
-    let (status, reported_by, claimed_by, done_by, code, eq_code, month) = l;
+    let (status, reported_by, claimed_by, done_by, code) = l;
     if stage == "UPDATE" {
         // Ảnh kèm cập nhật vật tư / nhà thầu / lỗi mới: chỉ người vừa ghi lần cập nhật đó, trong 30 phút, tối đa 4 ảnh mỗi lần
         let ev: Option<(Uuid, i64)> = sqlx::query_as(
@@ -1743,17 +1767,29 @@ pub async fn photo_target(main: &PgPool, a: &Actor, repair_id: &str, stage: &str
         return match ev {
             None => invalid("Bạn không thêm được ảnh cho yêu cầu này ở bước này."),
             Some((_, n)) if n as usize >= logic::MAX_PHOTOS_PER_STAGE => invalid(format!("Mỗi bước tối đa {} ảnh.", logic::MAX_PHOTOS_PER_STAGE)),
-            Some((event_id, _)) => Ok(PhotoTarget { repair_id: rid, folder_label: eq_code.unwrap_or_else(|| code.clone()), code, month, event_id: Some(event_id) }),
+            Some((event_id, _)) => Ok(PhotoTarget { repair_id: rid, code, event_id: Some(event_id) }),
         };
     }
-    if !logic::can_attach(stage, &status, reported_by == Some(a.id), claimed_by == Some(a.id) || done_by == Some(a.id) || (status == "MONITORING" && a.can_monitor(claimed_by)), a.is_admin) {
+    // Người vừa ghi kết quả còn gửi được ảnh kết quả trong 30 phút: form đóng ngay khi lưu, ảnh gửi sau, lúc đó phiếu có thể
+    // đã rời tay người này (trả về Chờ xử lý, hoàn thành, chờ duyệt).
+    let vua_ghi: bool = stage == "RESULT"
+        && sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM facility_repair_events WHERE repair_id = $1 AND user_id = $2 AND created_at > now() - interval '30 minutes' \
+             AND kind IN ('PENDING', 'DONE', 'MONITOR', 'PARTS', 'VENDOR', 'NOT_DONE', 'NEED_INFO', 'SCRAP_PROPOSE'))",
+        )
+        .bind(rid)
+        .bind(a.id)
+        .fetch_one(&mut *conn)
+        .await?;
+    let la_chu = claimed_by == Some(a.id) || done_by == Some(a.id) || vua_ghi || (status == "MONITORING" && a.can_monitor(claimed_by));
+    if !logic::can_attach(stage, &status, reported_by == Some(a.id), la_chu, a.is_admin) {
         return invalid("Bạn không thêm được ảnh cho yêu cầu này ở bước này.");
     }
     let n: i64 = sqlx::query_scalar("SELECT count(*) FROM facility_repair_photos WHERE repair_id = $1 AND stage = $2").bind(rid).bind(stage).fetch_one(&mut *conn).await?;
     if n as usize >= logic::MAX_PHOTOS_PER_STAGE {
         return invalid(format!("Mỗi bước tối đa {} ảnh.", logic::MAX_PHOTOS_PER_STAGE));
     }
-    Ok(PhotoTarget { repair_id: rid, folder_label: eq_code.unwrap_or_else(|| code.clone()), code, month, event_id: None })
+    Ok(PhotoTarget { repair_id: rid, code, event_id: None })
 }
 
 /// Lưu ảnh vào database trước (đảm bảo không mất khi Google trục trặc); trả về id ảnh.

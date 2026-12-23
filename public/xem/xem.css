@@ -54,3 +54,24 @@ html.tx-mo, html.tx-mo body{ overflow: hidden; }
 /* Thanh báo mất kết nối (ket-noi.js), nằm trên cùng mọi thứ */
 .kn-thanh{ position: fixed; left: 12px; right: 12px; top: max(12px, env(safe-area-inset-top)); z-index: 9999; display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 640px; margin: 0 auto; padding: 10px 12px 10px 16px; border: 1px solid #e8c98a; border-radius: 12px; background: #fdf3dc; color: #5c4308; font-size: 14px; line-height: 1.4; box-shadow: 0 10px 30px rgba(22,32,42,.2); }
 .kn-thanh button{ flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #115e63; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Tải / xuất file không rời app (tai-file.js) */
+.tf-nen{ position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(22,32,42,.45); }
+.tf-hop{ width: 100%; max-width: 380px; padding: 18px; border-radius: 14px; background: #fff; color: #16202a; font-size: 14px; line-height: 1.45; box-shadow: 0 20px 50px rgba(22,32,42,.35); }
+.tf-tieu-de{ display: block; font-size: 16px; }
+.tf-chu{ margin: 6px 0 0; color: #475569; overflow-wrap: anywhere; }
+.tf-nut{ display: flex; gap: 8px; margin-top: 14px; }
+.tf-dong, .tf-chinh{ flex: 1; min-height: 44px; padding: 0 14px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+.tf-dong{ border: 1px solid #cbd5e1; background: #fff; color: #16202a; }
+.tf-chinh{ border: 0; background: #115e63; color: #fff; }
+.tf-in{ position: fixed; inset: 0; z-index: 9997; display: flex; flex-direction: column; background: #fff; }
+.tf-in-thanh{ flex: none; display: flex; gap: 8px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); background: #1f2937; }
+.tf-in-trang{ flex: 1; min-height: 0; overflow: auto; }
+html.tf-dang-in, html.tf-dang-in body{ overflow: hidden; }
+@media print{
+  html.tf-dang-in, html.tf-dang-in body{ overflow: visible; height: auto; }
+  html.tf-dang-in body > *:not(.tf-in){ display: none !important; }
+  .tf-in{ position: static; display: block; }
+  .tf-in-thanh{ display: none; }
+  .tf-in-trang{ overflow: visible; }
+}

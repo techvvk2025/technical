@@ -323,6 +323,13 @@ async fn workflow_claim_result_scrap() {
     let (_, id5) = repo::report(p, &w.bar, &input(w.cat_building, None, "Đèn", "hành lang", "WEEKLY")).await.unwrap();
     repo::claim(p, &w.tech_a, &id5).await.unwrap();
     let m = repo::record_result(p, &w.tech_a, &id5, &result("NOT_DONE", "Ngoài chuyên môn của tôi")).await.unwrap().0;
+    // L038: form đóng ngay, ảnh gửi sau khi phiếu đã rời tay: người vừa ghi vẫn gửi được, người khác và quá 30 phút thì không
+    repo::photo_target(p, &w.tech_a, &id5, "RESULT").await.unwrap();
+    assert!(err(repo::photo_target(p, &w.tech_b, &id5, "RESULT").await).contains("không thêm được"));
+    let id5u = Uuid::parse_str(&id5).unwrap();
+    sqlx::query("UPDATE facility_repair_events SET created_at = created_at - interval '1 hour' WHERE repair_id = $1").bind(id5u).execute(p).await.unwrap();
+    assert!(err(repo::photo_target(p, &w.tech_a, &id5, "RESULT").await).contains("không thêm được"));
+    sqlx::query("UPDATE facility_repair_events SET created_at = created_at + interval '1 hour' WHERE repair_id = $1").bind(id5u).execute(p).await.unwrap();
     assert!(m.contains("Chờ xử lý"), "{m}");
     let d = repo::detail(p, &w.tech_b, &id5).await.unwrap().unwrap();
     assert_eq!((d.item.status.as_str(), d.item.claimer.is_none(), d.item.closed_at.is_none()), ("OPEN", true, true));
@@ -391,7 +398,7 @@ async fn photos_rules() {
     assert!(err(repo::photo_target(p, &w.tech_a, &id, "RESULT").await).contains("không thêm được"), "chưa nhận thì chưa có ảnh kết quả");
     repo::claim(p, &w.tech_a, &id).await.unwrap();
     let t = repo::photo_target(p, &w.tech_a, &id, "RESULT").await.unwrap();
-    assert_eq!(t.folder_label, "TD-014");
+    assert!(t.event_id.is_none());
     repo::photo_insert(p, &w.tech_a, &t, "RESULT", "b.jpg", "image/jpeg", &[0xFF, 0xD8, 0xFF, 2]).await.unwrap();
     assert!(err(repo::photo_target(p, &w.tech_b, &id, "RESULT").await).contains("không thêm được"));
     let d = repo::detail(p, &w.bep, &id).await.unwrap().unwrap();
@@ -561,6 +568,18 @@ async fn chon_bo_phan_ky_thuat() {
     assert!(err(repo::report(p, &viewer, &input(w.cat_building, None, "Cửa", "x", "URGENT")).await).contains("không tạo yêu cầu"));
     let boss = reload(p, &w.boss, "ADMIN").await;
     assert!(boss.is_tech && boss.can_handle && boss.can_report);
+    // Người hỗ trợ (form Bảo trì thiết bị): mặc định người của bộ phận kỹ thuật; chọn bộ phận khác thì theo bộ phận đó
+    let ho_tro = || async { crate::sua_chua::server::store::support_people(p).await.unwrap().unwrap_or_default() };
+    let ten_kt: Vec<String> = sqlx::query_scalar("SELECT full_name FROM users WHERE department_id = $1 AND is_active AND deleted_at IS NULL ORDER BY full_name").bind(kt).fetch_all(p).await.unwrap();
+    assert!(!ten_kt.is_empty());
+    assert_eq!(ho_tro().await, ten_kt);
+    assert!(err(repo::save_support_department(p, &editor, "").await).contains("Chỉ Admin"));
+    let bar = w.bar.department_id.unwrap();
+    repo::save_support_department(p, &boss, &bar.to_string()).await.unwrap();
+    assert_eq!(repo::support_department_view(p).await.unwrap().id, bar.to_string());
+    assert!(ho_tro().await.contains(&editor.full_name) && ho_tro().await != ten_kt);
+    repo::save_support_department(p, &boss, "").await.unwrap();
+    assert_eq!(ho_tro().await, ten_kt);
     // Bỏ chọn: về cách cũ
     repo::save_tech_department(p, &boss, "").await.unwrap();
     assert!(reload(p, &editor, "EDITOR").await.can_handle);

@@ -10,9 +10,10 @@ use axum::Json;
 use serde::Deserialize;
 
 use super::google::Google;
+use super::hang_cho::{self, ViecCho};
 use super::service::{self, AddRequest};
 use super::store;
-use crate::ho_so::api::AddOutcome;
+use crate::ho_so::api::{AddOutcome, DA_LUU};
 use crate::ho_so::logic::{inline_viewable, too_large_text, view_kind, MAX_UPLOAD_BYTES};
 
 fn text(status: StatusCode, msg: &str) -> Response {
@@ -121,10 +122,9 @@ pub async fn add_handler(Query(q): Query<AddQuery>, headers: HeaderMap, body: By
         return outcome(StatusCode::FORBIDDEN, false, "Chỉ Admin hoặc Editor được thêm/gia hạn hồ sơ.".into(), None);
     }
     // nhóm dữ liệu "ho_so" (bảng ho_so_log) đang chuyển sang database khác: chỉ xem, từ chối trước khi đụng tới Drive
-    let writer = match crate::server::databases::routing::writer("ho_so") {
-        Ok(w) => w,
-        Err(m) => return outcome(StatusCode::CONFLICT, false, m, None),
-    };
+    if let Err(m) = crate::server::databases::routing::writer("ho_so") {
+        return outcome(StatusCode::CONFLICT, false, m, None);
+    }
     if body.len() > MAX_UPLOAD_BYTES {
         return outcome(StatusCode::PAYLOAD_TOO_LARGE, false, too_large_text(MAX_UPLOAD_BYTES / 1_048_576), None);
     }
@@ -147,28 +147,16 @@ pub async fn add_handler(Query(q): Query<AddQuery>, headers: HeaderMap, body: By
             return outcome(StatusCode::INTERNAL_SERVER_ERROR, false, "Lỗi hệ thống, vui lòng thử lại.".into(), None);
         }
     };
-    let g = match Google::connect().await {
-        Ok(g) => g,
-        Err(e) => return outcome(StatusCode::BAD_GATEWAY, false, e.message(crate::server::sheets::service_account_email(crate::server::sheets::GoogleApp::HoSo).as_deref()), None),
-    };
-    match service::add_file(&g, &s, &req, &body).await {
-        Ok(a) => {
-            let entry = store::LogEntry {
-                user_id: user.id,
-                username: &user.username,
-                action: a.action,
-                kind: &a.kind,
-                item: &a.item,
-                file_name: &a.file_name,
-                drive_file_id: &a.drive_file_id,
-                sheet_row: a.sheet_row as i32,
-            };
-            if let Err(e) = store::log(&writer.pool, &entry).await {
-                tracing::error!("ho_so: ghi nhật ký: {e}");
-            }
-            outcome(StatusCode::OK, true, a.message, Some(a.key))
+    if let Err(m) = service::check_request(&s, &req, body.len()) {
+        return outcome(StatusCode::UNPROCESSABLE_ENTITY, false, m, None);
+    }
+    // Trả lời ngay, KHÔNG chờ Google (L038)
+    match hang_cho::them(&pool(), user.id, &user.username, &ViecCho::HoSo(req), &body).await {
+        Ok(_) => outcome(StatusCode::OK, true, DA_LUU.into(), None),
+        Err(e) => {
+            tracing::error!("ho_so: ghi hàng chờ: {e}");
+            outcome(StatusCode::INTERNAL_SERVER_ERROR, false, "Lỗi hệ thống, vui lòng thử lại.".into(), None)
         }
-        Err(m) => outcome(StatusCode::UNPROCESSABLE_ENTITY, false, m, None),
     }
 }
 

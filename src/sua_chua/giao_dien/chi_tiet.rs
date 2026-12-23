@@ -13,7 +13,8 @@ use super::anh::{PhotoAdd, PhotoStrip};
 #[component]
 pub(super) fn DetailModal(id: String, title: String, on_close: Callback<()>, on_changed: Callback<()>) -> impl IntoView {
     let refresh = RwSignal::new(0u32);
-    let data = Resource::new({ let id = id.clone(); move || (id.clone(), refresh.get()) }, |(id, _)| suachua_detail(id));
+    let hang = expect_context::<crate::components::anh::HangGuiAnh>();
+    let data = Resource::new({ let id = id.clone(); move || (id.clone(), refresh.get(), hang.theo_doi()) }, |(id, _, _)| suachua_detail(id));
     let after = Callback::new(move |_: ()| {
         refresh.update(|n| *n += 1);
         on_changed.run(());

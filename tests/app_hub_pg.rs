@@ -234,7 +234,7 @@ async fn app_hub_toggles_apps_independently() {
     let fmap = apps::feature_settings(&pool).await.unwrap();
     assert_eq!(fmap.len(), maintenance_dashboard::apps::FEATURES.len());
     assert!(fmap.values().all(|f| f.enabled));
-    assert_eq!(fmap["maintenance.history_add"].allowed_roles, vec!["ADMIN".to_string(), "EDITOR".to_string()]);
+    assert_eq!(fmap["maintenance.history_add"].allowed_roles, vec!["ADMIN".to_string(), "EDITOR".to_string(), "VIEWER".to_string()]);
     assert_eq!(fmap["maintenance.sheet_sync"].allowed_roles, vec!["ADMIN".to_string()]);
     assert_eq!(fmap["maintenance.overview"].allowed_roles.len(), 3);
 
@@ -271,12 +271,12 @@ async fn app_hub_toggles_apps_independently() {
     apps::set_feature_roles(&pool, admin_id, "maintenance.history_add", &["EDITOR".to_string()]).await.unwrap();
     assert_eq!(c.status("POST", "/api/maintenance/add_history_entry123", &editor_tok).await.0, 200);
 
-    // 8c. Không mở rộng quyền vượt mức code cho phép: VIEWER bị bỏ khỏi tính năng EDITOR trở lên
-    apps::set_feature_roles(&pool, admin_id, "maintenance.history_add", &["EDITOR".to_string(), "VIEWER".to_string()])
+    // 8c. Không mở rộng quyền vượt mức code cho phép: VIEWER bị bỏ khỏi tính năng EDITOR trở lên (Xóa lần bảo trì)
+    apps::set_feature_roles(&pool, admin_id, "maintenance.history_delete", &["EDITOR".to_string(), "VIEWER".to_string()])
         .await
         .unwrap();
     let fmap = apps::feature_settings(&pool).await.unwrap();
-    assert_eq!(fmap["maintenance.history_add"].allowed_roles, vec!["EDITOR".to_string()]);
+    assert_eq!(fmap["maintenance.history_delete"].allowed_roles, vec!["EDITOR".to_string()]);
     assert_eq!(c.status("POST", "/api/maintenance/add_history_entry123", &viewer_tok).await.0, 403);
     // Đồng bộ Google Sheet chỉ dành cho quản trị viên: thử cấp cho EDITOR thì bị bỏ, EDITOR vẫn không mở được
     apps::set_feature_roles(&pool, admin_id, "maintenance.sheet_sync", &["EDITOR".to_string()]).await.unwrap();
@@ -304,9 +304,9 @@ async fn app_hub_toggles_apps_independently() {
     // 8g. Nhật ký: đúng số thay đổi thật; đặt lại đúng giá trị cũ không ghi thêm
     let audit_after: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'app'")
         .fetch_one(&pool).await.unwrap();
-    // tắt+bật equipment_view (2), history_add: []→(đổi)→[EDITOR]→[EDITOR,VIEWER] lọc còn [EDITOR] (không đổi) = 2,
+    // tắt+bật equipment_view (2), history_add: []→(đổi)→[EDITOR] = 2, history_delete: [EDITOR,VIEWER] lọc còn [EDITOR] = 1,
     // sheet_sync (1), events.stage tắt+bật (2), app events tắt+bật (2)
-    assert_eq!(audit_after - audit_before, 2 + 2 + 1 + 2 + 2);
+    assert_eq!(audit_after - audit_before, 2 + 2 + 1 + 1 + 2 + 2);
     apps::set_feature_enabled(&pool, admin_id, "events.stage", true).await.unwrap();
     let audit_same: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance_history WHERE entity_type = 'app'")
         .fetch_one(&pool).await.unwrap();

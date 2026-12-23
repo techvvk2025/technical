@@ -111,6 +111,7 @@ pub fn AppsPanel() -> impl IntoView {
             </Transition>
             // MAINTENANCE REQUIRED: ô chọn bộ phận kỹ thuật (ngoài khối `.await` ở trên vì có Resource riêng)
             {move || (o_from_search(&search.get()) == AppTab::Mr).then(|| view! { <crate::sua_chua::ui::TechDepartmentBox /> })}
+            {move || (o_from_search(&search.get()) == AppTab::BaoTri).then(|| view! { <crate::sua_chua::ui::SupportDepartmentBox /> })}
         </div>
     }
 }

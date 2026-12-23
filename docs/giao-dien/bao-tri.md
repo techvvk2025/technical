@@ -78,6 +78,11 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 ### Form "Bảo trì thiết bị" và "Xóa lần bảo trì" (`src/components/history_forms.rs`)
 
 - Bảo trì thiết bị (đổi tên từ "Thêm lần bảo trì"): Thiết bị (ID, chọn có gợi ý) · **Tên thiết bị (mới, tự điền)** · Ngày bảo trì (dd/mm/yyyy) · Hình thức · Nội dung bảo trì · Người thực hiện · Người hỗ trợ · Ghi chú · Hủy / Thêm.
+- **Người thực hiện** mặc định là người tạo phiếu hoặc nhận phiếu (form này: người đang đăng nhập). **Người hỗ trợ** chọn trong danh sách người của bộ phận được chọn ở Cài đặt ứng dụng › Bảo trì › "Bộ phận người hỗ trợ"; mặc định là bộ phận kỹ thuật, đổi được sang bộ phận khác.
+- Điểm tự chọn (chờ duyệt): Người thực hiện vẫn sửa được · chọn được nhiều người hỗ trợ, ghi cách nhau dấu phẩy · danh sách là tài khoản đang hoạt động của bộ phận · chưa đặt Bộ phận kỹ thuật thì lấy bộ phận duy nhất có tên chứa "kỹ thuật".
+
+> 🔒 **CHỐT Người thực hiện / Người hỗ trợ (người dùng, 23/12/2026; đã chốt từ đầu nhưng trước đây docs không ghi):** · `src/api/history.rs`, `src/pages/bao_tri/lich_su/form_bao_tri.rs`, `src/sua_chua/giao_dien/cai_dat_ky_thuat.rs`, `migrations/0044_bo_phan_ho_tro_bao_tri.sql`, nhánh `luu-nhanh`
+
 - Xóa lần bảo trì: ô thông tin (ID, tên, ngày) · câu cảnh báo từ code · Hủy / Xóa.
 
 ### Lịch sử sửa chữa (`src/pages/repairs.rs`)

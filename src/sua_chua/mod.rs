@@ -10,6 +10,7 @@
 //! | `pages` | trang `/sua-chua` | `src/app.rs` (bảng đường dẫn) |
 //! | `ui` | panel Cài đặt → Nguồn dữ liệu → Sửa chữa, ô Bộ phận kỹ thuật ở Cài đặt ứng dụng, khối Sửa chữa ở Chi tiết thiết bị | trang Cài đặt, Chi tiết thiết bị |
 //! | `http` | `POST /sua-chua/anh` (gửi ảnh) và `GET /sua-chua/anh/{id}` (xem ảnh) | `src/main.rs` |
+//! | `ho_tro` | người của bộ phận hỗ trợ (mặc định: bộ phận kỹ thuật) | `src/api/history.rs` (form Bảo trì thiết bị) |
 //! | `sync` | việc nền: ghi Sheet, nhập dòng mới, tải ảnh lên Drive | `src/server/scheduler.rs` |
 
 pub mod api;
@@ -31,6 +32,12 @@ pub mod http {
     pub use super::server::xuat_file::export_handler;
 }
 
+/// Người chọn được ở ô "Người hỗ trợ" của form Bảo trì thiết bị (bộ phận chọn ở Cài đặt ứng dụng › Bảo trì).
+#[cfg(feature = "ssr")]
+pub mod ho_tro {
+    pub use super::server::store::support_people;
+}
+
 /// Các trang (gắn vào bảng đường dẫn ở `src/app.rs`).
 pub mod pages {
     pub use super::giao_dien::{SuaChuaPage, TongQuanPage};
@@ -38,6 +45,6 @@ pub mod pages {
 
 /// Thành phần giao diện đặt vào trang của module khác.
 pub mod ui {
-    pub use super::giao_dien::{DeviceRepairLinks, TechDepartmentBox};
+    pub use super::giao_dien::{DeviceRepairLinks, SupportDepartmentBox, TechDepartmentBox};
     pub use super::settings::SuaChuaSourcePanel;
 }

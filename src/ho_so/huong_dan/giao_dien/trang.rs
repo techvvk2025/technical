@@ -3,6 +3,7 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
 use crate::ho_so::api::*;
+use crate::ho_so::giao_dien::cho_ghi::DaiChoGhi;
 use crate::ho_so::giao_dien::khung::{err_text, Protected};
 use crate::ho_so::huong_dan::logic::{filter, OTHER};
 use crate::state::{feature_visible, FeaturesContext};
@@ -22,8 +23,10 @@ fn Inner() -> impl IntoView {
     let version = RwSignal::new(0u32);
     let list = Resource::new(move || version.get(), |_| hoso_hd_list());
     let open = RwSignal::new(None::<Mo>);
+    let da_luu = RwSignal::new(0u32);
     view! {
         <div class="hd">
+            <DaiChoGhi huong_dan=true moi=da_luu on_xong=Callback::new(move |_| version.update(|n| *n += 1)) />
             <Suspense fallback=|| view! { <h1 class="hd-h1">"Hướng dẫn vận hành"</h1><p class="hs-loading">"Đang tải…"</p> }>
                 {move || list.get().map(|r| match r {
                     Ok(v) => view! { <Body v=v open=open /> }.into_any(),
@@ -34,7 +37,7 @@ fn Inner() -> impl IntoView {
                 <ThemHuongDan
                     mo=m
                     on_close=Callback::new(move |_| open.set(None))
-                    on_saved=Callback::new(move |_| version.update(|n| *n += 1))
+                    on_saved=Callback::new(move |_| da_luu.update(|n| *n += 1))
                 />
             })}
         </div>
