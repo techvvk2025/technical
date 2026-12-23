@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
 use crate::ho_so::api::*;
-use crate::ho_so::logic::fold;
+use crate::components::ui::ExportButtons;
 use crate::state::{feature_visible, FeaturesContext};
 use super::khung::{Protected, err_text};
 use super::hang::row_view;
@@ -71,13 +71,10 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
     let shown = move || {
         let f = filter.get();
         let k = kind.get();
-        let needle = fold(&q.get());
+        let needle = q.get();
         rows.with_value(|rs| {
             rs.iter()
-                .filter(|r| f == "all" || r.status == f)
-                .filter(|r| k.is_empty() || fold(&r.kind) == fold(&k))
-                // tìm theo tên, loại, ghi chú; không tìm theo STT (H2)
-                .filter(|r| needle.is_empty() || fold(&format!("{} {} {}", r.name, r.kind, r.note)).contains(&needle))
+                .filter(|r| r.matches(&f, &k, &needle))
                 .cloned()
                 .collect::<Vec<_>>()
         })
@@ -95,7 +92,11 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
             </button>
         }
     };
-    let show_add = move || can_add && feature_visible(features, Some("hoso.add"));
+    // "+ File" ở từng dòng là gia hạn; nút trên đầu trang mở cửa sổ có tab của quyền nào thì hiện tab đó
+    let renew = move || can_add && feature_visible(features, Some("hoso.add"));
+    let show_add = move || renew() || (can_add && feature_visible(features, Some("hoso.add_new")));
+    let can_view = move || feature_visible(features, Some("hoso.detail"));
+    let export = Signal::derive(move || export_query(&filter.get(), &kind.get(), &q.get()));
 
     view! {
         <div class="hs-head">
@@ -112,6 +113,7 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
                 <option value="">"Loại hồ sơ: Tất cả"</option>
                 {kinds.into_iter().map(|k| view! { <option value=k.clone()>{k.clone()}</option> }).collect_view()}
             </select>
+            <div class="hs-xuat"><ExportButtons query=export feature="hoso.export" path="/ho-so/xuat" /></div>
             {move || show_add().then(|| view! {
                 <button type="button" class="hs-btn fill" on:click=move |_| add.set(Some(String::new()))>
                     "+ Thêm file / hồ sơ"
@@ -135,7 +137,7 @@ fn ListBody(v: ListView, add: RwSignal<Option<String>>) -> impl IntoView {
                     view! { <p class="hs-empty">"Không có hồ sơ nào khớp bộ lọc."</p> }.into_any()
                 } else {
                     // STT đánh 1, 2, 3… theo danh sách đang hiển thị (đổi bộ lọc thì đánh lại), không lấy STT của Sheet
-                    items.into_iter().enumerate().map(|(i, r)| row_view(i + 1, r, show_add(), add)).collect_view().into_any()
+                    items.into_iter().enumerate().map(|(i, r)| row_view(i + 1, r, can_view(), renew(), add)).collect_view().into_any()
                 }
             }}
         </div>

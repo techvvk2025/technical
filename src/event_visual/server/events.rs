@@ -171,9 +171,32 @@ fn pdf_error(status: axum::http::StatusCode, message: &'static str) -> axum::res
     (status, [(header::CONTENT_TYPE, "text/plain; charset=utf-8")], message).into_response()
 }
 
-fn pdf_ok(bytes: Vec<u8>, file_name: &'static str) -> axum::response::Response {
+/// `?dl=1` = tải file về máy; không có thì mở trong trình xem của app.
+#[derive(Default, serde::Deserialize)]
+#[serde(default)]
+pub struct PdfQuery {
+    dl: Option<String>,
+}
+
+/// Phiên đăng nhập, và quyền "Tải phiếu BEO / layout" khi tải. Quyền xem do lớp chặn theo đường dẫn kiểm (`apps.rs`).
+async fn pdf_guard(headers: &axum::http::HeaderMap, download: bool) -> Result<(), axum::response::Response> {
+    use axum::http::StatusCode;
+    let Some(user) = super::auth::http_user(headers).await else {
+        return Err(pdf_error(StatusCode::UNAUTHORIZED, PDF_LOGIN));
+    };
+    if !download {
+        return Ok(());
+    }
+    match crate::api::auth::feature_allowed(&user, "events.beo_download").await {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(pdf_error(StatusCode::FORBIDDEN, "Bạn không được tải file này.")),
+        Err(_) => Err(pdf_error(StatusCode::INTERNAL_SERVER_ERROR, PDF_READ_ERROR)),
+    }
+}
+
+fn pdf_ok(bytes: Vec<u8>, file_name: &'static str, download: bool) -> axum::response::Response {
     use axum::{http::header, response::IntoResponse};
-    let disposition = format!("inline; filename=\"{file_name}\"");
+    let disposition = format!("{}; filename=\"{file_name}\"", if download { "attachment" } else { "inline" });
     ([(header::CONTENT_TYPE, "application/pdf".to_string()), (header::CONTENT_DISPOSITION, disposition)], bytes).into_response()
 }
 
@@ -196,15 +219,17 @@ pub async fn read_layout_pdf(pool: &PgPool, id: i64) -> Result<Option<Vec<u8>>, 
 pub async fn pdf_handler(
     axum::extract::State(main): axum::extract::State<PgPool>,
     axum::extract::Path(id): axum::extract::Path<i64>,
+    axum::extract::Query(q): axum::extract::Query<PdfQuery>,
     headers: axum::http::HeaderMap,
 ) -> axum::response::Response {
     use axum::http::StatusCode;
-    if !super::auth::session_ok(&main, &headers).await {
-        return pdf_error(StatusCode::UNAUTHORIZED, PDF_LOGIN);
+    let download = q.dl.is_some();
+    if let Err(r) = pdf_guard(&headers, download).await {
+        return r;
     }
     let pool = crate::server::databases::routing::pool_or("tiec", &main);
     match read_pdf(&pool, id).await {
-        Ok(Some(bytes)) => pdf_ok(bytes, "beo.pdf"),
+        Ok(Some(bytes)) => pdf_ok(bytes, "beo.pdf", download),
         Ok(None) => pdf_error(StatusCode::NOT_FOUND, "Không tìm thấy PDF của tiệc này."),
         Err(e) => {
             tracing::error!("đọc PDF: {e}");
@@ -217,15 +242,17 @@ pub async fn pdf_handler(
 pub async fn layout_pdf_handler(
     axum::extract::State(main): axum::extract::State<PgPool>,
     axum::extract::Path(id): axum::extract::Path<i64>,
+    axum::extract::Query(q): axum::extract::Query<PdfQuery>,
     headers: axum::http::HeaderMap,
 ) -> axum::response::Response {
     use axum::http::StatusCode;
-    if !super::auth::session_ok(&main, &headers).await {
-        return pdf_error(StatusCode::UNAUTHORIZED, PDF_LOGIN);
+    let download = q.dl.is_some();
+    if let Err(r) = pdf_guard(&headers, download).await {
+        return r;
     }
     let pool = crate::server::databases::routing::pool_or("tiec", &main);
     match read_layout_pdf(&pool, id).await {
-        Ok(Some(bytes)) => pdf_ok(bytes, "layout.pdf"),
+        Ok(Some(bytes)) => pdf_ok(bytes, "layout.pdf", download),
         Ok(None) => pdf_error(StatusCode::NOT_FOUND, "Không tìm thấy file layout của tiệc này."),
         Err(e) => {
             tracing::error!("đọc PDF layout: {e}");

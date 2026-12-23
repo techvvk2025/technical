@@ -81,8 +81,8 @@ fn empty(configured: bool, problem: Option<String>, can_add: bool) -> HdView {
 }
 
 pub async fn list(user: &AuthUser) -> Result<HdView, ServerFnError> {
-    require_feature(user, "hoso.view").await?;
-    let can_add = user.role.can_edit() && crate::api::auth::feature_allowed(user, "hoso.add").await.unwrap_or(false);
+    require_feature(user, "hoso.guide").await?;
+    let can_add = user.role.can_edit() && crate::api::auth::feature_allowed(user, "hoso.guide_add").await.unwrap_or(false);
     let s = store::load(&main_pool()).await.map_err(internal)?;
     if !s.has_sheet() {
         return Ok(empty(false, None, can_add));
@@ -107,7 +107,7 @@ pub async fn list(user: &AuthUser) -> Result<HdView, ServerFnError> {
 }
 
 pub async fn options(user: &AuthUser) -> Result<HdOptions, ServerFnError> {
-    require_feature(user, "hoso.add").await?;
+    require_feature(user, "hoso.guide_add").await?;
     let eq = equipment_pool();
     let devices = sqlx::query_as::<_, (String, String, String)>(
         "SELECT e.code, e.name, g.name FROM equipment e JOIN equipment_groups g ON g.id = e.group_id \
@@ -139,7 +139,7 @@ pub async fn file_info(g: &Google, s: &Settings, id: &str) -> Result<HdFile, Str
 }
 
 pub async fn file(user: &AuthUser, id: &str) -> Result<HdFile, ServerFnError> {
-    require_feature(user, "hoso.view").await?;
+    require_feature(user, "hoso.guide").await?;
     if !(10..=100).contains(&id.len()) || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
         return Err(ServerFnError::new("Không tìm thấy file."));
     }
@@ -280,7 +280,7 @@ pub async fn add_handler(Query(q): Query<AddQuery>, headers: HeaderMap, body: By
     let Some(user) = crate::ho_so::server::auth::http_user(&headers).await else {
         return outcome(StatusCode::UNAUTHORIZED, false, "Bạn chưa đăng nhập hoặc phiên đã hết hạn.".into());
     };
-    if !user.role.can_edit() || !crate::api::auth::feature_allowed(&user, "hoso.add").await.unwrap_or(false) {
+    if !user.role.can_edit() || !crate::api::auth::feature_allowed(&user, "hoso.guide_add").await.unwrap_or(false) {
         return outcome(StatusCode::FORBIDDEN, false, "Bạn không có quyền thêm hướng dẫn.".into());
     }
     if body.len() > MAX_UPLOAD_BYTES {

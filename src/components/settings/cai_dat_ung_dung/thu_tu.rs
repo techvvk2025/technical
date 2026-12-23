@@ -46,6 +46,7 @@ pub const ORDER: &[(&str, &[Row])] = &[
     (
         "suachua",
         &[
+            page("suachua.overview", "Tổng quan"),
             page("suachua.view", "MAINTENANCE REQUIRED"),
             sub("suachua.report", "Tạo yêu cầu sửa chữa"),
             sub("suachua.detail", "Chi tiết yêu cầu sửa chữa"),
@@ -64,13 +65,33 @@ pub const ORDER: &[(&str, &[Row])] = &[
     (
         "events",
         &[
-            page("events.week", "Lịch tuần và Lịch tháng"),
+            page("events.overview", "Tổng quan"),
+            page("events.week", "Lịch tuần"),
+            page("events.month", "Lịch tháng"),
             sub("events.detail", "Chi tiết tiệc"),
+            sub("events.beo", "Xem phiếu BEO / layout"),
+            sub("events.beo_download", "Tải phiếu BEO / layout"),
             sub("events.stage", "Mô phỏng sân khấu"),
-            sub("events.match", "Khớp BEO và Chọn phiếu BEO"),
+            sub("events.match", "Khớp BEO"),
+            sub("events.match_pick", "Chọn phiếu BEO"),
+            page("events.ccdc", "CHECKS-CC-DC"),
+            sub("events.ccdc_edit", "Nhập thông số tiêu chuẩn"),
+            page("events.export", "Xuất file (CSV/Excel)"),
         ],
     ),
-    ("hoso", &[page("hoso.view", "Danh sách hồ sơ"), sub("hoso.add", "Thêm file / hồ sơ")]),
+    (
+        "hoso",
+        &[
+            page("hoso.overview", "Tổng quan"),
+            page("hoso.view", "Danh sách hồ sơ"),
+            sub("hoso.detail", "Chi tiết hồ sơ"),
+            sub("hoso.add", "Thêm file / hồ sơ: Gia hạn"),
+            sub("hoso.add_new", "Thêm file / hồ sơ: Hạng mục mới"),
+            page("hoso.guide", "Hướng dẫn vận hành"),
+            sub("hoso.guide_add", "Thêm hướng dẫn"),
+            page("hoso.export", "Xuất file (CSV/Excel)"),
+        ],
+    ),
     (
         "nangluong",
         &[
@@ -293,10 +314,10 @@ mod tests {
 
     #[test]
     fn allowed_lines_skip_hidden_keys() {
-        let data = vec![feat("events.week", "x"), feat("events.pdf", "x"), feat("events.detail", "x")];
-        let keys: Vec<String> = ["events.week", "events.pdf"].iter().map(|k| k.to_string()).collect();
+        let data = vec![feat("events.week", "x"), feat("events.sync", "x"), feat("events.detail", "x")];
+        let keys: Vec<String> = ["events.week", "events.sync"].iter().map(|k| k.to_string()).collect();
         let lines = allowed_lines("events", &data, &keys);
-        assert_eq!(lines.iter().map(|l| l.item.key.as_str()).collect::<Vec<_>>(), ["events.week"], "events.pdf is hidden");
+        assert_eq!(lines.iter().map(|l| l.item.key.as_str()).collect::<Vec<_>>(), ["events.week"], "events.sync is hidden");
     }
 
     #[test]
@@ -324,8 +345,8 @@ mod tests {
 
     #[test]
     fn events_pdf_and_sync_hidden() {
-        let rows = rows_for("events", &[feat("events.pdf", "x"), feat("events.sync", "x"), feat("events.week", "x")]);
-        assert_eq!(rows.len(), 1);
+        let rows = rows_for("events", &[feat("events.pdf", "x"), feat("events.beo", "x"), feat("events.sync", "x"), feat("events.week", "x")]);
+        assert_eq!(rows.iter().map(|l| l.item.key.as_str()).collect::<Vec<_>>(), ["events.week", "events.beo"]);
     }
 
     #[test]

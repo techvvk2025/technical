@@ -8,3 +8,4 @@ pub mod store;
 pub mod tong_quan;
 #[cfg(test)]
 pub(in crate::ho_so) mod fake;
+pub mod xuat_file;

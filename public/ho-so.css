@@ -8,6 +8,7 @@
 .ho-so .hs-head h1 { margin-right: auto; }
 .ho-so .hs-head .hs-in { flex: 0 1 240px; }
 .ho-so .hs-head .hs-sel { max-width: 220px; }
+.ho-so .hs-head .hs-xuat a { text-decoration: none; }
 /* hàng tiêu đề Chi tiết: tên hạng mục + tình trạng · ‹ Danh sách hồ sơ · Tải file · Thêm */
 .ho-so .hs-ihead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .ho-so .hs-ititle { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin-right: auto; min-width: 0; }
@@ -159,6 +160,8 @@
   .ho-so .hs-head h1 { white-space: nowrap; }
   .ho-so .hs-head .hs-btn { grid-area: 1 / 2; justify-self: end; }
   .ho-so .hs-head .hs-in, .ho-so .hs-head .hs-sel { grid-row: 2; width: 100%; min-width: 0; max-width: none; }
+  .ho-so .hs-head .hs-xuat { grid-column: 1 / -1; justify-self: end; }
+  .ho-so .hs-head .hs-xuat:empty { display: none; }
   .ho-so .hs-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .ho-so .hs-sum > :last-child { grid-column: 1 / -1; }
   /* Chi tiết: ‹ Danh sách ở đầu, tên, ô chọn thư mục, hai nút chia một hàng */

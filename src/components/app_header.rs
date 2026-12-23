@@ -4,7 +4,7 @@ use leptos_router::components::A;
 use leptos_router::hooks::use_location;
 
 use super::icons::{Icon, IconKind};
-use super::nav::{active_section, effective_tab, settings_href, sub_item_active, sub_item_exact, sub_items_for, MAINTENANCE_SUB, SECTIONS, SETTINGS_SECTION};
+use super::nav::{active_section, effective_tab, settings_href, sub_item_active, sub_item_exact, sub_items, sub_items_for, SECTIONS, SETTINGS_SECTION};
 use crate::api::auth::logout;
 use crate::browser::hard_navigate;
 use crate::home::config::APP_NAME;
@@ -91,24 +91,25 @@ fn MobileTopBar(logout_action: Action<(), Result<(), ServerFnError>>) -> impl In
     }
 }
 
-/// Mục chính hiện khi app còn ít nhất một tính năng dùng được; riêng BẢO TRÌ còn cần ít nhất một mục con dùng được.
+/// Mục chính hiện khi app còn ít nhất một tính năng dùng được và ít nhất một mục con dùng được.
 fn section_has_items(index: usize, apps: AppsContext, features: FeaturesContext) -> bool {
     match SECTIONS[index].app {
         // Mục chính của một app chỉ hiện khi người dùng còn dùng được ít nhất một tính năng của app đó
         Some(app) if !app_has_feature(features, app) => false,
-        _ => index != 1 || MAINTENANCE_SUB.iter().any(|it| nav_item_visible(apps, features, it.href)),
+        Some(_) => sub_items(Some(index)).iter().any(|it| nav_item_visible(apps, features, it.href)),
+        None => true,
     }
 }
 
-/// Đường dẫn của mục chính. BẢO TRÌ mở mục con đầu tiên còn dùng được (không phải lúc nào cũng là Tổng quan).
+/// Đường dẫn của mục chính: trang mặc định, không dùng được thì mở mục con đầu tiên còn dùng được.
 fn section_href(index: usize, default: &'static str, apps: AppsContext, features: FeaturesContext, admin: bool) -> &'static str {
     if index == SETTINGS_SECTION {
         return settings_href(admin);
     }
-    if index == 1 {
-        return MAINTENANCE_SUB.iter().find(|it| nav_item_visible(apps, features, it.href)).map(|it| it.href).unwrap_or(default);
+    if nav_item_visible(apps, features, default) {
+        return default;
     }
-    default
+    sub_items(Some(index)).iter().find(|it| nav_item_visible(apps, features, it.href)).map(|it| it.href).unwrap_or(default)
 }
 
 fn is_admin_user(user: UserContext) -> bool {

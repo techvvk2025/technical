@@ -173,6 +173,7 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "maintenance.repairs", name: "Lịch sử sửa chữa", description: "Trang Lịch sử sửa chữa: sheet, nhập tay và phiếu MAINTENANCE REQUIRED đã hoàn thành.", min_role: "VIEWER" },
     FeatureDef { key: "maintenance.repair_add", name: "Sửa chữa thiết bị", description: "Thêm tay một lần sửa chữa ở Lịch sử sửa chữa (chỉ lưu trong app, không ghi lên Google Sheet).", min_role: "VIEWER" },
     FeatureDef { key: "maintenance.repair_delete", name: "Xóa lần sửa chữa", description: "Xóa dòng sửa chữa thêm tay (dòng từ Google Sheet và phiếu MAINTENANCE REQUIRED không xóa được).", min_role: "EDITOR" },
+    FeatureDef { key: "suachua.overview", name: "Tổng quan", description: "Trang Tổng quan MAINTENANCE REQUIRED và thẻ ở Trang chủ.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.view", name: "Xem yêu cầu sửa chữa", description: "Danh sách và chi tiết yêu cầu sửa chữa, ảnh đính kèm (người xem thường chỉ thấy yêu cầu của mình và của bộ phận mình; bộ phận kỹ thuật và Admin thấy tất cả). Tắt là chặn cả trang.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.report", name: "Báo sửa chữa", description: "Gửi yêu cầu sửa kèm ảnh, tìm thiết bị, ghi chú và thêm ảnh cho yêu cầu của mình.", min_role: "VIEWER" },
     FeatureDef { key: "suachua.detail", name: "Chi tiết yêu cầu sửa chữa", description: "Cửa sổ Chi tiết: ảnh, dòng thời gian, vật tư. Tắt thì vẫn xử lý được phiếu bằng nút chính trên thẻ.", min_role: "VIEWER" },
@@ -190,15 +191,28 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "suachua.settings", name: "Cài đặt Sửa chữa", description: "Google Sheet, thư mục Drive, chu kỳ đồng bộ, danh sách hạng mục và khu vực.", min_role: "ADMIN" },
     FeatureDef { key: "maintenance.export", name: "Xuất file (CSV/Excel)", description: "Tải dữ liệu thiết bị, kế hoạch, lịch tháng, lịch sử bảo trì, lịch sử sửa chữa.", min_role: "VIEWER" },
     FeatureDef { key: "maintenance.sheet_sync", name: "Đồng bộ Google Sheet", description: "Đồng bộ thiết bị, lịch sử bảo trì, sửa chữa từ Google Sheet.", min_role: "ADMIN" },
-    FeatureDef { key: "events.week", name: "Lịch tháng và Lịch tuần", description: "Xem Lịch Tiệc: Lịch Tháng (từ Google Sheet) và Lịch Tuần (phiếu BEO từ mail).", min_role: "VIEWER" },
-    FeatureDef { key: "events.match", name: "Ghép tiệc với phiếu BEO", description: "Xem điểm khớp và xác nhận hoặc đổi phiếu BEO thủ công cho từng tiệc.", min_role: "ADMIN" },
-    FeatureDef { key: "events.detail", name: "Chi tiết sự kiện", description: "Xem chi tiết một sự kiện.", min_role: "VIEWER" },
-    FeatureDef { key: "events.stage", name: "Màn hình sân khấu", description: "Màn hình trình chiếu cho sự kiện.", min_role: "VIEWER" },
-    FeatureDef { key: "events.pdf", name: "Xuất PDF", description: "Tải PDF của sự kiện.", min_role: "VIEWER" },
+    FeatureDef { key: "events.overview", name: "Tổng quan", description: "Trang Tổng quan Lịch tiệc và thẻ ở Trang chủ.", min_role: "VIEWER" },
+    FeatureDef { key: "events.week", name: "Lịch tuần", description: "Lịch tiệc tuần (phiếu BEO từ mail).", min_role: "VIEWER" },
+    FeatureDef { key: "events.month", name: "Lịch tháng", description: "Lịch tiệc tháng (từ Google Sheet).", min_role: "VIEWER" },
+    FeatureDef { key: "events.match", name: "Khớp BEO", description: "Xem điểm khớp giữa tiệc và phiếu BEO, xác nhận phiếu đang khớp.", min_role: "ADMIN" },
+    FeatureDef { key: "events.match_pick", name: "Chọn phiếu BEO", description: "Chọn phiếu BEO khác cho một tiệc hoặc bỏ chọn.", min_role: "ADMIN" },
+    FeatureDef { key: "events.detail", name: "Chi tiết tiệc", description: "Trang chi tiết một tiệc.", min_role: "VIEWER" },
+    FeatureDef { key: "events.stage", name: "Mô phỏng sân khấu", description: "Bản vẽ sân khấu của một tiệc.", min_role: "VIEWER" },
+    FeatureDef { key: "events.beo", name: "Xem phiếu BEO / layout", description: "Mở PDF phiếu BEO, file layout của một tiệc trong app. Không được xem thì cũng không tải được.", min_role: "VIEWER" },
+    FeatureDef { key: "events.beo_download", name: "Tải phiếu BEO / layout", description: "Nút Tải file khi đang xem phiếu BEO, layout.", min_role: "VIEWER" },
+    FeatureDef { key: "events.pdf", name: "Xuất PDF", description: "Đã thay bằng Xem phiếu BEO / layout, không còn hàm nào dùng (giữ lại để không mất dữ liệu cũ).", min_role: "VIEWER" },
     FeatureDef { key: "events.ccdc", name: "CHECKS-CC-DC", description: "Kiểm tra số công cụ, dụng cụ trong kho có đủ cho tiệc không; danh mục, thông số tiêu chuẩn, sảnh (mỗi bộ phận chỉ phần của mình).", min_role: "VIEWER" },
+    FeatureDef { key: "events.ccdc_edit", name: "Nhập thông số tiêu chuẩn", description: "Sửa tab Cài đặt của CHECKS-CC-DC (vẫn phải là trưởng bộ phận hoặc được chọn ở ô Người được sửa).", min_role: "VIEWER" },
+    FeatureDef { key: "events.export", name: "Xuất file (CSV/Excel)", description: "Tải lịch tiệc tháng, lịch tiệc tuần và bảng CHECKS-CC-DC (chỉ những trang người tải được xem).", min_role: "VIEWER" },
     FeatureDef { key: "events.sync", name: "Đồng bộ lịch tiệc", description: "Đồng bộ lịch tiệc từ Google Sheet.", min_role: "ADMIN" },
-    FeatureDef { key: "hoso.view", name: "Xem hồ sơ", description: "Danh sách hồ sơ theo hạn, xem file lưu trên Google Drive.", min_role: "VIEWER" },
-    FeatureDef { key: "hoso.add", name: "Thêm / gia hạn file hồ sơ", description: "Tải file lên Drive và cập nhật ngày, file vào Google Sheet; tạo hạng mục mới.", min_role: "EDITOR" },
+    FeatureDef { key: "hoso.overview", name: "Tổng quan", description: "Trang Tổng quan Hồ sơ và thẻ ở Trang chủ.", min_role: "VIEWER" },
+    FeatureDef { key: "hoso.view", name: "Danh sách hồ sơ", description: "Danh sách hồ sơ theo hạn.", min_role: "VIEWER" },
+    FeatureDef { key: "hoso.detail", name: "Chi tiết hồ sơ", description: "Trang một hồ sơ: thông tin và các file lưu trên Google Drive.", min_role: "VIEWER" },
+    FeatureDef { key: "hoso.add", name: "Thêm file / hồ sơ: Gia hạn", description: "Tải file lên Drive và cập nhật ngày, file của hồ sơ có sẵn vào Google Sheet.", min_role: "EDITOR" },
+    FeatureDef { key: "hoso.add_new", name: "Thêm file / hồ sơ: Hạng mục mới", description: "Tạo hạng mục hồ sơ mới kèm file.", min_role: "EDITOR" },
+    FeatureDef { key: "hoso.guide", name: "Hướng dẫn vận hành", description: "Danh sách hướng dẫn vận hành và xem file.", min_role: "VIEWER" },
+    FeatureDef { key: "hoso.guide_add", name: "Thêm hướng dẫn", description: "Thêm hướng dẫn, thêm file mới cho hướng dẫn có sẵn.", min_role: "EDITOR" },
+    FeatureDef { key: "hoso.export", name: "Xuất file (CSV/Excel)", description: "Tải danh sách hồ sơ đang xem (chỉ khi người tải được xem danh sách).", min_role: "VIEWER" },
     FeatureDef { key: "hoso.settings", name: "Nguồn dữ liệu Hồ sơ", description: "Khai báo Google Sheet, thư mục Drive, ngưỡng sắp hết hạn và kiểm tra kết nối.", min_role: "ADMIN" },
     FeatureDef { key: "nangluong.overview", name: "Tổng quan", description: "Trang Tổng quan Năng Lượng và thẻ ở Trang chủ.", min_role: "VIEWER" },
     FeatureDef { key: "nangluong.dien", name: "Điện", description: "Bảng số liệu điện theo ngày.", min_role: "VIEWER" },
@@ -215,7 +229,6 @@ pub const FEATURES: &[FeatureDef] = &[
 /// Feature keys with no row in "Cài đặt ứng dụng" (TASK-150 hides them). The server ignores their stored on/off switch,
 /// roles and per-person exceptions and uses the code defaults, so nobody stays locked by a value the Admin can no longer
 /// edit (review TASK-150, RV-1-02). Department limits still apply (the app row can still set and clear them).
-/// A task that shows one of these rows again (189: events.pdf) must remove it from here.
 pub const UNMANAGED_FEATURES: &[&str] =
     &["events.pdf", "events.sync", "hoso.settings", "suachua.settings", "nangluong.sync", "mail.scan", "mail.refresh"];
 
@@ -259,49 +272,50 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("preview_sheet_sync", "maintenance.sheet_sync"),
     ("commit_sheet_sync", "maintenance.sheet_sync"),
     ("load_week", "events.week"),
-    ("load_banquet_month", "events.week"),
-    ("load_party_month", "events.week"),
+    ("load_banquet_month", "events.month"),
+    ("load_party_month", "events.month"),
     ("load_beo_week", "events.week"),
     ("match_detail", "events.match"),
     ("confirm_party_match", "events.match"),
-    ("set_party_match", "events.match"),
-    ("clear_party_match", "events.match"),
+    ("set_party_match", "events.match_pick"),
+    ("clear_party_match", "events.match_pick"),
     ("match_overview", "events.match"),
     ("get_event", "events.detail"),
     ("get_stage", "events.stage"),
-    ("upcoming_banquet", "events.week"),
-    ("events_summary", "events.week"),
-    ("events_overview", "events.week"),
+    ("upcoming_banquet", "events.month"),
+    ("events_summary", "events.overview"),
+    ("events_overview", "events.overview"),
     ("preview_banquet_sync", "events.sync"),
     ("commit_banquet_sync", "events.sync"),
     ("ccdc_so_luong", "events.ccdc"),
-    ("ccdc_xuat_excel", "events.ccdc"),
+    ("ccdc_xuat_excel", "events.export"),
     ("ccdc_cai_dat", "events.ccdc"),
-    ("ccdc_luu_danh_muc", "events.ccdc"),
-    ("ccdc_xoa_thiet_bi", "events.ccdc"),
-    ("ccdc_luu_tieu_chuan", "events.ccdc"),
-    ("ccdc_luu_sanh", "events.ccdc"),
-    ("ccdc_nguoi_sua", "events.ccdc"),
-    ("ccdc_luu_loai_su_kien", "events.ccdc"),
-    ("ccdc_luu_cach_tinh", "events.ccdc"),
-    ("ccdc_luu_he_so", "events.ccdc"),
-    ("ccdc_luu_tu_khoa", "events.ccdc"),
-    ("ccdc_luu_nhom", "events.ccdc"),
-    ("ccdc_xac_nhan_doi_ma", "events.ccdc"),
+    ("ccdc_luu_danh_muc", "events.ccdc_edit"),
+    ("ccdc_xoa_thiet_bi", "events.ccdc_edit"),
+    ("ccdc_luu_tieu_chuan", "events.ccdc_edit"),
+    ("ccdc_luu_sanh", "events.ccdc_edit"),
+    ("ccdc_nguoi_sua", "events.ccdc_edit"),
+    ("ccdc_luu_loai_su_kien", "events.ccdc_edit"),
+    ("ccdc_luu_cach_tinh", "events.ccdc_edit"),
+    ("ccdc_luu_he_so", "events.ccdc_edit"),
+    ("ccdc_luu_tu_khoa", "events.ccdc_edit"),
+    ("ccdc_luu_nhom", "events.ccdc_edit"),
+    ("ccdc_xac_nhan_doi_ma", "events.ccdc_edit"),
     ("hoso_list", "hoso.view"),
-    ("hoso_item", "hoso.view"),
-    ("hoso_summary", "hoso.view"),
-    ("hoso_overview", "hoso.view"),
-    ("hoso_add_options", "hoso.add"),
-    ("hoso_hd_list", "hoso.view"),
-    ("hoso_hd_file", "hoso.view"),
-    ("hoso_hd_options", "hoso.add"),
+    ("hoso_item", "hoso.detail"),
+    ("hoso_summary", "hoso.overview"),
+    ("hoso_overview", "hoso.overview"),
+    // Hai quyền Gia hạn và Hạng mục mới dùng chung cửa sổ này: hàm tự kiểm (`ho_so/server/auth.rs::add_rights`)
+    ("hoso_add_options", "hoso.view"),
+    ("hoso_hd_list", "hoso.guide"),
+    ("hoso_hd_file", "hoso.guide"),
+    ("hoso_hd_options", "hoso.guide_add"),
     ("hoso_settings_get", "hoso.settings"),
     ("hoso_settings_save", "hoso.settings"),
     ("hoso_check", "hoso.settings"),
     ("suachua_list", "suachua.view"),
-    ("suachua_summary", "suachua.view"),
-    ("suachua_overview", "suachua.view"),
+    ("suachua_summary", "suachua.overview"),
+    ("suachua_overview", "suachua.overview"),
     ("suachua_detail", "suachua.view"),
     ("suachua_badges", "suachua.view"),
     ("suachua_options", "suachua.report"),
@@ -343,13 +357,19 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
 /// Luật đường dẫn trang -> tính năng: (mẫu, khớp cả đường dẫn con?, tính năng). `:x` khớp một đoạn bất kỳ.
 /// Luật đứng trước thắng. `None` = trang không gắn tính năng nào (chỉ xét ở mức app).
 pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
-    ("/ho-so/them", false, Some("hoso.add")),
-    ("/ho-so/huong-dan/them", false, Some("hoso.add")),
-    ("/ho-so/tep/:id", false, Some("hoso.view")),
-    ("/ho-so", true, Some("hoso.view")),
+    // Gia hạn hay Hạng mục mới nằm trong nội dung gửi lên; file mở từ Chi tiết hồ sơ hoặc Hướng dẫn: hai đường dẫn này tự kiểm quyền
+    ("/ho-so/them", false, None),
+    ("/ho-so/tep/:id", false, None),
+    ("/ho-so/tong-quan", false, Some("hoso.overview")),
+    ("/ho-so/xuat", false, Some("hoso.export")),
+    ("/ho-so/huong-dan/them", false, Some("hoso.guide_add")),
+    ("/ho-so/huong-dan", true, Some("hoso.guide")),
+    ("/ho-so", false, Some("hoso.view")),
+    ("/ho-so", true, Some("hoso.detail")),
     ("/sua-chua/anh/:id", false, Some("suachua.view")),
     ("/sua-chua/anh", false, Some("suachua.report")),
     ("/sua-chua/xuat", false, Some("suachua.export")),
+    ("/sua-chua/tong-quan", false, Some("suachua.overview")),
     ("/sua-chua", true, Some("suachua.view")),
     ("/nang-luong/tong-quan", false, Some("nangluong.overview")),
     ("/nang-luong/dien", false, Some("nangluong.dien")),
@@ -360,15 +380,16 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/nang-luong/xuat", false, Some("nangluong.export")),
     ("/events/admin", false, None),
     ("/events/week", false, Some("events.week")),
-    ("/events/tong-quan", false, Some("events.week")),
+    ("/events/tong-quan", false, Some("events.overview")),
+    ("/events/xuat", false, Some("events.export")),
     ("/events/checks-cc-dc", false, Some("events.ccdc")),
     ("/events/:id/stage", false, Some("events.stage")),
-    ("/events/:id/pdf", false, Some("events.pdf")),
-    ("/events/:id/layout-pdf", false, Some("events.pdf")),
-    ("/events/:id/xem-beo", false, Some("events.pdf")),
-    ("/events/:id/xem-layout", false, Some("events.pdf")),
+    ("/events/:id/pdf", false, Some("events.beo")),
+    ("/events/:id/layout-pdf", false, Some("events.beo")),
+    ("/events/:id/xem-beo", false, Some("events.beo")),
+    ("/events/:id/xem-layout", false, Some("events.beo")),
     ("/events/:id", false, Some("events.detail")),
-    ("/events", false, Some("events.week")),
+    ("/events", false, Some("events.month")),
     ("/bao-tri/tong-quan", false, Some("maintenance.overview")),
     ("/dashboard", false, Some("maintenance.overview")),
     ("/equipment/:id", false, Some("maintenance.equipment_detail")),
@@ -441,19 +462,23 @@ mod tests {
         assert_eq!(app_for_path("/ho-sox"), None);
         assert_eq!(app_for_path("/api/hoso/hoso_list77"), Some("hoso"));
         assert_eq!(feature_for_path("/ho-so"), Some("hoso.view"));
-        assert_eq!(feature_for_path("/ho-so/r12"), Some("hoso.view"));
-        assert_eq!(feature_for_path("/ho-so/tep/ABCDEFGHIJ"), Some("hoso.view"));
-        assert_eq!(feature_for_path("/ho-so/them"), Some("hoso.add"));
-        // Hướng dẫn vận hành: xem như Xem hồ sơ, thêm như Thêm file / hồ sơ
+        assert_eq!(feature_for_path("/ho-so/r12"), Some("hoso.detail"));
+        assert_eq!(feature_for_path("/ho-so/r12/xem/ABCDEFGHIJ"), Some("hoso.detail"));
+        assert_eq!(feature_for_path("/ho-so/tong-quan"), Some("hoso.overview"));
+        assert_eq!(feature_for_path("/ho-so/xuat"), Some("hoso.export"));
+        // tự kiểm trong hàm: hai quyền dùng chung một đường dẫn
+        assert_eq!(feature_for_path("/ho-so/tep/ABCDEFGHIJ"), None);
+        assert_eq!(feature_for_path("/ho-so/them"), None);
+        // Hướng dẫn vận hành có quyền riêng (E2)
         for p in ["/ho-so/huong-dan", "/ho-so/huong-dan/xem/1AbCdEfGhIj"] {
             assert_eq!(app_for_path(p), Some("hoso"), "{p}");
-            assert_eq!(feature_for_path(p), Some("hoso.view"), "{p}");
+            assert_eq!(feature_for_path(p), Some("hoso.guide"), "{p}");
         }
-        assert_eq!(feature_for_path("/ho-so/huong-dan/them"), Some("hoso.add"));
-        assert_eq!(feature_for_path("/api/hoso/hoso_hd_list123"), Some("hoso.view"));
-        assert_eq!(feature_for_path("/api/hoso/hoso_hd_file123"), Some("hoso.view"));
-        assert_eq!(feature_for_path("/api/hoso/hoso_hd_options123"), Some("hoso.add"));
-        assert_eq!(feature_for_path("/api/hoso/hoso_add_options5"), Some("hoso.add"));
+        assert_eq!(feature_for_path("/ho-so/huong-dan/them"), Some("hoso.guide_add"));
+        assert_eq!(feature_for_path("/api/hoso/hoso_hd_list123"), Some("hoso.guide"));
+        assert_eq!(feature_for_path("/api/hoso/hoso_hd_file123"), Some("hoso.guide"));
+        assert_eq!(feature_for_path("/api/hoso/hoso_hd_options123"), Some("hoso.guide_add"));
+        assert_eq!(feature_for_path("/api/hoso/hoso_add_options5"), Some("hoso.view"));
         assert_eq!(feature_for_path("/api/hoso/hoso_check5"), Some("hoso.settings"));
         assert_eq!(find_feature("hoso.add").unwrap().min_role, "EDITOR");
         assert_eq!(find_feature("hoso.settings").unwrap().min_role, "ADMIN");
@@ -520,13 +545,17 @@ mod tests {
 
     #[test]
     fn features_resolve_for_pages_and_functions() {
-        assert_eq!(feature_for_path("/events"), Some("events.week"));
+        assert_eq!(feature_for_path("/events"), Some("events.month"));
+        assert_eq!(feature_for_path("/events/week"), Some("events.week"));
+        assert_eq!(feature_for_path("/events/tong-quan"), Some("events.overview"));
+        assert_eq!(feature_for_path("/events/xuat"), Some("events.export"));
+        assert_eq!(feature_for_path("/sua-chua/tong-quan"), Some("suachua.overview"));
         assert_eq!(feature_for_path("/events/12"), Some("events.detail"));
         assert_eq!(feature_for_path("/events/12/stage"), Some("events.stage"));
-        assert_eq!(feature_for_path("/events/12/pdf"), Some("events.pdf"));
-        assert_eq!(feature_for_path("/events/12/layout-pdf"), Some("events.pdf"));
-        assert_eq!(feature_for_path("/events/12/xem-beo"), Some("events.pdf"));
-        assert_eq!(feature_for_path("/events/12/xem-layout"), Some("events.pdf"));
+        assert_eq!(feature_for_path("/events/12/pdf"), Some("events.beo"));
+        assert_eq!(feature_for_path("/events/12/layout-pdf"), Some("events.beo"));
+        assert_eq!(feature_for_path("/events/12/xem-beo"), Some("events.beo"));
+        assert_eq!(feature_for_path("/events/12/xem-layout"), Some("events.beo"));
         assert_eq!(feature_for_path("/events/admin"), None);
         assert_eq!(feature_for_path("/equipment"), Some("maintenance.equipment_view"));
         assert_eq!(feature_for_path("/equipment/A0001"), Some("maintenance.equipment_detail"));
@@ -585,7 +614,7 @@ mod tests {
     #[test]
     fn split_keys_replace_the_merged_ones_in_every_function() {
         // The merged keys are kept in FEATURES (insert-only data rule) but no function or route may use them any more.
-        for old in ["maintenance.equipment_edit", "maintenance.history_edit", "suachua.handle"] {
+        for old in ["maintenance.equipment_edit", "maintenance.history_edit", "suachua.handle", "events.pdf"] {
             assert!(find_feature(old).is_some());
             assert!(!FEATURE_FNS.iter().any(|(_, k)| *k == old), "{old} still gates a function");
             assert!(!FEATURE_ROUTES.iter().any(|(_, _, k)| *k == Some(old)), "{old} still gates a page");

@@ -6,11 +6,14 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
 
+use crate::components::ui::TheoQuyen;
+
 /// - `loai`: "pdf", "anh", "word" hoặc "bang" (bảng tính: `url` trả JSON, xem `server::doc_bang`).
 /// - `url`: đường dẫn lấy file (cùng origin, cần đăng nhập).
 /// - `dong`: có → TOÀN MÀN HÌNH, thanh trên chỉ có nút "✕ Đóng" (về đường dẫn này) và tên file;
 ///   không có → khung nhúng trong trang.
 /// - `tai`: đường dẫn tải file, hiện ở nút "Tải file ⬇" của dải báo lỗi khi file không mở được.
+/// - `nut_tai` + `quyen_tai`: nút "Tải file ⬇" trên thanh toàn màn hình, chỉ hiện với người có quyền đó.
 #[component]
 pub fn TrinhXem(
     #[prop(into)] loai: String,
@@ -18,6 +21,8 @@ pub fn TrinhXem(
     #[prop(into)] ten: String,
     #[prop(optional, into)] dong: Option<String>,
     #[prop(optional, into)] tai: Option<String>,
+    #[prop(optional, into)] nut_tai: Option<String>,
+    #[prop(default = "")] quyen_tai: &'static str,
 ) -> impl IntoView {
     let toan = dong.is_some();
     let cls = if toan { "tx-vo tx-man" } else { "tx-vo tx-nhung" };
@@ -29,6 +34,11 @@ pub fn TrinhXem(
                     <div class="tx-bar">
                         <A href=href attr:class="tx-dong">"✕ Đóng"</A>
                         <span class="tx-ten" title=t1>{t2}</span>
+                        {nut_tai.map(|href| view! {
+                            <TheoQuyen feature=quyen_tai>
+                                <a class="tx-dong tx-tai" rel="external" download="" href=href.clone()>"Tải file ⬇"</a>
+                            </TheoQuyen>
+                        })}
                     </div>
                 }
             })}

@@ -58,6 +58,10 @@ pub const DATASET_TICKETS: &str = "suachua";
 /// Mã bộ số liệu Năng Lượng trong nhật ký (file nào, kỳ nào nằm ở bộ lọc).
 pub const DATASET_ENERGY: &str = "nangluong";
 
+/// Lịch tiệc tháng / tuần và Danh sách hồ sơ trong nhật ký (tháng, tuần, bộ lọc nằm ở bộ lọc).
+pub const DATASET_EVENTS: &str = "lichtiec";
+pub const DATASET_RECORDS: &str = "hoso";
+
 /// Tên hiển thị của bộ dữ liệu.
 pub fn dataset_label(code: &str) -> String {
     // Bộ dữ liệu của Sửa chữa: xuất ở trang của ứng dụng đó, không có trong trang Xuất dữ liệu (`DATASETS`)
@@ -66,6 +70,12 @@ pub fn dataset_label(code: &str) -> String {
     }
     if code == DATASET_ENERGY {
         return "Năng Lượng".to_string();
+    }
+    if code == DATASET_EVENTS {
+        return "Lịch tiệc".to_string();
+    }
+    if code == DATASET_RECORDS {
+        return "Danh sách hồ sơ".to_string();
     }
     DATASETS
         .iter()

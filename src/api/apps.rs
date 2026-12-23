@@ -92,7 +92,7 @@ pub async fn home_recent_activity() -> Result<Vec<crate::api::dashboard::RecentI
 #[server]
 pub async fn my_apps() -> Result<Vec<AppCard>, ServerFnError> {
     use crate::api::auth::require_user;
-    use crate::apps::APPS;
+    use crate::apps::{APPS, UNMANAGED_APPS};
     use crate::server::apps::{app_visible, snapshot, Who};
     use crate::server::db;
 
@@ -102,7 +102,8 @@ pub async fn my_apps() -> Result<Vec<AppCard>, ServerFnError> {
     let who = Who::of(&me);
     Ok(APPS
         .iter()
-        .filter(|a| app_visible(&snap, a.key, &who))
+        // Quét mail không phải một ứng dụng: chỉ Admin dùng, ở Nguồn dữ liệu
+        .filter(|a| !UNMANAGED_APPS.contains(&a.key) && app_visible(&snap, a.key, &who))
         .map(|a| AppCard {
             key: a.key.into(),
             name: a.name.into(),

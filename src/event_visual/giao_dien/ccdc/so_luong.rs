@@ -5,6 +5,7 @@
 
 use super::chung::*;
 use super::url_so_luong;
+use crate::components::ui::TheoQuyen;
 use crate::event_visual::api::ccdc::*;
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
@@ -91,7 +92,7 @@ pub fn TheSoLuong(v: CcdcView, children: Children) -> impl IntoView {
         v.bo_phan_chon.iter().find(|b| b.ma == v.bo_phan).map(|b| b.ten.clone()).unwrap_or_default()
     };
 
-    // Xuất
+    // Xuất (quyền "Xuất file" của Lịch tiệc)
     let dang_xuat = RwSignal::new(false);
     let loi_xuat = RwSignal::new(None::<String>);
     let q_xuat = CcdcQuery { tiec: v.tiec_chon.map(|id| vec![id]), ..base.clone() };
@@ -192,15 +193,17 @@ pub fn TheSoLuong(v: CcdcView, children: Children) -> impl IntoView {
                     {bo_phan_opts}
                 </select>
             </label>
+            <TheoQuyen feature="events.export">
             <div class="ml-auto flex items-center gap-1 rounded-[10px] border border-ui-line-strong bg-ui-surface p-1 text-sm">
                 <span class="px-2 text-ui-muted max-md:hidden">"Xuất"</span>
-                <button type="button" class="min-h-8 cursor-pointer rounded-md bg-ui-chip px-3 font-semibold text-ui-accent disabled:opacity-50" on:click=xuat_excel disabled=move || dang_xuat.get()>
+                <button type="button" class="min-h-8 cursor-pointer rounded-md bg-ui-chip px-3 font-semibold text-ui-accent disabled:opacity-50" on:click=xuat_excel.clone() disabled=move || dang_xuat.get()>
                     "Excel"
                 </button>
-                <button type="button" class="min-h-8 cursor-pointer rounded-md bg-ui-chip px-3 font-semibold text-ui-accent" on:click=xuat_pdf>
+                <button type="button" class="min-h-8 cursor-pointer rounded-md bg-ui-chip px-3 font-semibold text-ui-accent" on:click=xuat_pdf.clone()>
                     "PDF"
                 </button>
             </div>
+            </TheoQuyen>
         </div>
         {move || loi_xuat.get().map(|e| view! { <p class="m-0 text-sm text-ui-danger">{e}</p> })}
         </div>

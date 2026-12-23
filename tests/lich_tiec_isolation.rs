@@ -12,7 +12,7 @@ const DOORS: [&str; 6] = ["api", "pages", "ui", "http", "sync", "khoi_dong"];
 
 /// Phần còn lại của ứng dụng mà gói Lịch tiệc được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 16] = [
+const ALLOWED_OUTWARD: [&str; 18] = [
     "server::databases", // nhóm dữ liệu nằm ở database nào + quyền ghi (chỉ xem khi đang chuyển dữ liệu, Cài đặt › D)
     "api::auth",         // người dùng của yêu cầu hiện tại
     "api::sheet_sync",   // kiểu kết quả xem trước đồng bộ Google Sheet
@@ -21,6 +21,8 @@ const ALLOWED_OUTWARD: [&str; 16] = [
     "components::format",
     "components::ui",    // viên gạch dùng chung: LoadError/errors_visible (lỗi tải chỉ Admin thấy, TASK-132)
     "state::UserContext", // người dùng hiện tại để quyết định có hiện lỗi tải không (TASK-132)
+    "api::export",       // định dạng file xuất dùng chung (Xuất Excel · CSV)
+    "server::export",    // tạo file Excel / CSV và ghi nhật ký xuất
     "server::auth",      // đọc phiên đăng nhập cho đường dẫn PDF
     "server::db",        // kết nối cơ sở dữ liệu
     "server::sheet_sources", // khai báo nguồn Google Sheet

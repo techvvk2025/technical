@@ -57,6 +57,12 @@ impl Quyen {
         self.admin || (self.bo_phan.is_some() && (self.truong || self.duoc_sua))
     }
 
+    /// Bỏ mọi quyền sửa (Admin giữ nguyên).
+    pub fn chi_xem(&mut self) {
+        self.truong = false;
+        self.duoc_sua = false;
+    }
+
     /// Chọn / bỏ người được sửa của bộ phận `id`.
     pub fn chon_nguoi(&self, id: Uuid) -> bool {
         self.admin || (self.truong && self.bo_phan.as_ref().is_some_and(|b| b.id == id))
@@ -125,8 +131,10 @@ mod tests {
         assert!(nguoi_sua.sua("KT") && !nguoi_sua.sua("FB") && nguoi_sua.sua_sanh());
         assert!(!nguoi_sua.chon_nguoi(bp("KT").id));
 
-        let truong = Quyen { truong: true, ..thanh_vien };
+        let mut truong = Quyen { truong: true, ..thanh_vien };
         assert!(truong.sua("KT") && !truong.sua("FB"));
         assert!(truong.chon_nguoi(bp("KT").id) && !truong.chon_nguoi(bp("KIT").id));
+        truong.chi_xem();
+        assert!(truong.xem_ma("KT") && !truong.sua("KT") && !truong.sua_sanh() && !truong.chon_nguoi(bp("KT").id));
     }
 }

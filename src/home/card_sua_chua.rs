@@ -15,7 +15,7 @@ const SCOPE: &str = "Đang mở";
 pub type Data = Resource<Result<Option<RepairSummary>, ServerFnError>>;
 
 /// Feature key that lets the user see this card (checked by `HomePage` and by the fetcher below).
-pub const FEATURE: &str = "suachua.view";
+pub const FEATURE: &str = "suachua.overview";
 
 /// Data handle of the card. Must be created in the `HomePage` body, never inside a `Suspend` (hydrate rule, TASK-157):
 /// a Resource built after an `.await` takes its shared-context id at a moment that differs between SSR and hydrate.
@@ -57,7 +57,7 @@ pub fn RepairsCard(data: Data) -> impl IntoView {
                         </CardFrame>
                     }
                     .into_any(),
-                    // Not allowed to use suachua.view: no card
+                    // Not allowed to use suachua.overview: no card
                     Ok(None) => ().into_any(),
                     Err(_) => {
                         let show = errors_visible(user).await;

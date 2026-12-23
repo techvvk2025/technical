@@ -27,6 +27,16 @@ impl Dataset {
             Dataset::Repairs => "repairs",
         }
     }
+    /// Quyền xem trang của bộ dữ liệu: xuất đi kèm quyền xem (E1).
+    fn view_feature(self) -> &'static str {
+        match self {
+            Dataset::Equipment => "maintenance.equipment_view",
+            Dataset::Annual => "maintenance.annual_view",
+            Dataset::Monthly => "maintenance.monthly_view",
+            Dataset::History => "maintenance.history_view",
+            Dataset::Repairs => "maintenance.repairs",
+        }
+    }
 }
 pub async fn equipment(headers: HeaderMap, Query(p): Query<ExportParams>) -> Response {
     respond(headers, Dataset::Equipment, p).await
@@ -141,6 +151,12 @@ async fn respond(headers: HeaderMap, dataset: Dataset, mut p: ExportParams) -> R
         },
         None => return text_error(StatusCode::UNAUTHORIZED, "Bạn cần đăng nhập để tải dữ liệu."),
     };
+
+    match crate::api::auth::feature_allowed(&user, dataset.view_feature()).await {
+        Ok(true) => {}
+        Ok(false) => return text_error(StatusCode::FORBIDDEN, "Bạn không được xem danh sách này."),
+        Err(_) => return text_error(StatusCode::INTERNAL_SERVER_ERROR, "Lỗi hệ thống, vui lòng thử lại sau."),
+    }
 
     let xlsx = match p.format.as_str() {
         "csv" => false,

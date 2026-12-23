@@ -10,6 +10,7 @@ use leptos_router::components::A;
 use leptos_router::hooks::use_params_map;
 use super::khung::{Protected, err_text};
 use self::so_do::StageDrawing;
+use crate::components::ui::TheoQuyen;
 
 // ---------------------------------------------------------------- Mô phỏng sân khấu
 
@@ -87,9 +88,11 @@ fn StageBody(v: StageView) -> impl IntoView {
     let gap = v.skew.as_ref().and(v.gap.clone());
     let layout_btn = v.has_layout.then(|| {
         view! {
-            <A href=format!("/events/{}/xem-layout", v.id) attr:class="btn sim">
-                "Xem file layout ▸"
-            </A>
+            <TheoQuyen feature="events.beo">
+                <A href=format!("/events/{}/xem-layout", v.id) attr:class="btn sim">
+                    "Xem file layout ▸"
+                </A>
+            </TheoQuyen>
         }
     });
     view! {

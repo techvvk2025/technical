@@ -95,10 +95,8 @@ fn AppGrid(list: Vec<AppCard>) -> impl IntoView {
         }
         .into_any();
     }
-    // The mail scan card is not a hub app (it lives under Nguồn dữ liệu in Quản trị).
     let cards = list
         .into_iter()
-        .filter(|a| a.key != "mail")
         .map(|a| {
             view! {
                 <A

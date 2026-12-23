@@ -1,7 +1,7 @@
-//! Khối đầu trang Lịch tiệc tháng: tiêu đề, ‹ tháng ▾ ›, tổng số tiệc/khách, nút Hôm nay.
-//! Chỗ nút Xuất (Excel · CSV) của bản mẫu để trống cho TASK-251 (thêm một phần tử con vào nhóm bên phải).
+//! Khối đầu trang Lịch tiệc tháng: tiêu đề, ‹ tháng ▾ ›, tổng số tiệc/khách, nút Hôm nay, nút Xuất (Excel · CSV).
 
 use super::super::chung::thousands;
+use crate::components::ui::ExportButtons;
 use crate::event_visual::api::*;
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
@@ -68,6 +68,9 @@ pub(super) fn DauTrang(month: MonthView, sel: RwSignal<u32>, today_day: Option<u
                     >
                         "Hôm nay"
                     </button>
+                </div>
+                <div class="max-md:order-4 max-md:ml-auto md:order-4">
+                    <ExportButtons query=format!("loai=thang&y={year}&m={mon}") feature="events.export" path="/events/xuat"/>
                 </div>
             </div>
         </header>

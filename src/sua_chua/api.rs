@@ -422,22 +422,22 @@ pub struct RepairOverview {
     pub new_rows: Vec<crate::components::ui::OverviewRow>,
 }
 
-/// `None` = không được dùng `suachua.view`. `ky`, `nam` lấy nguyên từ địa chỉ trang.
+/// `None` = không được dùng `suachua.overview`. `ky`, `nam` lấy nguyên từ địa chỉ trang.
 #[server(name = GetSuachuaOverview, prefix = "/api/suachua")]
 pub async fn suachua_overview(ky: Option<String>, nam: Option<i32>) -> Result<Option<RepairOverview>, ServerFnError> {
     let user = crate::sua_chua::server::auth::viewer().await?;
-    if !crate::api::auth::feature_allowed(&user, "suachua.view").await? {
+    if !crate::api::auth::feature_allowed(&user, "suachua.overview").await? {
         return Ok(None);
     }
     crate::sua_chua::server::service::overview(&user, ky, nam).await.map(Some)
 }
 
-/// Home card MAINTENANCE REQUIRED. `None` = the user may not use `suachua.view` (card hidden).
+/// Home card MAINTENANCE REQUIRED. `None` = the user may not use `suachua.overview` (card hidden).
 #[server(prefix = "/api/suachua")]
 pub async fn suachua_summary() -> Result<Option<RepairSummary>, ServerFnError> {
     let user = crate::sua_chua::server::auth::viewer().await?;
     // Called during SSR the HTTP guard does not run: check the feature here too.
-    if !crate::api::auth::feature_allowed(&user, "suachua.view").await? {
+    if !crate::api::auth::feature_allowed(&user, "suachua.overview").await? {
         return Ok(None);
     }
     crate::sua_chua::server::service::summary(&user).await.map(Some)

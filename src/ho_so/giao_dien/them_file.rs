@@ -53,7 +53,8 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
     let today_iso = Ymd::parse(&o.today).map(|d| d.iso()).unwrap_or_default();
     let preselect = o.items.iter().any(|i| i.key == init).then(|| init.clone()).unwrap_or_default();
 
-    let tab = RwSignal::new(if o.items.is_empty() { "new" } else { "renew" });
+    let (can_renew, can_new) = (o.can_renew, o.can_new);
+    let tab = RwSignal::new(if can_new && (o.items.is_empty() || !can_renew) { "new" } else { "renew" });
     let item_key = RwSignal::new(preselect);
     let file: StoredValue<Option<upload::Picked>, LocalStorage> = StoredValue::new_local(None);
     let file_info = RwSignal::new(None::<(String, f64)>);
@@ -205,12 +206,16 @@ fn AddForm(o: AddOptions, init: String, on_close: Callback<()>, on_saved: Callba
 
     view! {
         <div class="hs-tabs">
-            <button type="button" class=move || format!("hs-tab{}", if tab.get() == "renew" { " on" } else { "" }) on:click=move |_| tab.set("renew")>
-                "Gia hạn / thêm file"
-            </button>
-            <button type="button" class=move || format!("hs-tab{}", if tab.get() == "new" { " on" } else { "" }) on:click=move |_| tab.set("new")>
-                "Hạng mục mới"
-            </button>
+            {can_renew.then(|| view! {
+                <button type="button" class=move || format!("hs-tab{}", if tab.get() == "renew" { " on" } else { "" }) on:click=move |_| tab.set("renew")>
+                    "Gia hạn / thêm file"
+                </button>
+            })}
+            {can_new.then(|| view! {
+                <button type="button" class=move || format!("hs-tab{}", if tab.get() == "new" { " on" } else { "" }) on:click=move |_| tab.set("new")>
+                    "Hạng mục mới"
+                </button>
+            })}
         </div>
         <div class="hs-fg">
             {move || if tab.get() == "renew" {

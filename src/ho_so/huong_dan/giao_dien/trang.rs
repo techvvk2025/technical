@@ -45,7 +45,7 @@ fn Inner() -> impl IntoView {
 fn Body(v: HdView, open: RwSignal<Option<Mo>>) -> impl IntoView {
     let features = expect_context::<FeaturesContext>();
     let can_add = v.can_add;
-    let show_add = move || can_add && feature_visible(features, Some("hoso.add"));
+    let show_add = move || can_add && feature_visible(features, Some("hoso.guide_add"));
     let group = RwSignal::new(String::new());
     let device = RwSignal::new(String::new());
     let q = RwSignal::new(String::new());

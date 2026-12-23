@@ -7,6 +7,7 @@ use leptos_router::hooks::{use_params_map, use_query_map};
 use super::khung::{Protected, err_text};
 use super::chung::carry_query;
 use super::ky_thuat::TechnicalField;
+use crate::components::ui::TheoQuyen;
 
 // ---------------------------------------------------------------- Đăng nhập
 
@@ -109,7 +110,9 @@ fn EventView(e: EventDetail) -> impl IntoView {
     let when_desk = when.clone();
     let beo_href = format!("/events/{}/xem-beo{}", e.id, carry);
     let layout_href = format!("/events/{}/xem-layout{}", e.id, carry);
+    let (beo_desk, layout_desk) = (beo_href.clone(), layout_href.clone());
     let stage_href = format!("/events/{}/stage", e.id);
+    let stage_desk = stage_href.clone();
     view! {
         // Điện thoại: đầu trang giữ cố định khi cuộn (tên tiệc; quay lại · thời gian; các nút mở thẻ).
         // Chỉ đổi chỗ hiển thị, cùng đường dẫn và điều kiện hiện nút như bản máy tính bên dưới.
@@ -123,20 +126,26 @@ fn EventView(e: EventDetail) -> impl IntoView {
                 {e.has_pdf
                     .then(|| {
                         view! {
+                            <TheoQuyen feature="events.beo">
                             <A href=beo_href.clone() attr:class="btn sim">
                                 "Chi tiết BEO ▸"
                             </A>
+                            </TheoQuyen>
                         }
                     })}
-                <A href=stage_href attr:class="btn sim">
+                <TheoQuyen feature="events.stage">
+                <A href=stage_href.clone() attr:class="btn sim">
                     "Mô phỏng sân khấu ▸"
                 </A>
+                </TheoQuyen>
                 {e.has_layout
                     .then(|| {
                         view! {
+                            <TheoQuyen feature="events.beo">
                             <A href=layout_href.clone() attr:class="btn sim">
                                 "Xem layout ▸"
                             </A>
+                            </TheoQuyen>
                         }
                     })}
             </div>
@@ -160,9 +169,11 @@ fn EventView(e: EventDetail) -> impl IntoView {
             <div class="head-actions">
                 {if e.has_pdf {
                     view! {
-                        <A href=beo_href attr:class="btn sim">
+                        <TheoQuyen feature="events.beo">
+                        <A href=beo_desk.clone() attr:class="btn sim">
                             "Chi tiết BEO ▸"
                         </A>
+                        </TheoQuyen>
                     }
                         .into_any()
                 } else {
@@ -176,15 +187,19 @@ fn EventView(e: EventDetail) -> impl IntoView {
                 {e.has_layout
                     .then(|| {
                         view! {
-                            <A href=layout_href attr:class="btn sim">
+                            <TheoQuyen feature="events.beo">
+                            <A href=layout_desk.clone() attr:class="btn sim">
                                 "Xem layout ▸"
                             </A>
+                            </TheoQuyen>
                         }
                     })}
                 // Bản vẽ: ba nút cùng một hàng (Chi tiết BEO · Xem layout · Mô phỏng sân khấu), không để trong mục Kỹ thuật.
-                <A href=format!("/events/{}/stage", e.id) attr:class="btn sim">
+                <TheoQuyen feature="events.stage">
+                <A href=stage_desk.clone() attr:class="btn sim">
                     "Mô phỏng sân khấu ▸"
                 </A>
+                </TheoQuyen>
             </div>
         </div>
         <div class="grid">

@@ -1,7 +1,6 @@
 use crate::event_visual::api::UserInfo;
 use axum::http::HeaderMap;
 use leptos::prelude::ServerFnError;
-use sqlx::PgPool;
 
 fn map_user(user: crate::server::auth::users::AuthUser) -> UserInfo {
     UserInfo {
@@ -34,13 +33,9 @@ pub async fn require_admin() -> Result<UserInfo, ServerFnError> {
     Ok(user)
 }
 
-/// Kiểm tra phiên cho endpoint tải PDF, dùng chung bảng sessions UUID.
-pub async fn session_ok(_pool: &PgPool, headers: &HeaderMap) -> bool {
-    let Some(token) = crate::server::auth::http::session_token(headers) else {
-        return false;
-    };
-    crate::server::auth::session::lookup(crate::server::db::pool(), &token)
-        .await
-        .map(|u| u.is_some())
-        .unwrap_or(false)
+/// Người dùng của một yêu cầu HTTP thuần (xem / tải PDF, xuất file). `None` = chưa đăng nhập, phiên hết hạn hoặc còn mật khẩu tạm.
+pub async fn http_user(headers: &HeaderMap) -> Option<crate::server::auth::users::AuthUser> {
+    let token = crate::server::auth::http::session_token(headers)?;
+    let user = crate::server::auth::session::lookup(crate::server::db::pool(), &token).await.ok()??;
+    (!user.must_change_password).then_some(user)
 }

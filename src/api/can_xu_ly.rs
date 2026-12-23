@@ -30,7 +30,7 @@ pub const TODO_APPS: &[TodoApp] = &[
     TodoApp {
         key: "events",
         name: "Lịch tiệc",
-        feature: "events.week",
+        feature: "events.month",
         kinds: &[("events.stage", "Cần kiểm tra sân khấu", true), ("events.no_beo", "Chưa có BEO", false)],
     },
     TodoApp {

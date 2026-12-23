@@ -5,6 +5,7 @@ use crate::event_visual::api::*;
 use leptos_router::hooks::use_query_map;
 use super::khung::{Protected, err_text};
 use super::khoi_ngay::DayBlock;
+use crate::components::ui::ExportButtons;
 
 // ---------------------------------------------------------------- Lịch Tuần
 
@@ -64,6 +65,7 @@ fn WeekBody(w: BeoWeek) -> impl IntoView {
             </div>
             <a href="/events/week" class="lt-btn">"Hôm nay"</a>
             <span class="lt-n">{format!("{} phiếu", w.total)}</span>
+            <span class="lt-xuat"><ExportButtons query=format!("loai=tuan&y={year}&w={week}") feature="events.export" path="/events/xuat"/></span>
         </header>
         {body}
     }

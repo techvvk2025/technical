@@ -350,3 +350,69 @@ async fn tach_quyen_sua_chua_chep_cai_dat_cu() {
         assert_eq!(overrides(&pool, k).await, overrides(&pool, "suachua.handle").await, "{k}");
     }
 }
+
+/// Migration 0041: Lịch tiệc, Hồ sơ, Tổng quan MAINTENANCE REQUIRED chép đúng quyền cũ; "Xem phiếu BEO / layout" chỉ chép phần
+/// đang có hiệu lực của events.pdf (bộ phận), chạy lại không đổi gì.
+#[tokio::test]
+async fn tach_quyen_tiec_ho_so_chep_cai_dat_cu() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("Bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    const SQL: &str = include_str!("../migrations/0041_tach_quyen_tiec_ho_so.sql");
+    let pool = fresh(&url).await;
+    let (admin, _) = user(&pool, "boss", "ADMIN").await;
+    let (vi, _) = user(&pool, "view1", "VIEWER").await;
+    let kt = Uuid::from_u128(0xA1);
+    sqlx::query("INSERT INTO departments (id, name, code) VALUES ($1, 'KT', 'KT')").bind(kt).execute(&pool).await.unwrap();
+    sqlx::query("DELETE FROM feature_settings").execute(&pool).await.unwrap();
+    sqlx::query(
+        "INSERT INTO feature_settings (feature_key, enabled, allowed_roles, allowed_departments, updated_by) VALUES \
+         ('events.week', true, '{ADMIN,EDITOR}', $1, $2), ('events.ccdc', true, '{ADMIN,EDITOR,VIEWER}', $1, $2), \
+         ('events.match', true, '{ADMIN}', NULL, $2), ('events.pdf', false, '{}', $1, $2), \
+         ('hoso.view', false, '{ADMIN,EDITOR,VIEWER}', NULL, $2), ('hoso.add', true, '{ADMIN}', $1, $2), \
+         ('suachua.view', true, '{ADMIN,EDITOR}', NULL, $2)",
+    )
+    .bind(vec![kt])
+    .bind(admin)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO feature_user_overrides (feature_key, user_id, mode, reason, updated_by) VALUES \
+         ('events.week', $1, 'SHOW', 'Cần xem lịch', $2), ('events.pdf', $1, 'HIDE', 'cũ', $2)",
+    )
+    .bind(vi)
+    .bind(admin)
+    .execute(&pool)
+    .await
+    .unwrap();
+    for _ in 0..2 {
+        sqlx::raw_sql(SQL).execute(&pool).await.unwrap();
+    }
+    for (old, new) in [
+        ("suachua.view", "suachua.overview"),
+        ("events.week", "events.overview"),
+        ("events.week", "events.month"),
+        ("events.week", "events.export"),
+        ("events.match", "events.match_pick"),
+        ("events.ccdc", "events.ccdc_edit"),
+        ("hoso.view", "hoso.overview"),
+        ("hoso.view", "hoso.detail"),
+        ("hoso.view", "hoso.guide"),
+        ("hoso.view", "hoso.export"),
+        ("hoso.add", "hoso.add_new"),
+        ("hoso.add", "hoso.guide_add"),
+    ] {
+        assert_eq!(setting(&pool, new).await, setting(&pool, old).await, "{new}");
+        assert!(FEATURES.iter().any(|f| f.key == new), "{new}");
+    }
+    for new in ["events.beo", "events.beo_download"] {
+        let (enabled, roles, departments): (bool, Vec<String>, Option<Vec<Uuid>>) =
+            sqlx::query_as("SELECT enabled, allowed_roles, allowed_departments FROM feature_settings WHERE feature_key = $1").bind(new).fetch_one(&pool).await.unwrap();
+        assert!(enabled, "{new}");
+        assert_eq!((roles.len(), departments), (3, Some(vec![kt])), "{new}: Người theo dõi cũng xem và tải được");
+    }
+    let over: Vec<String> = sqlx::query_scalar("SELECT feature_key FROM feature_user_overrides WHERE user_id = $1 ORDER BY 1").bind(vi).fetch_all(&pool).await.unwrap();
+    assert_eq!(over, ["events.export", "events.month", "events.overview", "events.pdf", "events.week"], "ngoại lệ cũ của events.pdf không chép sang events.beo");
+}

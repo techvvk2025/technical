@@ -36,5 +36,6 @@ pub mod ui {
 #[cfg(feature = "ssr")]
 pub mod http {
     pub use super::server::http::{add_handler, file_handler};
+    pub use super::server::xuat_file::export_handler;
     pub use super::huong_dan::server::add_handler as huong_dan_add_handler;
 }

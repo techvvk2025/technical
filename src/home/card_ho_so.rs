@@ -14,7 +14,7 @@ const SCOPE: &str = "Hiện tại";
 pub type Data = Resource<Result<Option<RecordsSummary>, ServerFnError>>;
 
 /// Feature key that lets the user see this card (checked by `HomePage` and by the fetcher below).
-pub const FEATURE: &str = "hoso.view";
+pub const FEATURE: &str = "hoso.overview";
 
 /// Data handle of the card. Must be created in the `HomePage` body, never inside a `Suspend` (hydrate rule, TASK-157):
 /// a Resource built after an `.await` takes its shared-context id at a moment that differs between SSR and hydrate.
@@ -65,7 +65,7 @@ pub fn RecordsCard(data: Data) -> impl IntoView {
                         </CardFrame>
                     }
                     .into_any(),
-                    // Not allowed to use hoso.view: no card
+                    // Not allowed to use hoso.overview: no card
                     Ok(None) => ().into_any(),
                     Err(_) => {
                         let show = errors_visible(user).await;
