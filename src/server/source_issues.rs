@@ -95,6 +95,7 @@ pub fn target_of(kind: &str) -> Option<SyncTarget> {
         "maintenance_log" => Some(SyncTarget::MaintenanceLog),
         "repair_log" => Some(SyncTarget::RepairLog),
         "banquet" => Some(SyncTarget::Banquet),
+        k if crate::nang_luong::cot::la_nang_luong(k) => Some(SyncTarget::NangLuong),
         _ => None,
     }
 }

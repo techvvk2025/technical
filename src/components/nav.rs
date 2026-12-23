@@ -12,7 +12,7 @@ pub struct Section {
 }
 
 /// Main menu. Edit labels here; do not change `href`.
-pub const SECTIONS: [Section; 6] = [
+pub const SECTIONS: [Section; 7] = [
     Section { label: "TRANG CHỦ", href: "/", admin_only: false, app: None, icon: IconKind::Home },
     Section { label: "BẢO TRÌ", href: "/bao-tri/tong-quan", admin_only: false, app: Some("maintenance"), icon: IconKind::Equipment },
     // Thẻ chính riêng (báo sửa thiết bị/cơ sở vật chất, xử lý, kết quả), trang riêng /sua-chua; tên hiển thị = hằng số SUACHUA_NAME.
@@ -21,6 +21,7 @@ pub const SECTIONS: [Section; 6] = [
     // Bấm LỊCH TIỆC mở Lịch tuần (người dùng chọn 20/12/2026).
     Section { label: "LỊCH TIỆC", href: "/events/week", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
     Section { label: "HỒ SƠ", href: "/ho-so/tong-quan", admin_only: false, app: Some("hoso"), icon: IconKind::Folder },
+    Section { label: "NĂNG LƯỢNG", href: "/nang-luong/tong-quan", admin_only: false, app: Some("nangluong"), icon: IconKind::Energy },
     // Quản trị = Cài đặt (phần lõi, luôn có). Mọi người thấy mục này; mục con theo vai trò (xem `sub_items_for`).
     Section { label: "QUẢN TRỊ", href: "/settings", admin_only: false, app: None, icon: IconKind::Settings },
 ];
@@ -31,7 +32,7 @@ pub struct SubItem {
 }
 
 /// Vị trí mục QUẢN TRỊ trong `SECTIONS` (mục cuối).
-pub const SETTINGS_SECTION: usize = 5;
+pub const SETTINGS_SECTION: usize = 6;
 
 /// Sub menu shown under BẢO TRÌ.
 pub const MAINTENANCE_SUB: [SubItem; 6] = [
@@ -62,6 +63,16 @@ pub const HOSO_SUB: [SubItem; 3] = [
     SubItem { label: "Tổng quan", href: HOSO_OVERVIEW_HREF },
     SubItem { label: "Danh sách hồ sơ", href: "/ho-so" },
     SubItem { label: "Hướng dẫn vận hành", href: HOSO_GUIDE_HREF },
+];
+
+/// Sub menu shown under NĂNG LƯỢNG (thứ tự người dùng chốt 16/12/2026).
+pub const NANGLUONG_SUB: [SubItem; 6] = [
+    SubItem { label: "Tổng quan", href: "/nang-luong/tong-quan" },
+    SubItem { label: "Điện", href: "/nang-luong/dien" },
+    SubItem { label: "Nước thủy cục", href: "/nang-luong/nuoc-thuy-cuc" },
+    SubItem { label: "Điện W Cafe", href: "/nang-luong/dien-w-cafe" },
+    SubItem { label: "Nước thải", href: "/nang-luong/nuoc-thai" },
+    SubItem { label: "Chỉ số điện tòa nhà", href: "/nang-luong/chi-so-dien-toa-nha" },
 ];
 
 /// Trang Hướng dẫn vận hành nằm dưới `/ho-so`: mục "Danh sách hồ sơ" không sáng khi đang ở trang này.
@@ -137,6 +148,9 @@ pub fn active_section(path: &str) -> Option<usize> {
     if is_active(p, "/ho-so") {
         return Some(4);
     }
+    if is_active(p, "/nang-luong") {
+        return Some(5);
+    }
     if is_active(p, "/events") {
         return Some(3);
     }
@@ -160,6 +174,7 @@ pub fn sub_items(section: Option<usize>) -> &'static [SubItem] {
         Some(2) => &SUACHUA_SUB,
         Some(3) => &EVENTS_SUB,
         Some(4) => &HOSO_SUB,
+        Some(5) => &NANGLUONG_SUB,
         Some(SETTINGS_SECTION) => &SETTINGS_TABS,
         _ => &[],
     }
@@ -281,6 +296,15 @@ mod tests {
         for p in ["/ho-so/huong-dan", "/ho-so/huong-dan/xem/ABCDEFGHIJ"] {
             assert!(!sub_item_active(p, None, list) && sub_item_active(p, None, guide), "{p}");
             assert_eq!(active_section(p), Some(4), "{p}");
+        }
+    }
+
+    #[test]
+    fn energy_sub_menu_lights_exactly_one_item() {
+        assert_eq!(SECTIONS[5].label, "NĂNG LƯỢNG");
+        for it in &NANGLUONG_SUB {
+            assert_eq!(active_section(it.href), Some(5), "{}", it.href);
+            assert_eq!(NANGLUONG_SUB.iter().filter(|s| sub_item_active(it.href, None, s)).count(), 1, "{}", it.href);
         }
     }
 

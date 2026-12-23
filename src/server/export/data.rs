@@ -94,6 +94,7 @@ pub async fn equipment(pool: &PgPool, p: &ExportParams) -> Result<Table, ExportE
             .collect(),
         widths: vec![14.0, 48.0, 16.0, 30.0, 22.0, 18.0, 18.0],
         centered_from: None,
+        number_cols: Vec::new(),
     })
 }
 
@@ -139,6 +140,7 @@ pub async fn annual(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table,
         rows: body,
         widths,
         centered_from: Some(6),
+        number_cols: Vec::new(),
     })
 }
 
@@ -188,6 +190,7 @@ pub async fn monthly(pool: &PgPool, year: i32, month: i32, p: &ExportParams) -> 
         rows: body,
         widths,
         centered_from: Some(5),
+        number_cols: Vec::new(),
     })
 }
 
@@ -266,6 +269,7 @@ pub async fn history(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table
         rows: body,
         widths: vec![14.0, 14.0, 40.0, 16.0, 18.0, 14.0, 50.0, 22.0, 22.0, 30.0, 14.0, 14.0],
         centered_from: None,
+        number_cols: Vec::new(),
     })
 }
 
@@ -346,5 +350,6 @@ pub async fn repairs(pool: &PgPool, year: i32, p: &ExportParams) -> Result<Table
         rows: body,
         widths: vec![14.0, 14.0, 40.0, 24.0, 18.0, 16.0, 36.0, 30.0, 36.0, 22.0, 14.0, 14.0, 20.0, 30.0],
         centered_from: None,
+        number_cols: Vec::new(),
     })
 }

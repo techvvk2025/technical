@@ -7,7 +7,7 @@
 //! - Update 1 of a group that existed before `migrations_nhom/` (tiec, ho_so: tables made by `migrations/`) is the
 //!   structure the group had when this started: its file holds only comments and nothing runs; it is recorded only when
 //!   the database holding the group has every table of the group (missing table = error).
-//! - Update 1 of a NEW group (kho_cc_dc, user choice 11a) makes the tables: the file runs like any other update
+//! - Update 1 of a NEW group (kho_cc_dc, so_lieu_nang_luong; user choice 11a) makes the tables: the file runs like any other update
 //!   (`is_comment_only` tells the two kinds apart; test `bundled_files_are_well_formed`).
 //! - Startup (`run_all`, after `routing::load`): on the database HOLDING each group, the updates not run yet run in
 //!   order, each in its own transaction together with its row in `_nhom_migrations`; updates already run must have the
@@ -311,18 +311,20 @@ mod tests {
     }
 
     /// Every folder is a movable group, numbers run 1, 2, 3… with no gap. Update 1 holds only comments for the groups
-    /// whose tables `migrations/` made (tiec, ho_so); for a new group (kho_cc_dc) the update files together create every table of the group.
+    /// whose tables `migrations/` made (tiec, ho_so); for a new group (`NEW_GROUPS`) the update files together create every table of the group.
+    const NEW_GROUPS: [&str; 2] = ["kho_cc_dc", "so_lieu_nang_luong"];
+
     #[test]
     fn bundled_files_are_well_formed() {
         let codes = groups_with_updates();
-        assert!(codes.contains(&"tiec") && codes.contains(&"ho_so") && codes.contains(&"kho_cc_dc"), "{codes:?}");
+        assert!(codes.contains(&"tiec") && codes.contains(&"ho_so") && NEW_GROUPS.iter().all(|g| codes.contains(g)), "{codes:?}");
         for code in codes {
             assert!(group(code).is_some(), "migrations_nhom/{code}: không có nhóm này trong GROUPS");
             let list = bundled_for(code).unwrap();
             let versions: Vec<i64> = list.iter().map(|m| m.version).collect();
             assert_eq!(versions, (1..=list.len() as i64).collect::<Vec<_>>(), "nhóm {code}: số bản cập nhật phải liên tục từ 1");
             let first = &list[0].sql;
-            if code != "kho_cc_dc" {
+            if !NEW_GROUPS.contains(&code) {
                 assert!(is_comment_only(first), "nhóm {code}: file 0001 chỉ được có chú thích");
             } else {
                 // nhóm mới: các file cập nhật (0001 và các bản sau) cùng nhau tạo đủ mọi bảng của nhóm
@@ -363,6 +365,8 @@ mod tests {
             }
             checked += 1;
             let sql = std::fs::read_to_string(&f).unwrap().to_lowercase();
+            // `'equipment'` alone in quotes is a value (sheet_sources.kind), not the table
+            let sql = tables.iter().fold(sql, |s, t| s.replace(&format!("'{t}'"), "''"));
             let words: BTreeSet<&str> = sql.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).collect();
             let hit: Vec<_> = tables.iter().filter(|t| words.contains(**t)).collect();
             assert!(hit.is_empty(), "{name} nhắc tới bảng của nhóm có migrations_nhom/: {hit:?}. Viết vào migrations_nhom/<mã nhóm>/ thay vì migrations/.");

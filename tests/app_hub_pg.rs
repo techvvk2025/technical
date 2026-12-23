@@ -60,7 +60,7 @@ async fn app_hub_toggles_apps_independently() {
 
     apps::ensure_defaults(&pool).await.unwrap();
     let map = apps::settings(&pool).await.unwrap();
-    assert_eq!(map.len(), 5);
+    assert_eq!(map.len(), 6);
     assert!(map.values().all(|s| s.enabled));
     assert_eq!(map["mail"].allowed_roles, vec!["ADMIN".to_string()], "Quét mail mặc định chỉ dành cho quản trị viên");
 
@@ -96,6 +96,9 @@ async fn app_hub_toggles_apps_independently() {
         .route("/sua-chua/anh", post(ok))
         .route("/sua-chua/anh/{id}", get(ok))
         .route("/api/suachua/suachua_list123", post(ok))
+        .route("/nang-luong/dien", get(ok))
+        .route("/nang-luong/xuat", get(ok))
+        .route("/api/nangluong/nangluong_dien123", post(ok))
         .layer(middleware::from_fn(guard));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -115,6 +118,11 @@ async fn app_hub_toggles_apps_independently() {
     for p in apis {
         assert_eq!(c.status("POST", p, &viewer_tok).await.0, 200, "{p}");
     }
+    // Năng Lượng: mặc định ai cũng xem và xuất được (đồng bộ: hàm tự kiểm Admin, dong_bo.rs::bam_tay)
+    for p in ["/nang-luong/dien", "/nang-luong/xuat"] {
+        assert_eq!(c.status("GET", p, &viewer_tok).await.0, 200, "{p}");
+    }
+    assert_eq!(c.status("POST", "/api/nangluong/nangluong_dien123", &viewer_tok).await.0, 200);
     let (s, loc) = c.status("GET", "/events/admin", &viewer_tok).await;
     assert_eq!((s, loc.as_str()), (303, "/apps?app=mail&why=role"));
     assert_eq!(c.status("POST", "/api/mail/scan_mail123", &viewer_tok).await.0, 403);

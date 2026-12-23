@@ -55,11 +55,17 @@ pub async fn record(
 /// Mã bộ dữ liệu phiếu MAINTENANCE REQUIRED trong nhật ký.
 pub const DATASET_TICKETS: &str = "suachua";
 
+/// Mã bộ số liệu Năng Lượng trong nhật ký (file nào, kỳ nào nằm ở bộ lọc).
+pub const DATASET_ENERGY: &str = "nangluong";
+
 /// Tên hiển thị của bộ dữ liệu.
 pub fn dataset_label(code: &str) -> String {
     // Bộ dữ liệu của Sửa chữa: xuất ở trang của ứng dụng đó, không có trong trang Xuất dữ liệu (`DATASETS`)
     if code == DATASET_TICKETS {
         return crate::apps::SUACHUA_NAME.to_string();
+    }
+    if code == DATASET_ENERGY {
+        return "Năng Lượng".to_string();
     }
     DATASETS
         .iter()

@@ -9,6 +9,7 @@ pub mod pages;
 pub mod state;
 pub mod event_visual;
 pub mod ho_so;
+pub mod nang_luong;
 pub mod sua_chua;
 pub mod home;
 

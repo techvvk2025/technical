@@ -28,7 +28,7 @@
 
 | Việc | Ở đâu | Trạng thái |
 |---|---|---|
-| (không có việc đang làm dở) | | |
+| Ghi ngược lên Sheet + màn hình Chờ duyệt (Bảo trì, gồm xóa dòng Sheet B6, B7) | chưa mở nhánh | Người dùng 23/12/2026: "làm C sau đó làm B. phần nào chưa có thì để trống, chờ bổ sung, phần nào chốt rồi thì làm". C = Năng Lượng (xong, mục 5); B = việc này |
 
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
 
@@ -39,14 +39,16 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Xuất Excel / CSV xong (mục 5). Quyền tách riêng QT14, E5 xong (mục 5). Mục con menu xong. Còn: các câu hỏi ở cuối `sua-chua.md`.
 4. **Bảo trì** (`bao-tri.md` mục 5): xong bộ lọc có điều kiện, bỏ nhập CSV, ô ngày chung (mục 5). Còn: xóa dòng trên Sheet sau khi Admin duyệt (B6, B7), cần hỏi khóa nhận dòng, làm cùng "ghi ngược lên Sheet" (nhóm C).
 
-Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
+Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
 
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
 - Đẩy dev `main` sang repo deploy và kiểm tra Render (mục 1).
 - Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L034. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
+- Duyệt 10 điểm tự chọn Năng Lượng (`nang-luong.md`, đầu file).
 - Năng Lượng G5: cách tính "Điều kiện kiểm tra", tên cột "Chỉ số điện tòa nhà".
 - Bảo vệ khóa JSON trong repo (so nhánh cũ `banquet-source-in-settings`): (6) `classify` coi lỗi HTML 400 là `BadRange` (`src/server/sheets.rs`); (7) `.dockerignore` thêm `secrets`, `google-sa*.json`, `*service-account*.json`; (8) `.gitignore` thêm `*service-account*.json`. Người dùng chưa chọn.
+- So các nhánh cũ chưa merge với `main` (23/12/2026): `check-thiet-bi` đã có đủ trong `main`; `fix-segmented-wrap` bỏ; `fix-plan-filters-clone` không cần nữa; `task-104-sheet-sources-ui` còn đoạn README hướng dẫn khóa JSON và mẫu `.env.example` chưa có trong `main` (lỗi HTML 400 trùng ý (6)); `banquet-source-in-settings` còn 3 ý (6)–(8) ở trên.
 
 - Duyệt 9 điểm tự chọn Hồ sơ (`ho-so.md` mục 4).
 - Duyệt 3 điểm tự chọn Lịch tuần, Mô phỏng (`lich-tiec.md` mục 4, ngày 22/12/2026).
@@ -91,6 +93,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 23/12 | CHECKS-CC-DC bản điện thoại (cả 2 thẻ), thanh dưới tự cuộn tới tab đang mở. Chụp thử iPhone 13 giả lập, dữ liệu giả | nhánh `ccdc-dien-thoai` |
 | 23/12 | Trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ + mục menu; bảng 5 dòng ghi tổng số thật. 691 test qua; thử 4 tài khoản, máy tính 1366px + iPhone 13 giả lập, dữ liệu giả (Hồ sơ: số giả ở trình duyệt). Chưa thử Google thật, Render | nhánh `tong-quan-3-ung-dung` (merge commit này) |
 | 23/12 | Trang chủ: ô "Cần xử lý hôm nay" + trang cài đặt `/settings/can-xu-ly` (chỉ Admin), migration `0038`. 697 test qua; thử 4 tài khoản, máy tính 1366px + iPhone 13 giả lập, dữ liệu giả: lưu, đọc lại, bỏ hết ô tick. Chưa thử Google thật, Render | nhánh `can-xu-ly-hom-nay` (merge commit này) |
+| 23/12 | Ứng dụng Năng Lượng: đồng bộ 4 Sheet (chỉ đọc), Tổng quan, 4 trang số liệu, thẻ Trang chủ, Xuất Excel / CSV, Nguồn dữ liệu, Cài đặt ứng dụng, migration `0039` + `so_lieu_nang_luong/0001`. 717 test qua, 0 hỏng, 4 bỏ qua; thử app thật với Sheet giả, máy tính + khung iPhone, không lỗi trình duyệt; build release giới hạn 7 GB: tiến trình cao nhất 4.677 MB, gồm cache 6.450 MB, không chạm trần. Chưa thử Google thật, Render, điện thoại thật | nhánh `nang-luong` (merge commit này) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

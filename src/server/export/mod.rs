@@ -16,4 +16,6 @@ pub struct Table {
     pub widths: Vec<f64>,
     /// Các cột từ vị trí này trở đi được căn giữa (cột tháng, cột tuần).
     pub centered_from: Option<usize>,
+    /// Các cột là số: trong Excel ghi thành số (tính tổng được). Giá trị dạng "1234,5" (không ngăn hàng nghìn).
+    pub number_cols: Vec<usize>,
 }

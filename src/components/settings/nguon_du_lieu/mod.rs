@@ -16,6 +16,7 @@ mod nhan_khop_cot;
 mod nhom_nguon;
 mod o_bao_tri;
 mod o_lich_tiec;
+mod o_nang_luong;
 mod xoa_nguon;
 
 use leptos::prelude::*;
@@ -39,6 +40,7 @@ use self::form_nguon::{FormTarget, SourceFormModal};
 use self::hang_nut::HangNutApp;
 use self::o_bao_tri::OBaoTri;
 use self::o_lich_tiec::{KhungMail, OLichTiec};
+use self::o_nang_luong::ONangLuong;
 use self::xoa_nguon::DeleteSourceModal;
 
 #[component]
@@ -110,7 +112,11 @@ pub fn DataSourcesPanel() -> impl IntoView {
                         match items {
                             Ok(items) => {
                                 // Key the app of this tab uses (shown on every source row); a failed read is not "no key"
-                                let app = if tab == AppTab::LichTiec { "events" } else { "maintenance" };
+                                let app = match tab {
+                                    AppTab::LichTiec => "events",
+                                    AppTab::NangLuong => "nangluong",
+                                    _ => "maintenance",
+                                };
                                 let (share, keys_failed) = match (&key_list, &app_key_list) {
                                     (Ok(k), Ok(ak)) => (share_for(app, k, ak), false),
                                     _ => (None, true),
@@ -118,6 +124,19 @@ pub fn DataSourcesPanel() -> impl IntoView {
                                 if tab == AppTab::LichTiec {
                                     view! {
                                         <OLichTiec
+                                            items=items
+                                            share=share
+                                            keys_failed=keys_failed
+                                            form_open=form_open
+                                            delete_target=delete_target
+                                            sync_target=sync_target
+                                            on_changed=on_changed
+                                        />
+                                    }
+                                    .into_any()
+                                } else if tab == AppTab::NangLuong {
+                                    view! {
+                                        <ONangLuong
                                             items=items
                                             share=share
                                             keys_failed=keys_failed

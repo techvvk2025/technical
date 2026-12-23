@@ -2,6 +2,26 @@
 
 Trạng thái: **đã chốt giao diện (người dùng xác nhận 16/12/2026, msg 20945)** — được viết code. Chỉ còn chờ ghi chú G5: cách tính **Điều kiện kiểm tra** và **tên cột Chỉ số điện tòa nhà**; hai phần này chưa viết code.
 
+> 🔒 **CHỐT code Năng Lượng (23/12/2026):** Tổng quan, 4 trang số liệu, thẻ Trang chủ, Xuất Excel / CSV, đồng bộ từ Sheet (một chiều, app chỉ đọc), Nguồn dữ liệu, Cài đặt ứng dụng theo bản vẽ đã chốt 16/12/2026 · `src/nang_luong/` (tên cột khai một chỗ ở `cot.rs`), `src/home/card_nang_luong.rs`, commit f77e290
+
+**Để trống, chờ bổ sung (người dùng 23/12/2026: "phần nào chưa có thì để trống. chờ bổ sung"):**
+
+- Điều kiện kiểm tra, bảng số liệu bất thường, thanh tô đỏ, dòng trong ô "Cần xử lý hôm nay": chưa viết code.
+- Chỉ số điện tòa nhà: menu, trang và nhóm nguồn đã có, bên trong ghi "Chờ bổ sung"; không dựng cột tạm.
+
+**Điểm tự chọn (chờ duyệt, 23/12/2026):**
+
+1. Kỳ đang chạy chỉ so với **cùng số ngày** của kỳ kia (ví dụ có số tới 14/12 thì so với 1–14/11). Có dòng ghi rõ dưới 6 ô số.
+2. App lấy tổng có sẵn trong Sheet, không tự tính lại. Thiếu ô tổng thì cảnh báo, ngày đó không vào Tổng quan.
+3. Dòng có ngày nhưng chưa gõ chỉ số đồng hồ: bỏ qua, không báo lỗi. Ngày sau hôm nay: báo lỗi, không lấy.
+4. Một ngày có 2 dòng trong Sheet: lấy dòng dưới, có cảnh báo. Có ở 2 nguồn cùng loại: lấy dòng đồng bộ sau.
+5. Dòng đã xóa trên Sheet thì lần đồng bộ sau cũng xóa khỏi app. Mất hơn một nửa số ngày (đang có từ 20 ngày) thì dừng, Admin phải tick xác nhận.
+6. Thiếu một cột bắt buộc là dừng, không ghi gì, báo tên cột. Mọi cột ở mục "Tên cột" đều bắt buộc, trừ CHỈ SỐ CỦ / CŨ (không đọc).
+7. Biểu đồ khi chọn quý: 3 thanh cho 3 tháng. Ô chọn kỳ chỉ có Tháng / Quý nên chưa có biểu đồ theo năm.
+8. File Excel ghi ô số thật (cộng được); xuất theo kỳ đang xem; phải có cả quyền Xuất file và quyền xem trang đó.
+9. Kỳ này hoặc kỳ kia thiếu ngày số liệu thì ghi rõ số ngày thiếu cạnh phần trăm. Thẻ Trang chủ làm tròn, không có số lẻ.
+10. Quyền mặc định: cả ba vai trò đều xem được; chỉnh ở Cài đặt ứng dụng › Năng Lượng. Đồng bộ chỉ Admin.
+
 ## Đã chốt (15/12/2026)
 
 - Ứng dụng mới tên **Năng Lượng**.

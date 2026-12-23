@@ -1,4 +1,4 @@
-//! Home page ("/"): one card per app the user may use (Bảo trì, MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ).
+//! Home page ("/"): one card per app the user may use (Bảo trì, MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ, Năng Lượng).
 //! Each card lives in its own file (`card_*.rs`) and loads its own numbers; this file only assembles them.
 pub mod config;
 
@@ -6,6 +6,7 @@ mod can_xu_ly;
 mod card_bao_tri;
 mod card_ho_so;
 mod card_lich_tiec;
+mod card_nang_luong;
 mod card_sua_chua;
 
 use leptos::prelude::*;
@@ -18,6 +19,7 @@ pub use can_xu_ly::CanXuLyCaiDatPage;
 use card_bao_tri::MaintenanceCard;
 use card_ho_so::RecordsCard;
 use card_lich_tiec::EventsCard;
+use card_nang_luong::EnergyCard;
 use card_sua_chua::RepairsCard;
 
 #[component]
@@ -38,6 +40,7 @@ pub fn HomePage() -> impl IntoView {
     let repairs = card_sua_chua::resource(features);
     let events = card_lich_tiec::resource(features);
     let records = card_ho_so::resource(features);
+    let energy = card_nang_luong::resource(features);
     let todo = can_xu_ly::resource();
 
     view! {
@@ -60,6 +63,8 @@ pub fn HomePage() -> impl IntoView {
                                         {has(card_sua_chua::FEATURE).then(|| view! { <RepairsCard data=repairs /> })}
                                         {has(card_lich_tiec::FEATURE).then(|| view! { <EventsCard data=events /> })}
                                         {has(card_ho_so::FEATURE).then(|| view! { <RecordsCard data=records /> })}
+                                        // Hàng riêng, rộng hết bề ngang
+                                        {has(card_nang_luong::FEATURE).then(|| view! { <div class="col-span-full"><EnergyCard data=energy /></div> })}
                                     </div>
                                 }
                                 .into_any()

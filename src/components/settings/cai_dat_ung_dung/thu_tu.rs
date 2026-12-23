@@ -1,5 +1,5 @@
 //! Display table of the "Cài đặt ứng dụng" tab: order, shown names and level (page / sub-form) of every feature key,
-//! hidden rows, and the four app tabs. Pure data and functions (no Leptos) so they are unit tested.
+//! hidden rows, and the five app tabs. Pure data and functions (no Leptos) so they are unit tested.
 //! A feature key that exists in the data but not in `ORDER` is appended at the end of its app (page level, server
 //! name), so keys added later by other tasks are never lost; add them here to place them.
 
@@ -71,16 +71,29 @@ pub const ORDER: &[(&str, &[Row])] = &[
         ],
     ),
     ("hoso", &[page("hoso.view", "Danh sách hồ sơ"), sub("hoso.add", "Thêm file / hồ sơ")]),
+    (
+        "nangluong",
+        &[
+            page("nangluong.overview", "Tổng quan"),
+            page("nangluong.dien", "Điện"),
+            page("nangluong.nuoc_cap", "Nước thủy cục"),
+            page("nangluong.w_cafe", "Điện W Cafe"),
+            page("nangluong.nuoc_thai", "Nước thải"),
+            page("nangluong.toa_nha", "Chỉ số điện tòa nhà"),
+            page("nangluong.export", "Xuất file (CSV/Excel)"),
+        ],
+    ),
 ];
 
 /// Keys that exist in the data but are not shown in the table (still stored; only the row is hidden).
-/// The four first are also `apps::UNMANAGED_FEATURES` (the server ignores their stored switch). The last three are
+/// The five first are also `apps::UNMANAGED_FEATURES` (the server ignores their stored switch). The last three are
 /// merged keys that were split (TASK-151, QT14): kept in the data, no function uses them any more.
 pub const HIDDEN: &[&str] = &[
     "events.pdf",
     "events.sync",
     "hoso.settings",
     "suachua.settings",
+    "nangluong.sync",
     "maintenance.equipment_edit",
     "maintenance.history_edit",
     "suachua.handle",
@@ -89,8 +102,8 @@ pub const HIDDEN: &[&str] = &[
 /// Apps that never appear (mail scanning lives under Nguồn dữ liệu).
 pub const HIDDEN_APPS: &[&str] = &["mail"];
 
-/// The four app tabs: (value of `o` in the URL, app key). The first one is the default.
-pub const TABS: [(&str, &str); 4] = [("bao-tri", "maintenance"), ("mr", "suachua"), ("lich-tiec", "events"), ("ho-so", "hoso")];
+/// The five app tabs: (value of `o` in the URL, app key). The first one is the default.
+pub const TABS: [(&str, &str); 5] = [("bao-tri", "maintenance"), ("mr", "suachua"), ("lich-tiec", "events"), ("ho-so", "hoso"), ("nang-luong", "nangluong")];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AppTab {
@@ -98,10 +111,11 @@ pub enum AppTab {
     Mr,
     LichTiec,
     HoSo,
+    NangLuong,
 }
 
 impl AppTab {
-    pub const ALL: [AppTab; 4] = [AppTab::BaoTri, AppTab::Mr, AppTab::LichTiec, AppTab::HoSo];
+    pub const ALL: [AppTab; 5] = [AppTab::BaoTri, AppTab::Mr, AppTab::LichTiec, AppTab::HoSo, AppTab::NangLuong];
 
     fn index(self) -> usize {
         match self {
@@ -109,6 +123,7 @@ impl AppTab {
             AppTab::Mr => 1,
             AppTab::LichTiec => 2,
             AppTab::HoSo => 3,
+            AppTab::NangLuong => 4,
         }
     }
     /// Value of `o` in the URL.
@@ -125,6 +140,7 @@ impl AppTab {
             AppTab::Mr => "MAINTENANCE REQUIRED",
             AppTab::LichTiec => "Lịch tiệc",
             AppTab::HoSo => "Hồ sơ",
+            AppTab::NangLuong => "Năng Lượng",
         }
     }
     pub fn href(self) -> String {
@@ -323,6 +339,8 @@ mod tests {
         assert_eq!(o_from_search("?tab=apps&o=la"), AppTab::BaoTri);
         assert_eq!(AppTab::HoSo.href(), "/settings?tab=apps&o=ho-so");
         assert_eq!(AppTab::Mr.app_key(), "suachua");
+        assert_eq!(o_from_search("?tab=apps&o=nang-luong"), AppTab::NangLuong);
+        assert_eq!(AppTab::NangLuong.app_key(), "nangluong");
     }
 
     #[test]

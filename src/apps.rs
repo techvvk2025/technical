@@ -61,6 +61,14 @@ pub const APPS: &[AppDef] = &[
         default_roles: &["ADMIN", "EDITOR", "VIEWER"],
     },
     AppDef {
+        key: "nangluong",
+        name: "Năng Lượng",
+        description: "Số điện, nước theo ngày từ Google Sheet: tổng quan, so với kỳ trước, bảng số liệu, xuất file. Ứng dụng chỉ đọc Sheet.",
+        icon: "⚡",
+        href: "/nang-luong/tong-quan",
+        default_roles: &["ADMIN", "EDITOR", "VIEWER"],
+    },
+    AppDef {
         key: "mail",
         name: "Quét mail",
         description: "Quét hộp thư để tạo sự kiện.",
@@ -82,6 +90,7 @@ pub const ROUTE_RULES: &[(&str, &str)] = &[
     ("/events", "events"),
     ("/ho-so", "hoso"),
     ("/sua-chua", "suachua"),
+    ("/nang-luong", "nangluong"),
     ("/bao-tri", "maintenance"),
     ("/dashboard", "maintenance"),
     ("/equipment", "maintenance"),
@@ -191,6 +200,14 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "hoso.view", name: "Xem hồ sơ", description: "Danh sách hồ sơ theo hạn, xem file lưu trên Google Drive.", min_role: "VIEWER" },
     FeatureDef { key: "hoso.add", name: "Thêm / gia hạn file hồ sơ", description: "Tải file lên Drive và cập nhật ngày, file vào Google Sheet; tạo hạng mục mới.", min_role: "EDITOR" },
     FeatureDef { key: "hoso.settings", name: "Nguồn dữ liệu Hồ sơ", description: "Khai báo Google Sheet, thư mục Drive, ngưỡng sắp hết hạn và kiểm tra kết nối.", min_role: "ADMIN" },
+    FeatureDef { key: "nangluong.overview", name: "Tổng quan", description: "Trang Tổng quan Năng Lượng và thẻ ở Trang chủ.", min_role: "VIEWER" },
+    FeatureDef { key: "nangluong.dien", name: "Điện", description: "Bảng số liệu điện theo ngày.", min_role: "VIEWER" },
+    FeatureDef { key: "nangluong.nuoc_cap", name: "Nước thủy cục", description: "Bảng số liệu nước thủy cục theo ngày.", min_role: "VIEWER" },
+    FeatureDef { key: "nangluong.w_cafe", name: "Điện W Cafe", description: "Bảng số liệu điện W Cafe theo ngày.", min_role: "VIEWER" },
+    FeatureDef { key: "nangluong.nuoc_thai", name: "Nước thải", description: "Bảng số liệu nước thải theo ngày.", min_role: "VIEWER" },
+    FeatureDef { key: "nangluong.toa_nha", name: "Chỉ số điện tòa nhà", description: "Trang Chỉ số điện tòa nhà (chờ bổ sung).", min_role: "VIEWER" },
+    FeatureDef { key: "nangluong.export", name: "Xuất file (CSV/Excel)", description: "Tải bảng số liệu của kỳ đang xem (chỉ những trang người tải được xem).", min_role: "VIEWER" },
+    FeatureDef { key: "nangluong.sync", name: "Đồng bộ Năng Lượng", description: "Đồng bộ số liệu từ Google Sheet.", min_role: "ADMIN" },
     FeatureDef { key: "mail.scan", name: "Quét mail theo ngày", description: "Quét hộp thư từ một ngày bắt đầu.", min_role: "ADMIN" },
     FeatureDef { key: "mail.refresh", name: "Làm mới kết quả quét", description: "Quét lại để làm mới.", min_role: "ADMIN" },
 ];
@@ -200,7 +217,7 @@ pub const FEATURES: &[FeatureDef] = &[
 /// edit (review TASK-150, RV-1-02). Department limits still apply (the app row can still set and clear them).
 /// A task that shows one of these rows again (189: events.pdf) must remove it from here.
 pub const UNMANAGED_FEATURES: &[&str] =
-    &["events.pdf", "events.sync", "hoso.settings", "suachua.settings", "mail.scan", "mail.refresh"];
+    &["events.pdf", "events.sync", "hoso.settings", "suachua.settings", "nangluong.sync", "mail.scan", "mail.refresh"];
 
 /// Apps with no tab in "Cài đặt ứng dụng": the stored switch and roles are ignored, the code defaults apply.
 pub const UNMANAGED_APPS: &[&str] = &["mail"];
@@ -311,6 +328,14 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("suachua_sync_app", "suachua.settings"),
     ("suachua_sync_sheet", "suachua.settings"),
     ("suachua_category_save", "suachua.settings"),
+    ("nangluong_overview", "nangluong.overview"),
+    ("nangluong_home", "nangluong.overview"),
+    ("nangluong_dien", "nangluong.dien"),
+    ("nangluong_nuoc_cap", "nangluong.nuoc_cap"),
+    ("nangluong_w_cafe", "nangluong.w_cafe"),
+    ("nangluong_nuoc_thai", "nangluong.nuoc_thai"),
+    ("preview_energy_sync", "nangluong.sync"),
+    ("commit_energy_sync", "nangluong.sync"),
     ("scan_mail", "mail.scan"),
     ("refresh_mail", "mail.refresh"),
 ];
@@ -326,6 +351,13 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/sua-chua/anh", false, Some("suachua.report")),
     ("/sua-chua/xuat", false, Some("suachua.export")),
     ("/sua-chua", true, Some("suachua.view")),
+    ("/nang-luong/tong-quan", false, Some("nangluong.overview")),
+    ("/nang-luong/dien", false, Some("nangluong.dien")),
+    ("/nang-luong/nuoc-thuy-cuc", false, Some("nangluong.nuoc_cap")),
+    ("/nang-luong/dien-w-cafe", false, Some("nangluong.w_cafe")),
+    ("/nang-luong/nuoc-thai", false, Some("nangluong.nuoc_thai")),
+    ("/nang-luong/chi-so-dien-toa-nha", false, Some("nangluong.toa_nha")),
+    ("/nang-luong/xuat", false, Some("nangluong.export")),
     ("/events/admin", false, None),
     ("/events/week", false, Some("events.week")),
     ("/events/tong-quan", false, Some("events.week")),
