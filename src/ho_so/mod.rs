@@ -23,7 +23,7 @@ mod server;
 
 /// Các trang (gắn vào bảng đường dẫn ở `src/app.rs`).
 pub mod pages {
-    pub use super::giao_dien::{HoSoItemPage, HoSoListPage, HoSoViewerPage};
+    pub use super::giao_dien::{HoSoItemPage, HoSoListPage, HoSoViewerPage, TongQuanPage};
     pub use super::huong_dan::giao_dien::{HuongDanPage, HuongDanXemPage};
 }
 

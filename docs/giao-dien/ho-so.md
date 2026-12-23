@@ -90,7 +90,7 @@ Trang mới, bố cục giống Danh sách hồ sơ.
   11. Hướng dẫn chưa có file: nút "Xem hướng dẫn ▸" mờ. File không xem được trong app: trang xem có nút "Tải file ⬇". Chỉ mở được file nằm dưới thư mục gốc Hồ sơ (cùng điều kiện với file hồ sơ).
   12. Không ghi bảng `ho_so_log` (bảng chỉ nhận renew/new_item, thêm loại phải có migration); chỉ ghi log server.
   13. Đọc Sheet mỗi lần mở trang (không nhớ tạm 1 giờ như Danh sách hồ sơ) để thêm xong thấy ngay.
-  14. Menu Hồ sơ chưa có mục Tổng quan (chưa có trang, nhóm C).
+  14. ~~Menu Hồ sơ chưa có mục Tổng quan~~: đã có 23/12/2026 (`tong-quan.md`).
   15. Font Be Vietnam Pro, chữ thường chỉ áp cho trang này (`.ho-so .hd`); trang Hồ sơ cũ vẫn font Inter (việc "Chưa làm" ở mục 4).
 
 > 🔒 **CHỐT Hướng dẫn vận hành (22/12/2026):** trang theo chốt nguồn 22/12/2026, 668 test qua, chụp ảnh máy tính 1366×860 và iPhone 13 với Google giả · `src/ho_so/huong_dan/`, `src/ho_so/{mod,api,upload}.rs`, `src/app.rs`, `src/apps.rs`, `src/components/nav.rs`, `src/main.rs`, `public/ho-so.css`, commit `5af7b97`

@@ -400,6 +400,34 @@ pub async fn suachua_list(filter: RepairFilter) -> Result<RepairRows, ServerFnEr
     crate::sua_chua::server::service::list(&user, &filter).await
 }
 
+/// Trang Tổng quan (`/sua-chua/tong-quan`): số hiện tại giống thẻ ở Trang chủ; "Đã đóng" và "Mới báo" theo kỳ.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RepairOverview {
+    pub waiting: i64,
+    pub in_progress: i64,
+    pub pending_approval: i64,
+    /// "Tháng 12" / "Quý 4"
+    pub ky: String,
+    /// "Tháng 12/2026"
+    pub label: String,
+    pub closed: i64,
+    /// Mã · Nội dung · Vị trí · Người nhận · Trạng thái
+    pub pending_rows: Vec<crate::components::ui::OverviewRow>,
+    pub new_total: i64,
+    /// Mã · Nội dung · Bộ phận báo · Trạng thái · Lúc
+    pub new_rows: Vec<crate::components::ui::OverviewRow>,
+}
+
+/// `None` = không được dùng `suachua.view`. `ky`, `nam` lấy nguyên từ địa chỉ trang.
+#[server(name = GetSuachuaOverview, prefix = "/api/suachua")]
+pub async fn suachua_overview(ky: Option<String>, nam: Option<i32>) -> Result<Option<RepairOverview>, ServerFnError> {
+    let user = crate::sua_chua::server::auth::viewer().await?;
+    if !crate::api::auth::feature_allowed(&user, "suachua.view").await? {
+        return Ok(None);
+    }
+    crate::sua_chua::server::service::overview(&user, ky, nam).await.map(Some)
+}
+
 /// Home card MAINTENANCE REQUIRED. `None` = the user may not use `suachua.view` (card hidden).
 #[server(prefix = "/api/suachua")]
 pub async fn suachua_summary() -> Result<Option<RepairSummary>, ServerFnError> {

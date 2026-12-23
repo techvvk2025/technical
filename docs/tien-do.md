@@ -3,7 +3,7 @@
 > Mục đích: người mới (hoặc AI mới) đọc trong vài phút là biết **đã làm gì, đang làm gì, làm gì tiếp**, không làm trùng.
 > **Quy tắc:** xong mỗi phần (merge vào `main`) hoặc người dùng trả lời một câu hỏi → **cập nhật file này ngay** (mục 1–4), ghi ngày và commit. Không xóa dòng cũ ở mục 5; chỉ chuyển việc từ mục 2/3 xuống mục 5.
 
-**Cập nhật lần cuối:** 22/12/2026 · dev `main` = `5b042ab` (sau đó có thêm commit của file này).
+**Cập nhật lần cuối:** 23/12/2026 (xem commit mới nhất của `main`).
 
 > **Chế độ tự làm (anh yêu cầu 22/12/2026):** "Task có sẵn, em tự lên lịch làm. Xong phần nào tự làm tiếp cho đến khi hoàn thành; hết token thì khi có lại tự chạy. Chỉ hỏi anh khi cần anh chốt." → Làm lần lượt mục 3 (nhóm D trước); việc cần chốt thì ghi câu hỏi (có đề xuất) vào mục 4 rồi chuyển việc khác. Có lịch kiểm tra tự động 2 giờ/lần trong phiên Claude Code đang làm.
 
@@ -34,12 +34,12 @@
 
 Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định trong docs → làm luôn, không hỏi lại). Danh sách đã kiểm bằng ảnh chụp app bản `bc76473` (21/12/2026):
 
-1. **Lịch tiệc + CHECKS-CC-DC** — giao diện theo bản vẽ xong (mục 5). CHECKS-CC-DC bản điện thoại xong (mục 5). Còn: từ khóa BEO, ô BEO của nhóm (2b, để sau); trang Tổng quan (nhóm C).
-2. **Hồ sơ** — nhóm D, trang Hướng dẫn vận hành và phần giao diện còn lại xong (mục 5). Còn: trang Tổng quan (nhóm C).
-3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Xuất Excel / CSV xong (mục 5). Quyền tách riêng QT14, E5 xong (mục 5). Còn: mục con menu, các câu hỏi ở cuối `sua-chua.md`.
+1. **Lịch tiệc + CHECKS-CC-DC** — giao diện theo bản vẽ xong (mục 5). CHECKS-CC-DC bản điện thoại xong (mục 5). Còn: từ khóa BEO, ô BEO của nhóm (2b, để sau).
+2. **Hồ sơ** — nhóm D, trang Hướng dẫn vận hành và phần giao diện còn lại xong (mục 5).
+3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Xuất Excel / CSV xong (mục 5). Quyền tách riêng QT14, E5 xong (mục 5). Mục con menu xong. Còn: các câu hỏi ở cuối `sua-chua.md`.
 4. **Bảo trì** (`bao-tri.md` mục 5): xong bộ lọc có điều kiện, bỏ nhập CSV, ô ngày chung (mục 5). Còn: xóa dòng trên Sheet sau khi Admin duyệt (B6, B7), cần hỏi khóa nhận dòng, làm cùng "ghi ngược lên Sheet" (nhóm C).
 
-Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
+Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Trang chủ ô "Cần xử lý hôm nay" · toàn bộ ứng dụng Năng Lượng (`nang-luong.md`) · Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung (11 khung) · ghi ngược lên Sheet + màn hình Chờ duyệt · Cài đặt ứng dụng: quyền theo form phụ, quyền Xuất file · Tool hỗ trợ QR (dự án sau).
 
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
@@ -55,11 +55,11 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Duyệt điểm tự chọn khung ảnh dùng chung (12 điểm, `read.md` mục 9n "Điểm tự chọn").
 - **Sửa chữa:** còn chờ:
   1. Nhãn "Chờ nhà thầu" trên thẻ: đề xuất giữ.
-  2. Mục con menu Sửa chữa: chờ trang Tổng quan (nhóm C).
-  3. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026 và "Cách nhận dòng").
+  2. Duyệt điểm tự chọn Sửa chữa (`sua-chua.md` mục 4, các dòng "Điểm tự chọn" ngày 22/12/2026 và "Cách nhận dòng").
 - Duyệt 3 điểm tự chọn nút Xuất của Sửa chữa (`sua-chua.md`, câu 7).
 - Duyệt 3 điểm tự chọn tách quyền Sửa chữa (`sua-chua.md`, câu 4).
 - Duyệt 3 điểm tự chọn CHECKS-CC-DC bản điện thoại (`lich-tiec.md`).
+- Duyệt 5 điểm tự chọn Tổng quan 3 ứng dụng (`tong-quan.md`, dưới "1a 2a 3a").
 
 ## 5. Đã xong gần đây (để không làm trùng)
 
@@ -89,6 +89,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 22/12 | Sửa chữa: nút Xuất Excel / CSV theo tab và bộ lọc, quyền `suachua.export`. 682 test qua; tải thử bằng Admin, bộ phận Bếp, Bar ở máy tính và iPhone 13 (dữ liệu giả) | nhánh `sua-chua-xuat` (merge commit này) |
 | 22/12 | Sửa chữa: tách quyền Nhận sửa, Chi tiết, 7 dòng Kết quả (QT14, E5), chép quyền cũ (`0037`). Thử tắt từng quyền bằng tài khoản Người quản trị kỹ thuật (dữ liệu giả) | nhánh `sua-chua-tach-quyen` (merge commit này) |
 | 23/12 | CHECKS-CC-DC bản điện thoại (cả 2 thẻ), thanh dưới tự cuộn tới tab đang mở. Chụp thử iPhone 13 giả lập, dữ liệu giả | nhánh `ccdc-dien-thoai` |
+| 23/12 | Trang Tổng quan của MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ + mục menu; bảng 5 dòng ghi tổng số thật. 691 test qua; thử 4 tài khoản, máy tính 1366px + iPhone 13 giả lập, dữ liệu giả (Hồ sơ: số giả ở trình duyệt). Chưa thử Google thật, Render | nhánh `tong-quan-3-ung-dung` (merge commit này) |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

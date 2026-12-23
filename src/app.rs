@@ -95,6 +95,10 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/maintenance/repairs") view=crate::pages::bao_tri::lich_su_sua_chua::LichSuSuaChuaPage/>
                     // Sửa chữa cơ sở đã thành thẻ chính riêng (/sua-chua); giữ đường dẫn cũ để liên kết cũ vẫn dùng được
                     <Route path=path!("/maintenance/facility-repairs") view=|| view! { <leptos_router::components::Redirect path="/sua-chua" /> }/>
+                    // Tổng quan từng ứng dụng (đứng trước `/ho-so/:key`, `/events/:id`)
+                    <Route path=path!("/sua-chua/tong-quan") view=crate::sua_chua::pages::TongQuanPage/>
+                    <Route path=path!("/events/tong-quan") view=crate::event_visual::pages::TongQuanPage/>
+                    <Route path=path!("/ho-so/tong-quan") view=crate::ho_so::pages::TongQuanPage/>
                     <Route path=path!("/sua-chua") view=crate::sua_chua::pages::SuaChuaPage/>
                     <Route path=path!("/import-export") view=ImportExportPage/>
                     <Route path=path!("/settings") view=SettingsPage/>

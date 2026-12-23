@@ -1140,6 +1140,31 @@ async fn home_summary_follows_visibility_and_the_list_counts() {
     }
 }
 
+/// Trang Tổng quan: tổng số là số thật theo quyền xem, số hiện tại không đổi theo kỳ, "Đã đóng" và "Mới báo" theo kỳ.
+#[tokio::test]
+async fn tong_quan_theo_quyen_va_ky() {
+    let Some(w) = world().await else { return };
+    let bar_dept: Uuid = sqlx::query_scalar("SELECT id FROM departments WHERE code = 'BAR'").fetch_one(&w.pool).await.unwrap();
+    let today = crate::server::auto_plan::today_vn();
+    let load = |a: Actor, f: RepairFilter| {
+        let pool = w.pool.clone();
+        async move { super::tong_quan::load(&pool, &a, &f, today).await.unwrap() }
+    };
+    for _ in 0..7 {
+        raw_repair(&w, &w.tech_a, Some(w.dept_bep), "WAITING_PARTS", None).await;
+    }
+    raw_repair(&w, &w.bar, Some(bar_dept), "PROPOSE_SCRAP", None).await;
+    raw_repair(&w, &w.bar, Some(bar_dept), "DONE", Some(0)).await;
+    let all = load(w.tech_a.clone(), RepairFilter::default()).await;
+    assert_eq!((all.pending_approval, all.pending_rows.len(), all.closed), (8, 8, 1));
+    assert_eq!(all.new_rows.len() as i64, all.new_total);
+    let bep = load(w.bep.clone(), RepairFilter::default()).await;
+    assert_eq!((bep.pending_approval, bep.pending_rows.len(), bep.closed), (7, 7, 0), "không thấy phiếu bộ phận khác");
+    assert!(bep.new_rows.iter().all(|r| r.cells.len() == 5) && bep.new_total < all.new_total);
+    let old = load(w.tech_a.clone(), RepairFilter { ky: Some("t1".into()), nam: Some(2001), ..Default::default() }).await;
+    assert_eq!((old.pending_approval, old.closed, old.new_total, old.label.as_str()), (8, 0, 0, "Tháng 1/2001"));
+}
+
 /// "Kiểm tra dữ liệu" chỉ đọc; "Đồng bộ app" chỉ nhập dòng mới từ Sheet; "Đồng bộ sheet" chỉ ghi lên Sheet + tải ảnh
 /// (người dùng chọn 2a, 2c, 21/12/2026).
 #[tokio::test]

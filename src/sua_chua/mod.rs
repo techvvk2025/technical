@@ -33,7 +33,7 @@ pub mod http {
 
 /// Các trang (gắn vào bảng đường dẫn ở `src/app.rs`).
 pub mod pages {
-    pub use super::giao_dien::SuaChuaPage;
+    pub use super::giao_dien::{SuaChuaPage, TongQuanPage};
 }
 
 /// Thành phần giao diện đặt vào trang của module khác.

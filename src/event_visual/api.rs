@@ -547,6 +547,33 @@ pub async fn events_summary() -> Result<Option<EventsSummary>, ServerFnError> {
     crate::event_visual::server::summary::summary().await.map(Some)
 }
 
+/// Trang Tổng quan Lịch tiệc: số hiện tại giống thẻ ở Trang chủ, chỉ ô "Tháng này" theo kỳ.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct EventsOverview {
+    pub today: i64,
+    pub next_7_days: i64,
+    /// "Tháng 12" / "Quý 4"
+    pub ky: String,
+    /// Kỳ hiện tại: từ hôm nay đến hết kỳ (như Trang chủ); kỳ khác: cả kỳ
+    pub in_period: i64,
+    pub stage_check: i64,
+    /// ("T2 14", số tiệc), 7 ngày kể từ hôm nay
+    pub days: Vec<(String, i64)>,
+    /// Giờ · Sảnh · Tiệc · Sân khấu, của hôm nay và ngày mai
+    pub near: Vec<crate::components::ui::OverviewRow>,
+    pub near_total: i64,
+}
+
+/// `None` = không được dùng `events.week`. `ky`, `nam` lấy nguyên từ địa chỉ trang.
+#[server(name = GetEventsOverview, prefix = "/api/events")]
+pub async fn events_overview(ky: Option<String>, nam: Option<i32>) -> Result<Option<EventsOverview>, ServerFnError> {
+    let user = crate::api::auth::require_user().await?;
+    if !crate::api::auth::feature_allowed(&user, "events.week").await? {
+        return Ok(None);
+    }
+    crate::event_visual::server::tong_quan::load(crate::components::ui::PeriodQuery::from_raw(ky.as_deref(), nam)).await.map(Some)
+}
+
 /// Tiệc Banquet trong `days` ngày tới (kể từ hôm nay, giờ Việt Nam), cho trang chủ.
 #[server(prefix = "/api/events")]
 pub async fn upcoming_banquet(days: i32) -> Result<Vec<EventSummary>, ServerFnError> {

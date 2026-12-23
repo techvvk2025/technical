@@ -47,6 +47,11 @@ pub async fn summary(u: &AuthUser) -> Result<RepairSummary, ServerFnError> {
     repo::summary(pool(), &who(u).await?).await.map_err(db_error)
 }
 
+pub async fn overview(u: &AuthUser, ky: Option<String>, nam: Option<i32>) -> Result<crate::sua_chua::api::RepairOverview, ServerFnError> {
+    let f = RepairFilter { ky, nam, ..Default::default() };
+    super::tong_quan::load(pool(), &who(u).await?, &f, crate::server::auto_plan::today_vn()).await.map_err(db_error)
+}
+
 pub async fn detail(u: &AuthUser, id: &str) -> Result<Option<RepairDetail>, ServerFnError> {
     let a = who(u).await?;
     let d = repo::detail(pool(), &a, id).await.map_err(db_error)?;
