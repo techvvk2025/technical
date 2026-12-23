@@ -1,5 +1,6 @@
 //! GIAO DIỆN dùng chung của CHECKS-CC-DC: lớp Tailwind, nhãn bộ phận, tải file Excel và in PDF trên trình duyệt.
 
+pub use crate::components::ui::NutAnHien;
 use crate::event_visual::api::ccdc::{BoPhanCcdc, CcdcView, CotCcdc, KetQua, CHUA_DU_LIEU};
 use leptos::prelude::*;
 
@@ -17,23 +18,6 @@ pub fn NhanBoPhan(ma: String, ds: Vec<BoPhanCcdc>) -> impl IntoView {
     let (ten, mau) = ds.iter().find(|b| b.ma == ma).map(|b| (b.ten.clone(), b.mau.clone())).unwrap_or((ma, "#8a9098".to_string()));
     let style = format!("color:{mau};background:{mau}1f");
     view! { <span class="inline-flex h-[22px] items-center whitespace-nowrap rounded-md px-2 text-xs font-semibold" style=style>{ten}</span> }
-}
-
-/// Nút thu gọn của khung dạng bảng ở thẻ Cài đặt (người dùng chọn 2c, 21/12/2026): "Ẩn ▴" khi đang mở, "Hiện ▾" khi
-/// đang thu gọn. Mở trang thì mọi khung thu gọn (`mo` khởi tạo `false`).
-#[component]
-pub fn NutAnHien(mo: RwSignal<bool>) -> impl IntoView {
-    view! {
-        <button
-            type="button"
-            class="inline-flex min-h-8 cursor-pointer items-center rounded-md border border-ui-line-strong bg-ui-surface px-2 text-xs text-ui-ink-2 hover:bg-ui-chip-soft"
-            aria-expanded=move || mo.get().to_string()
-            data-testid="nut-an-hien"
-            on:click=move |_| mo.update(|m| *m = !*m)
-        >
-            {move || if mo.get() { "Ẩn ▴" } else { "Hiện ▾" }}
-        </button>
-    }
 }
 
 /// Lời nhắn sau khi lưu: `Ok` xanh, `Err` đỏ.

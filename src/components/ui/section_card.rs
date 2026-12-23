@@ -25,7 +25,7 @@ pub fn SectionCard(
         <section class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-ui-line bg-ui-surface">
             <div class="flex flex-wrap items-baseline justify-between gap-2 px-4 pb-2 pt-3.5 md:px-5 md:pb-2.5 md:pt-[18px]">
                 <h2 class="m-0 text-base font-bold leading-[normal]">{title}</h2>
-                <div class="flex items-center gap-3">
+                <div class="ml-auto flex items-center gap-3">
                     <span class="text-right text-xs text-ui-muted">{scope_view}</span>
                     {action}
                 </div>

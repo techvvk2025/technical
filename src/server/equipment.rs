@@ -10,6 +10,7 @@ use crate::api::equipment::{
     push_filters, push_filters_except, sort_column, Facet, EquipmentFilter, EquipmentInput, EquipmentItem, EquipmentRows, FilterOptions, FROM_CLAUSE,
 };
 use crate::server::databases::{lookup, routing};
+use crate::server::ghi_sheet::{self, hang_cho};
 use crate::api::validate::{check_code, check_name, check_optional};
 
 #[derive(Debug)]
@@ -144,6 +145,22 @@ pub fn changed_fields(a: &Snapshot, b: &Snapshot) -> Vec<&'static str> {
         changed.push("tần suất");
     }
     changed
+}
+
+/// Các trường vừa đổi, theo khóa của hàng chờ ghi Sheet (`ghi_sheet::logic::TRUONG_THIET_BI`).
+fn sheet_fields(a: &Snapshot, b: &Snapshot) -> Vec<hang_cho::TruongSua> {
+    let t = |o: &Option<String>| o.clone().unwrap_or_default();
+    [
+        ("name", a.name.clone(), b.name.clone()),
+        ("group", a.group.clone(), b.group.clone()),
+        ("type_label", t(&a.type_label), t(&b.type_label)),
+        ("location", t(&a.location), t(&b.location)),
+        ("model_code", t(&a.model_code), t(&b.model_code)),
+        ("frequency", a.frequency_label.clone(), b.frequency_label.clone()),
+    ]
+    .into_iter()
+    .filter(|(_, x, y)| x != y)
+    .collect()
 }
 
 /// E2 (a): nhật ký thay đổi ở database chính, ghi ngay sau khi lưu thiết bị.
@@ -298,6 +315,7 @@ pub async fn create(main: &PgPool, actor: Uuid, input: &EquipmentInput) -> Resul
     )
     .await?;
     lookup::after_equipment_write(main).await;
+    hang_cho::them_moi(main, actor, ghi_sheet::THIET_BI, &n.code, "").await?;
     Ok(n.code)
 }
 
@@ -358,6 +376,7 @@ pub async fn update(
     )
     .await?;
     lookup::after_equipment_write(main).await;
+    hang_cho::sua_thiet_bi(main, actor, &code, &sheet_fields(&before, &after)).await?;
     Ok(code)
 }
 

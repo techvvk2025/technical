@@ -226,6 +226,7 @@ Chia theo 3 dạng, mỗi dạng theo cấp bậc **chung → từng thẻ → t
 
 - Nguyên văn: "Có thông tin rồi thì làm, trước khi làm đọc file lại. Không nhắc nữa."
 - Việc đã có thông tin (quy tắc, lựa chọn đã chốt trong docs): **làm luôn, không hỏi lại**, rồi báo kết quả.
+- **Bảng và biểu đồ dài mới viết phải có nút Ẩn ▴ / Hiện ▾** (`src/components/ui/nut_an_hien.rs`), mở trang thì thu gọn (người dùng 21/12/2026: "dạng bảng đều thu gọn hết"; nhắc lại 23/12/2026 vì Năng Lượng bị thiếu).
 - **Trước khi làm, đọc lại file liên quan** (docs, file task, bảng chọn) để làm đúng nội dung mới nhất.
 - Không nhắc lại câu hỏi người dùng chưa trả lời. Chỉ hỏi khi thật sự thiếu thông tin; gom thành một câu ngắn, có sẵn đề xuất.
 - Xưng hô: người dùng là anh, Claude xưng em.

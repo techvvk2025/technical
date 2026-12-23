@@ -14,8 +14,6 @@ const TH: &str = "border-b border-ui-line-soft px-2 py-1 text-left text-xs font-
 const TD: &str = "border-b border-ui-line-soft px-2 py-1 align-middle leading-[1.35]";
 const DELETE_TABLE: &str = "h-7 whitespace-nowrap rounded-md border border-ui-line bg-ui-surface px-2 text-xs text-ui-late-ink";
 const DELETE_CARD: &str = "h-9 whitespace-nowrap rounded-md border border-ui-line bg-ui-surface px-2.5 text-xs text-ui-late-ink";
-const SHEET_NOTE: &str = "text-[11px] text-[#8a9098]";
-const SHEET_TITLE: &str = "Dòng đọc từ Google Sheet: sửa hoặc xóa trên Google Sheet";
 const UNKNOWN_TITLE: &str = "ID chưa có trong danh sách thiết bị";
 
 /// Same frame and size as the loaded block while the first page arrives.
@@ -88,18 +86,14 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
             let content = dash(&item.content);
             let next_class = if item.next_overdue && !item.next_due.is_empty() { "text-ui-late-ink" } else { "text-ui-ink-2" };
             let action = can_delete.then(|| {
-                let cell = if item.deletable {
-                    let target = item.clone();
-                    view! {
+                let target = item.clone();
+                view! {
+                    <td class=format!("{TD} text-right")>
                         <button type="button" class=DELETE_TABLE on:click=move |_| on_delete.run(target.clone())>
                             "Xóa"
                         </button>
-                    }
-                    .into_any()
-                } else {
-                    view! { <span class=SHEET_NOTE title=SHEET_TITLE>"Sheet"</span> }.into_any()
-                };
-                view! { <td class=format!("{TD} text-right")>{cell}</td> }
+                    </td>
+                }
             });
             view! {
                 <tr>
@@ -151,19 +145,14 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
                 let title = g.clone();
                 view! { <span class="max-w-[160px] truncate text-xs text-ui-muted" title=title>{g}</span> }
             });
-            let action = if item.deletable && can_delete {
+            let action = can_delete.then(|| {
                 let target = item.clone();
                 view! {
                     <button type="button" class=DELETE_CARD on:click=move |_| on_delete.run(target.clone())>
                         "Xóa"
                     </button>
                 }
-                .into_any()
-            } else if can_delete {
-                view! { <span class=SHEET_NOTE title=SHEET_TITLE>"Sheet"</span> }.into_any()
-            } else {
-                ().into_any()
-            };
+            });
             let body = match (item.form.trim().is_empty(), item.content.trim().is_empty()) {
                 (true, true) => "—".to_string().into_any(),
                 (false, true) => view! { <b>{format!("{}:", item.form)}</b>" —" }.into_any(),
@@ -255,7 +244,6 @@ mod tests {
             known: true,
             next_due: String::new(),
             next_overdue: false,
-            deletable: true,
         }
     }
 

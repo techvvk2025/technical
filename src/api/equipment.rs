@@ -487,11 +487,10 @@ pub async fn create_equipment(input: EquipmentInput) -> Result<MutationResult, S
         return Ok(MutationResult::failure(DENIED));
     };
     match service::create(db::pool(), user.id, &input).await {
-        Ok(code) => Ok(MutationResult {
-            ok: true,
-            message: format!("Đã thêm thiết bị {code}"),
-            code,
-        }),
+        Ok(code) => {
+            crate::server::ghi_sheet::ghi_nen(db::pool(), crate::server::ghi_sheet::THIET_BI);
+            Ok(MutationResult { ok: true, message: format!("Đã thêm thiết bị {code}"), code })
+        }
         Err(ServiceError::Db(e)) => Err(db_error(e)),
         Err(e) => Ok(MutationResult::failure(e.to_string())),
     }
@@ -518,11 +517,12 @@ pub async fn update_equipment(
         return Ok(MutationResult::failure("Mã nội bộ của thiết bị không hợp lệ."));
     };
     match service::update(db::pool(), user.id, id, version, &input).await {
-        Ok(code) => Ok(MutationResult {
-            ok: true,
-            message: format!("Đã lưu thay đổi của thiết bị {code}"),
-            code,
-        }),
+        Ok(code) => {
+            use crate::server::ghi_sheet::{hang_cho, THIET_BI};
+            let cho = hang_cho::dang_cho_duyet(db::pool(), THIET_BI, &code).await.unwrap_or(false);
+            let them = if cho { ". Chờ Admin duyệt ghi lên Google Sheet" } else { "" };
+            Ok(MutationResult { ok: true, message: format!("Đã lưu thay đổi của thiết bị {code}{them}"), code })
+        }
         Err(ServiceError::Db(e)) => Err(db_error(e)),
         Err(e) => Ok(MutationResult::failure(e.to_string())),
     }

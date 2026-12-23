@@ -4,6 +4,8 @@ Trạng thái: **đã chốt giao diện (người dùng xác nhận 16/12/2026,
 
 > 🔒 **CHỐT code Năng Lượng (23/12/2026):** Tổng quan, 4 trang số liệu, thẻ Trang chủ, Xuất Excel / CSV, đồng bộ từ Sheet (một chiều, app chỉ đọc), Nguồn dữ liệu, Cài đặt ứng dụng theo bản vẽ đã chốt 16/12/2026 · `src/nang_luong/` (tên cột khai một chỗ ở `cot.rs`), `src/home/card_nang_luong.rs`, commit f77e290
 
+> 🔒 **CHỐT nút Ẩn ▴ / Hiện ▾ (người dùng nhắc 23/12/2026, theo câu "dạng bảng đều thu gọn hết" 21/12/2026):** 4 biểu đồ ở Tổng quan và bảng số liệu của 4 trang có nút Ẩn / Hiện; mở trang thì thu gọn, không nhớ lần trước; 6 ô số luôn hiện · `src/components/ui/nut_an_hien.rs`, `src/nang_luong/giao_dien/`
+
 **Để trống, chờ bổ sung (người dùng 23/12/2026: "phần nào chưa có thì để trống. chờ bổ sung"):**
 
 - Điều kiện kiểm tra, bảng số liệu bất thường, thanh tô đỏ, dòng trong ô "Cần xử lý hôm nay": chưa viết code.
@@ -21,6 +23,7 @@ Trạng thái: **đã chốt giao diện (người dùng xác nhận 16/12/2026,
 8. File Excel ghi ô số thật (cộng được); xuất theo kỳ đang xem; phải có cả quyền Xuất file và quyền xem trang đó.
 9. Kỳ này hoặc kỳ kia thiếu ngày số liệu thì ghi rõ số ngày thiếu cạnh phần trăm. Thẻ Trang chủ làm tròn, không có số lẻ.
 10. Quyền mặc định: cả ba vai trò đều xem được; chỉnh ở Cài đặt ứng dụng › Năng Lượng. Đồng bộ chỉ Admin.
+11. Nút Ẩn / Hiện: đổi kỳ thì khung đang mở vẫn mở; dòng tiêu đề bảng ghi kỳ và số ngày có số liệu.
 
 ## Đã chốt (15/12/2026)
 

@@ -287,7 +287,7 @@ Giá trị cột `model_code` (hiển thị ở bảng, thẻ điện thoại, f
 
 ## 9. Đồng bộ Google Sheet (TASK-105)
 
-Một chiều **sheet → ứng dụng** đối với các nguồn trong `sheet_sources` (thiết bị, lịch sử bảo trì, sửa chữa, Banquet): không ghi ngược vào sheet. Ngoại lệ là hai gói riêng **Hồ sơ kỹ thuật** và **Sửa chữa**, có ghi vào Sheet/Drive (cần quyền Người chỉnh sửa; xem các mục gói bên dưới). Màn hình quản lý nằm ở QUẢN TRỊ → tab **Nguồn dữ liệu**.
+Đồng bộ là một chiều **sheet → ứng dụng** đối với các nguồn trong `sheet_sources`. Từ 23/12/2026 hai nguồn thiết bị và lịch sử bảo trì có thêm phần **ghi ngược** riêng (mục 9o); sửa chữa (lịch sử), Banquet, Năng Lượng vẫn chỉ đọc. Ngoại lệ là hai gói riêng **Hồ sơ kỹ thuật** và **Sửa chữa**, có ghi vào Sheet/Drive (cần quyền Người chỉnh sửa; xem các mục gói bên dưới). Màn hình quản lý nằm ở QUẢN TRỊ → tab **Nguồn dữ liệu**.
 
 **Cấu hình**
 - Mỗi nguồn là một dòng `sheet_sources` (`kind`, `label`, `sheet_id`, `sheet_range` mặc định `A:Z` gồm cả tên tab nếu có, `header_row` mặc định 1, `is_active`; mỗi `label` và mỗi cặp `sheet_id`+`sheet_range` là duy nhất), quản lý ở Cài đặt → Nguồn dữ liệu (`src/server/sheet_sources.rs`).
@@ -605,6 +605,14 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
   12. `nen::gui` chỉ đọc `ok`, `message` của server; bỏ `on_drive` (giao diện Sửa chữa không dùng).
 - **Đã bỏ (22/12/2026, `f7d488d`):** dòng "Tối đa N ảnh. Ảnh được thu nhỏ trước khi gửi." của `AnhChon` (D6); chỉ báo khi chọn quá số ảnh.
 - **Chưa kiểm thật:** điểm 4 (ở cỡ 1366×860 ảnh lớn luôn phủ chỗ ảnh nhỏ nên không dựng được trường hợp này); máy thật (iPhone/Android, chuột thật) [Chưa xác minh].
+
+## 9o. Ghi ngược lên Google Sheet và Chờ duyệt (migration 0040, `src/server/ghi_sheet/`)
+
+- Bảng `sheet_cho_ghi` là hàng chờ: `THEM` (tự ghi, `CHO_GHI`), `SUA` / `XOA` (`CHO_DUYET`, Admin duyệt từng dòng ở `/settings?tab=sources&o=bao-tri&xem=cho-duyet`), `XUNG_DOT`, `DA_GHI`, `BO`. Dòng chờ được lưu cùng transaction với thay đổi trong app.
+- File: `logic.rs` (thuần: so ô, dựng lệnh batchUpdate), `google.rs` (đọc / gửi; trait `Bang` để test bằng Sheet giả), `hang_cho.rs` (bảng hàng chờ), `ghi.rs` (đọc lại → so → gửi một lượt → đọc lại để kiểm), `duyet.rs` (màn hình Chờ duyệt).
+- Mọi lượt ghi và lượt lưu đồng bộ của hai nguồn này giữ chung một khóa (`ghi_sheet::khoa()`), nên không chạy chồng nhau. Mất câu trả lời của Google giữa chừng thì lượt sau đọc Sheet thấy đã có, không ghi trùng.
+- Chỉ ghi từng ô của cột app quản lý; **không bao giờ gửi lệnh thêm cột** (test `ghi_sheet_pg` kiểm).
+- Khóa Google phải có quyền **Người chỉnh sửa** ở hai Sheet này.
 
 ## 10. Chạy test
 
