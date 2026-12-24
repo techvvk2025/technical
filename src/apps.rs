@@ -157,7 +157,7 @@ impl FeatureDef {
 
 /// Tính năng mới tạo chỉ bật cho vai trò từ mức này trở lên, dù code cho phép thấp hơn (`min_role`). "Sửa chữa thiết bị":
 /// mặc định Admin + Người quản trị, Admin bật thêm Người theo dõi ở Cài đặt ứng dụng (1b, điểm tự chọn chờ duyệt).
-pub const INITIAL_ROLES_FROM: &[(&str, &str)] = &[("maintenance.repair_add", "EDITOR"), ("tool.dlc", "ADMIN"), ("tool.dlc_sync", "ADMIN"), ("tool.dlc_sua", "ADMIN"), ("tool.cd", "ADMIN"), ("tool.cd_ghi", "ADMIN"), ("tool.qr", "ADMIN"), ("tool.qr_sua", "ADMIN")];
+pub const INITIAL_ROLES_FROM: &[(&str, &str)] = &[("maintenance.repair_add", "EDITOR"), ("tool.dlc", "ADMIN"), ("tool.dlc_sync", "ADMIN"), ("tool.dlc_sua", "ADMIN"), ("tool.cd", "ADMIN"), ("tool.cd_ghi", "ADMIN"), ("tool.qr", "ADMIN"), ("tool.qr_sua", "ADMIN"), ("tool.doi_ma", "ADMIN")];
 
 /// Các vai trò từ `min` trở lên (ADMIN > EDITOR > VIEWER), theo thứ tự chuẩn.
 pub fn roles_at_least(min: &str) -> Vec<&'static str> {
@@ -237,6 +237,7 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "tool.dlc", name: "Dữ liệu chung", description: "So sánh nguồn, mã trùng, lịch sử, xuất file.", min_role: "VIEWER" },
     FeatureDef { key: "tool.qr", name: "Tạo mã QR code", description: "Xem danh sách mã, in tem, tải ảnh, xem lịch sử mã.", min_role: "VIEWER" },
     FeatureDef { key: "tool.qr_sua", name: "Tạo mã QR code: sửa mẫu", description: "Tạo, sửa, xóa, khôi phục mẫu QR; đọc lại nguồn mã.", min_role: "EDITOR" },
+    FeatureDef { key: "tool.doi_ma", name: "Đổi ID thiết bị", description: "Soạn bảng đổi ID, tên thiết bị; bấm đổi và trả lại chỉ Admin.", min_role: "EDITOR" },
     FeatureDef { key: "tool.dlc_sync", name: "Đồng bộ lại nguồn", description: "Đọc lại một nguồn của Dữ liệu chung từ Google Sheet.", min_role: "EDITOR" },
     FeatureDef { key: "tool.dlc_sua", name: "Sửa dữ liệu chung", description: "Xử lý mã trùng, khôi phục nội dung cũ; ghi lên Google Sheet vẫn chờ duyệt.", min_role: "EDITOR" },
     FeatureDef { key: "mail.scan", name: "Quét mail theo ngày", description: "Quét hộp thư từ một ngày bắt đầu.", min_role: "ADMIN" },
@@ -416,6 +417,17 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("tool_qr_luu", "tool.qr_sua"),
     ("tool_qr_xoa", "tool.qr_sua"),
     ("tool_qr_doc_lai", "tool.qr_sua"),
+    ("tool_dm_trang", "tool.doi_ma"),
+    ("tool_dm_sua", "tool.doi_ma"),
+    ("tool_dm_goi_y", "tool.doi_ma"),
+    ("tool_dm_bo_het", "tool.doi_ma"),
+    ("tool_dm_sheet", "tool.doi_ma"),
+    ("tool_dm_xem", "tool.doi_ma"),
+    ("tool_dm_chay", "tool.doi_ma"),
+    ("tool_dm_lam_tiep", "tool.doi_ma"),
+    ("tool_dm_tra_lai", "tool.doi_ma"),
+    ("tool_dm_lich_su", "tool.doi_ma"),
+    ("tool_dm_mot_lan", "tool.doi_ma"),
     ("scan_mail", "mail.scan"),
     ("refresh_mail", "mail.refresh"),
 ];
@@ -447,6 +459,7 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/tool/chuyen-doi", true, Some("tool.cd")),
     ("/tool/du-lieu-chung", true, Some("tool.dlc")),
     ("/tool/ma-qr", true, Some("tool.qr")),
+    ("/tool/doi-ma", true, Some("tool.doi_ma")),
     ("/tool/lich-su-ma-qr", false, Some("tool.qr")),
     ("/events/admin", false, None),
     ("/events/week", false, Some("events.week")),

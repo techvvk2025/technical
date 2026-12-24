@@ -16,6 +16,7 @@ use crate::api::sheet_sync::{
     SyncChange, SyncColumn, SyncLine, SyncPreview, SyncUnknown, SyncUnsaved, MAX_LIST,
 };
 use crate::server::ghi_sheet;
+use crate::server::ma_thiet_bi::{self, BangMa};
 use crate::server::import::report::{count, issue_dtos, Issue, Severity};
 use crate::server::import::text::key;
 use crate::server::sheet_sources::{self, SheetSourceRow};
@@ -98,7 +99,7 @@ pub async fn run_labeled(pool: &PgPool, actor: Uuid, source_id: Uuid, opts: &Run
     }
     // Đọc Sheet rồi lưu không được xen với một lượt ghi lên Sheet (nếu không app lưu lại bản Sheet cũ)
     let co_ghi = opts.commit && ghi_sheet::co_ghi(&src.kind);
-    let _khoa = if co_ghi { Some(ghi_sheet::khoa().await) } else { None };
+    let _khoa = if opts.commit { Some(ghi_sheet::khoa().await) } else { None };
     let rows = match fetch(&src).await {
         Ok(r) => r,
         Err(SyncError::Blocked(m)) => {
@@ -167,10 +168,14 @@ async fn run_rows_inner(
         ));
     }
     let commit = opts.commit;
+    if ma_thiet_bi::dang_do(pool).await? {
+        return Err(SyncError::Blocked(ma_thiet_bi::DANG_DOI.to_string()));
+    }
+    let ma = BangMa::doc(pool).await?;
     let mut p = match kind {
-        Kind::Equipment => sync_equipment(pool, actor, src, rows, opts).await?,
-        Kind::MaintenanceLog => sync_maintenance(pool, actor, src, rows, commit).await?,
-        Kind::RepairLog => sync_repairs(pool, actor, src, rows, commit).await?,
+        Kind::Equipment => sync_equipment(pool, actor, src, rows, opts, &ma).await?,
+        Kind::MaintenanceLog => sync_maintenance(pool, actor, src, rows, commit, &ma).await?,
+        Kind::RepairLog => sync_repairs(pool, actor, src, rows, commit, &ma).await?,
     };
     p.data_hash = hash;
     // A refused run wrote nothing, whatever the preview skeleton says (the dialog treats `committed` as success).
@@ -379,9 +384,10 @@ async fn sync_equipment(
     src: &SheetSourceRow,
     rows: &[Vec<String>],
     opts: &RunOpts,
+    ma: &BangMa,
 ) -> Result<SyncPreview, SyncError> {
     let commit = opts.commit;
-    let parsed = parse_equipment(rows, src.header_row).map_err(SyncError::Blocked)?;
+    let mut parsed = parse_equipment(rows, src.header_row, ma).map_err(SyncError::Blocked)?;
     let base = base_preview(&Base {
         src,
         mapping: &parsed.mapping,
@@ -435,6 +441,13 @@ async fn sync_equipment(
         .fetch_all(&mut *tx)
         .await?;
     let hidden: HashSet<String> = hidden.into_iter().map(|(c,)| key(&c)).collect();
+
+    let ten_app: HashMap<String, &str> = existing.iter().map(|e| (key(&e.code), e.name.as_str())).collect();
+    for r in &mut parsed.rows {
+        if let Some(t) = ten_app.get(&key(&r.code)).filter(|t| ma.con_ten_cu(&r.code, &r.name, t)) {
+            r.name = t.to_string();
+        }
+    }
 
     let mut plan = plan_equipment(&existing, &hidden, &parsed.rows);
     // Trùng ID trên Sheet: không nhận, nhưng cũng không phải "không có trên Sheet"
@@ -697,8 +710,9 @@ async fn sync_maintenance(
     src: &SheetSourceRow,
     rows: &[Vec<String>],
     commit: bool,
+    ma: &BangMa,
 ) -> Result<SyncPreview, SyncError> {
-    let parsed = parse_maintenance(rows, src.header_row).map_err(SyncError::Blocked)?;
+    let parsed = parse_maintenance(rows, src.header_row, ma).map_err(SyncError::Blocked)?;
     let base = base_preview(&Base {
         src,
         mapping: &parsed.mapping,
@@ -822,8 +836,9 @@ async fn sync_repairs(
     src: &SheetSourceRow,
     rows: &[Vec<String>],
     commit: bool,
+    ma: &BangMa,
 ) -> Result<SyncPreview, SyncError> {
-    let parsed = parse_repairs(rows, src.header_row).map_err(SyncError::Blocked)?;
+    let parsed = parse_repairs(rows, src.header_row, ma).map_err(SyncError::Blocked)?;
     let base = base_preview(&Base {
         src,
         mapping: &parsed.mapping,

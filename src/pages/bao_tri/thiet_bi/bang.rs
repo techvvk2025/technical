@@ -146,7 +146,7 @@ pub fn BangThietBi(data: EquipmentRows, can_update: bool, on_sua: Callback<Strin
                     on:mousemove=move |e| xem.di(e.client_x(), e.client_y())
                     on:mouseleave=move |_| xem.ra()
                 >
-                    <td class="px-3 py-[5px] font-mono text-xs leading-[1.35]">
+                    <td class="whitespace-nowrap px-3 py-[5px] font-mono text-xs leading-[1.35]">
                         <a href=format!("/equipment/{}", item.code) class="font-semibold text-ui-accent no-underline" on:click=|e| e.stop_propagation()>
                             {item.code.clone()}
                         </a>
@@ -209,7 +209,7 @@ pub fn BangThietBi(data: EquipmentRows, can_update: bool, on_sua: Callback<Strin
                 <table class="w-full min-w-[47.5rem] border-collapse text-[0.8125rem]">
                     <thead>
                         <tr>
-                            {sort_header("ID", "code", "w-[10%]")}
+                            {sort_header("ID", "code", "w-[8.75rem]")}
                             {sort_header("Tên thiết bị", "name", "w-[28%]")}
                             {sort_header("Nhóm", "group", "w-[14%]")}
                             {sort_header("Loại", "type", "w-[12%]")}

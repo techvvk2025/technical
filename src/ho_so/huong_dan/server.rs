@@ -97,10 +97,15 @@ pub async fn list(user: &AuthUser) -> Result<HdView, ServerFnError> {
     };
     let (sheet, groups) = tokio::join!(google, groups(&eq));
     let groups = groups.map_err(internal)?;
-    let (guides, _) = match sheet {
+    let (mut guides, _) = match sheet {
         Ok(x) => x,
         Err(m) => return Ok(empty(true, Some(m), can_add)),
     };
+    // Hướng dẫn còn ghi ID cũ của thiết bị đã đổi ID thì hiện theo ID đang dùng
+    let ma = crate::server::ma_thiet_bi::BangMa::doc(crate::server::db::pool()).await.map_err(internal)?;
+    for r in &mut guides.rows {
+        r.device = ma.nay(&r.device);
+    }
     let mut codes: Vec<String> = guides.rows.iter().filter(|r| !r.device.is_empty()).map(|r| r.device.clone()).collect();
     codes.sort();
     codes.dedup();

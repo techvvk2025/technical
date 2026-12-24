@@ -562,11 +562,7 @@ pub fn clean_folder_name(s: &str) -> Result<String, String> {
 
 pub const MAX_UPLOAD_BYTES: usize = 20 * 1024 * 1024;
 
-/// Câu báo file vượt giới hạn tải lên (dùng chung cho trình duyệt và server). Giao diện không hiện giới hạn trước,
-/// nên câu này phải nói rõ file quá lớn và giới hạn bao nhiêu MB.
-pub fn too_large_text(max_mb: usize) -> String {
-    format!("File quá lớn, giới hạn tối đa {max_mb} MB. Hãy chọn file nhỏ hơn.")
-}
+pub use crate::components::gui_tep::qua_lon as too_large_text;
 pub const ALLOWED_EXT: [&str; 10] = ["pdf", "png", "jpg", "jpeg", "gif", "webp", "doc", "docx", "xls", "xlsx"];
 
 /// Làm sạch tên file người dùng gửi lên: bỏ đường dẫn và ký tự điều khiển, kiểm đuôi file. Giữ nguyên tên gốc.

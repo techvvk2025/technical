@@ -4,7 +4,8 @@
 use serde_json::Value;
 
 /// (JSON key, Vietnamese label) in display order.
-const FIELDS: [(&str, &str); 7] = [
+const FIELDS: [(&str, &str); 8] = [
+    ("code", "ID"),
     ("name", "tên"),
     ("group", "nhóm"),
     ("type_label", "loại"),
@@ -42,7 +43,7 @@ pub fn change_texts(action: &str, summary: Option<&str>, before: Option<&Value>,
             (Some(b), Some(a)) => {
                 let lines: Vec<String> = FIELDS
                     .iter()
-                    .filter(|(k, _)| b.contains_key(*k) || a.contains_key(*k))
+                    .filter(|(k, _)| if *k == "code" { b.contains_key(*k) && a.contains_key(*k) } else { b.contains_key(*k) || a.contains_key(*k) })
                     .filter(|(k, _)| show(b.get(*k)) != show(a.get(*k)))
                     .map(|(k, label)| format!("Đổi {label}: {} → {}", show(b.get(*k)), show(a.get(*k))))
                     .collect();
@@ -97,6 +98,13 @@ mod tests {
         let arr = json!([1]);
         assert_eq!(change_texts("UPDATE", Some("S"), Some(&arr), Some(&arr)), vec!["S"]);
         assert_eq!(change_texts("UPDATE", None, None, None), vec!["—"]);
+    }
+
+    #[test]
+    fn doi_id() {
+        let (b, a) = (json!({"code":"A1","name":"X"}), json!({"code":"KT-1","name":"X"}));
+        assert_eq!(change_texts("UPDATE", None, Some(&b), Some(&a)), vec!["Đổi ID: A1 → KT-1"]);
+        assert_eq!(change_texts("UPDATE", Some("S"), Some(&json!({"name":"X"})), Some(&a)), vec!["S"]);
     }
 
     #[test]

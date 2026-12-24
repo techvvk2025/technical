@@ -1,0 +1,77 @@
+# Code của khối này nằm trong `src/` như mọi phần khác; gốc của khối là `src/ho_tro.rs`.
+[package]
+name = "khoi_ho_tro"
+version = "0.1.0"
+edition = "2021"
+build = false
+
+[lib]
+path = "../../src/ho_tro.rs"
+
+[dependencies]
+leptos = { version = "0.8.0", features = ["nightly"] }
+leptos_router = { version = "0.8.0", features = ["nightly"] }
+axum = { version = "0.8.0", optional = true }
+console_error_panic_hook = { version = "0.1", optional = true }
+leptos_axum = { version = "0.8.0", optional = true }
+leptos_meta = { version = "0.8.0" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "signal", "sync"], optional = true }
+wasm-bindgen = { version = "0.2.106", optional = true }
+web-sys = { version = "0.3", features = ["File", "FileList", "HtmlInputElement", "Blob", "Document", "Element", "DomRect", "HtmlElement", "Window", "Node", "Request", "RequestInit", "Response", "Headers", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageBitmap", "Url", "Selection", "Storage", "Location", "MediaQueryList", "MutationObserver", "MutationObserverInit", "NodeList", "CssStyleDeclaration"], optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
+js-sys = { version = "0.3", optional = true }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "chrono", "uuid", "json"], optional = true }
+futures-util = { version = "0.3", default-features = false, optional = true }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"], optional = true }
+serde_json = { version = "1", optional = true }
+argon2 = { version = "0.5", optional = true }
+serde = { version = "1", features = ["derive"] }
+tracing = { version = "0.1", optional = true }
+sha2 = { version = "0.10", optional = true }
+hex = { version = "0.4", optional = true }
+# Tạo mã QR code: tạo mã, đọc lại để kiểm, ảnh PNG, chữ trên tem, nén PDF và ZIP. Đều viết bằng Rust, không gọi dịch vụ ngoài
+qrcode = { version = "0.15", default-features = false, features = ["std"], optional = true }
+rqrr = { version = "0.11", default-features = false, optional = true }
+png = { version = "0.18", optional = true }
+ttf-parser = { version = "0.25", optional = true }
+flate2 = { version = "1", optional = true }
+zip = { version = "9.10", default-features = false, optional = true }
+khoi_nen = { path = "../nen" }
+
+[features]
+hydrate = [
+    "khoi_nen/hydrate",
+    "leptos/hydrate",
+    "dep:console_error_panic_hook",
+    "dep:wasm-bindgen",
+    "dep:web-sys",
+    "dep:wasm-bindgen-futures",
+    "dep:js-sys",
+]
+ssr = [
+    "khoi_nen/ssr",
+    "dep:axum",
+    "dep:tokio",
+    "dep:leptos_axum",
+    "dep:sqlx",
+    "dep:futures-util",
+    "dep:chrono",
+    "dep:serde_json",
+    "dep:tracing",
+    "dep:sha2",
+    "dep:hex",
+    "dep:qrcode",
+    "dep:rqrr",
+    "dep:png",
+    "dep:ttf-parser",
+    "dep:flate2",
+    "dep:zip",
+    "dep:argon2",
+    "leptos/ssr",
+    "leptos_meta/ssr",
+    "leptos_router/ssr",
+]
+
+[dev-dependencies]
+serde_qs = "0.15"
+khoi_nen = { path = "../nen", features = ["thu"] }

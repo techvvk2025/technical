@@ -16,6 +16,7 @@ use crate::nang_luong::cot::{la_nang_luong, ten_o, theo_kind};
 use crate::server::du_lieu_chung::ghi as dlc;
 use crate::server::databases::{lookup, routing};
 use crate::server::import::text::{clean, key};
+use crate::server::ma_thiet_bi::{self, BangMa};
 use crate::server::sheet_sources::SheetSourceRow;
 use crate::server::sheet_sync::parse::{frequency_from_label, map_columns, parse_maintenance, split_header, Kind, Mapping, MaintenanceRow};
 use crate::server::sheets::SheetError;
@@ -54,7 +55,8 @@ pub struct KetQua {
 pub const KHONG_KHOP: &str = "Đã gửi lệnh ghi nhưng đọc lại Sheet không khớp. Hãy mở Sheet kiểm tra rồi chọn giữ bản nào.";
 
 /// Nội dung Sheet đã ghép cột.
-struct DaDoc {
+struct DaDoc<'a> {
+    ma: &'a BangMa,
     nd: NoiDung,
     cot: Mapping,
     vung: VungDoc,
@@ -62,13 +64,13 @@ struct DaDoc {
     tieu_de: usize,
 }
 
-impl DaDoc {
-    fn moi(nd: NoiDung, src: &SheetSourceRow, kind: Kind) -> Result<Self, String> {
+impl<'a> DaDoc<'a> {
+    fn moi(nd: NoiDung, src: &SheetSourceRow, kind: Kind, ma: &'a BangMa) -> Result<Self, String> {
         let vung = vung_doc(&src.sheet_range)
             .ok_or_else(|| format!("Vùng đọc \"{}\" là vùng đặt tên, app không biết ghi vào ô nào. Hãy đổi thành dạng Tên tab!A:Z.", src.sheet_range))?;
         let (header, _) = split_header(&nd.chu, src.header_row)?;
         let cot = map_columns(kind, header)?;
-        Ok(Self { cot, vung, tieu_de: src.header_row as usize - 1, nd })
+        Ok(Self { ma, cot, vung, tieu_de: src.header_row as usize - 1, nd })
     }
 
     fn o(&self, dong: usize, cot: usize) -> String {
@@ -89,16 +91,22 @@ impl DaDoc {
         cach_dien(&(self.tieu_de..=cuoi).map(|d| self.cong_thuc(d, cot)).collect::<Vec<_>>())
     }
 
-    /// Các dòng của một ID thiết bị.
+    /// Các dòng của một thiết bị, kể cả dòng còn ghi ID cũ.
     fn dong_cua(&self, ma: &str) -> Vec<usize> {
         let Some(c) = self.cot.idx("code") else { return vec![] };
-        (self.tieu_de + 1..self.nd.chu.len()).filter(|&d| key(&self.o(d, c)) == key(ma)).collect()
+        (self.tieu_de + 1..self.nd.chu.len()).filter(|&d| self.ma.cung(&self.o(d, c), ma)).collect()
     }
 }
 
+/// Các ô còn ghi ID khác với ID mới của thiết bị.
+fn o_ma(d: &DaDoc<'_>, v: &Viec) -> Vec<(usize, usize)> {
+    let Some(c) = d.cot.idx("code") else { return vec![] };
+    d.dong_cua(&v.ma).into_iter().filter(|&dong| !giong("code", &d.o(dong, c), &v.moi)).map(|dong| (dong, c)).collect()
+}
+
 /// Dòng lịch sử bảo trì đang có trên Sheet (chỉ số dòng trong vùng đọc).
-fn lich_su(d: &DaDoc, src: &SheetSourceRow) -> Result<Vec<(usize, MaintenanceRow)>, String> {
-    Ok(parse_maintenance(&d.nd.chu, src.header_row)?.rows.into_iter().map(|r| (r.line - 1, r)).collect())
+fn lich_su(d: &DaDoc<'_>, src: &SheetSourceRow) -> Result<Vec<(usize, MaintenanceRow)>, String> {
+    Ok(parse_maintenance(&d.nd.chu, src.header_row, d.ma)?.rows.into_iter().map(|r| (r.line - 1, r)).collect())
 }
 
 fn so_ban(ls: &[(usize, MaintenanceRow)], bam: &str) -> usize {
@@ -118,6 +126,8 @@ fn nguoi_ghi_chu(by: &str, helper: &str, note: &str) -> String {
 /// Việc của một dòng Sheet sẽ được gửi đi trong lô này.
 enum Gui {
     O { dong: usize, cot: usize, o: O },
+    /// Đổi ID: mọi ô còn ghi ID cũ.
+    Ma(Vec<(usize, usize)>),
     Them(Vec<(&'static str, O)>),
     Xoa { dong: usize },
 }
@@ -133,9 +143,9 @@ enum KetLuan {
     Bo,
 }
 
-async fn doc(src: &SheetSourceRow, bang: &impl Bang, kind: Kind) -> Result<DaDoc, String> {
+async fn doc<'a>(src: &SheetSourceRow, bang: &impl Bang, kind: Kind, ma: &'a BangMa) -> Result<DaDoc<'a>, String> {
     let nd = bang.doc().await.map_err(|e| google::cau_loi(&e, src))?;
-    DaDoc::moi(nd, src, kind)
+    DaDoc::moi(nd, src, kind, ma)
 }
 
 /// Lượt tự chạy: ghi các dòng mới đang chờ; dòng chờ duyệt thì chỉ tìm xung đột (hoặc nhận ra Sheet đã có sẵn).
@@ -161,6 +171,10 @@ async fn chay(pool: &PgPool, src: &SheetSourceRow, bang: &impl Bang, mut viec: V
     if viec.is_empty() {
         return Ok(kq);
     }
+    if ma_thiet_bi::dang_do(pool).await? {
+        return Err(LoiGhi::Dung(ma_thiet_bi::DANG_DOI.into()));
+    }
+    let ma = BangMa::doc(pool).await?;
     let kind = if src.kind == THIET_BI { Kind::Equipment } else { Kind::MaintenanceLog };
     // Các bản giống hệt nhau: xử lý từ bản cuối lên để số thứ tự của bản trước không bị lệch
     viec.sort_by_key(|v| std::cmp::Reverse(tach_van_tay(&v.khoa).map_or(0, |(_, n)| n)));
@@ -169,13 +183,14 @@ async fn chay(pool: &PgPool, src: &SheetSourceRow, bang: &impl Bang, mut viec: V
         let nhom = if kind == Kind::Equipment { lookup::THIET_BI } else { lookup::BAO_TRI };
         drop(routing::writer_with(nhom, pool).map_err(LoiGhi::Dung)?);
     }
-    let d = doc(src, bang, kind).await.map_err(LoiGhi::Dung)?;
+    let d = doc(src, bang, kind, &ma).await.map_err(LoiGhi::Dung)?;
     let ls = if kind == Kind::MaintenanceLog { lich_su(&d, src).map_err(LoiGhi::Dung)? } else { vec![] };
 
     let mut gui: Vec<(Viec, Gui)> = Vec::new();
     for v in viec {
         let kl = match v.viec.as_str() {
             "THEM" => xet_them(pool, &d, &ls, &v).await?,
+            "SUA" if logic::la_ma(&v.khoa) => xet_ma(&d, &v),
             "SUA" => xet_sua(&d, &v),
             _ => xet_xoa(&ls, &v),
         };
@@ -214,7 +229,7 @@ async fn chay(pool: &PgPool, src: &SheetSourceRow, bang: &impl Bang, mut viec: V
     bang.gui(lenh).await.map_err(loi_google)?;
 
     // Ghi xong đọc lại để kiểm. Đọc lại lỗi thì chưa kết luận: việc vẫn chờ, lần sau tự đối chiếu với Sheet.
-    let moi = doc(src, bang, kind).await.map_err(|m| LoiGhi::Dung(format!("Đã gửi lệnh ghi nhưng chưa đọc lại được Sheet để kiểm: {m}")))?;
+    let moi = doc(src, bang, kind, &ma).await.map_err(|m| LoiGhi::Dung(format!("Đã gửi lệnh ghi nhưng chưa đọc lại được Sheet để kiểm: {m}")))?;
     let ls_moi = if kind == Kind::MaintenanceLog { lich_su(&moi, src).map_err(LoiGhi::Dung)? } else { vec![] };
     let mut da_xoa: HashMap<&str, usize> = HashMap::new();
     for (v, g) in &gui {
@@ -226,6 +241,7 @@ async fn chay(pool: &PgPool, src: &SheetSourceRow, bang: &impl Bang, mut viec: V
     for (v, g) in &gui {
         let khop = match g {
             Gui::O { cot, .. } => matches!(moi.dong_cua(&v.ma)[..], [dong] if giong(&v.khoa, &moi.o(dong, *cot), &v.moi)),
+            Gui::Ma(_) => o_ma(&moi, v).is_empty(),
             Gui::Them(_) if kind == Kind::Equipment => moi.dong_cua(&v.ma).len() == 1,
             Gui::Them(_) => ls_moi.iter().any(|(_, r)| r.fingerprint == v.khoa),
             Gui::Xoa { .. } => tach_van_tay(&v.khoa).is_some_and(|(bam, _)| so_ban(&ls_moi, bam) + da_xoa[bam] == so_ban(&ls, bam)),
@@ -244,7 +260,22 @@ async fn chay(pool: &PgPool, src: &SheetSourceRow, bang: &impl Bang, mut viec: V
     Ok(kq)
 }
 
-fn xet_sua(d: &DaDoc, v: &Viec) -> KetLuan {
+/// Đổi ID đã được đồng ý ở app: chỉ thay các ô đang ghi ID khác của đúng thiết bị này, nên không có xung đột.
+fn xet_ma(d: &DaDoc<'_>, v: &Viec) -> KetLuan {
+    if d.dong_cua(&v.ma).is_empty() {
+        return KetLuan::Bo; // thiết bị không có trong Sheet này
+    }
+    let o = o_ma(d, v);
+    if o.is_empty() {
+        KetLuan::DaCo
+    } else if o.iter().any(|&(dong, cot)| !d.cong_thuc(dong, cot).is_empty()) {
+        KetLuan::Loi("ô ID trên Sheet là công thức, app không ghi đè".into())
+    } else {
+        KetLuan::Gui(Gui::Ma(o))
+    }
+}
+
+fn xet_sua(d: &DaDoc<'_>, v: &Viec) -> KetLuan {
     let dong = match d.dong_cua(&v.ma)[..] {
         [dong] => dong,
         [] => return KetLuan::Loi("không thấy ID này trên Sheet".into()),
@@ -287,7 +318,7 @@ fn xet_xoa(ls: &[(usize, MaintenanceRow)], v: &Viec) -> KetLuan {
     KetLuan::Gui(Gui::Xoa { dong: *dong })
 }
 
-async fn xet_them(pool: &PgPool, d: &DaDoc, ls: &[(usize, MaintenanceRow)], v: &Viec) -> Result<KetLuan, sqlx::Error> {
+async fn xet_them(pool: &PgPool, d: &DaDoc<'_>, ls: &[(usize, MaintenanceRow)], v: &Viec) -> Result<KetLuan, sqlx::Error> {
     let chu = |s: Option<String>| O::Chu(s.unwrap_or_default());
     type Dong = (String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>);
     // (các ô, các trường bắt buộc phải là ô chữ để lần đọc sau nhận ra đúng dòng này)
@@ -362,20 +393,21 @@ async fn xet_them(pool: &PgPool, d: &DaDoc, ls: &[(usize, MaintenanceRow)], v: &
     Ok(KetLuan::Gui(Gui::Them(o)))
 }
 
-fn ten_cot(d: &DaDoc, truong: &str) -> &'static str {
+fn ten_cot(d: &DaDoc<'_>, truong: &str) -> &'static str {
     d.cot.matches.iter().find(|m| m.field == truong).map_or("", |m| m.expected)
 }
 
 /// Thứ tự trong lô: sửa ô, thêm dòng ở cuối, rồi xóa dòng từ dưới lên, nên lệnh trước không làm lệch dòng của lệnh sau.
-fn lap_lenh(d: &DaDoc, gid: i64, so_dong_tab: usize, gui: &[(Viec, Gui)]) -> Result<Vec<Value>, String> {
+fn lap_lenh(d: &DaDoc<'_>, gid: i64, so_dong_tab: usize, gui: &[(Viec, Gui)]) -> Result<Vec<Value>, String> {
     let (goc, goc_cot) = (d.vung.dong, d.vung.cot);
     let mut lenh = Vec::new();
     let mut xoa = Vec::new();
     let cuoi = d.dong_cuoi();
     let mut dong_moi = cuoi;
-    for (_, g) in gui {
+    for (v, g) in gui {
         match g {
             Gui::O { dong, cot, o } => lenh.push(logic::lenh_o(gid, goc + dong, goc_cot + cot, o)),
+            Gui::Ma(ds) => lenh.extend(ds.iter().map(|(dong, cot)| logic::lenh_o(gid, goc + dong, goc_cot + cot, &O::Chu(v.moi.clone())))),
             Gui::Xoa { dong } => xoa.push(goc + dong),
             Gui::Them(_) => {}
         }

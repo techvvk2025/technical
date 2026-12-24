@@ -13,9 +13,9 @@ const B: &str = "font-semibold";
 
 const BUOC: [&[&str]; 4] = [
     &[
-        "Bấm nút “+” để thêm nguồn. So sánh cần ít nhất 2 nguồn; chỉ đổi một bảng sang Database hoặc file thì 1 nguồn là đủ.",
-        "Xem tên cột và vài dòng mẫu. Tên cột sai thì chọn lại dòng tiêu đề.",
-        "Bấm “Chọn làm bảng cần điền kết quả” ở bảng muốn giữ và bổ sung. Các bảng còn lại là bảng dữ liệu.",
+        "Bấm nút “+” để thêm bảng. Tên cột sai thì chọn lại dòng tiêu đề.",
+        "Bấm “Chọn làm bảng cần điền kết quả” ở bảng muốn giữ. Các bảng còn lại là bảng dữ liệu.",
+        "Chỉ có 1 bảng: sang thẳng bước 4 để đưa vào Database hoặc xuất file. Có từ 2 bảng: sang bước 2 để so sánh.",
     ],
     &[
         "Mỗi dòng là hai cột có cùng nội dung ở hai bảng. App đã tìm sẵn, sai thì chọn lại.",
@@ -91,7 +91,7 @@ pub(super) fn HuongDanLichSu() -> impl IntoView {
 
 /// Email phải được chia sẻ Sheet, và các bước lấy khóa khi app chưa có khóa.
 #[component]
-pub(super) fn TaiKhoanGoogle() -> impl IntoView {
+pub(in crate::tool::giao_dien) fn TaiKhoanGoogle() -> impl IntoView {
     let email = LocalResource::new(tool_cd_email);
     let toasts = expect_context::<Toasts>();
     view! {

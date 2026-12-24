@@ -7,7 +7,7 @@ fn u(n: u128) -> Uuid {
 }
 
 fn tb(n: u128, ten: &str, bp: &str, nguon: NguonSo, kho: i32, du_phong: bool) -> ThietBi {
-    ThietBi { an_id: u(n), ten: ten.into(), bo_phan: bp.into(), nguon_so: nguon, co_trong_kho: kho, cong_du_phong: du_phong, hien: true, cach_tinh: None, nhom_id: None, kieu_a: false }
+    ThietBi { an_id: u(n), ten: ten.into(), bo_phan: bp.into(), nguon_so: nguon, co_trong_kho: kho, cong_du_phong: du_phong, hien: true, cach_tinh: None, nhom_id: None, kieu_a: false, tu_khoa_nhom: vec![] }
 }
 
 fn dong(n: u128, bp: &str, loai: &str, line: i32, tu: i32, den: i32, dp: i32, sl: &[(u128, i32)]) -> TieuChuan {
@@ -38,6 +38,7 @@ fn tiec(id: i64, ngay: u32, slot: i32, loai: &str, vi_tri: &str, khach: Option<i
         sap_xep: None,
         hinh_thuc: None,
         cu_the: None,
+        chu_beo: String::new(),
     }
 }
 
@@ -360,4 +361,29 @@ fn cach_tinh_theo_khach_ban_mon_thuc_uong() {
 fn so_ban_tu_khach_khi_o_18_khong_ghi_so_ban() {
     let t = Tiec { sap_xep: Some("Bàn tròn, 10 khách/bàn".into()), ..tiec(1, 1, 18, "X", "", Some(95)) };
     assert_eq!(so_ban_tiec(&t), Some(10));
+}
+
+#[test]
+fn tu_khoa_beo_cua_nhom() {
+    let nhom = |x: &mut ThietBi, k: &[&str]| x.tu_khoa_nhom = k.iter().map(|s| s.to_string()).collect();
+    let mut ds = thiet_bi();
+    nhom(&mut ds[1], &["âm thanh", "loa"]);
+    let mut t = tiec(1, 1, 18, "Tiệc cưới", "NORA 1 - 2 LINES", Some(300));
+    let so = |t: &Tiec, ds: &[ThietBi]| can_cho_tiec(t, ds, &tieu_chuan(), &[]);
+    // Phiếu có từ khóa (bỏ dấu, không phân biệt hoa thường): tính như thường
+    t.chu_beo = "- Hệ thống ÂM THANH\nPhông màn trắng".into();
+    let co = so(&t, &ds);
+    assert_eq!((co.so[&u(2)], co.so[&u(3)]), (Some(4), Some(5)));
+    // Không có từ khóa nào: thiết bị của nhóm là 0, thiết bị khác giữ nguyên. "Hoa loan" không phải "loa"
+    t.chu_beo = "Hoa loan, phông màn".into();
+    let khong = so(&t, &ds);
+    assert_eq!((khong.so[&u(2)], khong.so[&u(3)], khong.so[&u(4)]), (Some(0), co.so[&u(3)], co.so[&u(4)]));
+    t.chu_beo.clear();
+    assert_eq!(so(&t, &ds).so[&u(2)], Some(0));
+    // Mọi thiết bị của bộ phận đều không dùng thì không báo thiếu tiêu chuẩn cho bộ phận đó
+    t.loai = "Loại chưa khai".into();
+    for x in &mut ds[..3] {
+        nhom(x, &["loa"]);
+    }
+    assert_eq!(so(&t, &ds).thieu.iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["FB"]);
 }

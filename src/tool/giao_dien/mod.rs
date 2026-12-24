@@ -2,6 +2,7 @@
 //! Bản vẽ: NguonDuLieu_DLC_SoSanh, NguonDuLieu_DLC_XuLyTrung, NguonDuLieu_DLC_LichSu (người dùng chuyển từ Quản trị sang đây 23/12/2026).
 
 pub mod chuyen_doi;
+pub mod doi_ma;
 mod dong_bo;
 mod lich_su;
 mod ma_trung;

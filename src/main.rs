@@ -204,6 +204,11 @@ async fn main() {
                 .layer(axum::extract::DefaultBodyLimit::max(11 * 1024 * 1024)),
         )
         .route("/tool/chuyen-doi/xuat", get(maintenance_dashboard::server::chuyen_doi::xuat::xuat))
+        .route(
+            "/tool/doi-ma/tep",
+            axum::routing::post(maintenance_dashboard::server::doi_ma::tep::tep).layer(axum::extract::DefaultBodyLimit::max(11 * 1024 * 1024)),
+        )
+        .route("/tool/doi-ma/xuat", get(maintenance_dashboard::server::doi_ma::tep::xuat))
         .route("/tool/ma-qr/anh", get(maintenance_dashboard::server::ma_qr::tai::anh))
         .route("/tool/ma-qr/tai", axum::routing::post(maintenance_dashboard::server::ma_qr::tai::tai))
         .route("/tool/du-lieu-chung/xuat", get(maintenance_dashboard::server::du_lieu_chung::xuat_file::xuat_so_sanh))

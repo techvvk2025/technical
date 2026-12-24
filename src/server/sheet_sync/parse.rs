@@ -10,6 +10,7 @@ use crate::api::validate::{check_code, check_name, check_optional};
 pub use crate::api::sheet_sources::HeaderReport;
 use crate::server::import::report::{Issue, IssueCode};
 use crate::server::import::text::{clean, clean_opt, key, parse_frequency};
+use crate::server::ma_thiet_bi::BangMa;
 use crate::server::sheets::column_letter;
 
 pub const LABEL_UNSET: &str = "Chưa đặt";
@@ -552,10 +553,10 @@ pub fn data_hash(rows: &[Vec<String>], header_row: i32) -> String {
 }
 
 /// ID xuất hiện ở từ hai dòng trở lên -> vị trí các dòng đó (tính từ dòng dữ liệu đầu).
-fn trung_id(data: &[Vec<String>], mapping: &Mapping) -> HashMap<String, Vec<usize>> {
+fn trung_id(data: &[Vec<String>], mapping: &Mapping, ma: &BangMa) -> HashMap<String, Vec<usize>> {
     let mut v: HashMap<String, Vec<usize>> = HashMap::new();
     for (i, row) in data.iter().enumerate() {
-        let k = key(&text(row, mapping, "code"));
+        let k = key(&ma.nay(&text(row, mapping, "code")));
         if !k.is_empty() {
             v.entry(k).or_default().push(i);
         }
@@ -564,7 +565,7 @@ fn trung_id(data: &[Vec<String>], mapping: &Mapping) -> HashMap<String, Vec<usiz
     v
 }
 
-pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<EquipmentRow>, String> {
+pub fn parse_equipment(rows: &[Vec<String>], header_row: i32, ma: &BangMa) -> Result<Parsed<EquipmentRow>, String> {
     let (header, data) = split_header(rows, header_row)?;
     let wrong: Vec<String> = NOT_EQUIPMENT_HEADERS.iter().map(|x| norm_header(x)).collect();
     if let Some((i, h)) = header.iter().enumerate().find(|(_, h)| wrong.contains(&norm_header(h))) {
@@ -580,7 +581,7 @@ pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<E
 
     let mut out: Vec<EquipmentRow> = Vec::new();
     // Người dùng chốt 3a (19/12/2026): hai dòng trùng ID thì không nhận dòng nào, báo admin
-    let trung = trung_id(data, &mapping);
+    let trung = trung_id(data, &mapping, ma);
     let mut blank = 0;
     let mut non_blank: Vec<&Vec<String>> = Vec::new();
     for (i, row) in data.iter().enumerate() {
@@ -616,7 +617,8 @@ pub fn parse_equipment(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<E
             continue;
         }
         // Same rules as the add-equipment form (server/equipment.rs::normalize): upper-case code, name, lengths.
-        let code = code.to_uppercase();
+        // ID cũ của thiết bị đã đổi ID: về ID đang dùng
+        let code = ma.nay(&code.to_uppercase());
         if let Err(m) = check_code(&code) {
             issues.push(
                 Issue::error(line, format!("{code}: {m} Dòng này không được đồng bộ."))
@@ -824,7 +826,7 @@ pub struct MaintenanceRow {
     pub fingerprint: String,
 }
 
-pub fn parse_maintenance(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<MaintenanceRow>, String> {
+pub fn parse_maintenance(rows: &[Vec<String>], header_row: i32, ma: &BangMa) -> Result<Parsed<MaintenanceRow>, String> {
     let (header, data) = split_header(rows, header_row)?;
     let mapping = map_columns(Kind::MaintenanceLog, header)?;
     let mut issues = Vec::new();
@@ -865,14 +867,14 @@ pub fn parse_maintenance(rows: &[Vec<String>], header_row: i32) -> Result<Parsed
         // Dấu vân tay lịch sử bảo trì: ngày, ID, hình thức, nội dung (đề xuất của tôi, chưa được người dùng chốt riêng).
         base_fps.push(fingerprint(&[
             &date.format("%Y-%m-%d").to_string(),
-            &code,
+            ma.goc(&code),
             form.as_deref().unwrap_or(""),
             content.as_deref().unwrap_or(""),
         ]));
         out.push(MaintenanceRow {
             line,
             date,
-            code,
+            code: ma.nay(&code),
             group: opt(row, &mapping, "group"),
             type_label: opt(row, &mapping, "type_label"),
             name: opt(row, &mapping, "name"),
@@ -957,7 +959,7 @@ fn opt_date(row: &[String], mapping: &Mapping, field: &str, line: usize, issues:
     d
 }
 
-pub fn parse_repairs(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<RepairRow>, String> {
+pub fn parse_repairs(rows: &[Vec<String>], header_row: i32, ma: &BangMa) -> Result<Parsed<RepairRow>, String> {
     let (header, data) = split_header(rows, header_row)?;
     let mapping = map_columns(Kind::RepairLog, header)?;
     let mut issues = Vec::new();
@@ -996,7 +998,7 @@ pub fn parse_repairs(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<Rep
         // KHÔNG dùng ngày bắt đầu/hoàn thành vì các ô này được điền dần.
         base_fps.push(fingerprint(&[
             &recorded.format("%Y-%m-%d").to_string(),
-            code.as_deref().unwrap_or(""),
+            ma.goc(code.as_deref().unwrap_or("")),
             &name,
             &status,
         ]));
@@ -1005,7 +1007,7 @@ pub fn parse_repairs(rows: &[Vec<String>], header_row: i32) -> Result<Parsed<Rep
             recorded,
             started,
             completed,
-            code,
+            code: code.map(|c| ma.nay(&c)),
             name,
             location: opt(row, &mapping, "location"),
             status,
@@ -1180,7 +1182,7 @@ mod tests {
 
     #[test]
     fn parses_equipment_sheet_like_the_screenshot() {
-        let p = parse_equipment(&equipment_sheet(), 1).unwrap();
+        let p = parse_equipment(&equipment_sheet(), 1, &BangMa::default()).unwrap();
         assert_eq!(p.rows.len(), 3);
         assert_eq!(p.blank_rows, 1);
         let a1 = &p.rows[0];
@@ -1206,7 +1208,7 @@ mod tests {
         rows.push(r(&["A0001", "ÂM THANH", "", "", "Trùng", "", "", "", "", "", "", "3 tháng"]));
         rows.push(r(&["A0009", "", "", "", "Thiếu nhóm"]));
         rows.push(r(&["A0010", "NƯỚC", "", "", "Bơm", "", "", "", "", "", "", "hàng quý"]));
-        let p = parse_equipment(&rows, 1).unwrap();
+        let p = parse_equipment(&rows, 1, &BangMa::default()).unwrap();
         let msgs: Vec<String> = p.issues.iter().map(|i| format!("{:?}:{}:{}", i.severity, i.line, i.message)).collect();
         assert!(msgs.iter().any(|m| m.starts_with("Warning:6:") && m.contains("trùng ID")), "{msgs:?}");
         assert!(msgs.iter().any(|m| m.starts_with("Error:7:") && m.contains("NHÓM THIẾT BỊ")), "{msgs:?}");
@@ -1214,8 +1216,8 @@ mod tests {
         assert!(msgs.iter().any(|m| m.starts_with("Warning:2:") && m.contains("trùng ID với dòng 6")), "{msgs:?}");
         assert_eq!(p.rows.iter().map(|r| r.code.as_str()).collect::<Vec<_>>(), ["A0002", "A0003", "A0010"], "3a: không nhận cả hai dòng trùng");
         assert!(p.trung.contains(&key("A0001")));
-        assert!(parse_equipment(&equipment_sheet(), 0).is_err());
-        assert!(parse_equipment(&equipment_sheet(), 40).is_err());
+        assert!(parse_equipment(&equipment_sheet(), 0, &BangMa::default()).is_err());
+        assert!(parse_equipment(&equipment_sheet(), 40, &BangMa::default()).is_err());
     }
 
     fn existing(code: &str) -> ExistingEquipment {
@@ -1233,7 +1235,7 @@ mod tests {
 
     #[test]
     fn diff_follows_rule_3() {
-        let p = parse_equipment(&equipment_sheet(), 1).unwrap();
+        let p = parse_equipment(&equipment_sheet(), 1, &BangMa::default()).unwrap();
         let sheet = &p.rows[0]; // A0001
         let d = diff_equipment(&existing("A0001"), sheet);
         let fields: Vec<&str> = d.iter().map(|c| c.field).collect();
@@ -1256,7 +1258,7 @@ mod tests {
 
     #[test]
     fn plan_lists_new_changed_unchanged_and_missing() {
-        let p = parse_equipment(&equipment_sheet(), 1).unwrap();
+        let p = parse_equipment(&equipment_sheet(), 1, &BangMa::default()).unwrap();
         let mut a1 = existing("a0001"); // khác hoa thường vẫn là một thiết bị
         a1.device_code = Some("TOA .01".into());
         let a2 = ExistingEquipment { location: Some("Cũ".into()), device_code: Some("TOA .01".into()), ..existing("A0002") };
@@ -1280,13 +1282,13 @@ mod tests {
     fn wrong_sheet_type_is_rejected() {
         let mut rows = equipment_sheet();
         rows[0].push(" ngày  bảo trì ".into());
-        let e = parse_equipment(&rows, 1).unwrap_err();
+        let e = parse_equipment(&rows, 1, &BangMa::default()).unwrap_err();
         assert!(e.contains("ngày bảo trì") && e.contains("không phải Danh sách thiết bị"), "{e}");
         let m = vec![r(&["NGÀY BẢO TRÌ", "ID THIẾT BỊ", "TÊN THIẾT BỊ", "NHÓM THIẾT BỊ", "NỘI DUNG BẢO TRÌ"])];
-        assert!(parse_equipment(&m, 1).is_err());
+        assert!(parse_equipment(&m, 1, &BangMa::default()).is_err());
         let rp = vec![r(&["NGÀY GHI NHẬN", "ID THIẾT BỊ", "TÊN THIẾT BỊ", "NHÓM THIẾT BỊ", "Tình Trạng/ Mã lỗi"])];
-        assert!(parse_equipment(&rp, 1).is_err());
-        assert!(parse_equipment(&equipment_sheet(), 1).is_ok());
+        assert!(parse_equipment(&rp, 1, &BangMa::default()).is_err());
+        assert!(parse_equipment(&equipment_sheet(), 1, &BangMa::default()).is_ok());
     }
 
     #[test]
@@ -1327,7 +1329,7 @@ mod tests {
         rows.push(r(&["L0001", "ÂM THANH", "L", "", "Tên", &long, ""]));
         rows.push(r(&["M0001", "ÂM THANH", "L", "", "Tên", "", &"m".repeat(101)]));
         rows.push(r(&["a0200", "ÂM THANH", "L", "", "Tên hợp lệ", "", ""]));
-        let p = parse_equipment(&rows, 1).unwrap();
+        let p = parse_equipment(&rows, 1, &BangMa::default()).unwrap();
         let errs: Vec<usize> =
             p.issues.iter().filter(|i| matches!(i.severity, crate::server::import::report::Severity::Error)).map(|i| i.line).collect();
         // sheet has header (line 1) + 4 rows (lines 2-5); bad rows are lines 6..=13
@@ -1340,7 +1342,7 @@ mod tests {
     fn lower_case_sheet_code_matches_existing() {
         let mut rows = equipment_sheet();
         rows[1][0] = "a0001".into();
-        let p = parse_equipment(&rows, 1).unwrap();
+        let p = parse_equipment(&rows, 1, &BangMa::default()).unwrap();
         assert_eq!(p.rows[0].code, "A0001");
         let plan = plan_equipment(&[existing("A0001")], &HashSet::new(), &p.rows[..1]);
         assert!(plan.inserts.is_empty());
@@ -1359,12 +1361,12 @@ mod tests {
 
     #[test]
     fn maintenance_rows_dedupe_and_errors() {
-        let p = parse_maintenance(&maintenance_sheet(), 1).unwrap();
+        let p = parse_maintenance(&maintenance_sheet(), 1, &BangMa::default()).unwrap();
         assert_eq!(p.rows.len(), 3);
         assert_eq!(p.issues.iter().filter(|i| matches!(i.severity, crate::server::import::report::Severity::Error)).count(), 2);
         // Hai dòng giống hệt: vân tay khác nhau nhờ số lần xuất hiện, và ổn định giữa các lần đọc
         assert_ne!(p.rows[1].fingerprint, p.rows[2].fingerprint);
-        let again = parse_maintenance(&maintenance_sheet(), 1).unwrap();
+        let again = parse_maintenance(&maintenance_sheet(), 1, &BangMa::default()).unwrap();
         assert_eq!(p.rows[1].fingerprint, again.rows[1].fingerprint);
         let existing: HashSet<String> = [p.rows[0].fingerprint.clone(), p.rows[1].fingerprint.clone()].into_iter().collect();
         let plan = plan_maintenance(&existing, &p.rows);
@@ -1383,7 +1385,7 @@ mod tests {
 
     #[test]
     fn repairs_without_id_are_imported_and_progress_updates_not_duplicate() {
-        let p = parse_repairs(&repair_sheet(), 1).unwrap();
+        let p = parse_repairs(&repair_sheet(), 1, &BangMa::default()).unwrap();
         assert_eq!(p.rows.len(), 3);
         assert_eq!(p.rows[1].code, None);
         assert_eq!(p.rows[1].name, "Mở đèn đón sớm hơn so với yêu cầu của Cô Dâu");
@@ -1400,14 +1402,14 @@ mod tests {
         sheet[1].resize(13, String::new());
         sheet[1][2] = "28/12/2024".into();
         sheet[1][8] = "Thay aptomat".into();
-        let p2 = parse_repairs(&sheet, 1).unwrap();
+        let p2 = parse_repairs(&sheet, 1, &BangMa::default()).unwrap();
         assert_eq!(p2.rows[0].fingerprint, p.rows[0].fingerprint);
         let plan = plan_repairs(&db, &p2.rows);
         assert_eq!((plan.inserts.len(), plan.updates.clone(), plan.unchanged), (0, vec![0], 2));
 
         // Sửa chữ ở cột G (thuộc vân tay) thì thành dòng mới: hạn chế đã thống nhất
         sheet[2][6] = "Chương trình brief sai".into();
-        let p3 = parse_repairs(&sheet, 1).unwrap();
+        let p3 = parse_repairs(&sheet, 1, &BangMa::default()).unwrap();
         db.insert(p2.rows[0].fingerprint.clone(), p2.rows[0].progress());
         let plan3 = plan_repairs(&db, &p3.rows);
         assert_eq!(plan3.inserts, vec![1]);
@@ -1417,7 +1419,7 @@ mod tests {
     fn repair_requires_recorded_date() {
         let mut s = repair_sheet();
         s.push(r(&["", "", "", "X1", "Máy", "", "Hỏng"]));
-        let p = parse_repairs(&s, 1).unwrap();
+        let p = parse_repairs(&s, 1, &BangMa::default()).unwrap();
         assert_eq!(p.rows.len(), 3);
         assert!(p.issues.iter().any(|i| i.line == 5 && i.message.contains("NGÀY GHI NHẬN")));
     }
@@ -1491,7 +1493,7 @@ mod tests {
             h(&["31/02/2026", "A2"]),
             h(&["06/01/2025", ""]),
         ];
-        let p = parse_maintenance(&rows, 1).unwrap();
+        let p = parse_maintenance(&rows, 1, &BangMa::default()).unwrap();
         let bad = p.issues.iter().find(|i| i.line == 3).unwrap();
         assert_eq!(bad.cell.as_deref(), Some("A3"));
         assert_eq!(bad.content.as_deref(), Some("31/02/2026"));

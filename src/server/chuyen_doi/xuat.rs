@@ -16,14 +16,14 @@ use crate::tool::kieu::{ten_viec, KetQua, LocLichSu};
 
 pub const MB_TOI_DA: usize = 10;
 
-async fn nguoi(headers: &HeaderMap) -> Option<AuthUser> {
+pub async fn nguoi(headers: &HeaderMap) -> Option<AuthUser> {
     let t = auth_http::session_token(headers)?;
     session::lookup(crate::server::db::pool(), &t).await.ok().flatten().filter(|u| !u.must_change_password)
 }
 
 #[derive(Deserialize)]
 pub struct Meta {
-    meta: String,
+    pub meta: String,
 }
 
 #[derive(Deserialize)]
@@ -54,7 +54,7 @@ pub async fn tep(Query(q): Query<Meta>, headers: HeaderMap, than: Bytes) -> Resp
 }
 
 /// `key` = danh sách tab, mỗi tab một dòng, khi cần chọn (phía trình duyệt đọc ok, message, key).
-fn tra(k: KetQua) -> Response {
+pub fn tra(k: KetQua) -> Response {
     let key = (!k.tab.is_empty()).then(|| k.tab.join("\n"));
     Json(serde_json::json!({ "ok": k.ok, "message": k.message, "key": key })).into_response()
 }
@@ -74,7 +74,7 @@ pub struct Loc {
     den: String,
 }
 
-fn bang(ten: &str, headers: Vec<String>, rows: Vec<Vec<String>>) -> Table {
+pub fn bang(ten: &str, headers: Vec<String>, rows: Vec<Vec<String>>) -> Table {
     Table { sheet_name: ten.into(), widths: headers.iter().map(|_| 22.0).collect(), headers, rows, ..Default::default() }
 }
 

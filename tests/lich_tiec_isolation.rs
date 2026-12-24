@@ -12,7 +12,8 @@ const DOORS: [&str; 6] = ["api", "pages", "ui", "http", "sync", "khoi_dong"];
 
 /// Phần còn lại của ứng dụng mà gói Lịch tiệc được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 18] = [
+const ALLOWED_OUTWARD: [&str; 19] = [
+    "server::ma_thiet_bi", // cách viết tắt tên thành ID, đánh số tiếp
     "server::databases", // nhóm dữ liệu nằm ở database nào + quyền ghi (chỉ xem khi đang chuyển dữ liệu, Cài đặt › D)
     "api::auth",         // người dùng của yêu cầu hiện tại
     "api::sheet_sync",   // kiểu kết quả xem trước đồng bộ Google Sheet

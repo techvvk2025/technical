@@ -16,7 +16,17 @@ pub const TRUONG_THIET_BI: [(&str, &str); 6] = [
     ("frequency", "Tần suất"),
 ];
 
+/// Khóa của việc đổi ID thiết bị: `code|<nguồn>` (mỗi nguồn một việc, vì một ID có thể nằm ở nhiều Sheet).
+pub const MA: &str = "code|";
+
+pub fn la_ma(khoa: &str) -> bool {
+    khoa.starts_with(MA)
+}
+
 pub fn ten_truong(khoa: &str) -> &'static str {
+    if la_ma(khoa) {
+        return "ID thiết bị";
+    }
     TRUONG_THIET_BI.iter().find(|t| t.0 == khoa).map_or("Nội dung", |t| t.1)
 }
 

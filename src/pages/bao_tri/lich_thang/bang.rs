@@ -129,7 +129,7 @@ pub fn BangLichThang(
                 <table class="w-full min-w-[60rem] border-separate border-spacing-0 text-[0.8125rem] [&_tbody_tr:last-child_td]:border-b-0">
                     <thead>
                         <tr>
-                            <th scope="col" class=format!("{TH} w-[7%]")>"ID"</th>
+                            <th scope="col" class=format!("{TH} w-[8.75rem]")>"ID"</th>
                             <th scope="col" class=format!("{TH} w-[19%]")>"Tên thiết bị"</th>
                             <th scope="col" class=format!("{TH} w-[10%]")>"Loại"</th>
                             <th scope="col" class=format!("{TH} w-[6%]")>"Nhóm"</th>

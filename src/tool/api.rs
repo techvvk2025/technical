@@ -320,3 +320,78 @@ pub async fn tool_qr_ls_in(loc: LocQr) -> Result<TrangLs<LanIn>, ServerFnError> 
     crate::api::auth::require_user().await?;
     qr::lich_su::cac_in(pool(), &loc).await.map_err(loi_db)
 }
+
+// ---- Đổi ID thiết bị. Quyền: `tool.doi_ma` soạn bảng; đổi, làm tiếp, trả lại chỉ Admin (19/12/2026: mỗi lần đổi mã phải được Admin xác nhận). ----
+
+#[cfg(feature = "ssr")]
+use crate::server::doi_ma as dm;
+use super::kieu_doi_ma::{DongLan, LanDoi, LocDoi, TrangDoi, XemDoi};
+
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_trang(loc: LocDoi) -> Result<TrangDoi, ServerFnError> {
+    let me = crate::api::auth::require_user().await?;
+    dm::soan::trang(pool(), me.id, &loc).await.map_err(loi_db)
+}
+
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_sua(id: String, ma_moi: String, ten_moi: String) -> Result<KetQua, ServerFnError> {
+    let me = crate::api::auth::require_editor().await?;
+    dm::soan::sua(pool(), me.id, &id, &ma_moi, &ten_moi).await.map_err(loi_db)
+}
+
+/// Điền ID gợi ý cho các dòng theo bộ lọc còn trống ID mới.
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_goi_y(loc: LocDoi) -> Result<KetQua, ServerFnError> {
+    let me = crate::api::auth::require_editor().await?;
+    dm::soan::goi_y(pool(), me.id, &loc).await.map_err(loi_db)
+}
+
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_bo_het() -> Result<KetQua, ServerFnError> {
+    let me = crate::api::auth::require_editor().await?;
+    dm::soan::bo_het(pool(), me.id).await.map_err(loi_db)
+}
+
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_sheet(link: String, tab: String) -> Result<KetQua, ServerFnError> {
+    let me = crate::api::auth::require_editor().await?;
+    dm::tep::nhan(me.id, cd::nguon::doc_sheet(&link, &tab).await).await.map_err(loi_db)
+}
+
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_xem() -> Result<XemDoi, ServerFnError> {
+    let me = crate::api::auth::require_user().await?;
+    dm::chay::xem(pool(), me.id).await.map_err(loi_db)
+}
+
+/// Đổi đúng bảng đã xem. Chạy trong tác vụ riêng: người dùng đóng trang thì vẫn đổi cho xong.
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_chay(dau: String) -> Result<KetQua, ServerFnError> {
+    let me = crate::api::auth::require_admin().await?;
+    crate::api::du_lieu_chung::chay_het(async move { dm::chay::chay(pool(), &me, &dau).await }).await
+}
+
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_lam_tiep() -> Result<KetQua, ServerFnError> {
+    let me = crate::api::auth::require_admin().await?;
+    crate::api::du_lieu_chung::chay_het(async move { dm::chay::lam_tiep(pool(), &me).await }).await
+}
+
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_tra_lai(id: String) -> Result<KetQua, ServerFnError> {
+    let me = crate::api::auth::require_admin().await?;
+    crate::api::du_lieu_chung::chay_het(async move { dm::chay::tra_lai(pool(), &me, &id).await }).await
+}
+
+/// (tổng số lần, các lần của trang)
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_lich_su(trang: i64) -> Result<(i64, Vec<LanDoi>), ServerFnError> {
+    crate::api::auth::require_user().await?;
+    dm::chay::cac_lan(pool(), trang).await.map_err(loi_db)
+}
+
+#[server(prefix = "/api/tool")]
+pub async fn tool_dm_mot_lan(id: String) -> Result<Vec<DongLan>, ServerFnError> {
+    crate::api::auth::require_user().await?;
+    dm::chay::mot_lan(pool(), &id).await.map_err(loi_db)
+}

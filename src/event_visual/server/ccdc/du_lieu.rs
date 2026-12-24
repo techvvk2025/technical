@@ -27,17 +27,17 @@ pub fn db(e: sqlx::Error) -> String {
 /// Thiết bị kèm thứ tự, nhóm và kiểu đếm theo nhóm (ô 13, 3a: chưa có nhóm hoặc nhóm chưa đặt kiểu = B).
 /// "Có trong kho" ở đây là số đã lưu; thiết bị tự đếm (4a) được thay bằng số đếm ở `nhom::ap_co_trong_kho`.
 pub async fn thiet_bi(kho: &PgPool) -> Result<Vec<ThietBi>, sqlx::Error> {
-    type Row = (Uuid, String, String, String, i32, bool, bool, Option<String>, Option<Uuid>, bool);
+    type Row = (Uuid, String, String, String, i32, bool, bool, Option<String>, Option<Uuid>, bool, Vec<String>);
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT t.an_id, t.ten, t.bo_phan, t.nguon_so, t.co_trong_kho, t.cong_du_phong, t.hien, t.cach_tinh, t.nhom_id, \
-                COALESCE(n.kieu_dem = 'A', FALSE) \
+                COALESCE(n.kieu_dem = 'A', FALSE), COALESCE(n.tu_khoa, '{}') \
          FROM ccdc_thiet_bi t LEFT JOIN ccdc_nhom n ON n.nhom_id = t.nhom_id ORDER BY t.stt, lower(t.ten), t.an_id",
     )
     .fetch_all(kho)
     .await?;
     Ok(rows
         .into_iter()
-        .map(|(an_id, ten, bo_phan, nguon, kho, dp, hien, cach, nhom_id, kieu_a)| ThietBi {
+        .map(|(an_id, ten, bo_phan, nguon, kho, dp, hien, cach, nhom_id, kieu_a, tu_khoa_nhom)| ThietBi {
             an_id,
             ten,
             bo_phan,
@@ -48,6 +48,7 @@ pub async fn thiet_bi(kho: &PgPool) -> Result<Vec<ThietBi>, sqlx::Error> {
             cach_tinh: cach.as_deref().and_then(CachTinh::from_db),
             nhom_id,
             kieu_a,
+            tu_khoa_nhom,
         })
         .collect())
 }
@@ -84,13 +85,13 @@ pub async fn sanh(kho: &PgPool) -> Result<Vec<(Uuid, String, i32)>, sqlx::Error>
     sqlx::query_as("SELECT an_id, ten, so_line FROM ccdc_sanh ORDER BY lower(ten)").fetch_all(kho).await
 }
 
-type TiecRow = (i64, NaiveDate, i32, String, String, String, Option<i32>, Option<i32>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>);
+type TiecRow = (i64, NaiveDate, i32, String, String, String, Option<i32>, Option<i32>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, String);
 
 /// Tiệc (phiếu BEO mới nhất, như Lịch tuần) từ `tu` đến `den`, kèm số tấm sân khấu / catwalk (`stage_info`).
 pub async fn tiec(pool: &PgPool, tu: NaiveDate, den: NaiveDate) -> Result<Vec<Tiec>, sqlx::Error> {
     let rows: Vec<TiecRow> = sqlx::query_as(
         "SELECT id, event_date, slot, event_name, event_type, location, guests_guaranteed, guests_reserve, \
-         menu_text, drinks_text, arrangement_text, service_text, specifics_text FROM events \
+         menu_text, drinks_text, arrangement_text, service_text, specifics_text, technical || E'\\n' || banner FROM events \
          WHERE event_date BETWEEN $1 AND $2 ORDER BY event_date, slot, id",
     )
     .bind(tu)
@@ -101,7 +102,7 @@ pub async fn tiec(pool: &PgPool, tu: NaiveDate, den: NaiveDate) -> Result<Vec<Ti
     let info = super::super::stage_info::load_with(pool, &ids).await?;
     Ok(rows
         .into_iter()
-        .map(|(id, ngay, slot, ten, loai, vi_tri, g1, g2, thuc_don, thuc_uong, sap_xep, hinh_thuc, cu_the)| {
+        .map(|(id, ngay, slot, ten, loai, vi_tri, g1, g2, thuc_don, thuc_uong, sap_xep, hinh_thuc, cu_the, chu_beo)| {
             let t = info.get(&id).map(|i| i.tiles.clone()).unwrap_or_default();
             let tam = Tam {
                 san_khau_lon: t.stage.as_ref().map(|p| p.large).unwrap_or(0),
@@ -109,7 +110,7 @@ pub async fn tiec(pool: &PgPool, tu: NaiveDate, den: NaiveDate) -> Result<Vec<Ti
                 catwalk_lon: t.catwalk.as_ref().map(|p| p.large).unwrap_or(0),
                 catwalk_nho: t.catwalk.as_ref().map(|p| p.small).unwrap_or(0),
             };
-            Tiec { id, ngay, slot, ten, loai, vi_tri, khach: so_khach(g1, g2), tam, thuc_don, thuc_uong, sap_xep, hinh_thuc, cu_the }
+            Tiec { id, ngay, slot, ten, loai, vi_tri, khach: so_khach(g1, g2), tam, thuc_don, thuc_uong, sap_xep, hinh_thuc, cu_the, chu_beo }
         })
         .collect())
 }

@@ -6,6 +6,8 @@ use sqlx::PgPool;
 use crate::api::export::urlencode;
 use crate::api::quet_qr::{Quet, FORM};
 use crate::server::auth::users::AuthUser;
+use crate::server::databases::{lookup::THIET_BI, routing};
+use crate::server::ma_thiet_bi::BangMa;
 
 /// `duoc` = khóa các form người này có quyền.
 pub async fn quet(pool: &PgPool, me: &AuthUser, mau: &str, ma: &str, duoc: &[&str]) -> Result<Quet, sqlx::Error> {
@@ -16,7 +18,10 @@ pub async fn quet(pool: &PgPool, me: &AuthUser, mau: &str, ma: &str, duoc: &[&st
     if da_xoa {
         return loi("Mẫu của mã QR này đã bị xóa.");
     }
-    let Some((ma, ten)) = sqlx::query_as::<_, (String, String)>("SELECT ma, ten FROM qr_ma WHERE mau_id = $1 AND ma = $2").bind(id).bind(ma).fetch_optional(pool).await? else {
+    // Tem in trước khi đổi ID: tìm theo mọi ID của thiết bị, đúng chữ trên tem trước
+    let moi_ma = BangMa::doc(pool).await?.moi_ma(ma);
+    let r = sqlx::query_as::<_, (String, String)>("SELECT ma, ten FROM qr_ma WHERE mau_id = $1 AND (ma = $2 OR upper(ma) = ANY($3)) ORDER BY ma = $2 DESC LIMIT 1");
+    let Some((ma, ten)) = r.bind(id).bind(ma).bind(if moi_ma.len() > 1 { &moi_ma[..] } else { &[] }).fetch_optional(pool).await? else {
         return loi("Mã này không còn trong danh sách của mẫu.");
     };
     // Mở lại trang trong vòng 1 phút thì vẫn tính là một lần quét. Admin đang xem thử thì không ghi dưới tên người đó
@@ -30,7 +35,7 @@ pub async fn quet(pool: &PgPool, me: &AuthUser, mau: &str, ma: &str, duoc: &[&st
             .execute(pool)
             .await?;
     }
-    let tb: Option<(Uuid, String)> = sqlx::query_as("SELECT id, code FROM equipment WHERE deleted_at IS NULL AND upper(code) = upper($1)").bind(&ma).fetch_optional(pool).await?;
+    let tb: Option<(Uuid, String)> = sqlx::query_as("SELECT id, code FROM equipment WHERE deleted_at IS NULL AND upper(code) = ANY($1)").bind(if moi_ma.len() > 1 { moi_ma } else { vec![ma.to_uppercase()] }).fetch_optional(&routing::pool_or(THIET_BI, pool)).await?;
     let form = FORM
         .iter()
         .filter(|f| form.iter().any(|x| x == f.0) && duoc.contains(&f.0))

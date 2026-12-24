@@ -6,7 +6,7 @@ edition = "2021"
 build = false
 
 [workspace]
-members = ["crates/nen", "crates/the"]
+members = ["crates/nen", "crates/the", "crates/ho_tro"]
 exclude = ["crates/beo-parser"]
 
 [lib]
@@ -47,11 +47,13 @@ reqwest = { version = "0.13", features = ["json", "form", "query"], optional = t
 beo-parser = { path = "crates/beo-parser", optional = true }
 khoi_nen = { path = "crates/nen" }
 khoi_the = { path = "crates/the" }
+khoi_ho_tro = { path = "crates/ho_tro" }
 
 [features]
 hydrate = [
     "khoi_nen/hydrate",
     "khoi_the/hydrate",
+    "khoi_ho_tro/hydrate",
     "leptos/hydrate",
     "dep:console_error_panic_hook",
     "dep:wasm-bindgen",
@@ -62,6 +64,7 @@ hydrate = [
 ssr = [
     "khoi_nen/ssr",
     "khoi_the/ssr",
+    "khoi_ho_tro/ssr",
     "dep:axum",
     "dep:tokio",
     "dep:leptos_axum",

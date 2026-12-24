@@ -395,6 +395,8 @@ pub async fn get_equipment_detail(code: String) -> Result<Option<EquipmentDetail
     if code.is_empty() || code.len() > 64 {
         return Ok(None);
     }
+    // Đường dẫn còn ghi ID cũ vẫn mở đúng thiết bị
+    let code = crate::server::ma_thiet_bi::ma_nay(pool, &code).await.map_err(db_error)?.unwrap_or(code);
 
     type Row = (Uuid, String, String, String, Option<String>, Option<String>, Option<String>, String, i64);
     let row: Option<Row> = sqlx::query_as(

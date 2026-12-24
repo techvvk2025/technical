@@ -28,13 +28,15 @@
 
 | Việc | Ở đâu | Trạng thái |
 |---|---|---|
-| **Tách khối `khoi_the`** để giảm RAM khi dựng | chưa có nhánh | Đo 24/12/2026 sau khi ghép `xem-thu`: 3.503 MB, qua ngưỡng tách 3,5 GB (`quy-trinh-repo.md` mục 5.1), dưới trần 4 GB. Làm trước mọi phần mới của thẻ, Tool hỗ trợ |
+| **Tách khối `khoi_ho_tro`** để giảm RAM khi dựng | `tach-khoi` | Xong, đo cao nhất 2.411 MB. Chờ merge |
+| **Đổi ID thiết bị** (chốt 1a 2a 3a, 24/12/2026) | `doi-ma` (gồm cả `tach-khoi`) | Code, test xong; chờ người dùng xem ảnh rồi merge |
+| **Từ khóa BEO theo nhóm, CHECKS-CC-DC** (chốt 4a, 24/12/2026) | làm sau `doi-ma` | Ô O22, O26 không có từ khóa nào của nhóm thì tiệc đó không tính thiết bị của nhóm; nhóm không có từ khóa tính như cũ |
 
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
 
 Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định trong docs → làm luôn, không hỏi lại). Danh sách đã kiểm bằng ảnh chụp app bản `bc76473` (21/12/2026):
 
-1. **Lịch tiệc + CHECKS-CC-DC** — giao diện theo bản vẽ xong (mục 5). CHECKS-CC-DC bản điện thoại xong (mục 5). Còn: từ khóa BEO, ô BEO của nhóm (2b, để sau).
+1. **Lịch tiệc + CHECKS-CC-DC** — giao diện theo bản vẽ xong (mục 5). CHECKS-CC-DC bản điện thoại xong (mục 5). Còn: từ khóa BEO của nhóm, đã chốt 4a (mục 2).
 2. **Hồ sơ** — nhóm D, trang Hướng dẫn vận hành và phần giao diện còn lại xong (mục 5).
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Xuất Excel / CSV xong (mục 5). Quyền tách riêng QT14, E5 xong (mục 5). Mục con menu xong. Còn: các câu hỏi ở cuối `sua-chua.md`.
 4. **Bảo trì** (`bao-tri.md` mục 5): xong bộ lọc có điều kiện, bỏ nhập CSV, ô ngày chung (mục 5). Xóa dòng trên Sheet sau khi Admin duyệt (B6, B7) xong (mục 5).
@@ -45,7 +47,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 
 - Đẩy dev `main` sang repo deploy và kiểm tra Render (mục 1).
 - Đổi quyền email khóa Google thành **Người chỉnh sửa** ở 4 file Năng Lượng và các file Dữ liệu chung đặt Hai chiều, rồi thử một ngày với Sheet thật.
-- **Đợt đổi ID và tên thiết bị:** đề xuất người dùng đưa bảng ID cũ, ID mới, tên mới; app cho xem trước rồi đổi một lượt, giữ lịch sử, ảnh, mã QR, phiếu sửa chữa. Chờ người dùng chốt cách đưa bảng.
+- Duyệt 8 điểm tự chọn Đổi ID thiết bị (`tool-ho-tro.md` mục 4).
 - Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L041. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
 - Duyệt 11 điểm tự chọn Năng Lượng (`nang-luong.md`, đầu file).
 - Duyệt 7 điểm tự chọn và bổ sung 5 phần để trống của ghi ngược Sheet (`quan-tri.md` mục 1).
@@ -114,6 +116,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 | 23/12 | Giao diện theo cỡ màn hình (máy tính bảng, màn hình lớn), hiệu ứng nổi khối toàn app, biểu đồ tô màu theo mức, file `docs/giao-dien/tieu-chuan-thiet-ke.md`, sửa menu "⋯" bị che (L044), giao diện theo mùa (bật tắt, thêm ngày lễ), trang đăng nhập sáng nổi khối; người dùng xem ảnh và chốt | đã merge `main` (nhánh `man-hinh`) |
 | 23/12 | Bong bóng thông báo theo ứng dụng và tài khoản, migration `0048` (đã merge dev `main`): 760 test qua, 0 hỏng, 5 bỏ qua; chạy thử trên app thật bằng dữ liệu giả; RAM bản phát hành chưa đo |
 | 24/12 | Giảm RAM dựng app: tách 3 khối `khoi_nen` → `khoi_the` → ứng dụng, `Dockerfile` dựng lần lượt. Dựng trọn trong giới hạn cứng 4 GB, cao nhất 2.967 MB (trước 5.913 MB), 33 phút; 792 test qua, 0 hỏng, 5 bỏ qua. Chưa dựng trên Render |
+| 24/12 | Tách khối giảm RAM (`tach-khoi`), Đổi ID thiết bị (`doi-ma`, migration 0056), từ khóa BEO theo nhóm (`tu-khoa-beo`, `kho_cc_dc/0004`, 0057). 834 test qua; RAM cao nhất 2.409 MB (chưa gồm từ khóa BEO). Chưa thử với Google Sheet thật, phiếu BEO thật, quét tem bằng điện thoại thật | merge vào main 24/12 |
 
 ## 6. Cách làm việc (tóm tắt; đầy đủ ở `docs/quy-trinh-repo.md`)
 

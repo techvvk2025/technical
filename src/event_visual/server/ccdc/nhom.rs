@@ -35,6 +35,8 @@ pub struct NhomDs {
 pub struct NhomLuu {
     pub ma: String,
     pub kieu_a: bool,
+    /// Từ khóa BEO (4a, 24/12/2026)
+    pub tu_khoa: Vec<String>,
 }
 
 // ------------------------------------------------------------------ hàm thuần (test ở cuối file)
@@ -66,6 +68,27 @@ pub fn ma_nhom_nhap(s: &str) -> Result<String, String> {
     } else {
         Ok(m)
     }
+}
+
+/// Từ khóa BEO người dùng nhập, cách nhau dấu phẩy: bỏ khoảng trắng thừa, bỏ từ trùng (so bỏ dấu).
+pub fn tu_khoa_nhap(s: &str) -> Result<Vec<String>, String> {
+    let mut ra: Vec<String> = Vec::new();
+    for k in s.split([',', ';', '\n']).map(|k| k.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|k| !k.is_empty()) {
+        let f = fold(&k);
+        if f.is_empty() {
+            return Err(format!("từ khóa \"{k}\" không có chữ hay số."));
+        }
+        if k.chars().count() > 60 {
+            return Err("mỗi từ khóa dài tối đa 60 ký tự.".to_string());
+        }
+        if !ra.iter().any(|x| fold(x) == f) {
+            ra.push(k);
+        }
+    }
+    if ra.len() > 50 {
+        return Err("tối đa 50 từ khóa.".to_string());
+    }
+    Ok(ra)
 }
 
 /// Phần nhóm của ID (`KT-CH-LF-00001` → `CH`).
@@ -142,8 +165,8 @@ pub async fn nhom_ds(ds_pool: &PgPool) -> Result<Vec<NhomDs>, sqlx::Error> {
 
 /// Cài đặt nhóm đã lưu (database Kho CC-DC).
 pub async fn nhom_luu(kho: &PgPool) -> Result<HashMap<Uuid, NhomLuu>, sqlx::Error> {
-    let rows: Vec<(Uuid, String, String)> = sqlx::query_as("SELECT nhom_id, ma, kieu_dem FROM ccdc_nhom").fetch_all(kho).await?;
-    Ok(rows.into_iter().map(|(id, ma, k)| (id, NhomLuu { ma, kieu_a: k == "A" })).collect())
+    let rows: Vec<(Uuid, String, String, Vec<String>)> = sqlx::query_as("SELECT nhom_id, ma, kieu_dem, tu_khoa FROM ccdc_nhom").fetch_all(kho).await?;
+    Ok(rows.into_iter().map(|(id, ma, k, tu_khoa)| (id, NhomLuu { ma, kieu_a: k == "A", tu_khoa })).collect())
 }
 
 /// 4a: thay Có trong kho của thiết bị tự đếm bằng số thiết bị đang dùng trong Danh sách thiết bị (một câu lệnh, chỉ
@@ -176,6 +199,7 @@ pub fn api_nhom(ds: &[NhomDs], luu: &HashMap<Uuid, NhomLuu>, tb: &[ThietBi], q: 
                 ten: n.ten.clone(),
                 ma: l.map(|l| l.ma.clone()).unwrap_or_else(|| ma_nhom_mac_dinh(&n.ten)),
                 kieu_dem: if l.is_some_and(|l| l.kieu_a) { "A" } else { "B" }.to_string(),
+                tu_khoa: l.map(|l| l.tu_khoa.join(", ")).unwrap_or_default(),
                 thiet_bi: tb.iter().filter(|x| x.nhom_id == Some(n.id) && q.xem_ma(&x.bo_phan)).map(|x| x.an_id.to_string()).collect(),
             }
         })
@@ -207,8 +231,8 @@ pub async fn cho_doi_ma(kho: &PgPool, luu: &HashMap<Uuid, NhomLuu>, ds: &[NhomDs
 // ------------------------------------------------------------------ ghi (trong giao dịch của `mod::ghi`)
 
 async fn luu_tx(tx: &mut Transaction<'_, Postgres>) -> Result<HashMap<Uuid, NhomLuu>, String> {
-    let rows: Vec<(Uuid, String, String)> = sqlx::query_as("SELECT nhom_id, ma, kieu_dem FROM ccdc_nhom").fetch_all(&mut **tx).await.map_err(db)?;
-    Ok(rows.into_iter().map(|(id, ma, k)| (id, NhomLuu { ma, kieu_a: k == "A" })).collect())
+    let rows: Vec<(Uuid, String, String, Vec<String>)> = sqlx::query_as("SELECT nhom_id, ma, kieu_dem, tu_khoa FROM ccdc_nhom").fetch_all(&mut **tx).await.map_err(db)?;
+    Ok(rows.into_iter().map(|(id, ma, k, tu_khoa)| (id, NhomLuu { ma, kieu_a: k == "A", tu_khoa })).collect())
 }
 
 /// Lưu khung ô 13. Mã nhóm, kiểu đếm (dùng chung mọi bộ phận, như bảng Sảnh): admin hoặc người sửa được bộ phận mình.
@@ -231,6 +255,7 @@ pub async fn luu_nhom(tx: &mut Transaction<'_, Postgres>, q: &Quyen, ds: &[NhomD
             "B" => false,
             _ => return Err(format!("Nhóm \"{}\": kiểu đếm là A hoặc B.", n.ten)),
         };
+        let tu_khoa = tu_khoa_nhap(&d.tu_khoa).map_err(|e| format!("Nhóm \"{}\": {e}", n.ten))?;
         for t in &d.thiet_bi {
             let Some(tid) = uuid(t)? else { continue };
             if thuoc.insert(tid, n.id).is_some() {
@@ -238,8 +263,8 @@ pub async fn luu_nhom(tx: &mut Transaction<'_, Postgres>, q: &Quyen, ds: &[NhomD
             }
         }
         let cu = luu.get(&n.id);
-        let can_dong = cu.is_some() || ma != ma_nhom_mac_dinh(&n.ten) || kieu_a || !d.thiet_bi.is_empty();
-        if !can_dong || cu == Some(&NhomLuu { ma: ma.clone(), kieu_a }) {
+        let can_dong = cu.is_some() || ma != ma_nhom_mac_dinh(&n.ten) || kieu_a || !d.thiet_bi.is_empty() || !tu_khoa.is_empty();
+        if !can_dong || cu == Some(&NhomLuu { ma: ma.clone(), kieu_a, tu_khoa: tu_khoa.clone() }) {
             continue;
         }
         let trung: Option<Uuid> = sqlx::query_scalar("SELECT nhom_id FROM ccdc_nhom WHERE ma = $1 AND nhom_id <> $2")
@@ -254,20 +279,21 @@ pub async fn luu_nhom(tx: &mut Transaction<'_, Postgres>, q: &Quyen, ds: &[NhomD
         }
         let kieu = if kieu_a { "A" } else { "B" };
         sqlx::query(
-            "INSERT INTO ccdc_nhom (nhom_id, ma, kieu_dem) VALUES ($1, $2, $3) \
-             ON CONFLICT (nhom_id) DO UPDATE SET ma = EXCLUDED.ma, kieu_dem = EXCLUDED.kieu_dem, updated_at = now()",
+            "INSERT INTO ccdc_nhom (nhom_id, ma, kieu_dem, tu_khoa) VALUES ($1, $2, $3, $4) \
+             ON CONFLICT (nhom_id) DO UPDATE SET ma = EXCLUDED.ma, kieu_dem = EXCLUDED.kieu_dem, tu_khoa = EXCLUDED.tu_khoa, updated_at = now()",
         )
         .bind(n.id)
         .bind(&ma)
         .bind(kieu)
+        .bind(&tu_khoa)
         .execute(&mut **tx)
         .await
         .map_err(db)?;
         doi.push(Doi {
             id: Some(n.id),
             action: if cu.is_some() { "UPDATE" } else { "CREATE" },
-            summary: format!("CHECKS-CC-DC: lưu nhóm thiết bị \"{}\" (mã {ma}, kiểu đếm {kieu})", n.ten),
-            after: json!({ "nhom": n.ten, "ma": [cu.map(|c| c.ma.clone()), ma], "kieu_dem": [cu.map(|c| if c.kieu_a { "A" } else { "B" }), kieu] }),
+            summary: format!("CHECKS-CC-DC: lưu nhóm thiết bị \"{}\" (mã {ma}, kiểu đếm {kieu}{})", n.ten, if tu_khoa.is_empty() { String::new() } else { format!(", từ khóa BEO: {}", tu_khoa.join(", ")) }),
+            after: json!({ "nhom": n.ten, "ma": [cu.map(|c| c.ma.clone()), ma], "kieu_dem": [cu.map(|c| if c.kieu_a { "A" } else { "B" }), kieu], "tu_khoa": [cu.map(|c| c.tu_khoa.clone()), Some(tu_khoa)] }),
         });
     }
 
@@ -363,7 +389,7 @@ mod tests {
     fn danh_sach_cho_doi_ma() {
         let ds = vec![NhomDs { id: u(1), ten: "ÂM THANH".into() }, NhomDs { id: u(2), ten: "ÁNH SÁNG".into() }];
         let mut luu = HashMap::new();
-        luu.insert(u(2), NhomLuu { ma: "DEN".into(), kieu_a: false });
+        luu.insert(u(2), NhomLuu { ma: "DEN".into(), kieu_a: false, tu_khoa: vec![] });
         let rows = vec![
             (u(10), "Loa full".into(), "KT-CH-LF-00001".to_string(), Some(u(1))),
             (u(11), "Loa full 2".into(), "KT-CH-LF-00002".to_string(), Some(u(1))),
@@ -386,6 +412,13 @@ mod tests {
     }
 
     #[test]
+    fn tu_khoa_nhap_gon() {
+        assert_eq!(tu_khoa_nhap(" Âm  thanh, loa,LOA ;\nmicro,, ").unwrap(), ["Âm thanh", "loa", "micro"]);
+        assert_eq!(tu_khoa_nhap(" , ").unwrap(), Vec::<String>::new());
+        assert!(tu_khoa_nhap("loa, ---").unwrap_err().contains("không có chữ"));
+    }
+
+    #[test]
     fn dem_cung_nhom_cung_ten_bo_dau() {
         let rows = vec![(u(1), "Loa Full".to_string(), 3), (u(1), "loa  full".to_string(), 2), (u(1), "Loa sub".to_string(), 1), (u(2), "Loa full".to_string(), 7)];
         let dem = gop_dem(rows);
@@ -400,6 +433,7 @@ mod tests {
             cach_tinh: None,
             nhom_id: nhom.map(u),
             kieu_a,
+            tu_khoa_nhom: vec![],
         };
         let mut ds = vec![tb(10, "LOA FULL", Some(1), false), tb(11, "Loa full", Some(1), true), tb(12, "Loa full", None, false), tb(13, "Đèn", Some(1), false)];
         ap_dem(&mut ds, &dem);

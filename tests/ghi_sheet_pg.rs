@@ -346,3 +346,81 @@ async fn ghi_nguoc_len_sheet() {
     assert_eq!(con(pool.clone()).await, hai[..1]);
     assert!(so.lenh.lock().unwrap().iter().all(|l| l.get("insertDimension").is_none_or(|x| x["range"]["dimension"] == "ROWS")), "không bao giờ thêm cột");
 }
+
+/// Đổi ID thiết bị (chốt 24/12/2026): Sheet còn ID cũ vẫn về đúng thiết bị, không nhân đôi dòng; Admin duyệt thì ô ID đổi.
+#[tokio::test]
+async fn doi_id_roi_ghi_len_sheet() {
+    use maintenance_dashboard::server::auth::users::{AuthUser, Role};
+    use maintenance_dashboard::server::doi_ma::{chay, soan};
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("Bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pool = PgPoolOptions::new().max_connections(4).connect(&url).await.expect("kết nối database thử");
+    sqlx::raw_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").execute(&pool).await.unwrap();
+    maintenance_dashboard::server::db::run_migrations(&pool).await.expect("chạy migration");
+    let ad: Uuid = sqlx::query_scalar("INSERT INTO users (username, full_name, password_hash, role) VALUES ('quan_tri', 'Quản trị thử', 'x', 'ADMIN') RETURNING id").fetch_one(&pool).await.unwrap();
+    let me = AuthUser { id: ad, username: "quan_tri".into(), full_name: "Quản trị thử".into(), role: Role::Admin, must_change_password: false, department_id: None, xem_thu: false };
+    let (ds, ls) = (nguon(&pool, "equipment").await, nguon(&pool, "maintenance_log").await);
+    let sheet = Gia::moi(&[
+        &["ID THIẾT BỊ", "NHÓM THIẾT BỊ", "LOẠI", "GHI RIÊNG", "TÊN THIẾT BỊ", "VỊ TRÍ", "MODEL", "TẦN SUẤT BẢO TRÌ"],
+        &["A1", "ÂM THANH", "LOA", "riêng 1", "Loa cũ", "Sảnh A", "", "6 tháng"],
+        &["A2", "ÂM THANH", "LOA", "riêng 2", "Loa hai", "Sảnh A", "", ""],
+    ]);
+    let ngay = (auto_plan::today(&pool).await.unwrap() - Duration::days(9)).format("%d/%m/%Y").to_string();
+    let so = Gia::moi(&[
+        &["NGÀY BẢO TRÌ", "ID THIẾT BỊ", "TÊN THIẾT BỊ", "HÌNH THỨC", "NỘI DUNG BẢO TRÌ", "NGƯỜI THỰC HIỆN", "NGƯỜI HỖ TRỢ", "GHI CHÚ"],
+        &[&ngay, "A1", "Loa", "Định kỳ", "Vệ sinh", "An", "", ""],
+        &[&ngay, "a1", "Loa", "Định kỳ", "Vệ sinh", "An", "", ""],
+        &[&ngay, "A2", "Loa", "Định kỳ", "Vệ sinh", "An", "", ""],
+    ]);
+    let dong_bo = |src: &SheetSourceRow, rows: Vec<Vec<String>>| {
+        let (pool, src) = (pool.clone(), src.clone());
+        async move { sync::run_rows(&pool, ad, &src, &rows, true).await.unwrap() }
+    };
+    dong_bo(&ds, sheet.bang()).await;
+    dong_bo(&ls, so.bang()).await;
+    let dem = || async { sqlx::query_as::<_, (String, i64)>("SELECT upper(equipment_code), count(*) FROM maintenance_log_entries GROUP BY 1 ORDER BY 1").fetch_all(&pool).await.unwrap() };
+    let co = |v: &[(&str, i64)]| v.iter().map(|x| (x.0.to_string(), x.1)).collect::<Vec<_>>();
+    assert_eq!(dem().await, co(&[("A1", 2), ("A2", 1)]));
+
+    let (id, _) = phien(&pool, "A1").await;
+    soan::sua(&pool, ad, &id.to_string(), "kt-at-loa-00001", "Loa mới").await.unwrap();
+    let x = chay::xem(&pool, ad).await.unwrap();
+    assert_eq!((x.so_ma, x.so_ten, x.bao_tri, x.sheet.len(), x.chan.as_str()), (1, 1, 2, 2, ""));
+    let k = chay::chay(&pool, &me, &x.dau).await.unwrap();
+    assert!(k.ok, "{}", k.message);
+    let moi = "KT-AT-LOA-00001";
+    assert_eq!(dem().await, co(&[("A2", 1), (moi, 2)]));
+
+    // Sheet chưa đổi gì: đồng bộ không sinh thiết bị A1, không kéo tên cũ về, không nhân đôi lịch sử
+    let p = dong_bo(&ds, sheet.bang()).await;
+    assert_eq!((p.new_rows, p.not_in_sheet.len()), (0, 0));
+    let tb: Vec<(String, String)> = sqlx::query_as("SELECT code, name FROM equipment ORDER BY code").fetch_all(&pool).await.unwrap();
+    assert_eq!(tb, [("A2".to_string(), "Loa hai".to_string()), (moi.to_string(), "Loa mới".to_string())]);
+    let p = dong_bo(&ls, so.bang()).await;
+    assert_eq!((p.new_rows, p.unchanged_rows), (0, 3));
+    assert_eq!(dem().await, co(&[("A2", 1), (moi, 2)]));
+
+    // Chưa duyệt thì Sheet giữ nguyên; duyệt thì đúng các ô ID và ô tên đổi
+    ghi::tu_chay(&pool, &ds, &sheet).await.unwrap();
+    assert_eq!((sheet.so_lenh(), so.so_lenh()), (0, 0));
+    let (cua_ds, cua_ls): (Vec<_>, Vec<_>) = chon(&pool).await.into_iter().partition(|v| v.kind == "equipment");
+    assert_eq!((cua_ds.len(), cua_ls.len()), (2, 1));
+    let k = ghi::duyet(&pool, &ds, &sheet, cua_ds, ad).await.unwrap();
+    assert_eq!((k.da_ghi, k.xung_dot, k.loi.len()), (2, 0, 0), "{k:?}");
+    assert_eq!(sheet.bang()[1], [moi, "ÂM THANH", "LOA", "riêng 1", "Loa mới", "Sảnh A", "", "6 tháng"]);
+    assert_eq!(sheet.bang()[2][0], "A2");
+    let k = ghi::duyet(&pool, &ls, &so, cua_ls, ad).await.unwrap();
+    assert_eq!((k.da_ghi, k.loi.len()), (1, 0), "{k:?}");
+    assert_eq!(so.bang().iter().map(|r| r[1].clone()).collect::<Vec<_>>(), ["ID THIẾT BỊ", moi, moi, "A2"]);
+    let p = dong_bo(&ds, sheet.bang()).await;
+    assert_eq!((p.new_rows, p.updated_rows), (0, 0));
+    let p = dong_bo(&ls, so.bang()).await;
+    assert_eq!((p.new_rows, p.unchanged_rows), (0, 3), "Sheet ghi ID mới vẫn là đúng các dòng cũ");
+
+    // Người khác gõ thêm dòng bằng ID cũ: về đúng thiết bị
+    so.o.lock().unwrap().push([ngay.as_str(), "A1", "", "Đột xuất", "Thay loa", "Bình"].map(String::from).to_vec());
+    assert_eq!(dong_bo(&ls, so.bang()).await.new_rows, 1);
+    assert_eq!(dem().await, co(&[("A2", 1), (moi, 3)]));
+}

@@ -969,7 +969,7 @@ Nhắn bot trong nhóm Code Together, kèm:
 ### Cấu trúc thư mục code
 
 ```text
-src/            nen.rs, the.rs, lib.rs = gốc của 3 khối dựng lần lượt (docs/quy-trinh-repo.md mục 5.1)
+src/            nen.rs, the.rs, ho_tro.rs, lib.rs = gốc của 4 khối dựng lần lượt (docs/quy-trinh-repo.md mục 5.1)
                 app.rs (đường dẫn)  main.rs (khởi động)  apps.rs (danh mục ứng dụng/tính năng)
   pages/        các trang        components/  thành phần dùng chung (menu, thẻ, hộp)
   home/         trang chủ        api/         hàm server (giao diện gọi)
@@ -979,6 +979,6 @@ migrations/     file tạo/sửa bảng database (0001…0022)
 public/         CSS riêng (event-visual.css, ho-so.css), favicon
 style/          tailwind.css
 tests/          test tích hợp    examples/    users.rs (quản lý tài khoản)
-crates/beo-parser/   đọc PDF phiếu BEO    crates/nen, crates/the: khai báo thư viện của khối nền, khối thẻ
+crates/beo-parser/   đọc PDF phiếu BEO    crates/nen, crates/the, crates/ho_tro: khai báo thư viện của khối nền, khối thẻ, khối hỗ trợ
 docs/  Dockerfile  render.yaml  Cargo.toml  rust-toolchain.toml
 ```

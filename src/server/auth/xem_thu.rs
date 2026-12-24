@@ -45,6 +45,7 @@ pub const DOC: &[&str] = &[
     "tool_dlc_danh_sach", "tool_dlc_so_sanh", "tool_dlc_lich_su", "tool_dlc_mot_lan", "tool_dlc_mot_muc", "tool_cd_mo", "tool_cd_email",
     "tool_cd_cac_bang", "tool_cd_khop", "tool_cd_so", "tool_cd_ke", "tool_cd_lich_su", "tool_cd_mot_lan", "tool_dlc_trung",
     "tool_qr_mau", "tool_qr_mot", "tool_qr_bang", "tool_qr_ma", "tool_qr_ma_het", "tool_qr_xem", "tool_qr_ls_ban", "tool_qr_ls_quet", "tool_qr_ls_in",
+    "tool_dm_trang", "tool_dm_xem", "tool_dm_lich_su", "tool_dm_mot_lan",
 ];
 
 /// Đăng nhập, đăng xuất, thoát xem thử: chỉ đụng tới phiên của trình duyệt này.
@@ -72,7 +73,8 @@ pub const GHI: &[&str] = &[
     "suachua_support_department_save", "suachua_settings_check", "suachua_check_data", "suachua_sync_app", "suachua_sync_sheet",
     "suachua_category_save", "tool_dlc_dong_bo", "tool_cd_them_sheet", "tool_cd_them_bang", "tool_cd_lam", "tool_cd_chay", "tool_cd_tra_lai",
     "tool_cd_cho_ghi", "dlc_luu_muc", "dlc_xoa_muc", "tool_dlc_theo_ban_nay", "tool_dlc_sua_muc", "tool_dlc_xoa_muc", "tool_dlc_khoi_phuc", "tool_dlc_tra_ve",
-    "tool_qr_nguon", "tool_qr_kiem", "tool_qr_luu", "tool_qr_xoa", "tool_qr_doc_lai", "nangluong_luu", "nangluong_bo",
+    "tool_qr_nguon", "tool_qr_kiem", "tool_qr_luu", "tool_qr_xoa", "tool_qr_doc_lai",
+    "tool_dm_sua", "tool_dm_goi_y", "tool_dm_bo_het", "tool_dm_sheet", "tool_dm_chay", "tool_dm_lam_tiep", "tool_dm_tra_lai", "nangluong_luu", "nangluong_bo",
 ];
 
 /// Đường tải file xuất: có ghi nhật ký xuất file (ảnh mã QR: lịch sử in, tải) theo tên người dùng.

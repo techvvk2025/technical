@@ -5,8 +5,8 @@ use leptos::prelude::*;
 use super::huong_dan::TaiKhoanGoogle;
 use super::*;
 use crate::components::format::fmt_int;
+use crate::components::gui_tep::{pick, send_fields, Picked};
 use crate::components::ui::{CongTac, NutAnHien};
-use crate::ho_so::ui::{pick, send_fields, Picked};
 use crate::state::UserContext;
 
 /// Cột đầu tiên hiện ra, còn lại ghi "+ n cột".
@@ -104,7 +104,7 @@ fn TheNguon(n: NguonXem, chinh: bool, co_chinh: bool, ctx: Ctx) -> impl IntoView
 
 /// Chọn một tab khi file có nhiều tab.
 #[component]
-fn ChonTab(tab: RwSignal<Vec<String>>, ban: Signal<bool>, on_chon: Callback<String>) -> impl IntoView {
+pub(in crate::tool::giao_dien) fn ChonTab(tab: RwSignal<Vec<String>>, ban: Signal<bool>, on_chon: Callback<String>) -> impl IntoView {
     move || tab.with(|t| !t.is_empty()).then(|| view! {
         <div class="flex flex-col gap-1.5" data-testid="chon-tab">
             <span class="text-[0.8125rem] font-semibold">"File có nhiều tab, chọn một tab:"</span>
@@ -115,7 +115,7 @@ fn ChonTab(tab: RwSignal<Vec<String>>, ban: Signal<bool>, on_chon: Callback<Stri
     })
 }
 
-fn loi_view(loi: RwSignal<String>) -> impl IntoView {
+pub(in crate::tool::giao_dien) fn loi_view(loi: RwSignal<String>) -> impl IntoView {
     move || loi.with(|l| !l.is_empty()).then(|| view! { <p class="m-0 rounded-lg bg-ui-late-bg px-3 py-2 text-[0.8125rem] text-ui-late-ink" role="alert">{loi.get()}</p> })
 }
 

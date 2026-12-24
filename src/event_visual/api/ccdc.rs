@@ -150,6 +150,9 @@ pub struct NhomCcdc {
     pub ten: String,
     pub ma: String,
     pub kieu_dem: String,
+    /// Từ khóa BEO, cách nhau dấu phẩy (4a, 24/12/2026); rỗng = tính như thường
+    #[serde(default)]
+    pub tu_khoa: String,
     /// `serde(default)`: tham số hàm server gửi dạng form, danh sách rỗng không có trong nội dung gửi
     #[serde(default)]
     pub thiet_bi: Vec<String>,

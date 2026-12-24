@@ -3,7 +3,8 @@
 //! đổi sang mã nhóm ở ô 13 khi admin xác nhận (`nhom.rs`).
 //! ID chỉ nằm trong code và database, giao diện không hiện.
 
-use super::super::matching::fold;
+pub use crate::server::ma_thiet_bi::so_tiep;
+use crate::server::ma_thiet_bi::chu_dau;
 
 /// Phần nhóm của thiết bị chưa có nhóm (1b, 19/12/2026).
 pub const NHOM_TAM: &str = "CH";
@@ -18,20 +19,10 @@ pub fn ma_bo_phan(code: &str) -> String {
     }
 }
 
-/// Phần tên: bỏ dấu, Đ thành D (4a); tên một chữ lấy 3 chữ cái đầu (Loa → LOA), tên nhiều chữ lấy chữ cái đầu mỗi
-/// chữ (Micro cầm tay → MCT). Chữ bắt đầu bằng số (1,2×2,4) không tính.
+/// Phần tên (4a): Loa → LOA, Micro cầm tay → MCT. Không ra chữ nào thì `TB`.
 pub fn ma_ten(ten: &str) -> String {
-    let words: Vec<String> = fold(ten).split_whitespace().filter(|w| w.chars().next().is_some_and(|c| c.is_ascii_alphabetic())).map(String::from).collect();
-    let s: String = match words.as_slice() {
-        [] => String::new(),
-        [one] => one.chars().filter(|c| c.is_ascii_alphanumeric()).take(3).collect(),
-        many => many.iter().filter_map(|w| w.chars().next()).take(12).collect(),
-    };
-    if s.is_empty() {
-        "TB".to_string()
-    } else {
-        s
-    }
+    let s = chu_dau(ten, 3);
+    if s.is_empty() { "TB".to_string() } else { s }
 }
 
 /// Phần chữ của ID (không có 5 số): `KT-CH-LF`.
@@ -43,18 +34,6 @@ pub fn tien_to(bo_phan: &str, ten: &str) -> String {
 /// Trùng phần chữ (Đèn moving, Đèn mặt đều ra DM) thì đánh số tiếp, ID vẫn không trùng.
 pub fn ma_moi(bo_phan: &str, ten: &str, da_co: &[String]) -> String {
     so_tiep(&tien_to(bo_phan, ten), da_co)
-}
-
-/// `prefix-NNNNN` với số tiếp theo sau số lớn nhất đang dùng với cùng phần chữ `prefix`.
-pub fn so_tiep(prefix: &str, da_co: &[String]) -> String {
-    let dau = format!("{prefix}-");
-    let max = da_co
-        .iter()
-        .filter_map(|m| m.strip_prefix(dau.as_str()))
-        .filter_map(|n| n.parse::<u32>().ok())
-        .max()
-        .unwrap_or(0);
-    format!("{prefix}-{:05}", max + 1)
 }
 
 #[cfg(test)]

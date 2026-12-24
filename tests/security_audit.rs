@@ -58,6 +58,11 @@ const USER: &[&str] = &[
     "tool_qr_ls_ban",
     "tool_qr_ls_quet",
     "tool_qr_ls_in",
+    // Đổi ID thiết bị: chỉ đọc; quyền `tool.doi_ma` do lớp `guard` kiểm
+    "tool_dm_trang",
+    "tool_dm_xem",
+    "tool_dm_lich_su",
+    "tool_dm_mot_lan",
     "quet_qr", // ai đăng nhập cũng quét được; chỉ ghi lịch sử quét của chính người gọi, form trả về theo quyền
     "tool_dlc_danh_sach",
     "tool_dlc_so_sanh",
@@ -89,6 +94,11 @@ const EDITOR: &[&str] = &[
     "tool_qr_luu",
     "tool_qr_xoa",
     "tool_qr_doc_lai",
+    // Đổi ID thiết bị: chỉ sửa bảng đang soạn của chính người gọi
+    "tool_dm_sua",
+    "tool_dm_goi_y",
+    "tool_dm_bo_het",
+    "tool_dm_sheet",
     "tool_dlc_dong_bo", // quyền `tool.dlc_sync` do lớp `guard` kiểm
 ];
 
@@ -107,6 +117,9 @@ const EDITOR_FEATURE: &[(&str, &str)] = &[("delete_repair_entry", "maintenance.r
 
 /// Chỉ Admin: người dùng, nhập dữ liệu, nhật ký.
 const ADMIN: &[&str] = &[
+    "tool_dm_chay",
+    "tool_dm_lam_tiep",
+    "tool_dm_tra_lai",
     "tool_cd_cho_ghi",
     "dlc_danh_sach",
     "dlc_luu_danh_sach",

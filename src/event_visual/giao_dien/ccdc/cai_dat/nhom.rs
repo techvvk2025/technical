@@ -1,6 +1,6 @@
 //! Ô 13: Nhóm thiết bị (người dùng chọn 1a 2b 3a 4a, 22/12/2026). Mỗi dòng là một Nhóm thiết bị của Danh sách thiết bị:
 //! Nhóm · Mã nhóm (phần nhóm trong ID thiết bị) · Kiểu đếm (A số lượng nhập tay / B từng cái tự đếm) · Thiết bị trong
-//! nhóm (chọn từ Danh mục thiết bị). Nút "Lưu" chỉ sáng khi có thay đổi.
+//! nhóm (chọn từ Danh mục thiết bị) · Từ khóa BEO (4a, 24/12/2026: ô O22, O26 không có từ khóa nào thì không tính nhóm đó). Nút "Lưu" chỉ sáng khi có thay đổi.
 //! Bên dưới: "ID chờ admin xác nhận": admin tích từng ID rồi bấm "Xác nhận đổi ID" (sáng khi đã tích ít nhất một ID);
 //! người khác chỉ xem danh sách.
 //! Điện thoại: mỗi nhóm 2 hàng (tên · mã · kiểu đếm, rồi thiết bị), không có hàng tiêu đề cột.
@@ -122,6 +122,17 @@ pub fn Nhom(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                         </select>
                     </td>
                     <td class="px-2 py-1.5 max-md:col-span-3 max-md:pt-0">
+                        <input
+                            class="h-8 w-full min-w-40 rounded-md border border-ui-line-strong bg-ui-surface px-2 text-sm disabled:bg-ui-chip-soft"
+                            maxlength="3000"
+                            disabled=!sua
+                            placeholder="Từ khóa BEO: âm thanh, loa"
+                            aria-label=format!("Từ khóa BEO của nhóm {}", n.ten)
+                            prop:value=move || dong.with(|d| d.get(i).map(|x| x.tu_khoa.clone()).unwrap_or_default())
+                            on:input=move |ev| { let v = event_target_value(&ev); dong.update(|d| if let Some(x) = d.get_mut(i) { x.tu_khoa = v }) }
+                        />
+                    </td>
+                    <td class="px-2 py-1.5 max-md:col-span-3 max-md:pt-0">
                         <div class="flex flex-wrap items-center gap-1.5">{chips}{them}</div>
                     </td>
                 </tr>
@@ -140,7 +151,7 @@ pub fn Nhom(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
             // Dựng một lần, thu gọn bằng ẩn (dòng dựng sẵn không dựng lại được trong <Show>)
             <div class:hidden=move || !mo.get()>
                 <p class="m-0 px-4 pt-2 text-xs text-ui-muted">
-                    "Nhóm lấy từ Danh sách thiết bị. Kiểu B: Có trong kho tự đếm số thiết bị cùng nhóm, cùng tên trong Danh sách thiết bị (không tính thiết bị đã ngưng sử dụng hoặc đã xóa). Kiểu A: nhập tay ở Danh mục thiết bị. Đổi nhóm hoặc mã nhóm thì ID thiết bị chỉ đổi khi admin xác nhận."
+                    "Nhóm lấy từ Danh sách thiết bị. Kiểu B: Có trong kho tự đếm số thiết bị cùng nhóm, cùng tên trong Danh sách thiết bị (không tính thiết bị đã ngưng sử dụng hoặc đã xóa). Kiểu A: nhập tay ở Danh mục thiết bị. Nhóm có Từ khóa BEO: phiếu không có từ khóa nào ở ô Kỹ thuật và Biểu ngữ & phông màn thì không tính thiết bị của nhóm. Đổi nhóm hoặc mã nhóm thì ID thiết bị chỉ đổi khi admin xác nhận."
                 </p>
                 <div class="bang-cuon">
                     <table class="w-full border-collapse text-sm">
@@ -149,6 +160,7 @@ pub fn Nhom(s: CcdcSettings, tai_lai: Callback<()>) -> impl IntoView {
                                 <th class=TH>"Nhóm"</th>
                                 <th class=format!("{TH} w-24")>"Mã nhóm"</th>
                                 <th class=format!("{TH} w-48")>"Kiểu đếm"</th>
+                                <th class=format!("{TH} w-64")>"Từ khóa BEO"</th>
                                 <th class=TH>"Thiết bị trong nhóm"</th>
                             </tr>
                         </thead>

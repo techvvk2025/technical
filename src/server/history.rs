@@ -17,6 +17,7 @@ use crate::components::ui::DeviceChoice;
 use crate::server::auto_plan as plan;
 use crate::server::ghi_sheet::{self, hang_cho::{self, LanBaoTriDaXoa}};
 use crate::server::import::text::{clean, clean_opt};
+use crate::server::ma_thiet_bi::{ma_nay, BangMa};
 use crate::server::sheet_sync::parse::{
     fingerprint, parse_date,
 };
@@ -115,6 +116,9 @@ pub async fn list(main: &PgPool, year: i32, f: &HistoryFilter, today: NaiveDate)
     };
 
     let page_size = f.page_size.clamp(10, 100);
+    // Tìm bằng ID cũ của thiết bị đã đổi ID thì ra lịch sử của thiết bị đó
+    let theo_ma_moi = ma_nay(main, &f.search).await?.map(|nay| HistoryFilter { search: nay, ..f.clone() });
+    let f = theo_ma_moi.as_ref().unwrap_or(f);
 
     // Thống kê và trang dòng là hai truy vấn độc lập: chạy ĐỒNG THỜI (một vòng đi-về tới database thay vì nối tiếp).
     // "Dòng gần nhất của thiết bị" được tính ngay trong truy vấn dòng (truy vấn con theo chỉ mục), không cần lượt thứ ba.
@@ -274,7 +278,7 @@ pub async fn add_entry(main: &PgPool, actor: Uuid, e: NewEntry, today: NaiveDate
         "{}#1",
         fingerprint(&[
             &date.format("%Y-%m-%d").to_string(),
-            &device_code,
+            BangMa::doc(main).await?.goc(&device_code),
             form.as_deref().unwrap_or(""),
             content.as_deref().unwrap_or(""),
         ])

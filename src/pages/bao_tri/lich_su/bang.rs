@@ -201,7 +201,7 @@ pub fn BangLichSu(data: HistoryPageData, q: PlanQueryHandle, on_delete: Callback
                     <thead>
                         <tr>
                             <th scope="col" class=format!("{TH} w-[9%]")>"Ngày"</th>
-                            <th scope="col" class=format!("{TH} w-[7%]")>"ID"</th>
+                            <th scope="col" class=format!("{TH} w-[8.75rem]")>"ID"</th>
                             <th scope="col" class=format!("{TH} w-[13%]")>"Tên thiết bị"</th>
                             <th scope="col" class=format!("{TH} w-[9%]")>"Loại"</th>
                             <th scope="col" class=format!("{TH} w-[10%]")>"Nhóm"</th>

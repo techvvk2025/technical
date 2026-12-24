@@ -53,6 +53,26 @@ Khi người dùng nói "tạo tool", mặc định tool đó có đủ 3 bướ
     - dùng lại xong vẫn phải theo quy tắc chung: kiểm tra lại, xem mẫu và đồng ý rồi mới lưu;
   - lịch sử in tem, tải ảnh QR.
 
+## Đổi ID thiết bị (mục 4)
+
+> 🔒 **CHỐT (24/12/2026, người dùng: "Chọn a hết"):**
+> 1. **1a:** ID mẫu đủ 4 phần: bộ phận, nhóm, tên, 5 số. Ví dụ `KT-DI-MPD-00001`.
+> 2. **2a:** App nhớ ID cũ: tem QR cũ quét được, dòng Sheet còn ID cũ vẫn về đúng thiết bị. Ghi ID mới lên Sheet là bước riêng, Admin duyệt.
+> 3. **3a:** Hai ID cũ về cùng một ID mới thì chặn, báo dòng để sửa.
+
+- **Trang** Tool hỗ trợ › Đổi ID thiết bị (`/tool/doi-ma`), chỉ trên máy tính. Gợi ý ID → sửa ngay trên bảng, hoặc xuất Excel ra sửa rồi đưa lại vào (Excel, Google Sheet; cột "ID cũ", "ID mới", "Tên mới"; ô trống = giữ nguyên) → Xem trước → Đồng ý → đổi một lượt. Lịch sử có Trả lại như cũ.
+- **Đổi ở đâu:** danh sách thiết bị, lịch sử bảo trì, lịch sử sửa chữa, ảnh, mã QR, dòng đang chờ ghi Sheet. Phiếu Sửa chữa đọc danh sách thiết bị nên theo ID mới; Sheet của Sửa chữa thì app không ghi, còn ID cũ.
+- **Quyền:** `tool.doi_ma` soạn bảng (Biên tập trở lên, lúc đầu chỉ Admin có); bấm đổi, Làm tiếp, Trả lại chỉ Admin.
+- **Điểm tự chọn (Claude), chờ người dùng duyệt:**
+  1. Tên có số thứ tự ("Bơm số 1", "Bơm 2") thì bỏ phần số khi lấy chữ. Nhóm trống chữ lấy `CH`, tên trống chữ lấy `TB`.
+  2. Số thứ tự cấp theo thứ tự ID cũ; thiết bị đã đúng mẫu thì giữ nguyên, từng có ID đúng mẫu thì lấy lại ID đó.
+  3. Hai loại khác tên ra cùng chữ thì nhắc ở "Cần xem", không chặn.
+  4. ID cũ, ID của thiết bị đã ẩn, ID chỉ còn trong lịch sử không cấp cho thiết bị khác.
+  5. Sheet còn tên cũ của thiết bị đã đổi tên bằng tool thì đồng bộ giữ tên của app.
+  6. Mỗi người một bảng đang soạn, tự lưu từng ô.
+  7. Máy chủ dừng giữa lúc đổi thì đồng bộ, ghi Sheet tạm ngừng tới khi Admin bấm Làm tiếp.
+  8. Trả lại: thiết bị đã đổi tiếp sau lần đó giữ nguyên, app báo ra.
+
 ## Yêu cầu code cho phần tạo mã QR (chốt 17/12/2026)
 
 Khi viết code tạo mã QR phải đạt đủ 3 yếu tố:

@@ -11,6 +11,7 @@ use crate::api::equipment::{
 };
 use crate::server::databases::{lookup, routing};
 use crate::server::ghi_sheet::{self, hang_cho};
+use crate::server::ma_thiet_bi;
 use crate::api::validate::{check_code, check_name, check_optional};
 
 #[derive(Debug)]
@@ -257,6 +258,9 @@ async fn load_for_update(
 /// Thêm thiết bị mới. Trả về mã thiết bị đã chuẩn hóa.
 pub async fn create(main: &PgPool, actor: Uuid, input: &EquipmentInput) -> Result<String, ServiceError> {
     let n = normalize(input, true).map_err(ServiceError::Invalid)?;
+    if let Some(nay) = ma_thiet_bi::ma_nay(main, &n.code).await? {
+        return Err(ServiceError::Conflict(format!("{} là ID cũ của thiết bị {nay}, không dùng lại cho thiết bị khác.", n.code)));
+    }
     let w = writer(main)?;
     let mut tx = w.pool.begin().await?;
 
@@ -408,6 +412,9 @@ pub async fn hide(main: &PgPool, actor: Uuid, id: Uuid, version: i64) -> Result<
 
 /// Danh sách thiết bị đã lọc, sắp xếp, phân trang (bộ lọc `page`/`page_size` được kẹp vào khoảng hợp lệ).
 pub async fn list(main: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRows, sqlx::Error> {
+    // Tìm bằng ID cũ của thiết bị đã đổi ID thì ra thiết bị đó
+    let theo_ma_moi = ma_thiet_bi::ma_nay(main, &filter.search).await?.map(|nay| EquipmentFilter { search: nay, ..filter.clone() });
+    let (hoi, filter) = (filter, theo_ma_moi.as_ref().unwrap_or(filter));
     let pool = &data(main);
 
     let page_size = filter.page_size.clamp(10, 100);
@@ -444,7 +451,7 @@ pub async fn list(main: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRo
         total,
         page,
         page_size,
-        filter: EquipmentFilter { page, page_size, ..filter.clone() },
+        filter: EquipmentFilter { page, page_size, ..hoi.clone() },
         facets,
     })
 }

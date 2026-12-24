@@ -299,8 +299,8 @@ async fn nhom_thiet_bi_dem_kho_kieu_dem_doi_ma() {
     let ds = nhom::nhom_ds(&p).await.unwrap();
     let dong = |ma_at: &str, kieu_at: &str, ma_as: &str, tb_at: Vec<Uuid>, tb_as: Vec<Uuid>| {
         vec![
-            NhomCcdc { id: at.to_string(), ten: "ÂM THANH".into(), ma: ma_at.into(), kieu_dem: kieu_at.into(), thiet_bi: tb_at.iter().map(Uuid::to_string).collect() },
-            NhomCcdc { id: asg.to_string(), ten: "ÁNH SÁNG".into(), ma: ma_as.into(), kieu_dem: "A".into(), thiet_bi: tb_as.iter().map(Uuid::to_string).collect() },
+            NhomCcdc { id: at.to_string(), ten: "ÂM THANH".into(), ma: ma_at.into(), kieu_dem: kieu_at.into(), tu_khoa: "loa, Âm thanh".into(), thiet_bi: tb_at.iter().map(Uuid::to_string).collect() },
+            NhomCcdc { id: asg.to_string(), ten: "ÁNH SÁNG".into(), ma: ma_as.into(), kieu_dem: "A".into(), tu_khoa: String::new(), thiet_bi: tb_as.iter().map(Uuid::to_string).collect() },
         ]
     };
     let ma_cua = |id: Uuid| {
@@ -362,6 +362,10 @@ async fn nhom_thiet_bi_dem_kho_kieu_dem_doi_ma() {
 
     // 2b: danh sách chờ đổi ID; người không phải admin không xác nhận được, ID giữ nguyên
     let luu_nhom = nhom::nhom_luu(&p).await.unwrap();
+    assert_eq!((luu_nhom[&at].tu_khoa.join("|"), luu_nhom[&asg].tu_khoa.len()), ("loa|Âm thanh".to_string(), 0));
+    let tk = |id: Uuid, ds: &[super::tinh::ThietBi]| ds.iter().find(|x| x.an_id == id).unwrap().tu_khoa_nhom.len();
+    let ds_tb = du_lieu::thiet_bi(&p).await.unwrap();
+    assert_eq!((tk(loa, &ds_tb), tk(den, &ds_tb), tk(micro, &ds_tb)), (2, 0, 0));
     let cho = nhom::cho_doi_ma(&p, &luu_nhom, &ds, &q).await.unwrap();
     let cap: Vec<(String, String)> = cho.iter().map(|d| (d.ma_cu.clone(), d.ma_moi.clone())).collect();
     assert_eq!(cap, [("KT-CH-LF-00001".to_string(), "KT-AT-LF-00001".to_string()), ("KT-CH-DP-00001".to_string(), "KT-AS-DP-00001".to_string())]);

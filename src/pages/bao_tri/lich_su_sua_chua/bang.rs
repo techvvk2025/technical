@@ -149,7 +149,7 @@ pub fn BangSuaChua(data: RepairPageData, q: PlanQueryHandle, on_delete: Callback
                     <thead>
                         <tr>
                             <th scope="col" class=format!("{TH} w-[9%]")>"Ngày ghi nhận"</th>
-                            <th scope="col" class=format!("{TH} w-[7%]")>"ID"</th>
+                            <th scope="col" class=format!("{TH} w-[8.75rem]")>"ID"</th>
                             <th scope="col" class=format!("{TH} {device_width}")>"Thiết bị / sự cố"</th>
                             <th scope="col" class=format!("{TH} w-[8%]")>"Loại"</th>
                             <th scope="col" class=format!("{TH} w-[8%]")>"Nhóm"</th>

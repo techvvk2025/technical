@@ -108,7 +108,7 @@ Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi vi�
 ## Ô 13 Nhóm thiết bị và nối "Có trong kho" (người dùng chọn 22/12/2026: "Đồng ý đề xuất" = 1a 2b 3a 4a)
 
 - **1a:** Nhóm thiết bị dùng chung Nhóm thiết bị của Danh sách thiết bị (ÂM THANH, ÁNH SÁNG…), không có danh sách nhóm riêng.
-- **2b:** "Từ khóa BEO, ô BEO" của nhóm để sau. Lần này: tên nhóm, đổi phần `CH` trong mã thiết bị theo nhóm (theo quy tắc đổi mã, admin xác nhận), kiểu đếm A/B.
+- **2b:** "Từ khóa BEO, ô BEO" của nhóm để sau. **CHỐT 4a (24/12/2026):** nhóm có từ khóa thì khi ô Kỹ thuật (O22) và ô Biểu ngữ & phông màn (O26) không có từ khóa nào của nhóm, tiệc đó không tính thiết bị của nhóm; nhóm không có từ khóa tính như cũ. Lần này: tên nhóm, đổi phần `CH` trong mã thiết bị theo nhóm (theo quy tắc đổi mã, admin xác nhận), kiểu đếm A/B.
 - **3a:** Kiểu đếm A/B đặt theo nhóm (mỗi nhóm một kiểu).
 - **4a:** "Có trong kho" của thiết bị kiểu B tự đếm số thiết bị trong Danh sách thiết bị cùng nhóm và cùng tên, không tính cái đã ngưng sử dụng hoặc đã xóa. Kiểu A vẫn nhập tay.
 
@@ -129,3 +129,15 @@ Các điểm dưới đây yêu cầu chưa nói rõ, Claude tự chọn khi vi�
 > 🔒 **CHỐT ô 13 + Có trong kho (1a 2b 3a 4a, 22/12/2026):** nhóm = Nhóm thiết bị của Danh sách thiết bị, kiểu đếm A/B theo nhóm, Có trong kho kiểu B tự đếm (cùng nhóm + tên, bỏ ngưng/xóa), đổi phần nhóm trong ID chỉ khi admin xác nhận; 12 điểm tự chọn ở trên chờ người dùng duyệt · `migrations_nhom/kho_cc_dc/0003_nhom_thiet_bi.sql`, `src/event_visual/server/ccdc/nhom.rs`, `src/event_visual/giao_dien/ccdc/cai_dat/nhom.rs`, commit 8375dfc, a322816
 
 > 🔒 **CHỐT 12 điểm tự chọn ô 13 + Có trong kho (22/12/2026):** người dùng "Ok" — đồng ý cả 12 điểm · merge 9d2d652
+
+## Từ khóa BEO của nhóm (CHỐT 4a, 24/12/2026)
+
+> 🔒 **CHỐT 4a:** nhóm có từ khóa mà ô O22 Kỹ thuật và O26 Biểu ngữ & phông màn của phiếu không có từ khóa nào thì tiệc đó không tính thiết bị của nhóm; nhóm không có từ khóa tính như cũ · `migrations_nhom/kho_cc_dc/0004_tu_khoa_beo.sql`, `src/event_visual/server/ccdc/{nhom,tinh}.rs`
+
+Điểm Claude tự chọn khi viết code (đã báo người dùng 2–6 và cách so khớp; người dùng cho merge 24/12/2026):
+1. Từ khóa nhập ở ô 13, một ô mỗi nhóm, cách nhau dấu phẩy; tối đa 50 từ khóa, mỗi từ khóa 60 ký tự; từ trùng (so bỏ dấu) tự gộp.
+2. So khớp bỏ dấu, không phân biệt hoa thường, đúng nguyên cụm từ ("loa" không khớp "loan"), cùng hàm với từ khóa món / thức uống.
+3. Tiệc không tính thì ô số là 0 (không phải "Chưa đủ dữ liệu"). Bộ phận mà mọi thiết bị đều không tính thì không báo thiếu tiêu chuẩn cho tiệc đó.
+4. Phiếu để trống cả hai ô: coi là không có từ khóa, nên không tính nhóm có từ khóa.
+5. Tấm sân khấu / catwalk nằm trong nhóm có từ khóa cũng theo quy tắc này.
+6. Người sửa được mã nhóm, kiểu đếm thì sửa được từ khóa.

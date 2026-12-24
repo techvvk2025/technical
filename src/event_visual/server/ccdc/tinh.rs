@@ -145,6 +145,8 @@ pub struct ThietBi {
     pub nhom_id: Option<Uuid>,
     /// ô 13 (3a): kiểu đếm theo nhóm; true = kiểu A (nhập tay số lượng), false = kiểu B (đếm từng cái; chưa có nhóm cũng là B)
     pub kieu_a: bool,
+    /// Từ khóa BEO của nhóm (4a, 24/12/2026); rỗng = tính như thường
+    pub tu_khoa_nhom: Vec<String>,
 }
 
 impl ThietBi {
@@ -193,6 +195,8 @@ pub struct Tiec {
     pub hinh_thuc: Option<String>,
     /// Chữ ô O13 Cụ thể (số khách set Mặn / set Chay); None = phiếu quét trước khi app đọc ô này.
     pub cu_the: Option<String>,
+    /// Chữ ô O22 Kỹ thuật và O26 Biểu ngữ & phông màn, để tìm từ khóa của nhóm
+    pub chu_beo: String,
 }
 
 impl Tiec {
@@ -431,15 +435,23 @@ fn so_khong_tieu_chuan(t: &Tiec, x: &ThietBi, cach: CachTinh, cfg: &CauHinh) -> 
     }
 }
 
+/// 4a (24/12/2026): nhóm có từ khóa mà ô O22, O26 của phiếu không có từ khóa nào thì tiệc không dùng thiết bị của nhóm.
+fn khong_dung(x: &ThietBi, chu_da_fold: &str) -> bool {
+    !x.tu_khoa_nhom.is_empty() && !x.tu_khoa_nhom.iter().any(|k| doc_beo::co_tu_khoa(chu_da_fold, k))
+}
+
 /// Tính một tiệc theo cài đặt `cfg` (cách tính của từng thiết bị).
 pub fn can_theo_cau_hinh(t: &Tiec, tb: &[ThietBi], cfg: &CauHinh) -> CanTiec {
     let line = so_line(&t.vi_tri, &cfg.sanh);
     let mut out = CanTiec::default();
+    let chu = fold(&t.chu_beo);
+    let (bo, tb): (Vec<&ThietBi>, Vec<&ThietBi>) = tb.iter().partition(|x| khong_dung(x, &chu));
+    out.so.extend(bo.iter().map(|x| (x.an_id, Some(0))));
     let mut bo_phan: Vec<&str> = tb.iter().map(|x| x.bo_phan.as_str()).collect();
     bo_phan.sort();
     bo_phan.dedup();
     for bp in bo_phan {
-        let cua: Vec<&ThietBi> = tb.iter().filter(|x| x.bo_phan == bp).collect();
+        let cua: Vec<&ThietBi> = tb.iter().copied().filter(|x| x.bo_phan == bp).collect();
         let dong = tim_dong(&cfg.tc, bp, &t.loai, line, t.khach);
         let can_tc = cua.iter().any(|x| cfg.cach(x) == CachTinh::TieuChuan);
         let mut ly_do: Vec<Thieu> = Vec::new();

@@ -541,7 +541,7 @@ Giao diện chốt ở `docs/giao-dien/lich-tiec.md` (mục CHECKS-CC-DC); nhóm
 - **Test:** `tinh_tests.rs` (số line, tìm dòng, dự phòng, bảng Tiệc/Buổi/Ngày/Tháng, thông báo lọc theo bộ phận), `ma.rs`, `xuat.rs`, `quyen.rs`; database: `pg_tests.rs` (tạo mã, xóa bị từ chối, sảnh, đọc tiệc từ BEO, quyền đọc từ database), `group_migrations_tests::new_group_creates_its_tables_and_moves`, `events.rs` (lưu số khách); `beo-parser` `guests_*`; `tests/security_audit.rs::ccdc_functions_check_login_and_department_rights`.
 - **Kiểu riêng của trang:** `public/event-visual.css` có kiểu chung cho `label`, `input`, `select` (chữ giãn, ô to). Trang CHECKS-CC-DC bọc trong `.ccdc` và trả các thuộc tính đó về class Tailwind bằng `revert-layer`.
 - **Ô 13 Nhóm thiết bị + Có trong kho (22/12/2026, nhánh `ccdc-o13-nhom`, người dùng chọn 1a 2b 3a 4a):** `migrations_nhom/kho_cc_dc/0003_nhom_thiet_bi.sql` (bảng `ccdc_nhom`: mã ẩn nhóm = `equipment_groups.id`, mã nhóm, kiểu đếm; cột `ccdc_thiet_bi.nhom_id`). Logic `server/ccdc/nhom.rs`: nhóm đọc ở database của nhóm dữ liệu `thiet_bi` (`routing::pool_or(lookup::THIET_BI)`), kiểu đếm theo nhóm (chưa có nhóm = B), Có trong kho kiểu B có nhóm = một câu `GROUP BY group_id, name` trên `equipment` (bỏ `out_of_service_at`, `deleted_at`) rồi gộp tên bằng `matching::fold`; đổi phần nhóm trong ID chỉ qua `xac_nhan_doi_ma` (admin). Hàm server `ccdc_luu_nhom`, `ccdc_xac_nhan_doi_ma`. Giao diện `giao_dien/ccdc/cai_dat/nhom.rs`. Test: `nhom.rs` (thuần), `pg_tests::nhom_thiet_bi_dem_kho_kieu_dem_doi_ma`.
-- **Chưa làm:** bản điện thoại; từ khóa BEO, ô BEO của nhóm (2b: để sau).
+- **Từ khóa BEO của nhóm (4a, 24/12/2026, nhánh `tu-khoa-beo`):** cột `ccdc_nhom.tu_khoa TEXT[]` (`kho_cc_dc/0004`), đi kèm thiết bị ở `ThietBi::tu_khoa_nhom`; `Tiec::chu_beo` = `events.technical` + `events.banner`; `tinh::khong_dung` bỏ thiết bị trước khi tìm tiêu chuẩn (số = 0). Bong bóng: migration 0057.
 
 ## 9k. Phần 2: bốn nhóm Bảo trì / Phiếu chuyển được sang database khác (nhánh `phan-2-code`, chờ người dùng duyệt)
 
@@ -671,12 +671,22 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
 ## 9r. Tạo mã QR code và quét mã (migration 0051, 24/12/2026, nhánh `tool-qr`)
 
 - **Bảng** (nhóm Hệ thống, database chính): `qr_mau` (mẫu) · `qr_ban` (mỗi lần lưu / xóa / khôi phục một bản, giữ toàn bộ cài đặt) · `qr_ma` (bản chụp mã, tên, cột lọc) · `qr_quet` (lịch sử quét) · `qr_in` (lịch sử in, tải).
-- **Lõi** `src/server/ma_qr/` (`khoi_the`): `ve.rs` tạo mã, PNG, SVG và đọc lại · `chu.rs` vẽ chữ bằng nét · `trang.rs` xếp tem, trang in, PDF · `tai.rs` hai đường dẫn `/tool/ma-qr/anh`, `/tool/ma-qr/tai` · `mau.rs` kiểm nguồn, lưu mẫu · `lich_su.rs`.
+- **Lõi** `src/server/ma_qr/` (`khoi_ho_tro`): `ve.rs` tạo mã, PNG, SVG và đọc lại · `chu.rs` vẽ chữ bằng nét · `trang.rs` xếp tem, trang in, PDF · `tai.rs` hai đường dẫn `/tool/ma-qr/anh`, `/tool/ma-qr/tai` · `mau.rs` kiểm nguồn, lưu mẫu · `lich_su.rs`.
 - **Đọc lại** (`Ma::doc_lai`): dựng điểm in ở 203 dpi, phóng 3 lần như camera chụp rồi mới giải mã. Đừng đọc thẳng ảnh 203 dpi: tem 30 mm bị báo hỏng oan 200/200 mã (test `co_tem_nao_tu_20_mm_cung_doc_lai_duoc`).
 - **Quét** `/q/<mẫu>?m=<mã>`: `src/pages/quet_qr.rs`, `src/api/quet_qr.rs`, `src/server/quet_qr.rs`. Người quét không cần quyền Tool hỗ trợ; form hiện theo quyền của người quét. Chưa đăng nhập thì tới `/login?next=…`; `duong_quet` (`src/browser.rs`) chỉ nhận đường dẫn `/q/…`.
 - **Thêm form có sẵn:** thêm vào `FORM` ở `src/api/quet_qr.rs` và đường dẫn ở `src/server/quet_qr.rs`.
 - **RAM khi dựng bản chính thức** (đo 24/12/2026, phần máy chủ, `CARGO_BUILD_JOBS=1`): `khoi_the` cao nhất 3.475 MB (trước 2.967 MB), `khoi_nen` 2.188 MB (trước 1.969 MB). Dưới mức 4 GB nhưng sát ngưỡng 3,5 GB phải tách khối (`docs/quy-trinh-repo.md` mục 5.1): phần lớn tiếp theo của Tool hỗ trợ (Form tự tạo) nên tách khối trước. Đo lại trọn bộ sau khi ghép Dữ liệu chung hai chiều, mã QR, nhập Năng Lượng (24/12/2026, giới hạn cứng 4 GB, 40 phút, không bị dừng vì thiếu RAM): `khoi_the` 3.484 MB, khối Ứng dụng 2.395 MB, `khoi_nen` 2.065 MB, phần giao diện cao nhất 1.833 MB. Sau khi ghép `xem-thu`: `khoi_the` 3.503 MB, khối Ứng dụng 2.397 MB. **Đã qua ngưỡng 3,5 GB: tách `khoi_the` trước khi thêm phần mới.**
 - **Xem thử như…:** quét khi đang xem thử không ghi lịch sử (`src/server/quet_qr.rs`); tải ảnh, in tem bị chặn (`xem_thu.rs`, `la_xuat_file`).
+- **Sau khi tách `khoi_ho_tro`** (đo 24/12/2026, `6ff294d`, giới hạn 4.096 MB, đọc RAM mỗi giây, 42 phút, không bị ngắt; chưa gồm Đổi ID thiết bị). Phần máy chủ: `khoi_nen` 2.075 MB, `khoi_the` 2.387 MB, `khoi_ho_tro` 1.560 MB, ứng dụng 2.411 MB.
+
+## 9s. Đổi ID thiết bị (migration 0056, 24/12/2026, nhánh `doi-ma`)
+
+- **Bảng:** `ma_thiet_bi` (mọi ID một thiết bị từng có: `nay` = đang dùng, `goc` = đầu tiên) · `doi_ma_lan`, `doi_ma_dong` (các lần đổi) · `doi_ma_nhap` (bảng đang soạn).
+- **`src/server/ma_thiet_bi.rs`** (`khoi_nen`): `BangMa`. Đọc ID từ Sheet, tem QR, đường dẫn thì qua `nay`; **dấu nhận dạng dòng lịch sử tính theo `goc`**, nên đổi ID không làm lặp dòng khi đồng bộ. Chỗ mới nào nhận ID từ ngoài app đều phải đi qua đây.
+- **`src/server/doi_ma/`** (`khoi_ho_tro`): `kiem` luật và gợi ý · `soan` bảng đang soạn · `chay` đổi, làm tiếp, trả lại · `tep` Excel.
+- **Dữ liệu ở nhiều database** nên không gói được một transaction: ghi `doi_ma_lan` với `xong = false`, đổi từng nơi (chạy lại được), rồi `xong = true`. Lúc còn dở, đồng bộ và ghi Sheet dừng (`dang_do`).
+- **Ghi Sheet:** việc `SUA`, khóa `code|<nguồn>`, thay mọi ô ID của thiết bị đó ở nguồn đó; ô là công thức thì không ghi, báo lỗi.
+- **RAM khi dựng bản chính thức có phần này** (đo 24/12/2026 trên `345680e`, giới hạn cứng 4 GB, 50 phút, không bị dừng vì thiếu RAM): khối Ứng dụng 2.409 MB, `khoi_the` 2.387 MB, `khoi_nen` 2.082 MB, `khoi_ho_tro` 1.756 MB, giao diện cao nhất 1.602 MB. Phần từ khóa BEO (`tu-khoa-beo`) ghép sau lần đo này, chưa đo riêng.
 
 ## 10. Chạy test
 
@@ -1057,7 +1067,7 @@ Ghi mọi lỗi từ lúc build đến lúc deploy tính năng. Quy tắc ghi: `
 - **Ngày ghi:** 22/12/2026.
 - **Nguyên nhân (đọc code):** nút kiểm cấu hình đã lưu, không nhìn các ô đang nhập; nhập xong chưa bấm Lưu thì cấu hình đã lưu vẫn trống.
 - **Cách sửa:** `suachua_settings_check(sheet, tab, folder)` nhận giá trị đang nhập, tách ID ở máy chủ, kiểm với Google, không tự lưu. Có thay đổi chưa lưu thì thêm dòng nhắc bấm Lưu. "Kiểm tra dữ liệu" khi chưa lưu chỉ nhắc Lưu. Sửa ô thì xóa kết quả cũ. Test: `kiem_tra_ket_noi_theo_o_dang_nhap`, `end2end/tests/cai-dat-sua-chua.spec.ts`.
-- **Còn lại:** nguồn Hồ sơ (`hoso_check`) có cùng kiểu báo nhầm, chưa sửa. Bảo trì, Lịch tiệc không bị (đã gửi giá trị đang nhập).
+- **Các nguồn khác:** Hồ sơ (`hoso_check`) cùng kiểu báo nhầm, đã sửa (dòng Bổ sung dưới). Bảo trì, Lịch tiệc không bị (đã gửi giá trị đang nhập).
 - **Người dùng kiểm tra:** Quản trị › Nguồn dữ liệu › MAINTENANCE REQUIRED, dán link, bấm Kiểm tra kết nối trước khi Lưu.
 - **Bổ sung 22/12/2026:** nguồn Hồ sơ kỹ thuật (`hoso_check`) bị cùng lỗi, sửa cùng cách: kiểm giá trị đang ghi trong ô, chưa lưu thì nhắc bấm Lưu. Test: `check_uses_what_is_typed_not_what_is_saved`.
 

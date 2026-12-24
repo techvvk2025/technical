@@ -11,7 +11,9 @@ mod so;
 use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
 
+pub(super) use self::huong_dan::TaiKhoanGoogle;
 use self::huong_dan::{GioiThieu, HuongDanBuoc};
+pub(super) use self::nguon::{loi_view, ChonTab};
 use super::super::api::*;
 use super::super::kieu::*;
 use super::{KHUNG, NUT_CHINH, NUT_LOC, NUT_PHU, TD, TH};
@@ -132,12 +134,14 @@ pub fn ChuyenDoiPage() -> impl IntoView {
     let ctx = Ctx { phien, id, phu, khop, loc, so, trang_them, them, loc_ke, ke, moi, lam };
     let hoi_lai = RwSignal::new(false);
 
+    // Chỉ có một bảng thì không có gì để so: bước 2, 3 mờ đi
+    let bo_qua = move |b: usize| matches!(b, 2 | 3) && buoc.get() != b && phu.with(|p| p.is_empty());
     let the = move |b: usize| {
         let href = if b == 1 { HREF.to_string() } else { format!("{HREF}?buoc={b}") };
         view! {
             <a href=href aria-current=move || (buoc.get() == b).then_some("step")
-                class=move || format!("{NUT_LOC} inline-flex items-center no-underline {}", if buoc.get() == b { "border-ui-accent-2 bg-ui-accent-2 font-semibold text-ui-surface" } else if buoc.get() > b { "border-ui-ok bg-ui-beo-bg text-ui-beo-ink" } else { "border-ui-line-strong bg-ui-surface text-ui-ink" })>
-                {move || if buoc.get() > b { format!("✓ {}", BUOC[b - 1]) } else { format!("{b} {}", BUOC[b - 1]) }}
+                class=move || format!("{NUT_LOC} inline-flex items-center no-underline {} {}", if bo_qua(b) { "opacity-45" } else { "" }, if buoc.get() == b { "border-ui-accent-2 bg-ui-accent-2 font-semibold text-ui-surface" } else if buoc.get() > b && !bo_qua(b) { "border-ui-ok bg-ui-beo-bg text-ui-beo-ink" } else { "border-ui-line-strong bg-ui-surface text-ui-ink" })>
+                {move || if buoc.get() > b && !bo_qua(b) { format!("✓ {}", BUOC[b - 1]) } else { format!("{b} {}", BUOC[b - 1]) }}
             </a>
         }
     };
@@ -195,11 +199,11 @@ fn thieu(m: &'static str) -> AnyView {
 
 /// Hộp hỏi lại trước một việc.
 #[component]
-fn Hoi(tieu_de: &'static str, nut: &'static str, on_close: Callback<()>, on_ok: Callback<()>, #[prop(optional, into)] ban: Signal<bool>, children: Children) -> impl IntoView {
+pub(super) fn Hoi(tieu_de: &'static str, nut: &'static str, on_close: Callback<()>, on_ok: Callback<()>, #[prop(optional, into)] ban: Signal<bool>, children: Children) -> impl IntoView {
     use crate::components::ui::{Dialog, DialogActions};
     view! {
         <Dialog title=tieu_de on_close=on_close>
-            <div class="flex flex-col gap-3 text-ui-ink">
+            <div class="flex flex-col gap-3 px-5 pb-5 pt-4 text-ui-ink">
                 {children()}
                 <DialogActions>
                     <button type="button" class=NUT_PHU on:click=move |_| on_close.run(())>"Đóng"</button>

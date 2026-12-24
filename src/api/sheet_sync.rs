@@ -235,6 +235,7 @@ pub async fn equipment_maintenance_log(code: String) -> Result<Vec<MaintenanceLo
     use crate::server::db;
 
     require_user().await?;
+    let code = crate::server::ma_thiet_bi::ma_nay(db::pool(), &code).await.map_err(db_error)?.unwrap_or(code);
     type Row = (String, String, String, String, String, String, String);
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT to_char(performed_on, 'DD/MM/YYYY'), COALESCE(form, ''), COALESCE(content, ''), \
