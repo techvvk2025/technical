@@ -1,5 +1,5 @@
 //! Đọc một tab Google Sheet thành các dòng của danh sách. Đọc từng khúc và chỉ giữ các cột đã ghép, nên Sheet lớn
-//! không chiếm nhiều bộ nhớ. App không ghi gì lên Sheet.
+//! không chiếm nhiều bộ nhớ. Phần ghi lên Sheet nằm ở `ghi`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -21,7 +21,7 @@ const KHUC: usize = 5_000;
 /// Số dòng tối đa của một nguồn (máy chủ giữ các dòng trong bộ nhớ khi so sánh).
 pub const DONG_TOI_DA: usize = 200_000;
 /// Độ dài tối đa của một ô.
-const CHU_TOI_DA: usize = 1_000;
+pub const CHU_TOI_DA: usize = 1_000;
 
 /// Một dòng đã đọc. `o` cùng thứ tự với cột của danh sách: ngày dạng `2026-12-23`, số dạng `12.5`, `None` = trống.
 #[derive(Clone, Debug, PartialEq)]
@@ -123,6 +123,36 @@ fn doc_ngay(v: &Value) -> Option<NaiveDate> {
     }
 }
 
+/// Giá trị chuẩn của một ô Sheet, cùng cách với lúc đồng bộ. Ngày, số không đọc được thì trả nguyên chữ (để báo xung đột).
+pub fn chuan_o(kieu: Kieu, chu: &str, so: Option<f64>) -> Option<String> {
+    let chu = clean(chu).chars().take(CHU_TOI_DA).collect::<String>();
+    if chu.is_empty() {
+        return None;
+    }
+    let goc = so.map_or_else(|| Value::from(chu.as_str()), Value::from);
+    match kieu {
+        Kieu::Ngay => Some(doc_ngay(&goc).map_or(chu, |d| d.to_string())),
+        Kieu::So => Some(doc_so(&goc).unwrap_or(chu)),
+        _ => Some(chu),
+    }
+}
+
+/// Chữ người dùng nhập trong app → giá trị chuẩn. `Err` = câu báo.
+pub fn doc_nhap(c: &Cot, nhap: &str) -> Result<Option<String>, String> {
+    let chu = clean(nhap);
+    if chu.is_empty() {
+        return if c.bat_buoc { Err(format!("{} không được để trống", c.ten)) } else { Ok(None) };
+    }
+    if chu.chars().count() > CHU_TOI_DA {
+        return Err(format!("{} dài quá {CHU_TOI_DA} ký tự", c.ten));
+    }
+    match c.kieu {
+        Kieu::Ngay => chu.parse::<NaiveDate>().ok().or_else(|| parse_date(&chu)).map(|d| Some(d.to_string())).ok_or_else(|| format!("{} không đúng, nhập dạng ngày/tháng/năm", c.ten)),
+        Kieu::So => doc_so(&Value::from(chu.as_str())).map(Some).ok_or_else(|| format!("{} phải là số", c.ten)),
+        _ => Ok(Some(chu)),
+    }
+}
+
 fn rong(v: Option<&Value>) -> bool {
     match v {
         None | Some(Value::Null) => true,
@@ -135,7 +165,7 @@ fn rong(v: Option<&Value>) -> bool {
 pub struct BoDoc<'a> {
     cot: &'a [Cot],
     /// Vị trí cột trong Sheet của từng cột danh sách
-    vi_tri: Vec<Option<usize>>,
+    pub vi_tri: Vec<Option<usize>>,
     i_ma: usize,
     i_ten: usize,
     da_co: HashMap<String, usize>,
@@ -314,6 +344,20 @@ mod tests {
         for (v, kq) in [(json!(12.5), Some("12.5")), (json!("1.234,5"), Some("1234.5")), (json!("1.234"), Some("1234")), (json!("12.5"), Some("12.5")), (json!("12,5"), Some("12.5")), (json!("-3"), Some("-3")), (json!("5 cái"), None), (json!(true), None)] {
             assert_eq!(doc_so(&v).as_deref(), kq, "{v}");
         }
+    }
+
+    #[test]
+    fn o_sheet_va_chu_nhap_ra_cung_gia_tri() {
+        let c = |kieu, bat_buoc| Cot { ten: "Cột".into(), kieu, bat_buoc, ..Default::default() };
+        assert_eq!(chuan_o(Kieu::Ngay, "5-Th1", Some(46027.0)).as_deref(), Some("2026-01-05"));
+        assert_eq!(doc_nhap(&c(Kieu::Ngay, false), "05/01/2026").unwrap().as_deref(), Some("2026-01-05"));
+        assert_eq!(doc_nhap(&c(Kieu::Ngay, false), "2026-01-05").unwrap().as_deref(), Some("2026-01-05"));
+        assert_eq!((chuan_o(Kieu::So, "1.200", Some(1200.0)), doc_nhap(&c(Kieu::So, false), "1.200").unwrap()), (Some("1200".into()), Some("1200".into())));
+        assert_eq!(chuan_o(Kieu::So, "5 cái", None).as_deref(), Some("5 cái"), "không đọc được: giữ chữ để báo xung đột");
+        assert_eq!(chuan_o(Kieu::Chu, " Kho  A ", None).as_deref(), Some("Kho A"));
+        assert_eq!(chuan_o(Kieu::Chu, "", None), None);
+        assert!(doc_nhap(&c(Kieu::So, false), "abc").is_err() && doc_nhap(&c(Kieu::Ngay, false), "31/02/2026").is_err());
+        assert!(doc_nhap(&c(Kieu::Chu, true), " ").unwrap_err().contains("để trống"));
     }
 
     #[test]

@@ -26,9 +26,16 @@ pub struct NguoiNhan {
 
 pub use crate::components::bong_bong::chu;
 
+/// Số mới của các ứng dụng khác, và tin tính năng mới của ứng dụng đang mở (người này chưa xem).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SoMoi {
+    pub so: Vec<(String, i64)>,
+    pub tin: Vec<String>,
+}
+
 /// Số mới của từng ứng dụng (chỉ trả ứng dụng có số > 0). `dang_mo` = ứng dụng đang mở (rỗng = không có): coi như đã xem.
 #[server]
-pub async fn bong_bong_so(dang_mo: String) -> Result<Vec<(String, i64)>, ServerFnError> {
+pub async fn bong_bong_so(dang_mo: String) -> Result<SoMoi, ServerFnError> {
     let user = crate::api::auth::require_user().await?;
     crate::server::bong_bong::so(&user, &dang_mo).await
 }

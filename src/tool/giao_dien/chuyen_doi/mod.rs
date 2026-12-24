@@ -22,14 +22,14 @@ use crate::components::ui::{err_text, CHON};
 const HREF: &str = "/tool/chuyen-doi";
 const HREF_LS: &str = "/tool/chuyen-doi?xem=lich-su";
 const BUOC: [&str; 4] = ["Chọn nguồn", "Khớp cột", "So sánh", "Điền và chạy"];
-const BANG: &str = "w-full border-separate border-spacing-0";
-const O_NHAP: &str = "h-9 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-[0.8125rem] text-ui-ink";
-const NHAN: &str = "inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold";
-const XANH: &str = "bg-ui-beo-bg text-ui-beo-ink";
-const VANG: &str = "bg-ui-count-2-bg text-ui-count-2-ink";
-const DO: &str = "bg-ui-count-3-bg text-ui-count-3-ink";
-const XAM: &str = "bg-ui-chip text-ui-ink-2";
-const H2: &str = "m-0 text-base font-semibold";
+pub(super) const BANG: &str = "w-full border-separate border-spacing-0";
+pub(super) const O_NHAP: &str = "h-9 rounded-lg border border-ui-line-strong bg-ui-surface px-3 text-[0.8125rem] text-ui-ink";
+pub(super) const NHAN: &str = "inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold";
+pub(super) const XANH: &str = "bg-ui-beo-bg text-ui-beo-ink";
+pub(super) const VANG: &str = "bg-ui-count-2-bg text-ui-count-2-ink";
+pub(super) const DO: &str = "bg-ui-count-3-bg text-ui-count-3-ink";
+pub(super) const XAM: &str = "bg-ui-chip text-ui-ink-2";
+pub(super) const H2: &str = "m-0 text-base font-semibold";
 
 type KetTai<T> = Resource<Result<Option<T>, ServerFnError>>;
 
@@ -241,7 +241,7 @@ fn tiep(b: usize) -> impl IntoView {
     }
 }
 
-fn dau_bang(cot: Vec<String>) -> impl IntoView {
+pub(super) fn dau_bang(cot: Vec<String>) -> impl IntoView {
     view! { <thead><tr>{cot.into_iter().map(|c| view! { <th class=TH>{c}</th> }).collect_view()}</tr></thead> }
 }
 

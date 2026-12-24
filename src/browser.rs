@@ -6,6 +6,32 @@ pub fn hard_navigate(path: &str) {
     let _ = window().location().set_href(path);
 }
 
+/// Trang mở sau khi đăng nhập: trang quét mã QR đang chờ (`/login?next=/q/…`), không thì Trang chủ. Chỉ gọi phía trình duyệt.
+pub fn sau_dang_nhap() -> String {
+    let q = window().location().search().unwrap_or_default();
+    let next = q.trim_start_matches('?').split('&').find_map(|p| p.strip_prefix("next=")).map(leptos_router::location::Url::unescape);
+    duong_quet(next.as_deref().unwrap_or_default()).unwrap_or("/").to_string()
+}
+
+/// Chỉ nhận đường dẫn quét mã QR của chính app, để link đăng nhập không đưa người dùng sang trang khác.
+pub fn duong_quet(p: &str) -> Option<&str> {
+    let con = p.strip_prefix("/q/")?;
+    (p.len() <= 1000 && !con.starts_with('/') && !p.contains(|c: char| c == '\\' || c.is_control() || c.is_whitespace())).then_some(p)
+}
+
+#[cfg(test)]
+mod tests_quet {
+    use super::duong_quet;
+
+    #[test]
+    fn chi_quay_lai_trang_quet() {
+        assert_eq!(duong_quet("/q/K7M2QX?m=A1%2F2"), Some("/q/K7M2QX?m=A1%2F2"));
+        for p in ["", "/", "//xau.example.com", "/q", "/q//x", "/settings", "https://xau.example.com/q/x", "/q/\\x", "/q/a\nb"] {
+            assert_eq!(duong_quet(p), None, "{p}");
+        }
+    }
+}
+
 /// Why a chosen key file was not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PickError {

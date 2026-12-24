@@ -14,6 +14,7 @@ pub mod server {
     pub use khoi_nen::server::*;
 
     pub mod chuyen_doi;
+    pub mod ma_qr;
 
     // Test của Chuyển dữ liệu (`databases/transfer.rs`, khối nền) nằm ở đây vì có dùng cả Lịch tiệc
     #[cfg(test)]

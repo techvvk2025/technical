@@ -1,3 +1,4 @@
+pub mod anh_thiet_bi;
 pub mod apps;
 pub mod assets;
 pub mod auto_plan;
@@ -19,6 +20,7 @@ pub mod maintenance_summary;
 pub mod mua;
 pub mod nguoi_ho_tro;
 pub mod plan_page;
+pub mod quet_qr;
 pub mod repair_history;
 pub mod security;
 pub mod sheet_sources;

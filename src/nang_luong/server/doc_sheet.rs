@@ -1,5 +1,5 @@
 //! Đổi các ô của Google Sheet thành từng ngày số liệu. Thuần: không database, không mạng.
-//! App chỉ đọc số có sẵn trong Sheet, không tự tính lại tổng.
+//! Tổng lấy từ Sheet, app không tự tính lại.
 
 use std::collections::BTreeMap;
 
@@ -36,7 +36,7 @@ pub struct KetQua {
 }
 
 /// Chữ của một ô (để so tiêu đề và hiện ở Chi tiết lỗi).
-fn chu(v: Option<&Value>) -> String {
+pub(super) fn chu(v: Option<&Value>) -> String {
     match v {
         None | Some(Value::Null) => String::new(),
         Some(Value::String(s)) => clean(s),
@@ -50,7 +50,7 @@ pub fn bang_chu(rows: &[Vec<Value>]) -> Vec<Vec<String>> {
 }
 
 /// Google đếm ngày từ 30/12/1899; ô ngày thật là số, ô ngày gõ chữ là "14/12/2026".
-fn doc_ngay(v: Option<&Value>) -> Option<NaiveDate> {
+pub(super) fn doc_ngay(v: Option<&Value>) -> Option<NaiveDate> {
     match v {
         Some(Value::Number(n)) => {
             let so = n.as_f64()?;
@@ -67,7 +67,7 @@ fn doc_ngay(v: Option<&Value>) -> Option<NaiveDate> {
 }
 
 #[derive(Debug, PartialEq)]
-enum O {
+pub(super) enum O {
     Trong,
     So(f64),
     /// Ô là chữ đọc được hai cách ("3.379"): app hiểu theo kiểu Việt Nam, nhắc người dùng
@@ -75,7 +75,7 @@ enum O {
     Sai,
 }
 
-fn doc_so(v: Option<&Value>) -> O {
+pub(super) fn doc_so(v: Option<&Value>) -> O {
     let s = match v {
         None | Some(Value::Null) => return O::Trong,
         Some(Value::Number(n)) => return n.as_f64().filter(|x| x.is_finite()).map_or(O::Sai, O::So),

@@ -127,6 +127,8 @@ pub struct EquipmentItem {
     pub location: Option<String>,
     pub model_code: Option<String>,
     pub frequency_label: String,
+    /// Id ảnh thiết bị (`/equipment/anh/<id>`)
+    pub anh: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -176,6 +178,21 @@ pub struct EquipmentInput {
     pub location: String,
     pub model_code: String,
     pub frequency_label: String,
+}
+
+impl From<&EquipmentDetail> for EquipmentInput {
+    /// Nội dung ban đầu của form Sửa.
+    fn from(d: &EquipmentDetail) -> Self {
+        EquipmentInput {
+            code: d.code.clone(),
+            name: d.name.clone(),
+            group: d.group_name.clone(),
+            type_label: d.type_label.clone().unwrap_or_default(),
+            location: d.location.clone().unwrap_or_default(),
+            model_code: d.model_code.clone().unwrap_or_default(),
+            frequency_label: d.frequency_label.clone(),
+        }
+    }
 }
 
 /// Kết quả của thao tác ghi. Lỗi nghiệp vụ (trùng mã, thiếu quyền...) là `ok = false`,
@@ -230,6 +247,7 @@ pub struct EquipmentDetail {
     pub model_code: Option<String>,
     pub type_label: Option<String>,
     pub frequency_label: String,
+    pub anh: Option<String>,
     pub plan: DevicePlan,
     pub history: Vec<HistoryEntry>,
 }
@@ -460,7 +478,10 @@ pub async fn get_equipment_detail(code: String) -> Result<Option<EquipmentDetail
         })
         .collect();
 
+    let anh = crate::server::anh_thiet_bi::cua(pool, std::slice::from_ref(&code)).await.map_err(db_error)?.into_values().next();
+
     Ok(Some(EquipmentDetail {
+        anh,
         id: id.to_string(),
         version,
         code,
@@ -528,6 +549,20 @@ pub async fn update_equipment(
     }
 }
 
+/// Bỏ ảnh của thiết bị (gửi ảnh: `POST /equipment/anh`). Chỉ Editor và Admin.
+#[server(prefix = "/api/maintenance")]
+pub async fn remove_equipment_photo(code: String) -> Result<MutationResult, ServerFnError> {
+    use crate::api::auth::require_editor;
+
+    let Ok(user) = require_editor().await else {
+        return Ok(MutationResult::failure(DENIED));
+    };
+    match crate::server::anh_thiet_bi::dat(crate::server::db::pool(), user.id, &code, None).await.map_err(db_error)? {
+        Some(()) => Ok(MutationResult { ok: true, message: "Đã bỏ ảnh.".to_string(), code }),
+        None => Ok(MutationResult::failure("Không tìm thấy thiết bị.")),
+    }
+}
+
 /// Ẩn thiết bị (không xóa). Chỉ Editor và Admin.
 #[server(prefix = "/api/maintenance")]
 pub async fn hide_equipment(id: String, version: i64) -> Result<MutationResult, ServerFnError> {
@@ -569,6 +604,7 @@ mod tests {
             location: None,
             model_code: None,
             frequency_label: String::new(),
+            anh: None,
         };
         EquipmentRows { items: vec![item; items], total, page, page_size: 25, filter: EquipmentFilter::default(), facets: FilterOptions { groups: vec![], types: vec![], locations: vec![], frequencies: vec![] } }
     }

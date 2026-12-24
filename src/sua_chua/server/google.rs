@@ -45,7 +45,7 @@ impl GErr {
             GErr::BadRange => "Tên tab không đúng. Kiểm tra lại tên tab trong Cài đặt.".to_string(),
             GErr::TabMissing { wanted, tabs } if tabs.is_empty() => format!("Không thấy tab “{wanted}” (file chưa có tab nào đọc được)."),
             GErr::TabMissing { wanted, tabs } => format!("Không thấy tab “{wanted}” trong file. Các tab hiện có: {}. Chép đúng tên tab vào Cài đặt.", tabs.iter().map(|t| format!("“{t}”")).collect::<Vec<_>>().join(", ")),
-            GErr::NoKey => "Chưa có khóa Service Account dùng được. Admin vào Quản trị › Nguồn dữ liệu › Cài đặt để thêm hoặc thay khóa.".to_string(),
+            GErr::NoKey => "Chưa có khóa Service Account dùng được. Admin vào Cài đặt › Nguồn dữ liệu › Cài đặt để thêm hoặc thay khóa.".to_string(),
             GErr::Network => "Không kết nối được Google. Sẽ tự thử lại.".to_string(),
             GErr::RateLimited => "Google đang giới hạn tần suất gọi. Sẽ tự thử lại.".to_string(),
             GErr::Other(_, s) => format!("Google trả lỗi {s}. Sẽ tự thử lại."),

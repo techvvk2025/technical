@@ -1,6 +1,6 @@
-# Tool hỗ trợ (Dữ liệu chung: có code; Tạo mã QR code: chưa viết code)
+# Tool hỗ trợ (Dữ liệu chung, Chuyển đổi dữ liệu: có code; Tạo mã QR code: có code đợt 1, nhánh `tool-qr`, chờ duyệt)
 
-> **Bản vẽ làm bình thường; chưa viết code phần này.** Code chỉ bắt đầu khi mọi phần đang làm tới nay đã chốt xong và người dùng ra lệnh bắt đầu. File này chỉ lưu các ý đã chốt (17/12/2026).
+> Các ý dưới đây chốt ngày 17/12/2026. Code đợt 1 của Tạo mã QR code viết ngày 24/12/2026 sau khi người dùng yêu cầu chạy các task còn lại; xem mục "Tạo mã QR code: code đợt 1".
 
 ## Quy tắc chung cho mọi tool (chốt 17/12/2026)
 
@@ -60,12 +60,12 @@ Khi viết code tạo mã QR phải đạt đủ 3 yếu tố:
 2. **Độ tin cậy cao.**
 3. **Tốc độ phản hồi nhanh.**
 
-Hướng làm (đã duyệt 17/12/2026, chưa viết code):
+Hướng làm (đã duyệt 17/12/2026, đã viết code trên nhánh `tool-qr`):
 - **Tạo mã ngay trong app (server Rust)**, không gọi dịch vụ tạo QR bên ngoài. [Suy luận] Dịch vụ ngoài có thể chèn quảng cáo hoặc logo, giới hạn lượt, chậm, hay ngừng chạy; tạo trong app thì không phụ thuộc mạng ngoài.
 - **Ảnh QR dạng SVG** (in tem nét ở mọi cỡ), có thêm PNG khi tải ảnh.
 - **Mức sửa lỗi** của mã đủ cao để tem bị bẩn, trầy vẫn quét được; mã chỉ chứa đường dẫn ngắn tới app kèm mã, không chứa dữ liệu thiết bị.
 - **Kiểm tra trước khi in đồng loạt** theo quy tắc chung: tạo xong, app tự đọc lại từng mã để so với giá trị gốc.
-- Chưa chọn thư viện cụ thể. Khi viết code, người viết đưa ra thư viện và lý do để duyệt. Hiện `Cargo.toml` chưa có thư viện QR nào.
+- Khi viết code, người viết đưa ra thư viện và lý do để duyệt: xem điểm tự chọn 1 ở mục dưới.
 
 ## Khung đã vẽ (đã chốt 17/12/2026)
 
@@ -96,15 +96,43 @@ Hướng làm (đã duyệt 17/12/2026, chưa viết code):
 - `MQuetQR_Form`: điền form tự tạo (ô hiện dữ liệu, ô nhập, bảng lịch sử).
 - `MQuetQR_DaGui`: đã gửi, cho biết lúc ghi vào Sheet.
 
+## Tạo mã QR code: code đợt 1 (24/12/2026, nhánh `tool-qr`, chờ người dùng xem ảnh và duyệt)
+
+**Đã có:** danh sách mẫu, tạo / sửa / xóa mẫu (nguồn Database hoặc Google Sheet, 2 form có sẵn), danh sách mã có lọc, in tem, tải PDF, tải ảnh, lịch sử 3 tab (so 2 bản, Tạo bản sao, Khôi phục), quét mã trên điện thoại.
+
+**Chưa làm, còn theo bản vẽ:**
+- Form tự tạo (`ToolHoTro_TaoForm`, `ToolHoTro_TaoForm_Database`, `MQuetQR_Form`, `MQuetQR_DaGui`), kèm nơi lưu, tần suất ghi, giữ tạm, báo lỗi ghi (`ToolHoTro_MauQR_LoiGhi`).
+- Chọn Bắt buộc / Không cần đăng nhập, hộp cảnh báo, nút "Đăng nhập để thấy thêm": chỉ dùng cho form tự tạo. Hiện chỉ có form hệ thống nên quét khi chưa đăng nhập thì vào thẳng trang đăng nhập, xong quay lại đúng mã.
+
+**Điểm tự chọn, chờ người dùng duyệt:**
+1. **Thư viện** (Rust, chạy trong app, không gọi dịch vụ ngoài): `qrcode` tạo mã; `rqrr` đọc lại (khác thư viện tạo, để lỗi bên này không che lỗi bên kia); `png`, `zip`, `flate2` tạo file; `ttf-parser` vẽ chữ Việt bằng nét từ font Be Vietnam Pro (giấy phép OFL).
+2. **Mã chứa** `https://<địa chỉ app>/q/<mã mẫu 6 ký tự>?m=<mã>`. Địa chỉ lấy theo trang đang mở. **Đổi tên miền của app thì tem đã in không quét được nữa.** Mở app bằng địa chỉ nội bộ thì màn hình in có cảnh báo.
+3. Mức sửa lỗi Q (theo chuẩn QR, khôi phục được khoảng 25%). Mã dài tối đa 100 ký tự.
+4. **Đọc lại** ở độ nét máy in 203 dpi, đúng cỡ tem. Có một mã không đọc lại được thì khóa nút xuất. Ô nhỏ hơn 0,4 mm thì chỉ cảnh báo. Mỗi lần in / tải tối đa 1.000 mã.
+5. Tem mặc định 60 × 50 mm, A4 đứng, 3 × 5. Giấy A4, A5, đứng hoặc ngang. Mã in đủ; tên tối đa 2 dòng (tem ngang 3 dòng). Có viền mờ để cắt.
+6. Ảnh tải từng mã chỉ có mã QR, không có chữ.
+7. Một mã có nhiều tên khác nhau thì không cho lưu mẫu. Dòng trùng hẳn thì gộp. Dòng không có mã thì bỏ qua và báo số dòng.
+8. Danh sách mã là bản chụp lúc lưu mẫu; nguồn đổi thì bấm **Đọc lại nguồn**. App tự chọn tối đa 3 cột làm bộ lọc (cột có 2–50 giá trị khác nhau).
+9. Hai quyền: `tool.qr` (xem, in, tải, lịch sử) và `tool.qr_sua` (tạo, sửa, xóa mẫu). Ban đầu chỉ Admin có. Ai có `tool.qr` đều xem được mã, tên trong mẫu và toàn bộ lịch sử.
+10. Form có sẵn: **Báo sửa chữa**, **Ghi bảo trì**. Khi lưu, ít nhất một mã phải có trong Danh sách thiết bị; màn hình kiểm tra ghi "x trên y mã".
+11. Một người quét lại cùng một mã trong 1 phút tính là một lần.
+12. Xóa mẫu thì tem đã in báo "đã bị xóa" khi quét, tới khi khôi phục mẫu.
+13. Bảng danh sách mã và lịch sử thu gọn khi mở; tự mở khi lọc hoặc tick chọn.
+
+**Câu hỏi còn lại:**
+1. Mã có nhiều tên khác nhau: giữ cách không cho lưu (đề xuất), hay cho lưu và lấy tên ở dòng đầu?
+2. App đã có tên miền dùng lâu dài chưa? Nên có trước khi in tem hàng loạt (điểm 2).
+3. Làm tiếp Form tự tạo ngay, hay dùng thử đợt 1 trước (đề xuất)?
+
 ## Dữ liệu chung
 
 > 🔒 **CHỐT chuyển vào Tool hỗ trợ (23/12/2026):** "sẽ tạo 1 thẻ mới mang tên là Tool hỗ trợ. Thẻ này đặt trong đó. Bởi vì khi kiểm tra xong thì cần đồng bộ lại 1 lần, và không phải lúc nào cũng dùng đến"; chọn đề xuất 1a, 2a, 3a · `src/tool/`, nhánh `dlc-dot2`
 
-- **1a:** So sánh nguồn, Lịch sử, Xử lý mã trùng, Khôi phục nằm ở Tool hỗ trợ. Khai báo nguồn, cột, khóa Google, Xem mục vẫn ở Quản trị › Nguồn dữ liệu › Dữ liệu chung.
+- **1a:** So sánh nguồn, Lịch sử, Xử lý mã trùng, Khôi phục nằm ở Tool hỗ trợ. Khai báo nguồn, cột, khóa Google, Xem mục vẫn ở Cài đặt › Nguồn dữ liệu › Dữ liệu chung.
 - **2a:** không có thẻ ở Trang chủ, chỉ ở menu trái, chỉ trên máy tính, ai được cấp quyền mới thấy.
 - **3a:** so sánh, thấy sai thì sửa trên Google Sheet rồi bấm **Đồng bộ lại** ngay trong Tool. Nguồn mới của Dữ liệu chung mặc định "Chỉ khi bấm" (không tự đồng bộ).
-- **Quyền** (Quản trị › Cài đặt ứng dụng › Tool hỗ trợ): "Dữ liệu chung" (xem, xuất file; cấp được tới Người theo dõi) và "Đồng bộ lại nguồn" (cấp được tới Người quản trị). Ban đầu chỉ Admin.
-- **Chưa làm:** Xử lý mã trùng, Khôi phục (chờ chốt cách chạy).
+- **Quyền** (Cài đặt › Cài đặt ứng dụng › Tool hỗ trợ): "Dữ liệu chung" (xem, xuất file; cấp được tới Người theo dõi) và "Đồng bộ lại nguồn" (cấp được tới Người quản trị). Ban đầu chỉ Admin.
+- **Mã trùng, Khôi phục (24/12/2026, nhánh `dlc-hoan-thanh`):** Mã trùng là mục thứ ba trong trang (bản vẽ là cửa sổ, đặt thẳng vào trang); "Khôi phục bản này", "Trả về trước lần này" ở Lịch sử. Quyền "Sửa dữ liệu chung", ban đầu chỉ Admin. Các điểm tự chọn: `quan-tri.md`, ô Dữ liệu chung.
 - **Điểm tự chọn (chờ duyệt):** nguồn đã tạo trước đó giữ nguyên lịch tự đồng bộ đang đặt; "Đồng bộ lại" xem trước số Thêm / Cập nhật / Ngừng / Không đổi / Lỗi rồi mới lưu; máy tính bảng dọc (từ 768 px) vẫn dùng được.
 
 ## Chuyển đổi dữ liệu (ĐÃ CHỐT bản vẽ 4 bước 23/12/2026, đã viết code, người dùng đồng ý merge 23/12/2026)

@@ -15,6 +15,7 @@ const USER: &[&str] = &[
     "list_equipment",
     "equipment_filter_options",
     "get_equipment_detail",
+    "equipment_qr",
     "current_month",
     "annual_page",
     "annual_filter_options",
@@ -48,11 +49,22 @@ const USER: &[&str] = &[
     "tool_cd_chay",
     "tool_cd_lich_su",
     "tool_cd_mot_lan",
+    // Tạo mã QR code: chỉ đọc; quyền `tool.qr` do lớp `guard` kiểm
+    "tool_qr_mau",
+    "tool_qr_mot",
+    "tool_qr_ma",
+    "tool_qr_ma_het",
+    "tool_qr_xem",
+    "tool_qr_ls_ban",
+    "tool_qr_ls_quet",
+    "tool_qr_ls_in",
+    "quet_qr", // ai đăng nhập cũng quét được; chỉ ghi lịch sử quét của chính người gọi, form trả về theo quyền
     "tool_dlc_danh_sach",
     "tool_dlc_so_sanh",
     "tool_dlc_lich_su",
     "tool_dlc_mot_lan",
     "tool_dlc_mot_muc",
+    "tool_dlc_trung",
     "save_card_order", // ghi duy nhất cột thứ tự thẻ của chính người gọi
 ];
 
@@ -63,7 +75,20 @@ const EDITOR: &[&str] = &[
     "hide_equipment",
     "delete_history_entry",
     "delete_repair_entry",
+    "remove_equipment_photo",
     "tool_cd_tra_lai",  // quyền `tool.cd_ghi` do lớp `guard` kiểm
+    "tool_dlc_khoi_phuc", // quyền `tool.dlc_sua` do lớp `guard` kiểm
+    "tool_dlc_tra_ve",
+    "tool_dlc_theo_ban_nay",
+    "tool_dlc_sua_muc",
+    "tool_dlc_xoa_muc",
+    // quyền `tool.qr_sua` do lớp `guard` kiểm
+    "tool_qr_bang",
+    "tool_qr_nguon",
+    "tool_qr_kiem",
+    "tool_qr_luu",
+    "tool_qr_xoa",
+    "tool_qr_doc_lai",
     "tool_dlc_dong_bo", // quyền `tool.dlc_sync` do lớp `guard` kiểm
 ];
 
@@ -90,6 +115,8 @@ const ADMIN: &[&str] = &[
     "dlc_luu_nguon",
     "dlc_nguon",
     "dlc_muc",
+    "dlc_luu_muc",
+    "dlc_xoa_muc",
     "preview_common_sync",
     "commit_common_sync",
     "list_accounts",

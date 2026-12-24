@@ -32,12 +32,18 @@ Tổng quan · Danh sách thiết bị · Kế hoạch năm · Lịch bảo trì
 
 ### Danh sách thiết bị (`src/pages/equipment.rs`)
 
+> 🔒 **CHỐT ý (24/12/2026):** rê chuột vào dòng hiện ảnh thiết bị, bấm cả dòng mở chi tiết · nhánh `thiet-bi-anh`, `thiet_bi/{bang,xem_nhanh}.rs`, `chi_tiet/anh.rs`, `src/server/anh_thiet_bi.rs`, migration `0052`
+>
+> Điểm tự chọn (chờ duyệt): mỗi thiết bị một ảnh, thêm / đổi / bỏ ở trang Chi tiết (quyền Sửa thiết bị) · ảnh nén còn cạnh 1024 px, giữ trong database của app, không thêm cột vào Sheet · chờ 0,15 giây mới hiện · dòng chưa có ảnh thì không hiện gì · Ctrl + bấm mở tab mới · đang bôi chữ để chép thì không mở · điện thoại hiện ảnh nhỏ ngay trên thẻ · đổi, bỏ ảnh ghi vào Lịch sử thay đổi, ảnh cũ giữ trong database.
+
 - Dòng tiêu đề: "Danh sách thiết bị" · lọc Nhóm thiết bị, Loại, Vị trí, Tần suất · Xóa bộ lọc · Xuất (Excel/CSV) · "+ Thêm thiết bị".
 - Đã bỏ ô tìm kiếm.
 - Dòng "1.500 thiết bị · 30 thiết bị mỗi trang". Bảng gọn (dòng thấp), 30 dòng mỗi trang.
 - Cột: ID · Tên thiết bị · Nhóm · **Loại (mới)** · Vị trí · Mã tài sản · Tần suất.
 - **Sắp xếp (D3, J3 — tính năng, giữ):** bấm tiêu đề cột để sắp xếp tăng / giảm; bấm mã thiết bị để mở Chi tiết. **Không** ghi dòng chữ hướng dẫn "Bấm tiêu đề cột để sắp xếp…" trên giao diện.
 - Phân trang "Trang 1 / 50".
+
+> **Sửa ngay trong danh sách, ô Mã QR (người dùng 24/12/2026: "thêm, sửa thiết bị trong danh sách … thêm ô mã QR vào trong này"), nhánh `thiet-bi-sua`, chờ người dùng xem ảnh.** Điểm tự chọn: nút Sửa ở cuối mỗi dòng (cả điện thoại), dùng lại form Sửa của trang Chi tiết, theo quyền "Sửa thiết bị" · ô Mã QR nằm cạnh Kế hoạch bảo trì, ai xem được Chi tiết đều thấy; thiết bị có ở nhiều mẫu thì lấy mẫu sửa gần nhất; nút Tải ảnh, In tem, Tạo mã QR theo quyền Tạo mã QR code.
 
 ### Thêm thiết bị / Sửa thiết bị / Ẩn thiết bị (`src/components/equipment_form.rs`, `src/pages/equipment_detail.rs`)
 

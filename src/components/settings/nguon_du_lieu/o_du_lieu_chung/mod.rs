@@ -3,7 +3,7 @@
 //! - mod.rs: dữ liệu dùng chung (`DlcCtx`), hàng tiêu đề, mỗi danh sách một nhóm nguồn
 //! - `form_danh_sach`: Tạo danh sách / Cột · `them_nguon`: Thêm (sửa) nguồn 3 bước · `xem_muc`: Xem mục
 //!
-//! So sánh nguồn, Lịch sử nằm ở Tool hỗ trợ (`src/tool`). Chưa có (đợt 3): Thêm / sửa mục, Hai chiều.
+//! So sánh nguồn, Mã trùng, Lịch sử, Khôi phục nằm ở Tool hỗ trợ (`src/tool`).
 
 mod form_danh_sach;
 mod them_nguon;
@@ -52,6 +52,8 @@ pub(super) struct DlcCtx {
     pub loc: RwSignal<LocMuc>,
     pub dang_xem: Memo<Option<String>>,
     pub cua_so: RwSignal<Option<CuaSo>>,
+    /// += 1 để nạp lại sau khi thêm, sửa, xóa
+    pub moi: RwSignal<u32>,
 }
 
 impl DlcCtx {
@@ -80,7 +82,7 @@ impl DlcCtx {
                 }
             },
         );
-        Self { danh_sach, trang, loc, dang_xem, cua_so: RwSignal::new(None) }
+        Self { danh_sach, trang, loc, dang_xem, cua_so: RwSignal::new(None), moi: refresh }
     }
 }
 
@@ -143,7 +145,7 @@ fn NhomDanhSach(
     let co_nguon = !hang.is_empty();
     let hang = hang
         .into_iter()
-        .map(|item| view! { <HangNguon item=item on_edit=on_edit on_delete=on_delete on_sync=on_sync on_changed=on_changed share=share.clone() keys_failed=keys_failed /> })
+        .map(|item| { let hai_chieu = d.nguon.iter().any(|n| n.id == item.id && n.hai_chieu); view! { <HangNguon hai_chieu=hai_chieu item=item on_edit=on_edit on_delete=on_delete on_sync=on_sync on_changed=on_changed share=share.clone() keys_failed=keys_failed /> } })
         .collect_view();
     view! {
         <section class="mb-6" data-testid="nhom-danh-sach" data-ten=d.ten.clone()>
@@ -151,7 +153,7 @@ fn NhomDanhSach(
                 <div class="flex flex-wrap items-center gap-2">
                     <h4 class="text-sm font-semibold text-white">{d.ten.clone()}</h4>
                     <span class="text-xs text-slate-400">{format!("{} mục · {} nguồn · {}", fmt_int(d.so_muc), d.nguon.len(), d.cot_text())}</span>
-                    {(d.so_trung > 0).then(|| view! { <span class=CHIP_CHU_Y>{format!("⚠ {} mã trùng", fmt_int(d.so_trung))}</span> })}
+                    {(d.so_trung > 0).then(|| view! { <a href=crate::tool::ui::href_trung(&d.id) class=format!("{CHIP_CHU_Y} no-underline hover:underline")>{format!("⚠ {} mã trùng", fmt_int(d.so_trung))}</a> })}
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <a href=format!("{VE}&ds={}", d.id) class=format!("{SMALL_BTN_CLASS} inline-flex items-center no-underline")>"Xem mục"</a>

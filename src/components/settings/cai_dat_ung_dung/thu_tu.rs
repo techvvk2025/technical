@@ -104,7 +104,7 @@ pub const ORDER: &[(&str, &[Row])] = &[
             page("nangluong.export", "Xuất file (CSV/Excel)"),
         ],
     ),
-    ("tool", &[page("tool.dlc", "Dữ liệu chung"), sub("tool.dlc_sync", "Đồng bộ lại nguồn")]),
+    ("tool", &[page("tool.dlc", "Dữ liệu chung"), sub("tool.dlc_sync", "Đồng bộ lại nguồn"), page("tool.qr", "Tạo mã QR code"), sub("tool.qr_sua", "Sửa mẫu QR")]),
 ];
 
 /// Keys that exist in the data but are not shown in the table (still stored; only the row is hidden).

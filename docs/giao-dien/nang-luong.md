@@ -45,7 +45,15 @@ Trạng thái: **đã chốt giao diện (người dùng xác nhận 16/12/2026,
 
 ## Đã chốt thêm (15/12/2026)
 
-- Nhập chỉ số trên Google Sheet; app chỉ đọc và hiện (không có form nhập).
+- ~~Nhập chỉ số trên Google Sheet; app chỉ đọc và hiện (không có form nhập).~~ Thay ngày 24/12/2026, xem ngay dưới.
+
+> **Nhập, sửa số liệu trong app (người dùng 24/12/2026: "năng lượng cũng chưa có dòng thêm sửa"), nhánh `nang-luong-nhap`, chờ người dùng xem ảnh.** Điểm tự chọn:
+> 1. Nút **+ Thêm ngày** cạnh nút Xuất, nút **Sửa** ở từng ngày; quyền "Nhập, sửa số liệu", mặc định Người quản trị trở lên.
+> 2. Chỉ nhập các ô gõ tay: chỉ số đồng hồ (bắt buộc), Sự kiện và Số line sảnh (Điện). Tổng, tiền do công thức trên Sheet tính; User nhập là tên người đang đăng nhập; đơn giá lấy theo dòng trên.
+> 3. Ngày mới tự ghi lên Sheet; sửa thì chờ duyệt ở "Chờ duyệt ghi Sheet" (cùng luật Bảo trì). Số trong app chỉ đổi sau khi Sheet đã đổi; trong lúc chờ hiện ở khung "Chưa lên Google Sheet".
+> 4. Sheet điền sẵn ngày thì điền vào dòng đó; chưa có thì thêm dòng dưới cùng, chép công thức dòng trên. Ngày nằm giữa mà Sheet thiếu dòng thì báo, không tự chèn (công thức dòng dưới sẽ lệch).
+> 5. Dưới ô chỉ số hiện số ngày gần nhất; nhỏ hơn thì nhắc màu đỏ, vẫn cho lưu. Chưa có nút xóa ngày.
+> 6. Email của khóa Google phải là Người chỉnh sửa của 4 file.
 - Cột "CHỈ SỐ CỦ" / "CHỈ SỐ CŨ": người dùng trả lời "SAU NÀY BỎ CỘT NÀY".
 - Mục "Chỉ số điện tòa nhà" hiện trên menu; trang đã vẽ khung tạm `NangLuong_ChiSoDienToaNha` (tên cột thật chờ người dùng gửi, G5).
 - Tổng quan gồm: ô số theo kỳ lọc · so với kỳ trước · biểu đồ theo kỳ lọc (năm → tháng, tháng → ngày; xem mục "Biểu đồ"). Kỳ mặc định và cách đổi kỳ theo `tong-quan.md` (A12, J13).
@@ -64,7 +72,7 @@ Trạng thái: **đã chốt giao diện (người dùng xác nhận 16/12/2026,
 
 ## Trang dữ liệu (Điện, Nước thủy cục, Điện W Cafe, Nước thải)
 
-- Hàng tiêu đề: tên trang, ô chọn Tháng/Quý, ô chọn Năm, nút **Xuất (Excel · CSV)** (đổi 16/12/2026, theo quyền Xuất file của ô Năng Lượng). Không có form nhập.
+- Hàng tiêu đề: tên trang, ô chọn Tháng/Quý, ô chọn Năm, nút **Xuất (Excel · CSV)** (đổi 16/12/2026, theo quyền Xuất file của ô Năng Lượng). Thêm ngày, Sửa: xem mục 24/12/2026 ở trên.
 - Bỏ cột chỉ số cũ (CHỈ SỐ CỦ / CHỈ SỐ CŨ).
 - Mỗi ngày một dòng (đã xác nhận). Trong app dòng mới nhất nằm trên cùng; trong sheet dòng mới luôn ở dưới cùng.
 - Đã chốt khung: Tổng quan, Điện, Nước thủy cục, Điện W Cafe, Nước thải (khung rộng 2000px để thấy đủ 15 cột; trên màn hình nhỏ bảng cuộn ngang).
@@ -98,7 +106,7 @@ Khung: `NguonDuLieu_NangLuong.dc.html`.
 
 - Thêm thẻ **Năng Lượng** vào hàng thẻ Nguồn dữ liệu, sau Hồ sơ. Đã thêm vào cả 9 khung Nguồn dữ liệu cũ (4 khung chính + 5 khung mở rộng).
 - Kiểm tra file giống thẻ Bảo trì: mỗi file một nhóm (Điện · Nước thủy cục · Điện W Cafe · Nước thải · Chỉ số điện tòa nhà = chưa có nguồn). Mỗi dòng có ID, vùng đọc, hàng tiêu đề, nhãn kiểm tra cột, trạng thái, tự đồng bộ, lần gần nhất, nút Kiểm tra kết nối · Đồng bộ · ⋯.
-- Không có dòng "Ghi lên sheet" (app chỉ đọc).
+- Không có dòng "Ghi lên sheet" (24/12/2026: việc chờ ghi nằm ở "Chờ duyệt ghi Sheet").
 - Khung mở rộng `NguonDuLieu_NangLuong_MoRong.dc.html`: lỗi từng dòng (Nước thủy cục), thiếu cột (Điện W Cafe), hướng dẫn cài đặt (Chỉ số điện tòa nhà; chia sẻ quyền Người xem). Lỗi mẫu là tạm.
 - Số cột bắt buộc vẽ tạm (không tính cột chỉ số cũ): Điện 15 · Nước thủy cục 6 · Điện W Cafe 9 · Nước thải 4.
 - Khung lỗi hệ thống: dòng "Ảnh hưởng" ghi riêng ảnh hưởng của từng nguồn (Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ · Năng Lượng 4 nguồn), không ghi chung chung.

@@ -95,6 +95,7 @@ pub fn so_o(khoa: &str, cu: &str, moi: &str, sheet: &str) -> SoO {
 pub enum O {
     Chu(String),
     Ngay(NaiveDate),
+    So(f64),
 }
 
 /// Lệnh ghi một ô (dòng, cột tính từ 0): chỉ đổi giá trị ô đó.
@@ -102,6 +103,7 @@ pub fn lenh_o(gid: i64, dong: usize, cot: usize, o: &O) -> Value {
     let (o, fields) = match o {
         O::Chu(t) if t.is_empty() => (json!({}), "userEnteredValue"),
         O::Chu(t) => (json!({ "userEnteredValue": { "stringValue": t } }), "userEnteredValue"),
+        O::So(n) => (json!({ "userEnteredValue": { "numberValue": n } }), "userEnteredValue"),
         O::Ngay(d) => {
             let so = (*d - NaiveDate::from_ymd_opt(1899, 12, 30).expect("mốc ngày của Google Sheet")).num_days();
             (

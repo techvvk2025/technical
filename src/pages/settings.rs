@@ -19,7 +19,7 @@ pub fn SettingsPage() -> impl IntoView {
     let user = expect_context::<UserContext>();
 
     view! {
-        // Không có tiêu đề trang: tên trang đã nằm ở menu (QUẢN TRỊ / tab đang chọn)
+        // Không có tiêu đề trang: tên trang đã nằm ở menu (CÀI ĐẶT / tab đang chọn)
         // UserContext là Resource: phải đọc trong Suspense để server và client hydrate khớp nhau
         // Direct `Suspend` (not `move ||`): the server builds the page once, not once per resolve pass
         <Suspense fallback=|| view! { <TableSkeleton /> }>
@@ -46,7 +46,7 @@ pub fn SettingsPage() -> impl IntoView {
     }
 }
 
-/// Admin: các tab chọn bằng `?tab=<khóa>` trên URL. Thanh tab nằm ở hàng menu con dưới QUẢN TRỊ
+/// Admin: các tab chọn bằng `?tab=<khóa>` trên URL. Thanh tab nằm ở hàng menu con dưới CÀI ĐẶT
 /// (`SETTINGS_TABS` trong `components/nav.rs`). Mỗi tab chỉ được dựng (và chỉ gọi server) khi đang chọn.
 #[component]
 fn AdminSettings(user: CurrentUser) -> impl IntoView {

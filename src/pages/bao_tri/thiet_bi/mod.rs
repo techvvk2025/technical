@@ -5,6 +5,7 @@ pub mod an_thiet_bi;
 mod bang;
 mod bo_loc;
 pub mod form_thiet_bi;
+mod xem_nhanh;
 
 use leptos::prelude::*;
 use leptos_router::hooks::{use_location, use_navigate};
@@ -12,11 +13,12 @@ use leptos_router::params::ParamsMap;
 use leptos_router::NavigateOptions;
 
 use crate::api::equipment::{
-    equipment_filter_options, list_equipment, EquipmentFilter, EquipmentInput,
+    equipment_filter_options, get_equipment_detail, list_equipment, EquipmentDetail, EquipmentFilter, EquipmentInput,
 };
 use crate::api::export::equipment_query;
 use crate::api::auth::CurrentUser;
-use crate::components::ui::{errors_visible, ExportButtons, LoadError};
+use crate::components::toast::Toasts;
+use crate::components::ui::{err_text, errors_visible, ExportButtons, LoadError};
 use crate::state::{FeaturesContext, UserContext};
 use bang::{BangSkeleton, BangThietBi};
 use bo_loc::{BoLoc, BoLocPlaceholder, XoaBoLoc};
@@ -85,9 +87,28 @@ pub fn ThietBiPage() -> impl IntoView {
     // Constant source: the full groups/types for the Add dialog (the filter boxes use `rows.facets`).
     let options = Resource::new(|| (), |_| equipment_filter_options());
     // Source = URL: refetch (HTTP) when a filter, the sort or the page changes.
-    let rows = Resource::new(move || q.get(), list_equipment);
+    // `moi` tăng sau khi sửa ngay trong danh sách.
+    let moi = RwSignal::new(0u32);
+    let rows = Resource::new(move || (q.get(), moi.get()), |(f, _)| list_equipment(f));
     let user = expect_context::<UserContext>();
     let features = expect_context::<FeaturesContext>();
+
+    // Sửa ở dòng: đọc lại thiết bị lúc bấm, form cần số phiên bản mới nhất để phát hiện người khác vừa sửa
+    let toasts = expect_context::<Toasts>();
+    let dang_sua = RwSignal::new(None::<EquipmentDetail>);
+    let mo_sua = Action::new(|code: &String| get_equipment_detail(code.clone()));
+    Effect::new(move |_| match mo_sua.value().get() {
+        Some(Ok(Some(d))) => dang_sua.set(Some(d)),
+        Some(Ok(None)) => {
+            toasts.push(false, "Thiết bị này không còn trong danh sách.");
+            moi.update(|n| *n += 1);
+        }
+        Some(Err(e)) => toasts.push(false, err_text(&e)),
+        None => {}
+    });
+    let on_sua = Callback::new(move |code: String| {
+        mo_sua.dispatch(code);
+    });
 
     let create_open = RwSignal::new(false);
     let created = RwSignal::new(None::<String>);
@@ -154,7 +175,10 @@ pub fn ThietBiPage() -> impl IntoView {
             <Transition fallback=|| view! { <BangSkeleton /> }>
                 {move || Suspend::new(async move {
                     match rows.await {
-                        Ok(d) => view! { <BangThietBi data=d /> }.into_any(),
+                        Ok(d) => {
+                            let can_update = equipment_perms(&user.0.await, &features.0.await).update;
+                            view! { <BangThietBi data=d can_update=can_update on_sua=on_sua /> }.into_any()
+                        }
                         Err(e) => {
                             let show = errors_visible(user).await;
                             view! { <LoadError show=show title="Không tải được danh sách thiết bị." message=crate::components::ui::err_text(&e) /> }.into_any()
@@ -182,6 +206,26 @@ pub fn ThietBiPage() -> impl IntoView {
                                 on_saved=Callback::new(move |code: String| {
                                     create_open.set(false);
                                     created.set(Some(code));
+                                })
+                            />
+                        }
+                    })
+                }}
+            </Suspense>
+            <Suspense fallback=|| ()>
+                {move || {
+                    dang_sua.get().map(|d| {
+                        let (groups, types) = options.get_untracked().and_then(|r| r.ok()).map(|o| (o.groups, o.types)).unwrap_or_default();
+                        view! {
+                            <FormThietBi
+                                mode=FormMode::Edit { id: d.id.clone(), version: d.version }
+                                initial=EquipmentInput::from(&d)
+                                groups=groups
+                                types=types
+                                on_close=Callback::new(move |_| dang_sua.set(None))
+                                on_saved=Callback::new(move |_: String| {
+                                    dang_sua.set(None);
+                                    moi.update(|n| *n += 1);
                                 })
                             />
                         }

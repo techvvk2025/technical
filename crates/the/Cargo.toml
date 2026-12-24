@@ -39,6 +39,13 @@ sha2 = { version = "0.10", optional = true }
 hex = { version = "0.4", optional = true }
 jsonwebtoken = { version = "12", features = ["aws_lc_rs"], optional = true }
 reqwest = { version = "0.13", features = ["json", "form", "query"], optional = true }
+# Tạo mã QR code: tạo mã, đọc lại để kiểm, ảnh PNG, chữ trên tem, nén PDF và ZIP. Đều viết bằng Rust, không gọi dịch vụ ngoài
+qrcode = { version = "0.15", default-features = false, features = ["std"], optional = true }
+rqrr = { version = "0.11", default-features = false, optional = true }
+png = { version = "0.18", optional = true }
+ttf-parser = { version = "0.25", optional = true }
+flate2 = { version = "1", optional = true }
+zip = { version = "9.10", default-features = false, optional = true }
 beo-parser = { path = "../beo-parser", optional = true }
 khoi_nen = { path = "../nen" }
 
@@ -74,6 +81,12 @@ ssr = [
     "dep:jsonwebtoken",
     "dep:reqwest",
     "dep:beo-parser",
+    "dep:qrcode",
+    "dep:rqrr",
+    "dep:png",
+    "dep:ttf-parser",
+    "dep:flate2",
+    "dep:zip",
     "dep:argon2",
     "dep:calamine",
     "leptos/ssr",

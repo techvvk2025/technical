@@ -133,5 +133,6 @@ pub async fn so_lieu(file: usize, ky: Option<String>, nam: Option<i32>) -> Resul
     let p = PeriodQuery::from_raw(ky.as_deref(), nam).resolve(Day::from(today_vn()));
     let ngay = dong_cua(pool, f, p).await.map_err(loi_he_thong)?;
     let co_nguon = co_nguon(pool, Some(f.kind)).await.map_err(loi_he_thong)?;
-    Ok(Some(SoLieu { co_nguon, ky: p.label(), ngay }))
+    let (nhap, cho) = tokio::try_join!(super::nhap::nguon_nhap(pool, f), super::nhap::dang_cho(pool, f)).map_err(loi_he_thong)?;
+    Ok(Some(SoLieu { co_nguon, ky: p.label(), ngay, nhap: nhap.is_some(), hom_nay: today_vn().to_string(), cho }))
 }

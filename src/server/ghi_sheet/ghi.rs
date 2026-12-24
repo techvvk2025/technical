@@ -11,7 +11,9 @@ use sqlx::PgPool;
 use super::google::{self, Bang, NoiDung};
 use super::hang_cho::{self, Viec};
 use super::logic::{self, cach_dien, giong, so_o, tach_van_tay, ten_truong, vung_doc, CachDien, SoO, VungDoc, O};
-use super::THIET_BI;
+use super::{DU_LIEU_CHUNG, THIET_BI};
+use crate::nang_luong::cot::{la_nang_luong, ten_o, theo_kind};
+use crate::server::du_lieu_chung::ghi as dlc;
 use crate::server::databases::{lookup, routing};
 use crate::server::import::text::{clean, key};
 use crate::server::sheet_sources::SheetSourceRow;
@@ -49,7 +51,7 @@ pub struct KetQua {
     pub loi: Vec<String>,
 }
 
-const KHONG_KHOP: &str = "Đã gửi lệnh ghi nhưng đọc lại Sheet không khớp. Hãy mở Sheet kiểm tra rồi chọn giữ bản nào.";
+pub const KHONG_KHOP: &str = "Đã gửi lệnh ghi nhưng đọc lại Sheet không khớp. Hãy mở Sheet kiểm tra rồi chọn giữ bản nào.";
 
 /// Nội dung Sheet đã ghép cột.
 struct DaDoc {
@@ -152,6 +154,9 @@ pub async fn duyet(pool: &PgPool, src: &SheetSourceRow, bang: &impl Bang, viec: 
 }
 
 async fn chay(pool: &PgPool, src: &SheetSourceRow, bang: &impl Bang, mut viec: Vec<Viec>, admin: Option<Uuid>) -> Result<KetQua, LoiGhi> {
+    if src.kind == DU_LIEU_CHUNG {
+        return dlc::chay(pool, src, bang, viec, admin).await;
+    }
     let mut kq = KetQua::default();
     if viec.is_empty() {
         return Ok(kq);
@@ -503,7 +508,12 @@ async fn dat_truong(pool: &PgPool, ma: &str, khoa: &str, gia_tri: &str, chi_khi:
 
 /// "Bỏ thay đổi" (hoặc "Giữ bản Sheet" khi xung đột): Sheet để nguyên, app quay về nội dung của Sheet.
 pub async fn bo(pool: &PgPool, v: &Viec, admin: Uuid) -> Result<(), LoiGhi> {
+    if v.kind == DU_LIEU_CHUNG {
+        return dlc::bo(pool, v, admin).await;
+    }
     match v.viec.as_str() {
+        // Năng Lượng chỉ đổi số trong app sau khi Sheet đã đổi, nên không có gì phải trả lại
+        _ if la_nang_luong(&v.kind) => {}
         "SUA" => {
             let ve = if v.trang_thai == "XUNG_DOT" { &v.tren_sheet } else { &v.cu };
             dat_truong(pool, &v.ma, &v.khoa, ve, Some(&v.moi)).await?;
@@ -535,11 +545,26 @@ async fn tra_lai(pool: &PgPool, v: &Viec) -> Result<(), LoiGhi> {
 
 /// Câu tả một việc, cho nhật ký thay đổi.
 pub fn tom_tat(v: &Viec) -> String {
+    if v.kind == DU_LIEU_CHUNG {
+        return dlc::tom_tat(v);
+    }
+    if let Some(f) = theo_kind(&v.kind) {
+        let ngay = ngay_hien(&v.ma);
+        return match v.viec.as_str() {
+            "SUA" => format!("{} {ngay} {}: {} → {}", f.ten, ten_o(&v.kind, &v.khoa), trong(&v.cu), trong(&v.moi)),
+            _ => format!("{} {ngay}: {}", f.ten, v.moi),
+        };
+    }
     match v.viec.as_str() {
         "SUA" => format!("{} {}: {} → {}", v.ma, ten_truong(&v.khoa), trong(&v.cu), trong(&v.moi)),
         "XOA" => format!("{} xóa lần bảo trì {}", v.ma, v.cu),
         _ => format!("{} dòng mới", v.ma),
     }
+}
+
+/// "2026-12-24" → "24/12/2026"
+pub fn ngay_hien(ma: &str) -> String {
+    ma.parse::<NaiveDate>().map_or_else(|_| ma.to_string(), |d| d.format("%d/%m/%Y").to_string())
 }
 
 fn trong(s: &str) -> &str {

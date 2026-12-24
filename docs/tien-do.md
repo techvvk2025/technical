@@ -3,7 +3,7 @@
 > Mục đích: người mới (hoặc AI mới) đọc trong vài phút là biết **đã làm gì, đang làm gì, làm gì tiếp**, không làm trùng.
 > **Quy tắc:** xong mỗi phần (merge vào `main`) hoặc người dùng trả lời một câu hỏi → **cập nhật file này ngay** (mục 1–4), ghi ngày và commit. Không xóa dòng cũ ở mục 5; chỉ chuyển việc từ mục 2/3 xuống mục 5.
 
-**Cập nhật lần cuối:** 23/12/2026 (xem commit mới nhất của `main`).
+**Cập nhật lần cuối:** 24/12/2026 (xem commit mới nhất của `main`).
 
 > **Chế độ tự làm (anh yêu cầu 22/12/2026):** "Task có sẵn, em tự lên lịch làm. Xong phần nào tự làm tiếp cho đến khi hoàn thành; hết token thì khi có lại tự chạy. Chỉ hỏi anh khi cần anh chốt." → Làm lần lượt mục 3 (nhóm D trước); việc cần chốt thì ghi câu hỏi (có đề xuất) vào mục 4 rồi chuyển việc khác. Có lịch kiểm tra tự động 2 giờ/lần trong phiên Claude Code đang làm.
 
@@ -28,6 +28,11 @@
 
 | Việc | Ở đâu | Trạng thái |
 |---|---|---|
+| Danh sách thiết bị: rê chuột xem ảnh, bấm cả dòng mở chi tiết; ảnh thiết bị; menu "Cài đặt"; Tổng quan mở trước; bong bóng khi có tính năng mới (người dùng yêu cầu 24/12/2026) | nhánh `thiet-bi-anh` | Xong code và ảnh. Test 24/12/2026: 794 đạt, 0 hỏng, 5 bỏ qua. **Chờ người dùng đồng ý merge** |
+| Năng Lượng: thêm ngày, sửa số liệu, ghi lên Google Sheet (người dùng yêu cầu 24/12/2026) | nhánh `nang-luong-nhap` (gồm `thiet-bi-anh`, `dlc-hoan-thanh`, `tool-qr`, `thiet-bi-sua`) | Xong code. Test 24/12/2026: 822 đạt, 0 hỏng, 5 bỏ qua; chạy thử thêm, sửa, duyệt trên app với Google Sheet giả có công thức, máy tính và khung iPhone. Chưa thử với Google Sheet thật. **Chờ người dùng xem ảnh và đồng ý merge** |
+| Sửa thiết bị ngay trong danh sách; ô Mã QR ở Chi tiết thiết bị (người dùng yêu cầu 24/12/2026) | nhánh `thiet-bi-sua` (gồm cả `dlc-hoan-thanh`, `tool-qr`) | Xong code, đã chạy thử trên app. **Chờ người dùng xem ảnh** (merge chung ở dòng Năng Lượng) |
+| Dữ liệu chung: nguồn Hai chiều, thêm / sửa / xóa mục, xử lý mã trùng, khôi phục (người dùng: "ưu tiên hoàn thành", 24/12/2026) | nhánh `dlc-hoan-thanh` (từ `thiet-bi-anh`) | Xong code. Test 24/12/2026: 800 đạt, 0 hỏng, 5 bỏ qua; đã chạy thử trên app với Google Sheet giả. **Chờ người dùng xem ảnh và đồng ý merge.** Chưa thử với Google Sheet thật |
+| **Tạo mã QR code, đợt 1** | nhánh `tool-qr` | Đã viết và kiểm: mẫu, danh sách mã, in tem, tải ảnh, lịch sử, quét mã (24/12/2026). Chờ người dùng xem ảnh, duyệt 13 điểm tự chọn, trả lời 3 câu hỏi (`tool-ho-tro.md` mục "code đợt 1") rồi merge. Còn: Form tự tạo. Merge cùng nhánh `xem-thu` thì đọc `read.md` mục 9r |
 | **Dữ liệu chung đợt 2, đợt 3** | nhánh `dlc-dot2` | Đợt 1 đã merge (mục 5). Đợt 2 phần 1 (So sánh nguồn, Lịch sử) đã viết và kiểm, chờ người dùng xem ảnh rồi merge. Phần 2 (Xử lý mã trùng, Khôi phục) chờ chốt cách chạy. **Chuyển đổi dữ liệu (23/12/2026):** đã viết đủ máy chủ và giao diện (4 bước, Lịch sử, Trả lại như cũ, hướng dẫn lấy khóa); kiểm thử đạt 792/792, người dùng xem ảnh và đồng ý merge 23/12/2026, đã vào `main`; chưa thử với Google Sheet thật. RAM dựng bản release: 5.913 MB (trước tool này 5.140 MB, trần 7 GB); phần sau phải để ý giảm. |
 
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
@@ -39,7 +44,7 @@ Nhóm **D — code còn khác bản vẽ đã chốt** (đã có quyết định
 3. **MAINTENANCE REQUIRED / Sửa chữa** (`sua-chua.md` mục 4): 7 câu chốt + form một ô xong 22/12/2026 (mục 5). Xuất Excel / CSV xong (mục 5). Quyền tách riêng QT14, E5 xong (mục 5). Mục con menu xong. Còn: các câu hỏi ở cuối `sua-chua.md`.
 4. **Bảo trì** (`bao-tri.md` mục 5): xong bộ lọc có điều kiện, bỏ nhập CSV, ô ngày chung (mục 5). Xóa dòng trên Sheet sau khi Admin duyệt (B6, B7) xong (mục 5).
 
-Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung đợt 2, 3 · Tool hỗ trợ QR (dự án sau).
+Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viết**: Bảo trì màn hình Bổ sung thông tin · Quản trị › Dữ liệu chung đợt 2, 3 · Tool hỗ trợ QR: Form tự tạo (đợt 1 đã viết, mục 2).
 
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
@@ -66,6 +71,7 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 - Duyệt 3 điểm tự chọn tách quyền Sửa chữa (`sua-chua.md`, câu 4).
 - Duyệt 3 điểm tự chọn CHECKS-CC-DC bản điện thoại (`lich-tiec.md`).
 - Duyệt 6 điểm tự chọn ô "Cần xử lý hôm nay" (`tong-quan.md`).
+- Duyệt 13 điểm tự chọn và trả lời 3 câu hỏi của Tạo mã QR code (`tool-ho-tro.md`, mục "code đợt 1", 24/12/2026).
 
 ## 5. Đã xong gần đây (để không làm trùng)
 

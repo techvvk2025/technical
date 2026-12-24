@@ -21,6 +21,13 @@ pub struct ChoDuyetItem {
     pub loai: LoaiViec,
     pub xung_dot: bool,
     pub ma: String,
+    /// Thuộc Dữ liệu chung (không thì là Bảo trì)
+    pub chung: bool,
+    /// Thuộc Năng Lượng
+    #[serde(default)]
+    pub nang_luong: bool,
+    /// "Bảo trì", "Năng Lượng · Điện" hoặc tên danh sách dùng chung
+    pub nhom: String,
     /// Tên nguồn sẽ ghi vào
     pub nguon: String,
     /// Tên trường khi sửa ("Tần suất")

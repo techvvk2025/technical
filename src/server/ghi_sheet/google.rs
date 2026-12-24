@@ -9,15 +9,20 @@ use crate::server::sheets::{self, GoogleApp, SheetError};
 
 const QUYEN_GHI: &str = "https://www.googleapis.com/auth/spreadsheets";
 
-/// Nội dung vùng đọc: chữ hiển thị của từng ô, và công thức của từng ô (ô không phải công thức = rỗng).
+/// Nội dung vùng đọc: chữ hiển thị của từng ô, công thức của từng ô (ô không phải công thức = rỗng) và số gốc (ô số, ô ngày).
 #[derive(Debug, Clone, Default)]
 pub struct NoiDung {
     pub chu: Vec<Vec<String>>,
     pub cong_thuc: Vec<Vec<String>>,
+    pub so: Vec<Vec<Option<f64>>>,
 }
 
 pub trait Bang: Sync {
     fn doc(&self) -> impl Future<Output = Result<NoiDung, SheetError>> + Send;
+    /// Giá trị gốc của từng ô (số, ngày dạng số, chữ), kể cả ô công thức. Chỉ Năng Lượng cần.
+    fn doc_goc(&self) -> impl Future<Output = Result<Vec<Vec<Value>>, SheetError>> + Send {
+        async { Ok(Vec::new()) }
+    }
     /// (gid của tab, số dòng của tab)
     fn tab(&self) -> impl Future<Output = Result<Option<(i64, usize)>, SheetError>> + Send;
     /// Gửi một lô lệnh: Google làm hết hoặc không làm gì.
@@ -51,11 +56,17 @@ impl Bang for SheetThat {
         let doc_chu = sheets::read_range_with::<String>(&self.client, &self.token, &self.sheet_id, &self.vung, &[]);
         let doc_ct = sheets::read_range_with::<Value>(&self.client, &self.token, &self.sheet_id, &self.vung, &[("valueRenderOption", "FORMULA")]);
         let (chu, ct) = tokio::try_join!(doc_chu, doc_ct)?;
+        let so = ct.iter().map(|r| r.iter().map(Value::as_f64).collect()).collect();
         let cong_thuc = ct
             .into_iter()
             .map(|r| r.into_iter().map(|v| v.as_str().filter(|s| s.starts_with('=')).unwrap_or_default().to_string()).collect())
             .collect();
-        Ok(NoiDung { chu, cong_thuc })
+        Ok(NoiDung { chu, cong_thuc, so })
+    }
+
+    async fn doc_goc(&self) -> Result<Vec<Vec<Value>>, SheetError> {
+        let q = [("valueRenderOption", "UNFORMATTED_VALUE"), ("dateTimeRenderOption", "SERIAL_NUMBER")];
+        sheets::read_range_with::<Value>(&self.client, &self.token, &self.sheet_id, &self.vung, &q).await
     }
 
     async fn tab(&self) -> Result<Option<(i64, usize)>, SheetError> {

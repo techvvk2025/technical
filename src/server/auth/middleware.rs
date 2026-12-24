@@ -36,7 +36,11 @@ pub async fn require_login(mut request: Request, next: Next) -> Response {
     };
 
     match user {
-        None => Redirect::to("/login").into_response(),
+        // Quét mã QR khi chưa đăng nhập: đăng nhập xong vào thẳng danh sách form của mã
+        None => match request.uri().path_and_query().and_then(|p| crate::browser::duong_quet(p.as_str())) {
+            Some(p) => Redirect::to(&format!("/login?next={}", crate::api::export::urlencode(p))).into_response(),
+            None => Redirect::to("/login").into_response(),
+        },
         Some(u) if u.must_change_password && path != "/change-password" => {
             Redirect::to("/change-password").into_response()
         }
@@ -75,6 +79,7 @@ mod tests {
             "/export/equipment",
             "/import-export",
             "/settings",
+            "/q/K7M2QX",
             "/mau-giao-dien",
             "/events",
             "/events/admin",

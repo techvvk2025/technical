@@ -56,6 +56,18 @@ pub async fn nguon(pool: &PgPool, ds: Option<Uuid>) -> Result<Vec<(Uuid, Uuid, S
     .await
 }
 
+/// Nguồn cho giao diện: tên, chiều đồng bộ, các cột đã ghép.
+pub async fn nguon_tom(pool: &PgPool, ds: Option<Uuid>) -> Result<Vec<(Uuid, NguonTom)>, sqlx::Error> {
+    let r: Vec<(Uuid, Uuid, String, bool, Json<std::collections::BTreeMap<String, String>>)> = sqlx::query_as(
+        "SELECT n.danh_sach_id, s.id, s.label, n.hai_chieu, n.ghep FROM dlc_nguon n JOIN sheet_sources s ON s.id = n.source_id \
+         WHERE $1::uuid IS NULL OR n.danh_sach_id = $1 ORDER BY s.sort_order, s.label",
+    )
+    .bind(ds)
+    .fetch_all(pool)
+    .await?;
+    Ok(r.into_iter().map(|(ds, id, ten, hai_chieu, ghep)| (ds, NguonTom { id: id.to_string(), ten, hai_chieu, cot: ghep.0.into_keys().collect() })).collect())
+}
+
 pub fn doi(h: &Hang, nguon: Vec<NguonTom>, so_muc: i64, so_trung: i64) -> DanhSach {
     DanhSach { id: h.id.to_string(), ten: h.ten.clone(), cot: h.cot(), nguon, so_muc, so_trung }
 }
@@ -66,8 +78,8 @@ pub async fn tat_ca(pool: &PgPool) -> Result<Vec<DanhSach>, sqlx::Error> {
         return Ok(Vec::new());
     }
     let mut theo: HashMap<Uuid, Vec<NguonTom>> = HashMap::new();
-    for (ds, id, ten) in nguon(pool, None).await? {
-        theo.entry(ds).or_default().push(NguonTom { id: id.to_string(), ten });
+    for (ds, n) in nguon_tom(pool, None).await? {
+        theo.entry(ds).or_default().push(n);
     }
     let dem: Vec<(Uuid, i64, i64)> = sqlx::query_as(
         "SELECT danh_sach_id, sum(n)::bigint, count(*) FILTER (WHERE n > 1) \

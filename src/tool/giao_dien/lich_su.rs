@@ -1,15 +1,19 @@
 //! "Lịch sử" (`?xem=lich-su[&ds=…&ma=…]`): các lần có thay đổi và lịch sử một mục.
-//! Bản vẽ: NguonDuLieu_DLC_LichSu. Nút "Trả về trước lần này", "Khôi phục bản này": chưa có (chờ chốt cách làm).
+//! Bản vẽ: NguonDuLieu_DLC_LichSu. "Trả về trước lần này", "Khôi phục bản này": chỉ nguồn Hai chiều, ghi lên Sheet vẫn chờ duyệt.
 
 use leptos::prelude::*;
 
-use super::super::api::tool_dlc_mot_lan;
-use super::{Ctx, KHUNG, NUT_CHINH, NUT_PHU, TD, TH};
+use super::super::api::{tool_dlc_khoi_phuc, tool_dlc_mot_lan, tool_dlc_tra_ve};
+use super::{Ctx, KHUNG, NUT_CHINH, NUT_PHU, QUYEN_SUA, TD, TH};
 use crate::api::du_lieu_chung::{DanhSach, Lan, MucLichSu, TrangLan, MOI_TRANG};
 use crate::components::equipment_table::{ErrorNotice, TableSkeleton};
 use crate::components::format::fmt_int;
 use crate::components::modal::Modal;
-use crate::components::ui::{NutAnHien, PhanTrang, CHON};
+use crate::components::toast::Toasts;
+use crate::components::ui::{err_text, NutAnHien, PhanTrang, CHON};
+use crate::state::{feature_visible, FeaturesContext};
+
+const CHI_DOC: &str = "Nguồn đang để Chỉ đọc: sửa trên Google Sheet rồi bấm Đồng bộ lại";
 
 const CHIP_OK: &str = "inline-flex items-center rounded-full bg-ui-count-1-bg px-2 py-0.5 text-xs font-semibold text-ui-count-1-ink";
 
@@ -20,6 +24,19 @@ const AN_DT: &str = "max-md:hidden";
 pub(super) fn LichSuPanel(ctx: Ctx) -> impl IntoView {
     let mo = RwSignal::new(false);
     let xem = RwSignal::new(None::<Lan>);
+    let tra = RwSignal::new(None::<Lan>);
+    let toasts = expect_context::<Toasts>();
+    let phuc = Action::new(|k: &String| tool_dlc_khoi_phuc(k.clone()));
+    Effect::new(move |_| match phuc.value().get() {
+        Some(Ok(r)) => {
+            toasts.push(r.ok, r.message);
+            ctx.moi.update(|n| *n += 1);
+        }
+        Some(Err(e)) => toasts.push(false, err_text(&e)),
+        None => {}
+    });
+    let on_phuc = Callback::new(move |k: String| { phuc.dispatch(k); });
+    let ban = phuc.pending().into();
     view! {
         <div class="flex flex-col gap-2.5" data-testid="lich-su-dlc">
             <section class=KHUNG>
@@ -32,7 +49,7 @@ pub(super) fn LichSuPanel(ctx: Ctx) -> impl IntoView {
                 <Transition fallback=|| view! { <TableSkeleton /> }>
                     {move || Suspend::new(async move {
                         match ctx.lan.await {
-                            Ok(t) => view! { <BangLan t=t ctx=ctx mo=mo xem=xem /> }.into_any(),
+                            Ok(t) => view! { <BangLan t=t ctx=ctx mo=mo xem=xem tra=tra /> }.into_any(),
                             Err(e) => view! { <ErrorNotice title="Không tải được lịch sử." message=crate::components::ui::err_text(&e) /> }.into_any(),
                         }
                     })}
@@ -49,13 +66,14 @@ pub(super) fn LichSuPanel(ctx: Ctx) -> impl IntoView {
                         match (ctx.mot_muc.await, ma) {
                             (Ok(_), None) => ().into_any(),
                             (Ok(v), Some(ma)) if v.is_empty() => view! { <p class="m-0 text-[0.8125rem] text-ui-muted" data-testid="khong-thay-ma">{format!("Không có mục nào mang ID \"{ma}\" trong danh sách này.")}</p> }.into_any(),
-                            (Ok(v), _) => v.into_iter().map(|m| view! { <MotMuc m=m /> }).collect_view().into_any(),
+                            (Ok(v), _) => v.into_iter().map(|m| view! { <MotMuc m=m on_phuc=on_phuc ban=ban /> }).collect_view().into_any(),
                             (Err(e), _) => view! { <ErrorNotice title="Không tải được lịch sử của mục." message=crate::components::ui::err_text(&e) /> }.into_any(),
                         }
                     })}
                 </Transition>
             </section>
             {move || xem.get().map(|l| view! { <XemLan l=l on_close=Callback::new(move |_| xem.set(None)) /> })}
+            {move || tra.get().map(|l| view! { <TraVeTruoc l=l on_close=Callback::new(move |_| tra.set(None)) on_xong=Callback::new(move |_| { tra.set(None); ctx.moi.update(|n| *n += 1); }) /> })}
         </div>
     }
 }
@@ -78,15 +96,17 @@ fn LocLanXem(ds: Vec<DanhSach>, ctx: Ctx) -> impl IntoView {
 }
 
 #[component]
-fn BangLan(t: TrangLan, ctx: Ctx, mo: RwSignal<bool>, xem: RwSignal<Option<Lan>>) -> impl IntoView {
+fn BangLan(t: TrangLan, ctx: Ctx, mo: RwSignal<bool>, xem: RwSignal<Option<Lan>>, tra: RwSignal<Option<Lan>>) -> impl IntoView {
     let (tong, trang) = (t.tong, ctx.loc_lan.with_untracked(|l| l.trang.max(1)));
     let lan = StoredValue::new(t.lan);
     let so = format!("{TD} text-right tabular-nums");
+    let features = expect_context::<FeaturesContext>();
+    let co_quyen = Signal::derive(move || feature_visible(features, Some(QUYEN_SUA)));
     view! {
         <p class="m-0 text-[0.8125rem] text-ui-muted" data-testid="dem-lan">{format!("{} lần có thay đổi", fmt_int(tong))}</p>
         {move || (mo.get() && tong > 0).then(|| {
             let dong = lan.get_value().into_iter().map(|l| {
-                let giu = l.clone();
+                let (giu, giu_tra, hai) = (l.clone(), l.clone(), l.hai_chieu);
                 let nguon = if l.ghi_chu.is_empty() { l.nguon } else { format!("{} · {}", l.nguon, l.ghi_chu) };
                 let loi = if l.loi > 0 { "font-semibold text-ui-late-ink" } else { "" };
                 view! { <tr>
@@ -98,7 +118,10 @@ fn BangLan(t: TrangLan, ctx: Ctx, mo: RwSignal<bool>, xem: RwSignal<Option<Lan>>
                     <td class=so.clone()>{fmt_int(l.sua.into())}</td>
                     <td class=so.clone()>{fmt_int(l.ngung.into())}</td>
                     <td class=format!("{so} {loi}")>{fmt_int(l.loi.into())}</td>
-                    <td class=format!("{TD} text-right")><button type="button" class=NUT_PHU on:click=move |_| xem.set(Some(giu.clone()))>"Xem"</button></td>
+                    <td class=format!("{TD} text-right")><span class="inline-flex gap-1.5">
+                        <button type="button" class=NUT_PHU on:click=move |_| xem.set(Some(giu.clone()))>"Xem"</button>
+                        <button type="button" class=NUT_PHU class:hidden=move || !co_quyen.get() disabled=!hai title=(!hai).then_some(CHI_DOC) on:click=move |_| tra.set(Some(giu_tra.clone()))>"Trả về trước lần này"</button>
+                    </span></td>
                 </tr> }
             }).collect_view();
             view! {
@@ -153,6 +176,50 @@ fn XemLan(l: Lan, on_close: Callback<()>) -> impl IntoView {
     }
 }
 
+/// "Trả về trước lần này": đếm trước, bấm mới làm.
+#[component]
+fn TraVeTruoc(l: Lan, on_close: Callback<()>, on_xong: Callback<()>) -> impl IntoView {
+    let toasts = expect_context::<Toasts>();
+    let id = StoredValue::new(l.id.clone());
+    let xem = LocalResource::new(move || tool_dlc_tra_ve(id.get_value(), false));
+    let lam = Action::new(move |_: &()| tool_dlc_tra_ve(id.get_value(), true));
+    let ban = lam.pending();
+    Effect::new(move |_| match lam.value().get() {
+        Some(Ok(r)) => {
+            toasts.push(r.ok, r.message);
+            on_xong.run(());
+        }
+        Some(Err(e)) => toasts.push(false, err_text(&e)),
+        None => {}
+    });
+    view! {
+        <Modal title="Trả về trước lần này?" on_close=on_close>
+            <p class="mb-3 mt-0 text-[0.8125rem] text-ui-muted">{format!("{} · {} · {}", l.luc, l.danh_sach, l.nguon)}</p>
+            <Suspense fallback=|| view! { <TableSkeleton /> }>
+                {move || Suspend::new(async move {
+                    match xem.await {
+                        Ok(t) if t.ok => {
+                            let so = [("Trở về nội dung cũ", t.sua), ("Dùng lại", t.them_lai), ("Xóa", t.xoa)]
+                                .map(|(t, n)| view! { <div class="rounded-lg border border-ui-line px-2.5 py-1.5"><div class="text-xs text-ui-ink">{t}</div><div class="text-lg font-bold text-ui-ink">{fmt_int(n as i64)}</div></div> })
+                                .collect_view();
+                            view! {
+                                <div class="grid grid-cols-3 gap-2" data-testid="so-tra-ve">{so}</div>
+                                <p class="mb-0 mt-3 text-[0.8125rem] text-ui-muted">"Thay đổi sau lần này của các mục đó cũng trở về theo. Sửa, xóa trên Google Sheet chờ duyệt."</p>
+                                <div class="mt-4 flex justify-end gap-2">
+                                    <button type="button" class=NUT_PHU on:click=move |_| on_close.run(())>"Hủy"</button>
+                                    <button type="button" class=NUT_CHINH disabled=move || ban.get() on:click=move |_| { lam.dispatch(()); } data-testid="nut-tra-ve">"Trả về"</button>
+                                </div>
+                            }.into_any()
+                        }
+                        Ok(t) => view! { <p class="m-0 text-sm text-ui-late-ink">{t.message}</p> }.into_any(),
+                        Err(e) => view! { <p class="m-0 text-sm text-ui-late-ink">{err_text(&e)}</p> }.into_any(),
+                    }
+                })}
+            </Suspense>
+        </Modal>
+    }
+}
+
 /// Chọn danh sách, nhập ID Hạng mục.
 #[component]
 fn TimMuc(ds: Vec<DanhSach>, ctx: Ctx) -> impl IntoView {
@@ -175,10 +242,13 @@ fn TimMuc(ds: Vec<DanhSach>, ctx: Ctx) -> impl IntoView {
 }
 
 #[component]
-fn MotMuc(m: MucLichSu) -> impl IntoView {
+fn MotMuc(m: MucLichSu, on_phuc: Callback<String>, ban: Signal<bool>) -> impl IntoView {
     let mo = RwSignal::new(false);
     let so = m.ban.len();
-    let ban = StoredValue::new(m.ban);
+    let hai = m.hai_chieu;
+    let cac_ban = StoredValue::new(m.ban);
+    let features = expect_context::<FeaturesContext>();
+    let co_quyen = Signal::derive(move || feature_visible(features, Some(QUYEN_SUA)));
     view! {
         <div class="flex flex-col gap-1.5" data-testid="mot-muc">
             <div class="flex flex-wrap items-center gap-2 text-[0.8125rem] text-ui-ink">
@@ -190,9 +260,12 @@ fn MotMuc(m: MucLichSu) -> impl IntoView {
                 <div class="bang-cuon overflow-x-auto">
                     <table class="w-full sm:min-w-[36rem] border-separate border-spacing-0" data-testid="bang-mot-muc">
                         <thead><tr>{["Thời gian", "Nguồn thay đổi", "Thay đổi", ""].map(|c| view! { <th class=TH>{c}</th> }).collect_view()}</tr></thead>
-                        <tbody>{ban.get_value().into_iter().map(|b| view! { <tr>
+                        <tbody>{cac_ban.get_value().into_iter().map(|b| view! { <tr>
                             <td class=format!("{TD} sm:whitespace-nowrap")>{b.luc}</td><td class=TD>{b.boi}</td><td class=TD>{b.doi}</td>
-                            <td class=format!("{TD} text-right")>{b.hien_tai.then(|| view! { <span class=format!("{CHIP_OK} whitespace-nowrap")>"Bản hiện tại"</span> })}</td>
+                            <td class=format!("{TD} text-right")>{b.hien_tai.then(|| view! { <span class=format!("{CHIP_OK} whitespace-nowrap")>"Bản hiện tại"</span> })}
+                                {(!b.khoa.is_empty()).then(|| { let k = b.khoa.clone(); view! {
+                                    <button type="button" class=NUT_PHU class:hidden=move || !co_quyen.get() disabled=move || ban.get() || !hai title=(!hai).then_some(CHI_DOC) on:click=move |_| on_phuc.run(k.clone())>"Khôi phục bản này"</button>
+                                } })}</td>
                         </tr> }).collect_view()}</tbody>
                     </table>
                 </div>

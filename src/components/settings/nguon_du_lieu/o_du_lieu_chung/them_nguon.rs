@@ -251,12 +251,12 @@ fn Buoc1(
             <div>
                 <span class=LABEL_CLASS>"Chiều đồng bộ *"</span>
                 <div class="flex flex-wrap gap-2 text-sm">
-                    <label class="inline-flex h-10 items-center gap-2 rounded-xl border border-ui-accent-2 px-3.5 text-ui-ink">
-                        <input type="radio" name="dlc-chieu" checked=true class="accent-ui-accent-2" /> "Chỉ đọc (Sheet → app)"
-                    </label>
-                    <label class="inline-flex h-10 items-center gap-2 rounded-xl border border-ui-line px-3.5 text-ui-muted" title="Chưa có">
-                        <input type="radio" name="dlc-chieu" disabled=true /> "Hai chiều (chưa có)"
-                    </label>
+                    {[(false, "Chỉ đọc (Sheet → app)"), (true, "Hai chiều (Sheet ⇄ app)")].map(|(v, ten)| view! {
+                        <label class=move || format!("inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-ui-ink {}", if n.with(|n| n.hai_chieu == v) { "border-ui-accent-2" } else { "border-ui-line" })>
+                            <input type="radio" name="dlc-chieu" class="accent-ui-accent-2" prop:checked=move || n.with(|n| n.hai_chieu == v) on:change=move |_| n.update(|n| n.hai_chieu = v) />
+                            {ten}
+                        </label>
+                    }).collect_view()}
                 </div>
             </div>
             <label class="block">

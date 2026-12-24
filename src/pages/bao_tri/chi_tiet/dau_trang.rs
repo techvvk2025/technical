@@ -3,6 +3,8 @@
 
 use leptos::prelude::*;
 
+use super::anh::AnhThietBi;
+
 const CHIP: &str = "whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px text-[0.6875rem] text-ui-ink-3 md:px-[0.5625rem] md:py-0.5 md:text-xs";
 
 /// Plain component: it gets the loaded values. `type_label = None` shows only the Group label.
@@ -12,6 +14,8 @@ pub fn DauTrang(
     name: String,
     group_name: String,
     type_label: Option<String>,
+    anh: Option<String>,
+    on_anh: Callback<()>,
     can_update: bool,
     can_hide: bool,
     on_edit: Callback<()>,
@@ -22,6 +26,8 @@ pub fn DauTrang(
         .map(|t| view! { <span class=CHIP>{t}</span> });
     view! {
         <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div class="flex min-w-0 items-start gap-3 md:gap-4">
+            <AnhThietBi code=code.clone() name=name.clone() anh can_update on_change=on_anh />
             <div class="min-w-0">
                 <div class="font-mono text-sm font-semibold text-ui-accent">{code}</div>
                 <h1 class="m-0 mb-1 break-words text-xl font-bold md:mb-1.5 md:mt-0.5 md:text-[1.625rem]">{name}</h1>
@@ -29,6 +35,7 @@ pub fn DauTrang(
                     <span class=CHIP>{group_name}</span>
                     {type_chip}
                 </div>
+            </div>
             </div>
             {(can_update || can_hide)
                 .then(|| {

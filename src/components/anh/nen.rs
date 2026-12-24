@@ -13,11 +13,10 @@ pub struct Picked {
     blob: web_sys::Blob,
 }
 
-#[cfg(feature = "hydrate")]
 const MAX_SIDE: f64 = 1600.0;
 
 #[cfg(feature = "hydrate")]
-async fn compress(file: &web_sys::File) -> Result<web_sys::Blob, String> {
+async fn compress(file: &web_sys::File, canh: f64) -> Result<web_sys::Blob, String> {
     use wasm_bindgen::{closure::Closure, JsCast, JsValue};
     use wasm_bindgen_futures::JsFuture;
     use web_sys::js_sys::Promise;
@@ -29,7 +28,7 @@ async fn compress(file: &web_sys::File) -> Result<web_sys::Blob, String> {
         .dyn_into()
         .map_err(|_| "Không đọc được ảnh.".to_string())?;
     let (w, h) = (bmp.width() as f64, bmp.height() as f64);
-    let scale = (MAX_SIDE / w.max(h)).min(1.0);
+    let scale = (canh / w.max(h)).min(1.0);
     let (cw, ch) = ((w * scale).round().max(1.0), (h * scale).round().max(1.0));
     let canvas: web_sys::HtmlCanvasElement = window
         .document()
@@ -60,7 +59,7 @@ async fn compress(file: &web_sys::File) -> Result<web_sys::Blob, String> {
 
 /// Lấy các ảnh vừa chọn từ ô chọn file (tối đa `room` ảnh), nén từng ảnh.
 #[cfg(feature = "hydrate")]
-async fn pick(input: web_sys::HtmlInputElement, room: usize) -> Result<Vec<Picked>, String> {
+async fn pick(input: web_sys::HtmlInputElement, room: usize, canh: f64) -> Result<Vec<Picked>, String> {
     let mut files = Vec::new();
     if let Some(list) = input.files() {
         for i in 0..list.length() {
@@ -76,7 +75,7 @@ async fn pick(input: web_sys::HtmlInputElement, room: usize) -> Result<Vec<Picke
     }
     let mut out = Vec::new();
     for f in files {
-        let blob = compress(&f).await?;
+        let blob = compress(&f, canh).await?;
         let preview = web_sys::Url::create_object_url_with_blob(&blob).unwrap_or_default();
         out.push(Picked { name: f.name(), preview, blob });
     }
@@ -85,14 +84,19 @@ async fn pick(input: web_sys::HtmlInputElement, room: usize) -> Result<Vec<Picke
 
 /// Dùng trong `on:change` của ô chọn file: lấy và nén tối đa `room` ảnh.
 pub async fn pick_from_event(ev: leptos::ev::Event, room: usize) -> Result<Vec<Picked>, String> {
+    pick_co(ev, room, MAX_SIDE).await
+}
+
+/// Như trên, cạnh dài tối đa `canh` px.
+pub async fn pick_co(ev: leptos::ev::Event, room: usize, canh: f64) -> Result<Vec<Picked>, String> {
     #[cfg(feature = "hydrate")]
     {
         let input = leptos::prelude::event_target::<web_sys::HtmlInputElement>(&ev);
-        pick(input, room).await
+        pick(input, room, canh).await
     }
     #[cfg(not(feature = "hydrate"))]
     {
-        let _ = (ev, room);
+        let _ = (ev, room, canh);
         Err("Chỉ chọn được ảnh từ trình duyệt.".to_string())
     }
 }

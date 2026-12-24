@@ -177,7 +177,7 @@ pub fn classify(status: u16, body: &str) -> SheetError {
 }
 
 /// Message of `SheetError::BadKey`. `source_issues::unreadable_code` recognises a key problem by this text.
-pub const BAD_KEY_MESSAGE: &str = "Chưa có khóa Service Account dùng được. Admin vào Quản trị › Nguồn dữ liệu › Cài đặt để thêm hoặc thay khóa.";
+pub const BAD_KEY_MESSAGE: &str = "Chưa có khóa Service Account dùng được. Admin vào Cài đặt › Nguồn dữ liệu › Cài đặt để thêm hoặc thay khóa.";
 
 /// Vietnamese message for the user. Never contains tokens or keys.
 pub fn user_message(e: &SheetError, sheet_id: &str, range: &str, sa_email: Option<&str>) -> String {

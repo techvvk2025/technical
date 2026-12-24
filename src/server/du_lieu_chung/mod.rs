@@ -3,17 +3,22 @@
 //!
 //! - `danh_sach`: danh sách và cột · `nguon`: thêm / sửa nguồn (3 bước) · `doc_sheet`: đọc Sheet thành dòng
 //! - `dong_bo`: Sheet → app · `muc`: xem, tìm, lọc · `xuat_file`: tải Excel, CSV
+//! - `sua`: thêm, sửa, xóa, khôi phục mục trong app · `ghi`: ghi các thay đổi đó lên Sheet (nguồn Hai chiều)
 //! - `lich_su`: các lần thay đổi, bản cũ của từng mục · `so_sanh`: so hai nguồn
 
 pub mod danh_sach;
 pub mod doc_sheet;
 pub mod dong_bo;
+pub mod ghi;
 pub mod lich_su;
 pub mod muc;
 pub mod nguon;
 #[cfg(test)]
 mod pg_tests;
+#[cfg(test)]
+mod pg_ghi_tests;
 pub mod so_sanh;
+pub mod sua;
 pub mod xuat_file;
 
 use std::sync::LazyLock;

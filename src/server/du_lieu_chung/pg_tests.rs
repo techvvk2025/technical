@@ -16,13 +16,13 @@ use crate::server::databases::group_migrations::run_bundled_on;
 use crate::server::sheet_sources::{self, SheetSourceRow};
 use crate::server::sheet_sync::db::SyncError;
 
-struct The {
-    p: PgPool,
-    me: Uuid,
-    ds: Uuid,
+pub(super) struct The {
+    pub p: PgPool,
+    pub me: Uuid,
+    pub ds: Uuid,
 }
 
-async fn dung() -> Option<The> {
+pub(super) async fn dung() -> Option<The> {
     let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
         eprintln!("Bỏ qua: chưa đặt TEST_DATABASE_URL");
         return None;
@@ -44,10 +44,10 @@ fn cot() -> Vec<Cot> {
     c
 }
 
-const TIEU_DE: [&str; 6] = ["MÃ", "TÊN", "NGÀY", "LOẠI", "ĐVT", "SL"];
+pub(super) const TIEU_DE: [&str; 6] = ["MÃ", "TÊN", "NGÀY", "LOẠI", "ĐVT", "SL"];
 
 impl The {
-    async fn nguon(&self, ma: &str) -> SheetSourceRow {
+    pub async fn nguon(&self, ma: &str) -> SheetSourceRow {
         let id: Uuid = sqlx::query_scalar("INSERT INTO sheet_sources (kind, label, sheet_id, sheet_range) VALUES ($1, $2, $3, '''T''!A:F') RETURNING id")
             .bind(KIND)
             .bind(format!("Kho {ma}"))
@@ -60,7 +60,7 @@ impl The {
         sheet_sources::get(&self.p, id).await.unwrap().unwrap()
     }
 
-    async fn chay(&self, src: &SheetSourceRow, dong: &[[&str; 6]], commit: bool, xac_nhan: bool) -> Result<SyncPreview, SyncError> {
+    pub async fn chay(&self, src: &SheetSourceRow, dong: &[[&str; 6]], commit: bool, xac_nhan: bool) -> Result<SyncPreview, SyncError> {
         let (h, ghep) = khai_bao(&self.p, src.id).await.unwrap().unwrap();
         let cot = h.cot();
         let doc = BoDoc::moi(&cot, &ghep, &TIEU_DE.map(String::from)).map(|mut b| {
@@ -72,15 +72,15 @@ impl The {
         chay_du_lieu(&self.p, self.me, src, &h, doc, commit, xac_nhan, false).await
     }
 
-    async fn xem(&self, l: LocMuc) -> (Vec<String>, [i64; 4]) {
+    pub async fn xem(&self, l: LocMuc) -> (Vec<String>, [i64; 5]) {
         let t = muc::trang(&self.p, &LocMuc { ds: self.ds.to_string(), ..l }).await.unwrap().unwrap();
         (t.muc.into_iter().map(|m| m.o[0].clone()).collect(), t.dem)
     }
 }
 
-const A: [&str; 6] = ["VT-01", "Bóng đèn LED", "05/01/2026", "Điện", "cái", "1.200"];
-const B: [&str; 6] = ["VT-02", "Ống nước Ø21", "", "Nước", "m", "12,5"];
-const C: [&str; 6] = ["VT-03", "Sơn 100%", "", "Sơn", "", ""];
+pub(super) const A: [&str; 6] = ["VT-01", "Bóng đèn LED", "05/01/2026", "Điện", "cái", "1.200"];
+pub(super) const B: [&str; 6] = ["VT-02", "Ống nước Ø21", "", "Nước", "m", "12,5"];
+pub(super) const C: [&str; 6] = ["VT-03", "Sơn 100%", "", "Sơn", "", ""];
 
 fn dem(p: &SyncPreview) -> [usize; 4] {
     [p.new_rows, p.updated_rows, p.unchanged_rows, p.not_in_sheet_total]
@@ -92,7 +92,7 @@ async fn them_sua_ngung_roi_dung_lai() {
     let (a, b) = (t.nguon("a").await, t.nguon("b").await);
     let xem = t.chay(&a, &[A, B, C], false, false).await.unwrap();
     assert_eq!((dem(&xem), xem.committed, xem.has_changes()), ([3, 0, 0, 0], false, true));
-    assert_eq!(t.xem(LocMuc::default()).await.1, [0; 4], "xem trước không ghi gì");
+    assert_eq!(t.xem(LocMuc::default()).await.1, [0; 5], "xem trước không ghi gì");
     let that = t.chay(&a, &[A, B, C], true, false).await.unwrap();
     assert!(that.committed && that.message.contains("thêm 3"), "{}", that.message);
     // chạy lại: không đổi, không thêm nhật ký
@@ -107,20 +107,20 @@ async fn them_sua_ngung_roi_dung_lai() {
     assert_eq!(p.changes[0].fields, "Tên hạng mục, Số lượng");
     assert!(p.changes[0].detail.contains("Số lượng: \"1.200\" → \"1.250\""), "{}", p.changes[0].detail);
     t.chay(&a, &[a2, B], true, false).await.unwrap();
-    assert_eq!(t.xem(LocMuc::default()).await, (vec!["VT-01".into(), "VT-02".into(), "VT-03".into()], [3, 2, 0, 1]));
+    assert_eq!(t.xem(LocMuc::default()).await, (vec!["VT-01".into(), "VT-02".into(), "VT-03".into()], [3, 2, 0, 0, 1]));
     // VT-03 có lại trên Sheet: dùng lại đúng mục cũ
     let p = t.chay(&a, &[a2, B, C], true, false).await.unwrap();
     assert_eq!((dem(&p), p.changes[0].fields.as_str()), ([0, 1, 2, 0], "Tình trạng"));
 
     // nguồn thứ hai chỉ đụng mục của nó; mã giống nhau là trùng mã
     t.chay(&b, &[B], true, false).await.unwrap();
-    assert_eq!(t.xem(LocMuc { tinh_trang: TinhTrang::TrungMa, ..Default::default() }).await, (vec!["VT-02".into(), "VT-02".into()], [4, 4, 2, 0]));
+    assert_eq!(t.xem(LocMuc { tinh_trang: TinhTrang::TrungMa, ..Default::default() }).await, (vec!["VT-02".into(), "VT-02".into()], [4, 4, 2, 0, 0]));
     let ds = &danh_sach::tat_ca(&t.p).await.unwrap()[0];
     assert_eq!((ds.ten.as_str(), ds.so_muc, ds.so_trung, ds.nguon.len(), ds.cot_text()), ("Vật tư", 4, 1, 2, "9 cột gốc + 2 cột thêm".into()));
     // gỡ nguồn: mục chuyển sang Ngừng, còn trong app
     nguon_sap_go(&t.p, t.me, b.id).await.unwrap();
     sheet_sources::delete(&t.p, t.me, b.id).await.unwrap();
-    assert_eq!(t.xem(LocMuc::default()).await.1, [4, 3, 0, 1]);
+    assert_eq!(t.xem(LocMuc::default()).await.1, [4, 3, 0, 0, 1]);
 }
 
 #[tokio::test]
@@ -156,7 +156,7 @@ async fn ngung_qua_nua_phai_xac_nhan_va_loi_thi_giu_nguyen() {
     t.chay(&a, &nhieu, true, false).await.unwrap();
     let p = t.chay(&a, &nhieu[..10], true, false).await.unwrap();
     assert!(!p.ok && !p.committed && p.confirm_reason.contains("20/30"), "{}", p.message);
-    assert_eq!(t.xem(LocMuc::default()).await.1, [30, 30, 0, 0]);
+    assert_eq!(t.xem(LocMuc::default()).await.1, [30, 30, 0, 0, 0]);
     // mất cột đã ghép: dừng, giữ nguyên
     sqlx::query("UPDATE dlc_nguon SET ghep = ghep || '{\"vi_tri\": \"VỊ TRÍ\"}'").execute(&t.p).await.unwrap();
     assert!(matches!(t.chay(&a, &nhieu, true, true).await, Err(SyncError::Blocked(m)) if m.contains("VỊ TRÍ")));
@@ -164,7 +164,7 @@ async fn ngung_qua_nua_phai_xac_nhan_va_loi_thi_giu_nguyen() {
     assert_eq!((i.sync.issues.len(), i.header.unwrap().missing_required), (1, vec!["VỊ TRÍ".to_string()]));
     sqlx::query("UPDATE dlc_nguon SET ghep = ghep - 'vi_tri'").execute(&t.p).await.unwrap();
     assert!(t.chay(&a, &nhieu[..10], true, true).await.unwrap().committed);
-    assert_eq!(t.xem(LocMuc::default()).await.1, [30, 10, 0, 20]);
+    assert_eq!(t.xem(LocMuc::default()).await.1, [30, 10, 0, 0, 20]);
 }
 
 #[tokio::test]

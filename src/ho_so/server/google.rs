@@ -44,7 +44,7 @@ impl GErr {
             GErr::ApiDisabled(Api::Sheets) => "Dự án Google Cloud của khóa này chưa bật Google Sheets API. Bật API đó rồi thử lại.".to_string(),
             GErr::ApiDisabled(Api::Drive) => "Dự án Google Cloud của khóa này chưa bật Google Drive API. Bật API đó rồi thử lại.".to_string(),
             GErr::BadRange => "Tên tab không đúng. Kiểm tra lại tên tab trong Cài đặt.".to_string(),
-            GErr::BadKey => "Chưa có khóa Service Account dùng được. Admin vào Quản trị › Nguồn dữ liệu › Cài đặt để thêm hoặc thay khóa.".to_string(),
+            GErr::BadKey => "Chưa có khóa Service Account dùng được. Admin vào Cài đặt › Nguồn dữ liệu › Cài đặt để thêm hoặc thay khóa.".to_string(),
             GErr::Network => "Không kết nối được Google. Thử lại sau.".to_string(),
             GErr::NotGoogleSheet => "File này là Excel (.xlsx) lưu trên Drive, không phải Google Sheet gốc.".to_string(),
             GErr::RateLimited => "Google đang giới hạn tần suất gọi. Đợi một lát rồi thử lại.".to_string(),

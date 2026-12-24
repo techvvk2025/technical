@@ -38,20 +38,20 @@ async fn nguon_cho_viec_moi(pool: &PgPool, kind: &str) -> Result<Option<Option<U
     Ok(Some((bat.len() == 1).then(|| bat[0])))
 }
 
-struct ViecMoi<'a> {
-    source_id: Option<Uuid>,
-    kind: &'a str,
-    viec: &'a str,
-    ma: &'a str,
-    khoa: &'a str,
-    cu: &'a str,
-    moi: &'a str,
-    du_lieu: Option<Value>,
-    trang_thai: &'a str,
-    nguoi: Uuid,
+pub struct ViecMoi<'a> {
+    pub source_id: Option<Uuid>,
+    pub kind: &'a str,
+    pub viec: &'a str,
+    pub ma: &'a str,
+    pub khoa: &'a str,
+    pub cu: &'a str,
+    pub moi: &'a str,
+    pub du_lieu: Option<Value>,
+    pub trang_thai: &'a str,
+    pub nguoi: Uuid,
 }
 
-async fn them(pool: &PgPool, v: ViecMoi<'_>) -> Result<(), sqlx::Error> {
+pub async fn them(pool: &PgPool, v: ViecMoi<'_>) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO sheet_cho_ghi (source_id, kind, viec, ma, khoa, cu, moi, du_lieu, trang_thai, nguoi) \
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) \

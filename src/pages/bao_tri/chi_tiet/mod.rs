@@ -2,10 +2,12 @@
 //! and the Edit / Hide dialogs. This file only assembles; every block is its own file and receives plain values
 //! (except the maintenance history and the Repair bar, which own a Resource with a constant source).
 
+mod anh;
 mod dau_trang;
 mod ke_hoach;
 mod lich_su_bao_tri;
 mod lich_su_thay_doi;
+mod ma_qr;
 mod thong_tin;
 
 use leptos::prelude::*;
@@ -15,6 +17,7 @@ use super::thiet_bi::an_thiet_bi::AnThietBi;
 use super::thiet_bi::equipment_perms;
 use super::thiet_bi::form_thiet_bi::{FormMode, FormThietBi};
 use crate::api::sheet_sync::equipment_maintenance_log;
+use crate::api::qr_thiet_bi::equipment_qr;
 use crate::api::equipment::{equipment_filter_options, get_equipment_detail, EquipmentInput};
 use crate::components::ui::{errors_visible, sees_errors, LoadError};
 use crate::state::{FeaturesContext, UserContext};
@@ -22,6 +25,7 @@ use dau_trang::DauTrang;
 use ke_hoach::KeHoach;
 use lich_su_bao_tri::LichSuBaoTri;
 use lich_su_thay_doi::LichSuThayDoi;
+use ma_qr::MaQr;
 use thong_tin::ThongTin;
 
 #[component]
@@ -52,6 +56,10 @@ fn ChiTiet(code: String) -> impl IntoView {
         let code = code.clone();
         move |_| equipment_maintenance_log(code.clone())
     });
+    let qr = Resource::new(|| (), {
+        let code = code.clone();
+        move |_| equipment_qr(code.clone())
+    });
     // Groups + types for the Edit dialog
     let options = Resource::new(|| (), |_| equipment_filter_options());
     let edit_open = RwSignal::new(false);
@@ -73,6 +81,8 @@ fn ChiTiet(code: String) -> impl IntoView {
                     match result {
                         Ok(Some(d)) => view! {
                             <DauTrang
+                                anh=d.anh
+                                on_anh=Callback::new(move |_| refresh.update(|n| *n += 1))
                                 code=d.code
                                 name=d.name
                                 group_name=d.group_name
@@ -118,7 +128,7 @@ fn ChiTiet(code: String) -> impl IntoView {
                 {move || Suspend::new(async move {
                     match detail.await {
                         Ok(Some(d)) => view! {
-                            <div class="grid grid-cols-1 items-start gap-2 md:grid-cols-[1fr_2fr] md:gap-3">
+                            <div class="grid grid-cols-1 items-start gap-2 md:grid-cols-[1fr_2fr] md:gap-3 lg:grid-cols-[1fr_2fr_12rem]">
                                 <ThongTin
                                     group_name=d.group_name
                                     type_label=d.type_label
@@ -127,6 +137,7 @@ fn ChiTiet(code: String) -> impl IntoView {
                                     frequency_label=d.frequency_label
                                 />
                                 <KeHoach plan=d.plan />
+                                <MaQr qr=qr.await />
                             </div>
                         }
                         .into_any(),
@@ -169,15 +180,7 @@ fn ChiTiet(code: String) -> impl IntoView {
                             .and_then(|r| r.ok())
                             .map(|o| (o.groups, o.types))
                             .unwrap_or_default();
-                        let initial = EquipmentInput {
-                            code: d.code.clone(),
-                            name: d.name.clone(),
-                            group: d.group_name.clone(),
-                            type_label: d.type_label.clone().unwrap_or_default(),
-                            location: d.location.clone().unwrap_or_default(),
-                            model_code: d.model_code.clone().unwrap_or_default(),
-                            frequency_label: d.frequency_label.clone(),
-                        };
+                        let initial = EquipmentInput::from(&d);
                         view! {
                             <FormThietBi
                                 mode=FormMode::Edit { id: d.id, version: d.version }

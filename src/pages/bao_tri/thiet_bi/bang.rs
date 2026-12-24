@@ -6,10 +6,23 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
 
 use super::go_to;
+use super::xem_nhanh::{KhungXemNhanh, XemNhanh};
 use crate::api::equipment::EquipmentRows;
 use crate::components::format::fmt_int;
 
+const NUT_SUA: &str = "h-8 shrink-0 whitespace-nowrap rounded-lg border border-ui-line-strong bg-ui-surface px-2.5 text-xs text-ui-ink hover:bg-ui-chip-soft";
 const CHIP: &str = "whitespace-nowrap rounded-full bg-[#efeeea] px-[7px] py-px text-[0.6875rem] text-ui-ink-2";
+
+fn dang_boi_chu() -> bool {
+    #[cfg(feature = "hydrate")]
+    {
+        window().get_selection().ok().flatten().is_some_and(|s| !s.is_collapsed())
+    }
+    #[cfg(not(feature = "hydrate"))]
+    {
+        false
+    }
+}
 
 /// Same frame and size as the loaded table while the first page arrives.
 #[component]
@@ -21,13 +34,15 @@ pub fn BangSkeleton() -> impl IntoView {
     }
 }
 
+/// `can_update`: hiện nút Sửa ở từng dòng; bấm thì gọi `on_sua` với mã thiết bị.
 #[component]
-pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
+pub fn BangThietBi(data: EquipmentRows, can_update: bool, on_sua: Callback<String>) -> impl IntoView {
     let navigate = use_navigate();
     let filter = data.filter.clone();
     let total_pages = data.total_pages();
     let page = data.page;
     let empty = data.items.is_empty();
+    let xem = XemNhanh::new();
 
     // One sort button per column: same column flips the direction, another column starts ascending.
     let sort_header = {
@@ -80,8 +95,10 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
                 .filter(|t| !t.trim().is_empty())
                 .map(|t| view! { <span class=CHIP>{t}</span> });
             view! {
-                <li class="border-t border-ui-line-soft first:border-t-0">
-                    <a href=format!("/equipment/{}", item.code) class="flex flex-col gap-[3px] px-3 py-2.5 no-underline">
+                <li class="flex items-center border-t border-ui-line-soft first:border-t-0">
+                    <a href=format!("/equipment/{}", item.code) class="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 no-underline">
+                        {item.anh.as_ref().map(|a| view! { <img src=format!("/equipment/anh/{a}") alt="" loading="lazy" class="size-11 shrink-0 rounded-lg bg-ui-chip-soft object-cover" /> })}
+                        <div class="flex min-w-0 flex-1 flex-col gap-[3px]">
                         <div class="flex min-w-0 items-baseline gap-2">
                             <span class="font-mono text-[0.8125rem] font-semibold text-ui-accent">{item.code.clone()}</span>
                             <span class="min-w-0 truncate text-[0.9375rem] font-semibold text-ui-ink">{item.name.clone()}</span>
@@ -91,7 +108,12 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
                             {type_chip}
                             <span class="text-xs text-ui-muted">{rest}</span>
                         </div>
+                        </div>
                     </a>
+                    {can_update.then(|| {
+                        let ma = item.code.clone();
+                        view! { <button type="button" class=format!("{NUT_SUA} mr-3") aria-label=format!("Sửa thiết bị {ma}") on:click=move |_| on_sua.run(ma.clone())>"Sửa"</button> }
+                    })}
                 </li>
             }
         })
@@ -101,10 +123,31 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
         .items
         .into_iter()
         .map(|item| {
+            // Bấm chỗ nào trên dòng cũng mở chi tiết; đang bôi chữ để chép thì không mở
+            let mo = {
+                let (navigate, dich) = (navigate.clone(), format!("/equipment/{}", item.code));
+                move |e: leptos::ev::MouseEvent| {
+                    if !e.default_prevented() && !dang_boi_chu() {
+                        if e.ctrl_key() || e.meta_key() {
+                            let _ = window().open_with_url_and_target(&dich, "_blank");
+                        } else {
+                            navigate(&dich, Default::default());
+                        }
+                    }
+                }
+            };
+            let ma = item.code.clone();
+            let anh = StoredValue::new(item.anh.clone().map(|a| (format!("/equipment/anh/{a}"), format!("{} · {}", item.code, item.name))));
             view! {
-                <tr class="border-t border-ui-line-soft align-top">
+                <tr
+                    class="cursor-pointer border-t border-ui-line-soft align-top"
+                    on:click=mo
+                    on:mouseenter=move |e| xem.vao(anh.get_value(), e.client_x(), e.client_y())
+                    on:mousemove=move |e| xem.di(e.client_x(), e.client_y())
+                    on:mouseleave=move |_| xem.ra()
+                >
                     <td class="px-3 py-[5px] font-mono text-xs leading-[1.35]">
-                        <a href=format!("/equipment/{}", item.code) class="font-semibold text-ui-accent no-underline">
+                        <a href=format!("/equipment/{}", item.code) class="font-semibold text-ui-accent no-underline" on:click=|e| e.stop_propagation()>
                             {item.code.clone()}
                         </a>
                     </td>
@@ -114,6 +157,20 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
                     <td class="px-3 py-[5px] leading-[1.35]">{item.location.unwrap_or_default()}</td>
                     <td class="px-3 py-[5px] font-mono text-xs leading-[1.35] text-ui-ink-3">{item.model_code.unwrap_or_default()}</td>
                     <td class="whitespace-nowrap px-3 py-[5px] leading-[1.35]">{item.frequency_label}</td>
+                    {can_update.then(|| view! {
+                        <td class="px-3 py-[3px] text-right">
+                            <button
+                                type="button"
+                                class=NUT_SUA
+                                aria-label=format!("Sửa thiết bị {ma}")
+                                on:click=move |e| {
+                                    e.stop_propagation();
+                                    xem.ra();
+                                    on_sua.run(ma.clone());
+                                }
+                            >"Sửa"</button>
+                        </td>
+                    })}
                 </tr>
             }
         })
@@ -142,6 +199,7 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
     };
 
     view! {
+        <KhungXemNhanh xem />
         <div class="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-ui-line md:bg-ui-surface">
             <p class="m-0 text-xs text-ui-muted md:px-5 md:pb-1.5 md:pt-3.5 md:text-sm md:text-ui-ink-3">
                 <b class="text-ui-ink">{fmt_int(data.total)}</b>
@@ -160,6 +218,7 @@ pub fn BangThietBi(data: EquipmentRows) -> impl IntoView {
                                 "Mã tài sản"
                             </th>
                             {sort_header("Tần suất", "frequency", "w-[11%]")}
+                            {can_update.then(|| view! { <th class="w-px"></th> })}
                         </tr>
                     </thead>
                     <tbody>{rows}</tbody>

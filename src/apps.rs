@@ -40,8 +40,7 @@ pub const APPS: &[AppDef] = &[
         name: "Lịch tiệc",
         description: "Lịch tiệc theo tháng (Google Sheet) và theo tuần (phiếu BEO từ mail), chi tiết BEO, màn hình sân khấu, xuất PDF.",
         icon: "📅",
-        // Mở Lịch tuần khi vào thẻ Lịch tiệc (người dùng chọn 20/12/2026).
-        href: "/events/week",
+        href: "/events/tong-quan",
         default_roles: &["ADMIN", "EDITOR", "VIEWER"],
     },
     AppDef {
@@ -71,7 +70,7 @@ pub const APPS: &[AppDef] = &[
     AppDef {
         key: "tool",
         name: "Tool hỗ trợ",
-        description: "Công cụ không dùng hằng ngày: chuyển đổi dữ liệu giữa Google Sheet, Excel, Database. Chỉ dùng trên máy tính.",
+        description: "Công cụ không dùng hằng ngày: chuyển đổi dữ liệu giữa Google Sheet, Excel, Database; tạo mã QR. Chỉ dùng trên máy tính.",
         icon: "🧰",
         href: "/tool/chuyen-doi",
         // Ai được cấp quyền mới thấy (người dùng chốt 17/12/2026)
@@ -158,7 +157,7 @@ impl FeatureDef {
 
 /// Tính năng mới tạo chỉ bật cho vai trò từ mức này trở lên, dù code cho phép thấp hơn (`min_role`). "Sửa chữa thiết bị":
 /// mặc định Admin + Người quản trị, Admin bật thêm Người theo dõi ở Cài đặt ứng dụng (1b, điểm tự chọn chờ duyệt).
-pub const INITIAL_ROLES_FROM: &[(&str, &str)] = &[("maintenance.repair_add", "EDITOR"), ("tool.dlc", "ADMIN"), ("tool.dlc_sync", "ADMIN"), ("tool.cd", "ADMIN"), ("tool.cd_ghi", "ADMIN")];
+pub const INITIAL_ROLES_FROM: &[(&str, &str)] = &[("maintenance.repair_add", "EDITOR"), ("tool.dlc", "ADMIN"), ("tool.dlc_sync", "ADMIN"), ("tool.dlc_sua", "ADMIN"), ("tool.cd", "ADMIN"), ("tool.cd_ghi", "ADMIN"), ("tool.qr", "ADMIN"), ("tool.qr_sua", "ADMIN")];
 
 /// Các vai trò từ `min` trở lên (ADMIN > EDITOR > VIEWER), theo thứ tự chuẩn.
 pub fn roles_at_least(min: &str) -> Vec<&'static str> {
@@ -230,12 +229,16 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef { key: "nangluong.w_cafe", name: "Điện W Cafe", description: "Bảng số liệu điện W Cafe theo ngày.", min_role: "VIEWER" },
     FeatureDef { key: "nangluong.nuoc_thai", name: "Nước thải", description: "Bảng số liệu nước thải theo ngày.", min_role: "VIEWER" },
     FeatureDef { key: "nangluong.toa_nha", name: "Chỉ số điện tòa nhà", description: "Trang Chỉ số điện tòa nhà (chờ bổ sung).", min_role: "VIEWER" },
+    FeatureDef { key: "nangluong.nhap", name: "Nhập, sửa số liệu", description: "Thêm ngày mới (tự ghi lên Google Sheet), sửa số đã có (chờ duyệt).", min_role: "EDITOR" },
     FeatureDef { key: "nangluong.export", name: "Xuất file (CSV/Excel)", description: "Tải bảng số liệu của kỳ đang xem (chỉ những trang người tải được xem).", min_role: "VIEWER" },
     FeatureDef { key: "nangluong.sync", name: "Đồng bộ Năng Lượng", description: "Đồng bộ số liệu từ Google Sheet.", min_role: "ADMIN" },
     FeatureDef { key: "tool.cd", name: "Chuyển đổi dữ liệu", description: "Đọc, so sánh nhiều nguồn, xuất file, xem lịch sử của mình.", min_role: "VIEWER" },
     FeatureDef { key: "tool.cd_ghi", name: "Chuyển đổi dữ liệu: ghi vào bảng", description: "Điền vào Google Sheet, Database, tạo bảng mới, trả lại như cũ.", min_role: "EDITOR" },
-    FeatureDef { key: "tool.dlc", name: "Dữ liệu chung", description: "So sánh nguồn, lịch sử, xuất file.", min_role: "VIEWER" },
+    FeatureDef { key: "tool.dlc", name: "Dữ liệu chung", description: "So sánh nguồn, mã trùng, lịch sử, xuất file.", min_role: "VIEWER" },
+    FeatureDef { key: "tool.qr", name: "Tạo mã QR code", description: "Xem danh sách mã, in tem, tải ảnh, xem lịch sử mã.", min_role: "VIEWER" },
+    FeatureDef { key: "tool.qr_sua", name: "Tạo mã QR code: sửa mẫu", description: "Tạo, sửa, xóa, khôi phục mẫu QR; đọc lại nguồn mã.", min_role: "EDITOR" },
     FeatureDef { key: "tool.dlc_sync", name: "Đồng bộ lại nguồn", description: "Đọc lại một nguồn của Dữ liệu chung từ Google Sheet.", min_role: "EDITOR" },
+    FeatureDef { key: "tool.dlc_sua", name: "Sửa dữ liệu chung", description: "Xử lý mã trùng, khôi phục nội dung cũ; ghi lên Google Sheet vẫn chờ duyệt.", min_role: "EDITOR" },
     FeatureDef { key: "mail.scan", name: "Quét mail theo ngày", description: "Quét hộp thư từ một ngày bắt đầu.", min_role: "ADMIN" },
     FeatureDef { key: "mail.refresh", name: "Làm mới kết quả quét", description: "Quét lại để làm mới.", min_role: "ADMIN" },
 ];
@@ -265,10 +268,12 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("list_equipment", "maintenance.equipment_view"),
     ("equipment_filter_options", "maintenance.equipment_view"),
     ("get_equipment_detail", "maintenance.equipment_detail"),
+    ("equipment_qr", "maintenance.equipment_detail"),
     ("equipment_maintenance_log", "maintenance.equipment_detail"),
     ("create_equipment", "maintenance.equipment_add"),
     ("update_equipment", "maintenance.equipment_update"),
     ("hide_equipment", "maintenance.equipment_hide"),
+    ("remove_equipment_photo", "maintenance.equipment_update"),
     ("annual_page", "maintenance.annual_view"),
     ("annual_filter_options", "maintenance.annual_view"),
     ("monthly_page", "maintenance.monthly_view"),
@@ -366,6 +371,9 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("nangluong_nuoc_cap", "nangluong.nuoc_cap"),
     ("nangluong_w_cafe", "nangluong.w_cafe"),
     ("nangluong_nuoc_thai", "nangluong.nuoc_thai"),
+    ("nangluong_luu", "nangluong.nhap"),
+    ("nangluong_truoc", "nangluong.nhap"),
+    ("nangluong_bo", "nangluong.nhap"),
     ("preview_energy_sync", "nangluong.sync"),
     ("commit_energy_sync", "nangluong.sync"),
     ("tool_cd_mo", "tool.cd"),
@@ -388,6 +396,26 @@ pub const FEATURE_FNS: &[(&str, &str)] = &[
     ("tool_dlc_mot_lan", "tool.dlc"),
     ("tool_dlc_mot_muc", "tool.dlc"),
     ("tool_dlc_dong_bo", "tool.dlc_sync"),
+    ("tool_dlc_trung", "tool.dlc"),
+    ("tool_dlc_theo_ban_nay", "tool.dlc_sua"),
+    ("tool_dlc_sua_muc", "tool.dlc_sua"),
+    ("tool_dlc_xoa_muc", "tool.dlc_sua"),
+    ("tool_dlc_khoi_phuc", "tool.dlc_sua"),
+    ("tool_dlc_tra_ve", "tool.dlc_sua"),
+    ("tool_qr_mau", "tool.qr"),
+    ("tool_qr_mot", "tool.qr"),
+    ("tool_qr_ma", "tool.qr"),
+    ("tool_qr_ma_het", "tool.qr"),
+    ("tool_qr_xem", "tool.qr"),
+    ("tool_qr_ls_ban", "tool.qr"),
+    ("tool_qr_ls_quet", "tool.qr"),
+    ("tool_qr_ls_in", "tool.qr"),
+    ("tool_qr_bang", "tool.qr_sua"),
+    ("tool_qr_nguon", "tool.qr_sua"),
+    ("tool_qr_kiem", "tool.qr_sua"),
+    ("tool_qr_luu", "tool.qr_sua"),
+    ("tool_qr_xoa", "tool.qr_sua"),
+    ("tool_qr_doc_lai", "tool.qr_sua"),
     ("scan_mail", "mail.scan"),
     ("refresh_mail", "mail.refresh"),
 ];
@@ -418,6 +446,8 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/nang-luong/xuat", false, Some("nangluong.export")),
     ("/tool/chuyen-doi", true, Some("tool.cd")),
     ("/tool/du-lieu-chung", true, Some("tool.dlc")),
+    ("/tool/ma-qr", true, Some("tool.qr")),
+    ("/tool/lich-su-ma-qr", false, Some("tool.qr")),
     ("/events/admin", false, None),
     ("/events/week", false, Some("events.week")),
     ("/events/tong-quan", false, Some("events.overview")),
@@ -432,6 +462,8 @@ pub const FEATURE_ROUTES: &[(&str, bool, Option<&str>)] = &[
     ("/events", false, Some("events.month")),
     ("/bao-tri/tong-quan", false, Some("maintenance.overview")),
     ("/dashboard", false, Some("maintenance.overview")),
+    ("/equipment/anh/:id", false, Some("maintenance.equipment_view")),
+    ("/equipment/anh", false, Some("maintenance.equipment_update")),
     ("/equipment/:id", false, Some("maintenance.equipment_detail")),
     ("/equipment", true, Some("maintenance.equipment_view")),
     ("/maintenance/annual", false, Some("maintenance.annual_view")),
@@ -618,6 +650,8 @@ mod tests {
         assert_eq!(feature_for_path("/equipment"), Some("maintenance.equipment_view"));
         assert_eq!(feature_for_path("/equipment/A0001"), Some("maintenance.equipment_detail"));
         assert_eq!(feature_for_path("/equipment/T0001/"), Some("maintenance.equipment_detail"));
+        assert_eq!(feature_for_path("/equipment/anh"), Some("maintenance.equipment_update"), "gửi ảnh");
+        assert_eq!(feature_for_path("/equipment/anh/6b1f3a2e"), Some("maintenance.equipment_view"), "xem ảnh");
         assert_eq!(feature_for_path("/export/annual"), Some("maintenance.export"));
         assert_eq!(feature_for_path("/maintenance/annual"), Some("maintenance.annual_view"));
         assert_eq!(feature_for_path("/bao-tri/tong-quan"), Some("maintenance.overview"));

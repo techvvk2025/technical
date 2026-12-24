@@ -63,11 +63,13 @@ pub fn FormBaoTri(
     me: String,
     /// Choices of "Người hỗ trợ"; `None` = no department set yet.
     helper_names: Option<Vec<String>>,
+    /// Mã thiết bị chọn sẵn (mở từ mã QR); rỗng = chưa chọn.
+    ma_san: String,
     on_close: Callback<()>,
     on_saved: Callback<()>,
 ) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
-    let chosen = RwSignal::new(None::<DeviceChoice>);
+    let chosen = RwSignal::new(devices.iter().find(|d| !ma_san.is_empty() && d.code == ma_san).cloned());
     let device_bad = RwSignal::new(false);
     let max_day = today.clone().unwrap_or_default();
     let date = RwSignal::new(today.clone().unwrap_or_default());

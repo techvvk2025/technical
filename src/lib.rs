@@ -13,6 +13,7 @@ pub mod api {
 
     pub mod bong_bong;
     pub mod can_xu_ly;
+    pub mod qr_thiet_bi;
 }
 
 pub mod components {

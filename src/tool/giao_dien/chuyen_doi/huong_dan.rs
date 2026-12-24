@@ -128,7 +128,7 @@ pub(super) fn TaiKhoanGoogle() -> impl IntoView {
                                 <li><b class=B>"Bật API: "</b>"API và dịch vụ → Thư viện → tìm “Google Sheets API” → Bật."</li>
                                 <li><b class=B>"Tạo tài khoản dịch vụ: "</b>"IAM và quản trị → Tài khoản dịch vụ → Tạo tài khoản dịch vụ → đặt tên → Xong."</li>
                                 <li><b class=B>"Tải khóa: "</b>"bấm vào tài khoản vừa tạo → Khóa → Thêm khóa → Tạo khóa mới → JSON → Tạo. Máy tải về một file .json."</li>
-                                <li><b class=B>"Thêm vào app: "</b><a class="text-ui-accent underline" href="/settings?tab=sources&o=cai-dat&muc=a">"Quản trị › Nguồn dữ liệu › Cài đặt › A. Khóa Google"</a>" → Thêm khóa → chọn file .json → Lưu và kiểm tra."</li>
+                                <li><b class=B>"Thêm vào app: "</b><a class="text-ui-accent underline" href="/settings?tab=sources&o=cai-dat&muc=a">"Cài đặt › Nguồn dữ liệu › Cài đặt › A. Khóa Google"</a>" → Thêm khóa → chọn file .json → Lưu và kiểm tra."</li>
                                 <li><b class=B>"Chọn khóa: "</b>"ở mục B. Cài đặt ứng dụng dùng khóa, dòng “Dữ liệu chung” chọn khóa vừa thêm. Tool này dùng chung khóa đó."</li>
                                 <li><b class=B>"Chia sẻ Sheet: "</b>"quay lại đây chép email rồi chia sẻ Sheet như trên."</li>
                             </ol>

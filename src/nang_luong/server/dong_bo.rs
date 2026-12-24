@@ -1,4 +1,4 @@
-//! Đồng bộ một nguồn Google Sheet của Năng Lượng vào `nang_luong_ngay`. Một chiều: Sheet -> app, không ghi lên Sheet.
+//! Đồng bộ một nguồn Google Sheet của Năng Lượng vào `nang_luong_ngay`. Chiều Sheet -> app; chiều ngược lại ở `ghi.rs`.
 //! Mỗi nguồn chỉ thêm, sửa, xóa dòng của chính nó.
 
 use std::collections::BTreeMap;
@@ -17,6 +17,7 @@ use crate::nang_luong::cot::{theo_kind, FileNangLuong};
 use crate::nang_luong::logic::viet_so;
 use crate::server::auto_plan::today_vn;
 use crate::server::databases::routing;
+use crate::server::ghi_sheet;
 use crate::server::import::report::IssueCode;
 use crate::server::sheet_sources::{self, SheetSourceRow};
 use crate::server::sheet_sync::db::SyncError;
@@ -136,7 +137,7 @@ async fn chay_trong(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, f: &FileNa
         if commit && !xac_nhan {
             p.ok = false;
             p.message = format!(
-                "{} Cần người xác nhận: mở Quản trị → Nguồn dữ liệu → Đồng bộ app, xem trước, tick xác nhận rồi bấm Đồng bộ app. Chưa ghi gì.",
+                "{} Cần người xác nhận: mở Cài đặt → Nguồn dữ liệu → Đồng bộ app, xem trước, tick xác nhận rồi bấm Đồng bộ app. Chưa ghi gì.",
                 p.confirm_reason
             );
             tx.rollback().await?;
@@ -224,9 +225,10 @@ pub async fn chay_du_lieu(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, rows
     ket_qua
 }
 
-/// Bong bóng thông báo: nguồn Năng Lượng bắt đầu đồng bộ lỗi sau `tu` và vẫn đang lỗi.
+/// Bong bóng thông báo: nguồn Năng Lượng bắt đầu đồng bộ lỗi sau `tu` và vẫn đang lỗi; số liệu nhập sau `tu` chưa ghi được lên Sheet.
 pub async fn bong_bong(tu: chrono::DateTime<chrono::Utc>) -> Result<i64, leptos::prelude::ServerFnError> {
-    sqlx::query_scalar("SELECT count(*) FROM sheet_sources WHERE is_active AND fail_since > $1 AND kind = ANY($2)")
+    sqlx::query_scalar("SELECT (SELECT count(*) FROM sheet_sources WHERE is_active AND fail_since > $1 AND kind = ANY($2)) \
+              + (SELECT count(*) FROM sheet_cho_ghi WHERE kind = ANY($2) AND luc > $1 AND (trang_thai = 'XUNG_DOT' OR trang_thai IN ('CHO_GHI', 'CHO_DUYET') AND loi <> ''))")
         .bind(tu)
         .bind(crate::nang_luong::cot::KINDS.map(String::from).to_vec())
         .fetch_one(crate::server::db::pool())
@@ -236,6 +238,16 @@ pub async fn bong_bong(tu: chrono::DateTime<chrono::Utc>) -> Result<i64, leptos:
 
 /// Đọc Sheet của nguồn rồi chạy. Dùng cho cả nút bấm và bộ lập lịch.
 pub async fn chay_nguon(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, commit: bool, xac_nhan: bool, tu_dong: bool) -> Result<SyncPreview, SyncError> {
+    // Đọc Sheet rồi lưu không được xen với một lượt ghi lên Sheet (nếu không app lưu lại bản Sheet cũ)
+    let _khoa = if commit { Some(ghi_sheet::khoa().await) } else { None };
+    let kq = doc_va_chay(pool, actor, src, commit, xac_nhan, tu_dong).await;
+    if commit {
+        ghi_sheet::sau_dong_bo(pool, src).await;
+    }
+    kq
+}
+
+async fn doc_va_chay(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, commit: bool, xac_nhan: bool, tu_dong: bool) -> Result<SyncPreview, SyncError> {
     let loi = |e: SheetError| {
         let email = sheets::service_account_email(GoogleApp::from_source_kind(&src.kind));
         sheets::user_message(&e, &src.sheet_id, &src.sheet_range, email.as_deref())

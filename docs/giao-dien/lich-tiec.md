@@ -18,7 +18,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 - **Màu buổi:** sáng màu vàng, chiều màu tím (viền trái thẻ, vạch trong ô lịch).
 - **Màu sảnh:** FELIX nền xanh, NORA nền tím.
 - **Menu Lịch tiệc:** Tổng quan · Lịch tuần · Lịch tháng · CHECKS-CC-DC.
-  - Bấm LỊCH TIỆC (menu, thẻ ở Trang chủ, danh sách ứng dụng) mở **Lịch tuần** (người dùng chọn 20/12/2026; trước đó mở Lịch tháng). Nút "« Về lịch tiệc" ở trang báo lỗi (Chi tiết tiệc, Mô phỏng sân khấu, Xem PDF) vẫn mở Lịch tháng (người dùng chọn a: giữ như cũ, 20/12/2026). Code: `href` của mục LỊCH TIỆC trong `src/components/nav.rs` và app `events` trong `src/apps.rs`.
+  - 🔒 Bấm LỊCH TIỆC (menu, thẻ ở Trang chủ, danh sách ứng dụng) mở **Tổng quan** (người dùng chốt 24/12/2026: "nếu có thẻ nội dung tổng quan luôn ưu tiên mở trước"; thay cách mở Lịch tuần ngày 20/12/2026). Nút "« Về lịch tiệc" ở trang báo lỗi (Chi tiết tiệc, Mô phỏng sân khấu, Xem PDF) vẫn mở Lịch tháng (người dùng chọn a: giữ như cũ, 20/12/2026). Code: `href` của mục LỊCH TIỆC trong `src/components/nav.rs` và app `events` trong `src/apps.rs`.
   - Mục "Sân khấu & sàn" đổi thành "Check thiết bị", rồi thành "CHECKS-CC-DC" (19/12/2026). Code chưa có trang này.
 - **Bỏ hai thẻ "LỊCH THÁNG / LỊCH TUẦN"** ở đầu trang, vì menu đã có.
 - **Quét mail BEO, nguồn Banquet, ghép Banquet ↔ BEO:** xem `quan-tri.md` → Nguồn dữ liệu → ô Lịch tiệc (đã chốt).

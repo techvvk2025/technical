@@ -9,17 +9,66 @@ use super::ghi::{self, KetQua, LoiGhi};
 use super::google::{self, SheetThat};
 use super::hang_cho::{self, Viec};
 use super::logic::ten_truong;
-use super::{BAO_TRI, THIET_BI};
+use super::{BAO_TRI, DU_LIEU_CHUNG, THIET_BI};
 use crate::api::equipment::MutationResult;
+use crate::api::du_lieu_chung::Kieu;
 use crate::api::ghi_sheet::{ChoDuyetData, ChoDuyetItem, ChoGhi, LoaiViec};
+use crate::server::du_lieu_chung::{dong_bo::hien, ghi as dlc};
+use crate::nang_luong::cot::{la_nang_luong, ten_o, theo_kind, KINDS};
 use crate::server::sheet_sources;
 
+#[derive(sqlx::FromRow)]
+struct Dong {
+    #[sqlx(flatten)]
+    v: Viec,
+    loi: String,
+    nguon: Option<String>,
+    nguoi: Option<String>,
+    luc: String,
+}
+
+impl Dong {
+    fn hien(self) -> ChoDuyetItem {
+        let Dong { v, loi, nguon, nguoi, luc } = self;
+        let loai = match v.viec.as_str() {
+            "SUA" => LoaiViec::Sua,
+            "XOA" => LoaiViec::Xoa,
+            _ => LoaiViec::Them,
+        };
+        let chung = v.kind == DU_LIEU_CHUNG;
+        let nang_luong = theo_kind(&v.kind);
+        let (truong, kieu) = match loai {
+            LoaiViec::Sua if nang_luong.is_some() => (ten_o(&v.kind, &v.khoa).to_string(), Default::default()),
+            LoaiViec::Sua if chung => dlc::truong(&v),
+            LoaiViec::Sua => (ten_truong(&v.khoa).to_string(), Default::default()),
+            _ => Default::default(),
+        };
+        let so_nl = nang_luong.is_some() && v.khoa.starts_with("so");
+        let h = |s: &str| if so_nl { hien(Kieu::So, s) } else if chung && loai == LoaiViec::Sua { hien(kieu, s) } else { s.to_string() };
+        ChoDuyetItem {
+            id: v.id.to_string(),
+            xung_dot: v.trang_thai == "XUNG_DOT",
+            truong,
+            loai,
+            chung,
+            nang_luong: nang_luong.is_some(),
+            nhom: if let Some(f) = nang_luong { format!("Năng Lượng · {}", f.ten) } else if chung { v.du_lieu.as_ref().and_then(|d| d["ds"].as_str()).unwrap_or("Dữ liệu chung").to_string() } else { "Bảo trì".to_string() },
+            cu: h(&v.cu),
+            moi: h(&v.moi),
+            tren_sheet: h(&v.tren_sheet),
+            ma: if nang_luong.is_some() { ghi::ngay_hien(&v.ma) } else { v.ma },
+            nguon: nguon.unwrap_or_else(|| "chưa rõ nguồn".to_string()),
+            loi,
+            nguoi_luc: format!("{} · {luc}", nguoi.unwrap_or_else(|| "—".to_string())),
+        }
+    }
+}
+
 pub async fn danh_sach(pool: &PgPool) -> Result<ChoDuyetData, sqlx::Error> {
-    type Dong = (Uuid, String, String, String, String, String, String, String, String, Option<String>, Option<String>, String);
     let dong = sqlx::query_as::<_, Dong>(
-        "SELECT c.id, c.viec, c.trang_thai, c.ma, c.khoa, c.cu, c.moi, c.tren_sheet, c.loi, \
-                COALESCE(s.label, (SELECT min(a.label) FROM sheet_sources a WHERE a.kind = c.kind AND a.is_active HAVING count(*) = 1)), \
-                u.full_name, to_char(c.luc AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM HH24:MI') \
+        "SELECT c.id, c.source_id, c.kind, c.viec, c.ma, c.khoa, c.cu, c.moi, c.tren_sheet, c.du_lieu, c.so_ban, c.trang_thai, c.loi, \
+                COALESCE(s.label, (SELECT min(a.label) FROM sheet_sources a WHERE a.kind = c.kind AND a.is_active HAVING count(*) = 1)) AS nguon, \
+                u.full_name AS nguoi, to_char(c.luc AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM HH24:MI') AS luc \
          FROM sheet_cho_ghi c LEFT JOIN sheet_sources s ON s.id = c.source_id LEFT JOIN users u ON u.id = c.nguoi \
          WHERE c.trang_thai IN ('CHO_DUYET', 'XUNG_DOT') ORDER BY c.luc DESC, c.id",
     )
@@ -29,29 +78,7 @@ pub async fn danh_sach(pool: &PgPool) -> Result<ChoDuyetData, sqlx::Error> {
     )
     .fetch_all(pool);
     let (dong, cho_ghi) = tokio::try_join!(dong, cho_ghi)?;
-    let items = dong
-        .into_iter()
-        .map(|(id, viec, trang_thai, ma, khoa, cu, moi, tren_sheet, loi, nguon, nguoi, luc)| {
-            let loai = match viec.as_str() {
-                "SUA" => LoaiViec::Sua,
-                "XOA" => LoaiViec::Xoa,
-                _ => LoaiViec::Them,
-            };
-            ChoDuyetItem {
-                id: id.to_string(),
-                xung_dot: trang_thai == "XUNG_DOT",
-                truong: if loai == LoaiViec::Sua { ten_truong(&khoa).to_string() } else { String::new() },
-                loai,
-                ma,
-                nguon: nguon.unwrap_or_else(|| "chưa rõ nguồn".to_string()),
-                cu,
-                moi,
-                tren_sheet,
-                loi,
-                nguoi_luc: format!("{} · {luc}", nguoi.unwrap_or_else(|| "—".to_string())),
-            }
-        })
-        .collect();
+    let items = dong.into_iter().map(Dong::hien).collect();
     Ok(ChoDuyetData { items, cho_ghi: cho_ghi.into_iter().map(|(kind, so, loi)| ChoGhi { kind, so, loi }).collect() })
 }
 
@@ -95,6 +122,7 @@ pub async fn duyet(pool: &'static PgPool, admin: Uuid, ids: Vec<Uuid>) -> Result
             continue;
         }
         let kq = match SheetThat::mo(&src).await {
+            Ok(_) if la_nang_luong(&src.kind) => super::chay_nang_luong(pool, &src, ds.clone(), Some(admin)).await,
             Ok(bang) => ghi::duyet(pool, &src, &bang, ds.clone(), admin).await,
             Err(e) => Err(LoiGhi::Dung(google::cau_loi(&e, &src))),
         };
@@ -167,6 +195,10 @@ pub async fn bo(pool: &'static PgPool, admin: Uuid, ids: Vec<Uuid>) -> Result<Mu
 pub async fn ghi_lai(pool: &'static PgPool) -> Result<MutationResult, sqlx::Error> {
     super::ghi_dang_cho(pool, THIET_BI).await;
     super::ghi_dang_cho(pool, BAO_TRI).await;
+    super::ghi_dang_cho(pool, DU_LIEU_CHUNG).await;
+    for kind in KINDS {
+        super::ghi_dang_cho(pool, kind).await;
+    }
     let con: Vec<(i64, String)> =
         sqlx::query_as("SELECT count(*), COALESCE(max(loi), '') FROM sheet_cho_ghi WHERE trang_thai = 'CHO_GHI' HAVING count(*) > 0").fetch_all(pool).await?;
     Ok(match con.first() {

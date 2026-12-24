@@ -29,6 +29,8 @@ pub(super) fn HangNguon(
     share: Option<ShareInfo>,
     /// Không đọc được danh sách khóa (khác với "chưa có khóa").
     keys_failed: bool,
+    /// Dữ liệu chung: nguồn Hai chiều
+    #[prop(optional)] hai_chieu: bool,
 ) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
     let key_error = share.as_ref().is_some_and(|s| s.key_error);
@@ -204,7 +206,11 @@ pub(super) fn HangNguon(
                 </div>
                 <div>
                     {badge}
-                    {is_common.then(|| view! { <p class="mt-1.5 text-xs text-slate-400" title="Sheet → app; app không ghi lên Sheet">"Chỉ đọc"</p> })}
+                    {is_common.then(|| if hai_chieu {
+                        view! { <p class="mt-1.5 text-xs text-slate-400" title="Sheet ⇄ app; sửa, xóa trong app chờ duyệt rồi mới ghi lên Sheet">"Hai chiều"</p> }
+                    } else {
+                        view! { <p class="mt-1.5 text-xs text-slate-400" title="Sheet → app; app không ghi lên Sheet">"Chỉ đọc"</p> }
+                    })}
                 </div>
                 <div class="min-w-0 text-xs text-slate-300">
                     <select

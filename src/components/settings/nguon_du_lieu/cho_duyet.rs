@@ -1,5 +1,5 @@
 //! Màn hình "Chờ duyệt ghi Sheet" (`?tab=sources&o=bao-tri&xem=cho-duyet`): các dòng sửa / xóa chờ Admin duyệt từng dòng.
-//! Bản vẽ: NguonDuLieu_DLC_ChoDuyet. Nhóm "Dữ liệu chung" chờ bổ sung (app chưa có phần đó).
+//! Bản vẽ: NguonDuLieu_DLC_ChoDuyet. Gồm Bảo trì, Dữ liệu chung (nguồn Hai chiều), Năng Lượng.
 
 use leptos::prelude::*;
 
@@ -53,7 +53,7 @@ enum ViecLam {
 pub(super) fn ChoDuyetPanel(ds: Resource<Result<ChoDuyetData, ServerFnError>>, rev: RwSignal<u32>) -> impl IntoView {
     let toasts = expect_context::<Toasts>();
     let loc = RwSignal::new(Loc::TatCa);
-    let nhom_dlc = RwSignal::new(false);
+    let nhom = RwSignal::new(String::new());
     let chon = RwSignal::new(Vec::<String>::new());
     let lam = Action::new(|v: &ViecLam| {
         let v = v.clone();
@@ -89,7 +89,7 @@ pub(super) fn ChoDuyetPanel(ds: Resource<Result<ChoDuyetData, ServerFnError>>, r
                     match ds.await {
                         Ok(d) => view! {
                             <DongChoGhi cho_ghi=d.cho_ghi busy=busy on_ghi_lai=Callback::new(move |_| { ghi_lai.dispatch(()); }) />
-                            <BangCho items=d.items loc=loc nhom_dlc=nhom_dlc chon=chon busy=busy on_lam=Callback::new(move |v| { lam.dispatch(v); }) />
+                            <BangCho items=d.items loc=loc nhom=nhom chon=chon busy=busy on_lam=Callback::new(move |v| { lam.dispatch(v); }) />
                         }
                         .into_any(),
                         Err(e) => view! { <ErrorNotice title="Không tải được danh sách chờ duyệt." message=crate::components::ui::err_text(&e) /> }.into_any(),
@@ -126,12 +126,15 @@ fn DongChoGhi(cho_ghi: Vec<ChoGhi>, busy: Signal<bool>, on_ghi_lai: Callback<()>
 fn BangCho(
     items: Vec<ChoDuyetItem>,
     loc: RwSignal<Loc>,
-    nhom_dlc: RwSignal<bool>,
+    /// Khóa nhóm đang lọc (`nhom_cua`), rỗng = mọi nhóm
+    nhom: RwSignal<String>,
     chon: RwSignal<Vec<String>>,
     busy: Signal<bool>,
     on_lam: Callback<ViecLam>,
 ) -> impl IntoView {
-    let tong = items.len();
+    let lua_nhom: Vec<_> = [("bt", "Bảo trì"), ("dlc", "Dữ liệu chung"), ("nl", "Năng Lượng")]
+        .map(|(k, ten)| (k, format!("{ten} ({})", items.iter().filter(|i| nhom_cua(i) == k).count())))
+        .to_vec();
     let items = StoredValue::new(items);
     let tab = Loc::ALL
         .into_iter()
@@ -153,8 +156,8 @@ fn BangCho(
         })
         .collect_view();
     let hien = move || {
-        let (l, dlc) = (loc.get(), nhom_dlc.get());
-        items.with_value(|v| if dlc { vec![] } else { v.iter().filter(|i| l.nhan(i)).cloned().collect::<Vec<_>>() })
+        let (l, nh) = (loc.get(), nhom.get());
+        items.with_value(|v| v.iter().filter(|i| l.nhan(i) && (nh.is_empty() || nh == nhom_cua(i))).cloned().collect::<Vec<_>>())
     };
     let khoa_nut = move || busy.get() || chon.with(|c| c.is_empty());
     view! {
@@ -165,11 +168,10 @@ fn BangCho(
                     <select
                         aria-label="Nhóm"
                         class="h-8 rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-[0.8125rem] text-ui-ink"
-                        on:change=move |ev| { nhom_dlc.set(event_target_value(&ev) == "dlc"); chon.set(Vec::new()); }
+                        on:change=move |ev| { nhom.set(event_target_value(&ev)); chon.set(Vec::new()); }
                     >
-                        <option value="" selected=move || !nhom_dlc.get()>"Mọi nhóm"</option>
-                        <option value="bt">{format!("Bảo trì ({tong})")}</option>
-                        <option value="dlc" selected=move || nhom_dlc.get()>"Dữ liệu chung (0)"</option>
+                        <option value="" selected=move || nhom.with(String::is_empty)>"Mọi nhóm"</option>
+                        {lua_nhom.into_iter().map(|(k, ten)| view! { <option value=k selected=move || nhom.with(|n| n == k)>{ten}</option> }).collect_view()}
                     </select>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -210,6 +212,14 @@ fn BangCho(
     }
 }
 
+fn nhom_cua(i: &ChoDuyetItem) -> &'static str {
+    match (i.chung, i.nang_luong) {
+        (true, _) => "dlc",
+        (_, true) => "nl",
+        _ => "bt",
+    }
+}
+
 fn trong(s: &str) -> String {
     if s.is_empty() { "(trống)".to_string() } else { s.to_string() }
 }
@@ -217,6 +227,8 @@ fn trong(s: &str) -> String {
 #[component]
 fn Dong(i: ChoDuyetItem, chon: RwSignal<Vec<String>>, busy: Signal<bool>, on_lam: Callback<ViecLam>) -> impl IntoView {
     let id = StoredValue::new(i.id.clone());
+    let nguon = format!("{} · {}", i.nhom, i.nguon);
+    let xoa_gi = if i.chung { format!("xóa mục \"{}\"", i.cu) } else { format!("xóa lần bảo trì {}", i.cu) };
     let (nhan, mau) = match (i.xung_dot, i.loai) {
         (true, _) => ("Xung đột", "bg-ui-count-3-bg text-ui-count-3-ink"),
         (_, LoaiViec::Sua) => ("Sửa", "bg-ui-count-2-bg text-ui-count-2-ink"),
@@ -231,10 +243,15 @@ fn Dong(i: ChoDuyetItem, chon: RwSignal<Vec<String>>, busy: Signal<bool>, on_lam
             <span class="block">{format!("Trên Sheet: {}: {}", i.truong, trong(&i.tren_sheet))}</span>
         }
         .into_any(),
-        (LoaiViec::Xoa, false) => view! { <span>{format!("Xóa lần bảo trì {}", i.cu)}</span> }.into_any(),
+        (LoaiViec::Xoa, false) => view! { <span>{xoa_gi.replacen('x', "X", 1)}</span> }.into_any(),
         (LoaiViec::Xoa, true) => view! {
-            <span class="block">{format!("Trong app: xóa lần bảo trì {}", i.cu)}</span>
+            <span class="block">{format!("Trong app: {xoa_gi}")}</span>
             <span class="block">{format!("Trên Sheet: dòng này đã sửa · {}", trong(&i.tren_sheet))}</span>
+        }
+        .into_any(),
+        (LoaiViec::Them, _) if !i.tren_sheet.is_empty() => view! {
+            <span class="block">"Trong app: "{moi(&i.moi)}</span>
+            <span class="block">{format!("Trên Sheet: {}", i.tren_sheet)}</span>
         }
         .into_any(),
         (LoaiViec::Them, _) => view! { <span>"Dòng mới"</span> }.into_any(),
@@ -268,11 +285,11 @@ fn Dong(i: ChoDuyetItem, chon: RwSignal<Vec<String>>, busy: Signal<bool>, on_lam
             </td>
             <td class=TD><span class=format!("inline-flex h-[1.375rem] items-center whitespace-nowrap rounded-full px-2 text-[0.6875rem] font-semibold {mau}")>{nhan}</span></td>
             <td class=format!("{TD} whitespace-nowrap font-mono")>{i.ma.clone()}</td>
-            <td class=format!("{TD} text-xs max-md:hidden")>{format!("Bảo trì · {}", i.nguon)}</td>
+            <td class=format!("{TD} text-xs max-md:hidden")>{nguon.clone()}</td>
             <td class=format!("{TD} text-xs [overflow-wrap:anywhere]")>
                 {thay_doi}
                 // Điện thoại: hai cột Nguồn và Người sửa nằm dưới nội dung thay đổi
-                <span class="mt-0.5 block text-ui-muted md:hidden">{format!("Bảo trì · {}", i.nguon)}<br/>{i.nguoi_luc.clone()}</span>
+                <span class="mt-0.5 block text-ui-muted md:hidden">{nguon}<br/>{i.nguoi_luc.clone()}</span>
                 {(!i.loi.is_empty()).then(|| view! { <span class="mt-0.5 block text-ui-danger">{i.loi.clone()}</span> })}
                 {xung_dot.then(|| view! {
                     <span class="mt-1 flex flex-wrap gap-1.5">

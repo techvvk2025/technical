@@ -155,7 +155,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
                 .then(|| {
                     view! {
                         <p class="meta">
-                            "Chưa có PDF cho tiệc này. Admin quét lại từ ngày cần xem (trang Quản trị) để lưu PDF."
+                            "Chưa có PDF cho tiệc này. Admin quét lại từ ngày cần xem (trang Cài đặt) để lưu PDF."
                         </p>
                     }
                 })}
@@ -181,7 +181,7 @@ fn EventView(e: EventDetail) -> impl IntoView {
                 } else {
                     view! {
                         <p class="meta">
-                            "Chưa có PDF cho tiệc này. Admin quét lại từ ngày cần xem (trang Quản trị) để lưu PDF."
+                            "Chưa có PDF cho tiệc này. Admin quét lại từ ngày cần xem (trang Cài đặt) để lưu PDF."
                         </p>
                     }
                         .into_any()

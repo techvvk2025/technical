@@ -4,7 +4,7 @@
 use leptos::prelude::*;
 
 use crate::api::auth::setup_first_password;
-use crate::browser::hard_navigate;
+use crate::browser::{hard_navigate, sau_dang_nhap};
 use crate::components::form::TextField;
 
 /// `username` is the account being set up (read-only); `new_password` may be pre-filled from the login form.
@@ -30,7 +30,7 @@ pub fn DatMatKhauLanDau(
         Some(Ok(r)) if r.ok => {
             new_password.set(String::new());
             confirm.set(String::new());
-            hard_navigate("/");
+            hard_navigate(&sau_dang_nhap());
         }
         Some(Ok(r)) => error.set(Some(r.message)),
         Some(Err(_)) => error.set(Some("Không kết nối được máy chủ. Vui lòng thử lại.".to_string())),

@@ -117,6 +117,7 @@ async fn main() {
     }
     log!("Cấu hình bảo mật: {:?}", security::config());
     // Đồng bộ định kỳ các nguồn Google Sheet theo chu kỳ Admin đặt trong Cài đặt (không nguồn nào có lịch thì gần như không làm gì)
+    maintenance_dashboard::server::ghi_sheet::noi_nang_luong(maintenance_dashboard::nang_luong::sync::ghi_sheet);
     maintenance_dashboard::server::scheduler::spawn(pool.clone());
 
     let conf = get_configuration(None).unwrap();
@@ -187,6 +188,12 @@ async fn main() {
             axum::routing::post(maintenance_dashboard::sua_chua::http::upload_handler)
                 .layer(axum::extract::DefaultBodyLimit::max(11 * 1024 * 1024)),
         )
+        // Ảnh thiết bị: gửi (đã nén ở trình duyệt, tối đa 2 MB) và xem
+        .route(
+            "/equipment/anh",
+            axum::routing::post(maintenance_dashboard::server::anh_thiet_bi::gui_len).layer(axum::extract::DefaultBodyLimit::max(3 * 1024 * 1024)),
+        )
+        .route("/equipment/anh/{id}", get(maintenance_dashboard::server::anh_thiet_bi::xem))
         .route("/events/xuat", get(maintenance_dashboard::event_visual::http::export_handler))
         .route("/ho-so/xuat", get(maintenance_dashboard::ho_so::http::export_handler))
         .route("/nang-luong/xuat", get(maintenance_dashboard::nang_luong::http::export_handler))
@@ -197,6 +204,8 @@ async fn main() {
                 .layer(axum::extract::DefaultBodyLimit::max(11 * 1024 * 1024)),
         )
         .route("/tool/chuyen-doi/xuat", get(maintenance_dashboard::server::chuyen_doi::xuat::xuat))
+        .route("/tool/ma-qr/anh", get(maintenance_dashboard::server::ma_qr::tai::anh))
+        .route("/tool/ma-qr/tai", axum::routing::post(maintenance_dashboard::server::ma_qr::tai::tai))
         .route("/tool/du-lieu-chung/xuat", get(maintenance_dashboard::server::du_lieu_chung::xuat_file::xuat_so_sanh))
         .route("/settings/du-lieu-chung/xuat", get(maintenance_dashboard::server::du_lieu_chung::xuat_file::export_handler))
         .route("/sua-chua/xuat", get(maintenance_dashboard::sua_chua::http::export_handler))

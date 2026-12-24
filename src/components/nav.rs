@@ -12,20 +12,20 @@ pub struct Section {
 }
 
 /// Main menu. Edit labels here; do not change `href`.
+/// Ứng dụng có mục "Tổng quan" thì luôn mở Tổng quan trước (người dùng chốt 24/12/2026).
 pub const SECTIONS: [Section; 8] = [
     Section { label: "TRANG CHỦ", href: "/", admin_only: false, app: None, icon: IconKind::Home },
     Section { label: "BẢO TRÌ", href: "/bao-tri/tong-quan", admin_only: false, app: Some("maintenance"), icon: IconKind::Equipment },
     // Thẻ chính riêng (báo sửa thiết bị/cơ sở vật chất, xử lý, kết quả), trang riêng /sua-chua; tên hiển thị = hằng số SUACHUA_NAME.
     Section { label: crate::apps::SUACHUA_NAME, href: "/sua-chua/tong-quan", admin_only: false, app: Some("suachua"), icon: IconKind::Wrench },
     // LỊCH TIỆC thay cho hai mục LỊCH và BANQUET cũ: bên trong có hai thẻ Lịch Tháng (Google Sheet) và Lịch Tuần (mail BEO).
-    // Bấm LỊCH TIỆC mở Lịch tuần (người dùng chọn 20/12/2026).
-    Section { label: "LỊCH TIỆC", href: "/events/week", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
+    Section { label: "LỊCH TIỆC", href: "/events/tong-quan", admin_only: false, app: Some("events"), icon: IconKind::CalendarMonth },
     Section { label: "HỒ SƠ", href: "/ho-so/tong-quan", admin_only: false, app: Some("hoso"), icon: IconKind::Folder },
     Section { label: "NĂNG LƯỢNG", href: "/nang-luong/tong-quan", admin_only: false, app: Some("nangluong"), icon: IconKind::Energy },
     // Không có thẻ ở Trang chủ, chỉ hiện trên máy tính (xem `CHI_MAY_TINH`)
     Section { label: "TOOL HỖ TRỢ", href: "/tool/chuyen-doi", admin_only: false, app: Some("tool"), icon: IconKind::Dashboard },
-    // Quản trị = Cài đặt (phần lõi, luôn có). Mọi người thấy mục này; mục con theo vai trò (xem `sub_items_for`).
-    Section { label: "QUẢN TRỊ", href: "/settings", admin_only: false, app: None, icon: IconKind::Settings },
+    // Cài đặt (phần lõi, luôn có). Mọi người thấy mục này; mục con theo vai trò (xem `sub_items_for`).
+    Section { label: "CÀI ĐẶT", href: "/settings", admin_only: false, app: None, icon: IconKind::Settings },
 ];
 
 /// Ứng dụng chỉ dùng trên máy tính: điện thoại không hiện trên menu.
@@ -55,7 +55,7 @@ pub fn card_order(saved: &[String]) -> Vec<&'static str> {
     out
 }
 
-/// Xếp các mục chính (vị trí trong `SECTIONS`) theo thứ tự thẻ: TRANG CHỦ luôn đầu, QUẢN TRỊ luôn cuối.
+/// Xếp các mục chính (vị trí trong `SECTIONS`) theo thứ tự thẻ: TRANG CHỦ luôn đầu, CÀI ĐẶT luôn cuối.
 pub fn order_sections(mut sections: Vec<usize>, saved: &[String]) -> Vec<usize> {
     let order = card_order(saved);
     sections.sort_by_key(|i| match SECTIONS[*i].app {
@@ -71,7 +71,7 @@ pub struct SubItem {
     pub href: &'static str,
 }
 
-/// Vị trí mục QUẢN TRỊ trong `SECTIONS` (mục cuối).
+/// Vị trí mục CÀI ĐẶT trong `SECTIONS` (mục cuối).
 pub const SETTINGS_SECTION: usize = 7;
 
 /// Sub menu shown under BẢO TRÌ.
@@ -90,7 +90,7 @@ pub const SUACHUA_SUB: [SubItem; 2] = [
     SubItem { label: crate::apps::SUACHUA_NAME, href: "/sua-chua" },
 ];
 
-/// Sub menu shown under LỊCH TIỆC. Bấm LỊCH TIỆC vẫn mở Lịch tuần (người dùng chọn 20/12/2026), không mở mục đầu tiên.
+/// Sub menu shown under LỊCH TIỆC.
 pub const EVENTS_SUB: [SubItem; 4] = [
     SubItem { label: "Tổng quan", href: "/events/tong-quan" },
     SubItem { label: "Lịch tuần", href: "/events/week" },
@@ -115,8 +115,12 @@ pub const NANGLUONG_SUB: [SubItem; 6] = [
     SubItem { label: "Chỉ số điện tòa nhà", href: "/nang-luong/chi-so-dien-toa-nha" },
 ];
 
-/// Sub menu shown under TOOL HỖ TRỢ (mỗi công cụ một mục; "Tạo mã QR code" thêm sau).
-pub const TOOL_SUB: [SubItem; 1] = [SubItem { label: "Chuyển đổi dữ liệu", href: "/tool/chuyen-doi" }];
+/// Sub menu shown under TOOL HỖ TRỢ (mỗi công cụ một mục).
+pub const TOOL_SUB: [SubItem; 3] = [
+    SubItem { label: "Chuyển đổi dữ liệu", href: "/tool/chuyen-doi" },
+    SubItem { label: "Tạo mã QR code", href: "/tool/ma-qr" },
+    SubItem { label: "Lịch sử mã đã tạo", href: "/tool/lich-su-ma-qr" },
+];
 
 /// Trang Hướng dẫn vận hành nằm dưới `/ho-so`: mục "Danh sách hồ sơ" không sáng khi đang ở trang này.
 pub const HOSO_GUIDE_HREF: &str = "/ho-so/huong-dan";
@@ -127,7 +131,7 @@ pub const HOSO_OVERVIEW_HREF: &str = "/ho-so/tong-quan";
 /// (`/events` = Lịch tháng must not light up on `/events/week`).
 const EXACT_SUB_HREFS: [&str; 2] = ["/events", "/sua-chua"];
 
-/// Hàng menu con của QUẢN TRỊ cho ADMIN = các tab của trang Cài đặt. Tab được chọn theo `?tab=<khóa>` trên URL
+/// Hàng menu con của CÀI ĐẶT cho ADMIN = các tab của trang Cài đặt. Tab được chọn theo `?tab=<khóa>` trên URL
 /// nên đường dẫn mở thẳng được một tab, và menu trên máy tính lẫn thanh dưới điện thoại dùng chung danh sách này.
 pub const SETTINGS_TABS: [SubItem; 6] = [
     SubItem { label: "Tài khoản của tôi", href: "/settings?tab=account" },
@@ -138,10 +142,10 @@ pub const SETTINGS_TABS: [SubItem; 6] = [
     SubItem { label: "Cài đặt ứng dụng", href: "/settings?tab=apps" },
 ];
 
-/// Menu con của QUẢN TRỊ cho người không phải ADMIN: chỉ "Tài khoản của tôi".
+/// Menu con của CÀI ĐẶT cho người không phải ADMIN: chỉ "Tài khoản của tôi".
 pub const MEMBER_SETTINGS_TABS: [SubItem; 1] = [SubItem { label: "Tài khoản của tôi", href: "/settings?tab=account" }];
 
-/// Đường dẫn mục chính QUẢN TRỊ: ADMIN vào tab mặc định, người khác vào thẻ tài khoản.
+/// Đường dẫn mục chính CÀI ĐẶT: ADMIN vào tab mặc định, người khác vào thẻ tài khoản.
 pub fn settings_href(admin: bool) -> &'static str {
     if admin { "/settings" } else { "/settings?tab=account" }
 }
@@ -227,7 +231,7 @@ pub fn sub_items(section: Option<usize>) -> &'static [SubItem] {
     }
 }
 
-/// Như `sub_items` nhưng QUẢN TRỊ chọn danh sách theo vai trò.
+/// Như `sub_items` nhưng CÀI ĐẶT chọn danh sách theo vai trò.
 pub fn sub_items_for(section: Option<usize>, admin: bool) -> &'static [SubItem] {
     match section {
         Some(SETTINGS_SECTION) if !admin => &MEMBER_SETTINGS_TABS,
@@ -270,7 +274,9 @@ mod tests {
         for p in ["/ho-so", "/ho-so/8", "/ho-so/r12"] {
             assert_eq!(active_section(p), Some(4), "{p}");
         }
-        assert_eq!(active_section("/tool/chuyen-doi"), Some(6));
+        for p in ["/tool/chuyen-doi", "/tool/ma-qr", "/tool/lich-su-ma-qr"] {
+            assert_eq!(active_section(p), Some(6), "{p}");
+        }
         assert_eq!(active_section("/events/admin"), Some(SETTINGS_SECTION));
         assert_eq!(active_section("/settings"), Some(SETTINGS_SECTION));
         for p in ["/login", "/change-password", "/xyz", "/overview"] {
@@ -312,7 +318,7 @@ mod tests {
         assert!(!MAINTENANCE_SUB.iter().any(|s| s.href == "/import-export"), "Nhập / Xuất đã bỏ khỏi menu");
         assert_eq!(SECTIONS[1].href, "/bao-tri/tong-quan");
         assert!(!MAINTENANCE_SUB.iter().any(|s| s.href.contains("facility")), "Sửa chữa đã thành thẻ chính");
-        // QUẢN TRỊ: hàng menu con là các tab của /settings
+        // CÀI ĐẶT: hàng menu con là các tab của /settings
         assert_eq!(SECTIONS[SETTINGS_SECTION].href, "/settings");
         let admin_tabs = [
             ("Tài khoản của tôi", "/settings?tab=account"),
@@ -337,7 +343,13 @@ mod tests {
         assert_eq!(ev, [("Tổng quan", "/events/tong-quan"), ("Lịch tuần", "/events/week"), ("Lịch tháng", "/events"), ("CHECKS-CC-DC", "/events/checks-cc-dc")]);
         assert_eq!(SECTIONS[2].label, "MAINTENANCE REQUIRED");
         assert_eq!(SECTIONS[2].href, "/sua-chua/tong-quan");
-        assert_eq!(SECTIONS[3].href, "/events/week", "người dùng chọn Lịch tuần 20/12/2026");
+        // Có Tổng quan thì Tổng quan đứng đầu, menu và thẻ Trang chủ đều mở nó
+        for (i, s) in SECTIONS.iter().enumerate() {
+            if let Some(tq) = sub_items(Some(i)).iter().find(|t| t.label == "Tổng quan") {
+                assert_eq!((s.href, sub_items(Some(i))[0].href), (tq.href, tq.href), "{}", s.label);
+                assert_eq!(s.app.and_then(crate::apps::find).map(|a| a.href), Some(tq.href), "{}", s.label);
+            }
+        }
         assert_eq!(SECTIONS[3].label, "LỊCH TIỆC");
         assert_eq!(SECTIONS[4].href, "/ho-so/tong-quan");
         assert!(!SECTIONS[SETTINGS_SECTION].admin_only);

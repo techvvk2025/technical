@@ -422,10 +422,13 @@ pub async fn list(main: &PgPool, filter: &EquipmentFilter) -> Result<EquipmentRo
         rows = page_rows(pool, filter, page_size, page).await?;
     }
 
+    let ma: Vec<String> = rows.iter().map(|r| r.1.clone()).collect();
+    let mut anh = crate::server::anh_thiet_bi::cua(main, &ma).await?;
     let items = rows
         .into_iter()
         .map(|(id, code, name, group_name, type_label, location, model_code, frequency_label)| EquipmentItem {
             id: id.to_string(),
+            anh: anh.remove(&code.to_uppercase()),
             code,
             name,
             group_name,

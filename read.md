@@ -305,7 +305,7 @@ Giá trị cột `model_code` (hiển thị ở bảng, thẻ điện thoại, f
 
 ## 9. Đồng bộ Google Sheet (TASK-105)
 
-Đồng bộ là một chiều **sheet → ứng dụng** đối với các nguồn trong `sheet_sources`. Từ 23/12/2026 hai nguồn thiết bị và lịch sử bảo trì có thêm phần **ghi ngược** riêng (mục 9o); sửa chữa (lịch sử), Banquet, Năng Lượng vẫn chỉ đọc. Ngoại lệ là hai gói riêng **Hồ sơ kỹ thuật** và **Sửa chữa**, có ghi vào Sheet/Drive (cần quyền Người chỉnh sửa; xem các mục gói bên dưới). Màn hình quản lý nằm ở QUẢN TRỊ → tab **Nguồn dữ liệu**.
+Đồng bộ là một chiều **sheet → ứng dụng** đối với các nguồn trong `sheet_sources`. Từ 23/12/2026 hai nguồn thiết bị và lịch sử bảo trì có thêm phần **ghi ngược** riêng (mục 9o); sửa chữa (lịch sử), Banquet vẫn chỉ đọc; Năng Lượng ghi được từ 24/12/2026 (mục 9u). Ngoại lệ là hai gói riêng **Hồ sơ kỹ thuật** và **Sửa chữa**, có ghi vào Sheet/Drive (cần quyền Người chỉnh sửa; xem các mục gói bên dưới). Màn hình quản lý nằm ở QUẢN TRỊ → tab **Nguồn dữ liệu**.
 
 **Cấu hình**
 - Mỗi nguồn là một dòng `sheet_sources` (`kind`, `label`, `sheet_id`, `sheet_range` mặc định `A:Z` gồm cả tên tab nếu có, `header_row` mặc định 1, `is_active`; mỗi `label` và mỗi cặp `sheet_id`+`sheet_range` là duy nhất), quản lý ở Cài đặt → Nguồn dữ liệu (`src/server/sheet_sources.rs`).
@@ -606,6 +606,7 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
   - Gửi: `anh::nen::gui_het(&format!("/<thẻ>/anh?ma={}", anh::nen::tham_so(&ma)), &picks.get_untracked()).await` → (số ảnh lỗi, lời nhắn đầu). Đường dẫn server của thẻ nhận thân là ảnh, trả JSON `{"ok": bool, "message": "..."}` (mẫu: `src/sua_chua/server/http.rs`).
   - Ghép ảnh nhỏ ở chỗ khác: `let pt = PhongTo::new();` + `<AnhNho pt i src ten />` cho từng ảnh + một `<AnhPhongTo pt anh=signal_danh_sach />`.
   - Gói có test canh ranh giới thì thêm `components::anh` vào danh sách trắng.
+- **Danh sách thiết bị (24/12/2026, nhánh `thiet-bi-anh`):** ảnh lưu ở bảng `anh_thiet_bi` (database chính, nối bằng mã thiết bị, không cột Sheet). `POST /equipment/anh?ma=…`, `GET /equipment/anh/:id` (`src/server/anh_thiet_bi.rs`); `nen::pick_co` nén theo cạnh tự chọn. Rê chuột cả dòng dùng khung riêng `thiet_bi/xem_nhanh.rs` (không dùng `PhongTo`, vì `PhongTo` che cả màn hình nên không bấm được dòng).
 - **Cargo.toml:** `web-sys` thêm tính năng `MediaQueryList` (không thêm thư viện).
 - **Test:** `components::anh::nen::tests::tham_so_ma_hoa_ky_tu_dac_biet`. Hành vi kiểm bằng Playwright (Chromium 1366×860 và giả lập iPhone 13), ảnh giả tạo bằng script.
 - **Điểm tự chọn (12, chờ người dùng duyệt):**
@@ -649,6 +650,32 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
 - **So sánh** (`so_sanh.rs`): FULL JOIN theo mã, bọc `OFFSET 0`. Đừng bỏ `OFFSET 0`: nguồn vừa đồng bộ chưa có thống kê, PostgreSQL ghép lồng từng dòng, 50.000 dòng chạy quá 8 phút (có `OFFSET 0`: 0,6 giây).
 - Giao diện và hàm máy chủ ở `src/tool/` (ứng dụng `tool`, quyền `tool.dlc`, `tool.dlc_sync`), phần xử lý ở `src/server/du_lieu_chung/`.
 - Đo tốc độ: `DLC_SO_DONG=300000 cargo test … do_toc_do -- --ignored --nocapture`.
+
+## 9t. Dữ liệu chung: nguồn Hai chiều (migration 0053, 24/12/2026)
+
+- **Bật:** `dlc_nguon.hai_chieu`. Mọi lệnh sửa đi qua `du_lieu_chung/sua.rs`; giao diện: `src/tool/giao_dien/sua_muc.rs` (form dùng chung), `ma_trung.rs`, `lich_su.rs`.
+- **Hàng chờ** dùng chung bảng `sheet_cho_ghi` với Bảo trì, `kind = 'common_data'`, `khoa = "<nguồn>|<cột>|<mã>"` (cột trống khi thêm, xóa). `dlc_muc` có thể ở database khác nên hàng chờ không JOIN với nó: đọc danh sách mã đang chờ trước rồi đưa vào câu hỏi (`muc.rs`).
+- **Ghi lên Sheet** (`du_lieu_chung/ghi.rs`, gọi từ `ghi_sheet/`): đọc lại cả tab, tìm dòng theo mã, so với giá trị cũ; khác thì Xung đột. Ô công thức, mã lặp trên Sheet: không ghi, báo lý do. Số và ngày so bằng giá trị gốc (`NoiDung.so`), không so chữ hiển thị.
+- **Đồng bộ vào** không động tới mục đang chờ ghi (`dong_bo.rs` thay dòng của nó trong bảng tạm bằng nội dung trong app). Bỏ bước này thì sửa trong app mất ngay ở lượt đồng bộ sau.
+- **Đổi ID Hạng mục:** cùng một `dlc_muc.id` nên lịch sử giữ nguyên; các việc còn chờ được chuyển sang mã mới sau khi Sheet nhận mã mới.
+- **Trang cuối danh sách lớn:** `muc.rs` chọn 50 mã trước rồi mới dựng nội dung. Dựng nội dung trong cùng câu có OFFSET thì trang cuối của 1.000.000 mục mất 12,5 giây (nay 4,6 giây, máy thử).
+
+## 9u. Năng Lượng: nhập, sửa số liệu trong app (migration 0054, 24/12/2026)
+
+- Form → `src/nang_luong/server/nhap.rs` (kiểm) → hàng chờ `sheet_cho_ghi` (`kind` = loại nguồn, `ma` = yyyy-mm-dd, `khoa` = `cot::ONhap::khoa`) → `ghi.rs` ghi Sheet, đọc lại, rồi lưu bản vừa đọc vào `nang_luong_ngay`. Form không ghi thẳng vào `nang_luong_ngay`.
+- `ghi_sheet` ở khối nền không gọi lên khối thẻ được: `main.rs` nối bằng `ghi_sheet::noi_nang_luong(nang_luong::sync::ghi_sheet)`. Quên nối thì hàng chờ báo "máy chủ chưa sẵn sàng".
+- Thêm ô nhập: sửa `nhap` / `nhap_them` trong `cot.rs`. Thêm loại nguồn: mở CHECK `sheet_cho_ghi_kind_check` bằng migration mới.
+- Test: `src/nang_luong/server/ghi_tests.rs` (Sheet giả có công thức, Postgres thật).
+
+## 9r. Tạo mã QR code và quét mã (migration 0051, 24/12/2026, nhánh `tool-qr`)
+
+- **Bảng** (nhóm Hệ thống, database chính): `qr_mau` (mẫu) · `qr_ban` (mỗi lần lưu / xóa / khôi phục một bản, giữ toàn bộ cài đặt) · `qr_ma` (bản chụp mã, tên, cột lọc) · `qr_quet` (lịch sử quét) · `qr_in` (lịch sử in, tải).
+- **Lõi** `src/server/ma_qr/` (`khoi_the`): `ve.rs` tạo mã, PNG, SVG và đọc lại · `chu.rs` vẽ chữ bằng nét · `trang.rs` xếp tem, trang in, PDF · `tai.rs` hai đường dẫn `/tool/ma-qr/anh`, `/tool/ma-qr/tai` · `mau.rs` kiểm nguồn, lưu mẫu · `lich_su.rs`.
+- **Đọc lại** (`Ma::doc_lai`): dựng điểm in ở 203 dpi, phóng 3 lần như camera chụp rồi mới giải mã. Đừng đọc thẳng ảnh 203 dpi: tem 30 mm bị báo hỏng oan 200/200 mã (test `co_tem_nao_tu_20_mm_cung_doc_lai_duoc`).
+- **Quét** `/q/<mẫu>?m=<mã>`: `src/pages/quet_qr.rs`, `src/api/quet_qr.rs`, `src/server/quet_qr.rs`. Người quét không cần quyền Tool hỗ trợ; form hiện theo quyền của người quét. Chưa đăng nhập thì tới `/login?next=…`; `duong_quet` (`src/browser.rs`) chỉ nhận đường dẫn `/q/…`.
+- **Thêm form có sẵn:** thêm vào `FORM` ở `src/api/quet_qr.rs` và đường dẫn ở `src/server/quet_qr.rs`.
+- **RAM khi dựng bản chính thức** (đo 24/12/2026, phần máy chủ, `CARGO_BUILD_JOBS=1`): `khoi_the` cao nhất 3.475 MB (trước 2.967 MB), `khoi_nen` 2.188 MB (trước 1.969 MB). Dưới mức 4 GB nhưng sát ngưỡng 3,5 GB phải tách khối (`docs/quy-trinh-repo.md` mục 5.1): phần lớn tiếp theo của Tool hỗ trợ (Form tự tạo) nên tách khối trước. Đo lại trọn bộ sau khi ghép Dữ liệu chung hai chiều, mã QR, nhập Năng Lượng (24/12/2026, giới hạn cứng 4 GB, 40 phút, không bị dừng vì thiếu RAM): `khoi_the` 3.484 MB, khối Ứng dụng 2.395 MB, `khoi_nen` 2.065 MB, phần giao diện cao nhất 1.833 MB. **Tách `khoi_the` trước khi thêm phần lớn tiếp theo.**
+- **Khi merge với nhánh `xem-thu`:** khai báo các hàm `tool_qr_*`, `quet_qr` trong `DOC` / `GHI` của `src/server/auth/xem_thu.rs`; quét khi đang xem thử không được ghi lịch sử.
 
 ## 10. Chạy test
 

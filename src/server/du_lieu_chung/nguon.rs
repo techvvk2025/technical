@@ -180,6 +180,7 @@ pub async fn dang_luu(pool: &PgPool, id: &str) -> Result<Option<NguonInput>, sql
         tab: range_tab(&src.sheet_range).unwrap_or_default(),
         hang_tieu_de: src.header_row,
         tu_dong_bo: phut.unwrap_or(0),
+        hai_chieu: super::sua::hai_chieu(pool, uid).await?,
         ghep,
     }))
 }
@@ -204,6 +205,12 @@ pub async fn luu(pool: &PgPool, actor: Uuid, n: &NguonInput) -> Result<MutationR
     if !thieu.is_empty() {
         return loi(format!("Chưa ghép đủ cột: {}", thieu.join(", ")));
     }
+    if let Ok(id) = Uuid::parse_str(&n.id) {
+        let cho = if n.hai_chieu { 0 } else { super::sua::con_cho(pool, id).await? };
+        if cho > 0 {
+            return loi(format!("Nguồn này còn {cho} thay đổi chờ ghi lên Google Sheet. Duyệt hoặc bỏ hết ở Chờ duyệt ghi Sheet rồi mới đổi về Chỉ đọc."));
+        }
+    }
     let input = SheetSourceInput {
         kind: KIND.into(),
         label: n.ten.clone(),
@@ -226,10 +233,11 @@ pub async fn luu(pool: &PgPool, actor: Uuid, n: &NguonInput) -> Result<MutationR
         Err(SourceError::Invalid(m)) => return loi(m),
         Err(SourceError::Db(e)) => return Err(e),
     };
-    sqlx::query("INSERT INTO dlc_nguon (source_id, danh_sach_id, ghep) VALUES ($1, $2, $3) ON CONFLICT (source_id) DO UPDATE SET ghep = EXCLUDED.ghep")
+    sqlx::query("INSERT INTO dlc_nguon (source_id, danh_sach_id, ghep, hai_chieu) VALUES ($1, $2, $3, $4) ON CONFLICT (source_id) DO UPDATE SET ghep = EXCLUDED.ghep, hai_chieu = EXCLUDED.hai_chieu")
         .bind(id)
         .bind(s.h.id)
         .bind(Json(&ghep))
+        .bind(n.hai_chieu)
         .execute(&mut *tx)
         .await?;
     sqlx::query("UPDATE sheet_sources SET sync_interval_minutes = $2 WHERE id = $1").bind(id).bind(phut).execute(&mut *tx).await?;

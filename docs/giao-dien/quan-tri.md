@@ -1,4 +1,6 @@
-# Giao diện Quản trị (đang chốt từng màn hình)
+# Giao diện Cài đặt (trước 24/12/2026 tên là Quản trị)
+
+> 🔒 **CHỐT (24/12/2026):** "đổI TÊN THẺ quẢN TRỊ THÀNH CÀI đặt". Menu và mọi câu chỉ đường trong app ghi **CÀI ĐẶT**. Vai trò "Người quản trị" giữ nguyên. Chữ "Quản trị" còn lại dưới đây chỉ mục này.
 
 Tài liệu này ghi lại giao diện các màn hình Quản trị đã chốt trên bản vẽ (canvas).
 **Giao diện đã chốt từng màn hình.** Đối chiếu code ngày 19/12/2026 (chi tiết: `docs/bao-cao-so-sanh-code.md`): đã có code theo bản mẫu cho Người dùng, Bộ phận, Nhật ký thay đổi, Nguồn dữ liệu, Cài đặt ứng dụng (ngoại lệ, xem thử), Tài khoản của tôi, tab Cài đặt mục A, B, E (TASK-139, 144, 150, 176, 177, 178, 214, 215→218); mục C. Database và mục D. Cài đặt database cho dữ liệu (đợt 2: hiện nhóm, đổi tên) đang viết trên nhánh `quan-tri-database`, chưa vào main; luồng Chuyển dữ liệu của mục D (đợt 3–4) có code trên nhánh `chuyen-du-lieu`, chờ duyệt. Chưa có code: Dữ liệu chung (TASK-199), Ghi lên sheet / Chờ duyệt ghi Sheet, ô Năng Lượng. Khi viết code cho phần nào phải hỏi kỹ phần đó, và mỗi phần code phải được duyệt trước.
@@ -135,7 +137,7 @@ Quyết định khi viết code (phải hỏi kỹ trước khi làm):
 
 #### Ô Năng Lượng (đã chốt)
 
-2 khung: `NguonDuLieu_NangLuong`, `NguonDuLieu_NangLuong_MoRong`. Nội dung (5 file Google Sheet, Điều kiện kiểm tra 1–3, Ngưỡng từng số đo) ghi ở `nang-luong.md`, mục "Quản trị › Nguồn dữ liệu › Năng Lượng". App chỉ đọc, không ghi ngược.
+2 khung: `NguonDuLieu_NangLuong`, `NguonDuLieu_NangLuong_MoRong`. Nội dung (5 file Google Sheet, Điều kiện kiểm tra 1–3, Ngưỡng từng số đo) ghi ở `nang-luong.md`, mục "Cài đặt › Nguồn dữ liệu › Năng Lượng". Từ 24/12/2026 có ghi ngược số nhập trong app (`nang-luong.md`).
 
 #### Ô Dữ liệu chung (đã chốt)
 
@@ -171,8 +173,18 @@ Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh d�
 - **Code, chia 3 đợt:**
   - **Đợt 1 (23/12/2026, đã có):** Tạo danh sách / Cột · Thêm nguồn, Sửa nguồn 3 bước · đồng bộ Sheet → app (bấm hoặc tự động) · Xem mục (tìm, lọc, tình trạng, 50 mục một trang) · Xuất Excel / CSV · đếm mã trùng. Kiến trúc: `read.md` mục 9p.
   - **Đợt 2, phần 1 (23/12/2026, nhánh `dlc-dot2`, chờ người dùng xem ảnh; đặt ở Tool hỗ trợ, xem `tool-ho-tro.md`):** So sánh nguồn · Lịch sử (các lần có thay đổi, xem từng lần, lịch sử một mục). Kiến trúc: `read.md` mục 9q.
-  - **Đợt 2, phần 2 (chưa làm, chờ người dùng chốt cách chạy):** Xử lý mã trùng · Trả về trước lần này · Khôi phục bản này. Lý do phải hỏi: nguồn đang Chỉ đọc nên lần đồng bộ sau sẽ ghi đè bản vừa khôi phục hoặc vừa chọn.
-  - **Đợt 3 (chưa làm):** Hai chiều, Thêm / sửa mục, ghi ngược Sheet qua Chờ duyệt (tình trạng "Chờ ghi").
+  - **Đợt 2 phần 2 và đợt 3 (24/12/2026, nhánh `dlc-hoan-thanh`, chờ người dùng xem ảnh; người dùng: "thực hiện luôn dữ liệu chung để chuẩn bị cho đợt đổi ID và tên thiết bị. ưu tiên hoàn thành"):** nguồn Hai chiều · Thêm / Sửa / Xóa mục · ghi ngược Sheet qua Chờ duyệt (tình trạng "Chờ ghi") · Mã trùng, Khôi phục bản này, Trả về trước lần này (ở Tool hỗ trợ). Kiến trúc: `read.md` mục 9t.
+- **Điểm tự chọn đợt 2 phần 2 và đợt 3 (chờ người dùng duyệt):**
+  1. Chỉ nguồn **Hai chiều** mới thêm, sửa, xóa, khôi phục được trong app. Nguồn Chỉ đọc: nút mờ hoặc câu báo sửa trên Google Sheet rồi đồng bộ lại.
+  2. Thêm mục: có ngay trong app, app tự ghi thành dòng cuối của Sheet, không cần duyệt (theo E4).
+  3. Sửa mục: thấy ngay trong app, mỗi cột đổi là một dòng ở Chờ duyệt. Xóa mục: vẫn dùng được tới khi duyệt; duyệt xong dòng trên Sheet mới mất và mục thành "Ngừng".
+  4. Đồng bộ không ghi đè mục đang chờ duyệt. Đang chờ thì tình trạng hiện "Chờ ghi" (ưu tiên hơn "Trùng mã", "Ngừng").
+  5. Chỉ sửa được cột có ghép với Sheet.
+  6. Sửa được cả ID Hạng mục, lịch sử của mục giữ nguyên. ID mới không được trùng mục khác của nguồn đó và không có dấu `|`.
+  7. Khôi phục không đổi ID Hạng mục. "Trả về trước lần này" chỉ động tới mục đổi trong lần đó, tối đa 500 mục; lần đầu đọc nguồn thì không trả về được (trước đó trống, trả về là xóa cả Sheet); thay đổi sau đó của các mục này cũng trở về theo.
+  8. "Đồng bộ theo bản này" chép các cột hai nguồn cùng ghép sang nguồn Hai chiều khác; mã vẫn có ở cả hai nguồn, hiện "Giống hệt nhau".
+  9. Không ghi vào tab quá 30.000 dòng. Còn việc chờ ghi thì không đổi nguồn về Chỉ đọc.
+  10. Quyền mới ở Cài đặt ứng dụng › Tool hỗ trợ: "Sửa dữ liệu chung" (mã trùng, khôi phục), ban đầu chỉ Admin. Thêm / Sửa / Xóa ở Xem mục và duyệt ghi Sheet: chỉ Admin.
 - **Điểm tự chọn đợt 2, phần 1 (chờ người dùng duyệt):**
   1. So sánh nguồn chỉ so hai nguồn trong app, mục đang dùng. Bản vẽ còn có "Database" và "Google Sheet hiện tại": so app với Sheet đã có ở nút Kiểm tra dữ liệu nên không làm thêm.
   2. Lần đồng bộ không có gì đổi thì không ghi vào Lịch sử (bản vẽ có dòng toàn số 0).
@@ -183,7 +195,7 @@ Bảng dùng chung để tìm kiếm, lọc, đồng bộ, sao lưu, so sánh d�
   7. Mục có trước khi cập nhật bản này không có bản cũ, chỉ có dòng "Tạo mục".
   8. Bản cũ hiện giữ mãi, chưa tự xóa (đo thử: 50.000 bản cũ khoảng 15 MB).
 - **Điểm tự chọn đợt 1 (chờ người dùng duyệt):**
-  1. Nút giữ như các ô khác: Kiểm tra dữ liệu, Đồng bộ app, ⋯ (bản vẽ ghi "Đồng bộ ngay"). "Hai chiều" hiện mờ, ghi "chưa có". Nút của đợt 2, 3 chưa hiện.
+  1. Nút giữ như các ô khác: Kiểm tra dữ liệu, Đồng bộ app, ⋯ (bản vẽ ghi "Đồng bộ ngay").
   2. Cả ô Dữ liệu chung chỉ Admin thấy và dùng.
   3. Thiếu ID Hạng mục hoặc Tên hạng mục: bỏ qua dòng đó. Trùng mã trong cùng một Sheet: giữ dòng đầu, dòng sau báo lỗi. Sai ngày / số: vẫn ghi dòng, để trống ô đó.
   4. Cột đã ghép mà Sheet không còn: dừng đồng bộ, giữ dữ liệu cũ.
@@ -303,7 +315,7 @@ Nguồn dữ liệu là màn hình thao tác trên máy tính. **Không vẽ b�
 
 ### Cài đặt ứng dụng (`/settings?tab=apps`) — đã chốt
 
-7 khung: `UngDung` (ô Bảo trì), `UngDung_SuaChua` (ô MAINTENANCE REQUIRED), `UngDung_LichTiec` (ô Lịch tiệc), `UngDung_HoSo` (ô Hồ sơ, ứng dụng đang tắt), `UngDung_NangLuong` (ô Năng Lượng: Tổng quan, 5 trang dữ liệu, Xuất file; không có dòng Thêm/Sửa vì app chỉ đọc), `UngDung_NgoaiLe` (cửa sổ Ngoại lệ), `UngDung_XemThu` (Xem thử như… + chọn bộ phận).
+7 khung: `UngDung` (ô Bảo trì), `UngDung_SuaChua` (ô MAINTENANCE REQUIRED), `UngDung_LichTiec` (ô Lịch tiệc), `UngDung_HoSo` (ô Hồ sơ, ứng dụng đang tắt), `UngDung_NangLuong` (ô Năng Lượng: Tổng quan, 5 trang dữ liệu, Xuất file; thêm dòng "Nhập, sửa số liệu" 24/12/2026), `UngDung_NgoaiLe` (cửa sổ Ngoại lệ), `UngDung_XemThu` (Xem thử như… + chọn bộ phận).
 
 - **Tiêu đề "Cài đặt ứng dụng"**, cùng hàng có "Xem thử như…". Tên mục trên menu Quản trị cũng đổi thành "Cài đặt ứng dụng".
 - **5 ô theo 5 ứng dụng chính:** Bảo trì · MAINTENANCE REQUIRED · Lịch tiệc · Hồ sơ · Năng Lượng, mỗi ô ghi "Đang bật / Đang tắt" sau tên.
@@ -379,10 +391,12 @@ Cập nhật 16/12/2026 (F10):
 
 > 🔒 **CHỐT ý (23/12/2026):** "khi có thay đổi thì hiện bong bóng thông báo cho từng thẻ và từng tài khoản được chỉ định"; "bong bóng làm song song" · `src/api/bong_bong.rs`, `src/server/bong_bong.rs`, `src/components/bong_bong.rs`, `cai_dat_ung_dung/nguoi_nhan.rs`, migration 0048
 
+> 🔒 **CHỐT (24/12/2026):** "luôn tạo bong bóng thông báo. áp dụng cho 2 app". Làm tính năng mới thì làm luôn hai việc: dữ liệu mới sinh ra phải được đếm ở `bong_bong` của ứng dụng đó, và thêm một dòng vào `bong_bong_tin` trong migration để báo tính năng mới (chỉ gắn được vào ứng dụng có thẻ).
+
 - Số đỏ ở thẻ Trang chủ và menu (máy tính, điện thoại); điện thoại có chấm đỏ trên nút mở menu. Trên 99 ghi "99+".
-- Admin chọn người nhận: Quản trị › Cài đặt ứng dụng › từng ứng dụng › **Thông báo**. Chưa chọn thì không ai nhận. Người không có quyền xem ứng dụng thì không có số.
+- Admin chọn người nhận: Cài đặt › Cài đặt ứng dụng › từng ứng dụng › **Thông báo**. Chưa chọn thì không ai nhận. Người không có quyền xem ứng dụng thì không có số.
 - **Điểm tự chọn (chờ duyệt):**
-  - Đếm: Bảo trì = lần bảo trì mới (nhập tay và từ Google Sheet); MAINTENANCE REQUIRED = số phiếu mới hoặc đổi trạng thái mà người đó được xem, không đếm ảnh và ghi chú; Lịch tiệc = phiếu BEO mới hoặc bản sửa của tiệc từ hôm nay; Hồ sơ = file, hạng mục mới; Năng Lượng = nguồn bắt đầu đồng bộ lỗi.
+  - Đếm: Bảo trì = lần bảo trì mới (nhập tay và từ Google Sheet) + số thiết bị được thêm, sửa, ẩn, đổi ảnh (24/12/2026); tính năng mới của ứng dụng cũng đếm, mở ứng dụng thì hiện câu báo một lần; MAINTENANCE REQUIRED = số phiếu mới hoặc đổi trạng thái mà người đó được xem, không đếm ảnh và ghi chú; Lịch tiệc = phiếu BEO mới hoặc bản sửa của tiệc từ hôm nay; Hồ sơ = file, hạng mục mới; Năng Lượng = nguồn bắt đầu đồng bộ lỗi.
   - Mở ứng dụng là hết số của ứng dụng đó. Việc do chính mình làm không đếm (Lịch tiệc và Năng Lượng không ghi ai làm nên ai cũng thấy).
   - Người mới được chọn đếm từ lúc được chọn.
   - Số cập nhật khi chuyển trang hoặc quay lại tab, không tự nhảy khi để yên.

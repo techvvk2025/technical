@@ -191,7 +191,7 @@ fn SideNav(logout_action: Action<(), Result<(), ServerFnError>>) -> impl IntoVie
                                 } else {
                                     "font-semibold text-ui-ink-2 hover:bg-ui-chip-soft hover:text-ui-ink"
                                 };
-                                // Sub items of the open section (QUẢN TRỊ sub items depend on role)
+                                // Sub items of the open section (CÀI ĐẶT sub items depend on role)
                                 let subs = if open {
                                     let items = sub_items_for(current, admin);
                                     let links = items
@@ -308,7 +308,7 @@ fn BottomNav() -> impl IntoView {
                             Some(i) => (SECTIONS[i].label, SECTIONS[i].icon),
                             None => ("ỨNG DỤNG", IconKind::Apps),
                         };
-                        // Mục con của ứng dụng đang mở (QUẢN TRỊ: theo vai trò)
+                        // Mục con của ứng dụng đang mở (CÀI ĐẶT: theo vai trò)
                         let subs = sub_items_for(current, admin);
                         let tabs = subs
                             .iter()

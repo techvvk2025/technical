@@ -17,6 +17,7 @@ pub mod monthly;
 pub mod mua;
 pub mod period;
 pub mod plan;
+pub mod quet_qr;
 pub mod repair_history;
 pub mod settings;
 pub mod sheet_sources;

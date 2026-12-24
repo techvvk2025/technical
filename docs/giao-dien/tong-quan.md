@@ -67,7 +67,7 @@ Quy tắc chung cho mọi ứng dụng, chuyển hết sang [`tieu-chuan-thiet-k
 
 - **Menu dọc bên trái (dùng chung mọi màn hình máy tính, khung `Nav`)** — chốt 15/12/2026 (phương án C). Không dùng thanh menu ngang như code hiện tại.
   1. **Đầu cột:** logo tròn chấm giữa + "TECH // VẬN HÀNH" (thay cho "KT · Kỹ thuật · Quản lý vận hành").
-  2. **Giữa:** các mục menu (TRANG CHỦ, BẢO TRÌ, MAINTENANCE REQUIRED, LỊCH TIỆC, HỒ SƠ, NĂNG LƯỢNG, QUẢN TRỊ) và mục con của mục đang mở.
+  2. **Giữa:** các mục menu (TRANG CHỦ, BẢO TRÌ, MAINTENANCE REQUIRED, LỊCH TIỆC, HỒ SƠ, NĂNG LƯỢNG, CÀI ĐẶT) và mục con của mục đang mở.
   3. **Cuối cột:** chấm xanh + tên người đăng nhập (**luôn hiện đủ**, tên dài thì xuống dòng, không cắt; bấm vào tên mở "Tài khoản của tôi"), nút "Đăng xuất" ngay dưới tên.
   - Khi viết code: cột menu cao bằng màn hình và đứng yên khi cuộn trang, để phần tên + Đăng xuất luôn ở đáy màn hình. Menu dài hơn màn hình thì phần mục menu cuộn riêng, không che phần tên.
   - Không có đồng hồ và dòng "// BẢO TRÌ & SỰ KIỆN" như code hiện tại.
@@ -149,7 +149,7 @@ Quy tắc chung cho mọi ứng dụng, chuyển hết sang [`tieu-chuan-thiet-k
     1. ~~Lịch tiệc, ô "Tháng N": kỳ hiện tại đếm từ hôm nay đến hết kỳ~~ → người dùng đổi 23/12/2026: mọi số của Tổng quan Lịch tiệc theo kỳ đang chọn, xem mục 4 "Lịch tiệc".
     2. Hồ sơ, bảng Cần gia hạn: kỳ hiện tại hiện mọi hồ sơ hết hạn + sắp hết hạn (khớp 2 ô số); chọn kỳ khác thì hiện hồ sơ có ngày hết hạn trong kỳ đó.
     3. Bấm "Xem cả N …" thì mở rộng tại chỗ, tối đa 300 dòng; nhiều hơn thì ghi "Còn N … khác".
-    4. Bấm LỊCH TIỆC vẫn mở Lịch tuần (anh chọn 20/12/2026, sau T16); MAINTENANCE REQUIRED và Hồ sơ mở Tổng quan.
+    4. ~~Bấm LỊCH TIỆC vẫn mở Lịch tuần~~ → 🔒 người dùng chốt 24/12/2026: ứng dụng nào có Tổng quan thì luôn mở Tổng quan trước, kể cả Lịch tiệc.
     5. Bấm tên tiệc mở Chi tiết tiệc (nếu có BEO), bấm tên hồ sơ mở Chi tiết hồ sơ; dòng phiếu sửa chữa chưa có link.
 
 > 🔒 **CHỐT Tổng quan MAINTENANCE REQUIRED, Lịch tiệc, Hồ sơ (23/12/2026):** 1a 2a 3a; bảng 5 dòng luôn ghi tổng số thật ở tiêu đề và ở nút "Xem cả N …" · khung chung `src/components/ui/tong_quan.rs`; số liệu `src/{sua_chua,event_visual,ho_so}/server/tong_quan.rs`; trang `src/{sua_chua,event_visual,ho_so}/giao_dien/tong_quan.rs`, commit 15eaaaa

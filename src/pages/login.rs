@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 
 use crate::api::auth::login;
-use crate::browser::hard_navigate;
+use crate::browser::{hard_navigate, sau_dang_nhap};
 use crate::components::auth_shell::AuthShell;
 use crate::components::dat_mat_khau_lan_dau::DatMatKhauLanDau;
 use crate::components::form::TextField;
@@ -23,7 +23,11 @@ pub fn LoginPage() -> impl IntoView {
     // Phản ứng với kết quả đăng nhập (chỉ chạy phía trình duyệt)
     Effect::new(move |_| match login_action.value().get() {
         Some(Ok(r)) if r.ok => {
-            hard_navigate(if r.must_change_password { "/change-password" } else { "/" });
+            if r.must_change_password {
+                hard_navigate("/change-password");
+            } else {
+                hard_navigate(&sau_dang_nhap());
+            }
         }
         Some(Ok(r)) if r.needs_password_setup => {
             // Keep what was typed in the password box as the first new password

@@ -344,7 +344,7 @@ mod tests {
     fn gia() -> Gia {
         let chu = luoi(&[&["TÊN", "SL", "TỔNG"], &["Quạt", "2", "4"], &["Đèn", "3", "6"], &["Tủ", "", "0"]]);
         let cong_thuc = luoi(&[&["", "", ""], &["", "", "=B2*2"], &["", "", "=B3*2"], &["", "", "=B4*2"]]);
-        Gia { nd: Mutex::new(NoiDung { chu, cong_thuc }), hong: None }
+        Gia { nd: Mutex::new(NoiDung { chu, cong_thuc, ..Default::default() }), hong: None }
     }
     fn sua(stt: i32, dong: usize, cot: usize, truoc: &str, sau: &str, khoa: &str) -> Viec {
         Viec { stt, d: Doi { nguon: Uuid::nil(), dong, cot: Some(cot), ten_dong: String::new(), ten_cot: String::new(), truoc: truoc.into(), sau: sau.into(), ca_dong: vec![], do_dau: String::new(), khoa: vec![(0, khoa.into())] } }

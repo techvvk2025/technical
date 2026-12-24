@@ -48,6 +48,8 @@ pub struct FileNangLuong {
     pub so: &'static [Cot],
     /// Các cột chỉ số đồng hồ người dùng tự gõ: còn trống hết = dòng chưa nhập (bỏ qua, không báo lỗi)
     pub nhap: &'static [usize],
+    /// Cột số gõ tay thêm, không bắt buộc (form Thêm ngày / Sửa)
+    pub nhap_them: &'static [usize],
     /// Cột tiêu thụ chính (ô số, biểu đồ, thẻ Trang chủ)
     pub tong: usize,
     /// Cột tiền chính, nếu có
@@ -78,6 +80,7 @@ pub const FILES: [FileNangLuong; 4] = [
             luong("SỐ LINE SẢNH", "Số line sảnh"),
         ],
         nhap: &[0, 1, 2],
+        nhap_them: &[11],
         tong: 6,
         tien: Some(10),
         don_vi: "Kw",
@@ -95,6 +98,7 @@ pub const FILES: [FileNangLuong; 4] = [
             tien("THÀNH TIỀN", "Thành tiền"),
         ],
         nhap: &[0],
+        nhap_them: &[],
         tong: 1,
         tien: Some(3),
         don_vi: "m³",
@@ -115,6 +119,7 @@ pub const FILES: [FileNangLuong; 4] = [
             luong("TỔNG W-CAFE (Kw)", "Tổng W-Cafe (Kw)"),
         ],
         nhap: &[0, 2, 4],
+        nhap_them: &[],
         tong: 6,
         tien: None,
         don_vi: "Kw",
@@ -127,6 +132,7 @@ pub const FILES: [FileNangLuong; 4] = [
         co_su_kien: false,
         so: &[luong("CHỈ SỐ MỚI", "Chỉ số mới"), luong("TỔNG/M3", "Tổng/m3")],
         nhap: &[0],
+        nhap_them: &[],
         tong: 1,
         tien: None,
         don_vi: "m³",
@@ -164,6 +170,32 @@ impl FileNangLuong {
         v.push((COT_NGUOI_NHAP, true));
         v
     }
+
+    /// Các ô người dùng nhập trong app, đúng thứ tự trên form.
+    pub fn o_nhap(&self) -> Vec<ONhap> {
+        let so = |k: &usize, bat_buoc| ONhap { khoa: format!("so{k}"), so: Some(*k), sheet: self.so[*k].sheet, ten: self.so[*k].ten, bat_buoc };
+        let mut v: Vec<ONhap> = self.nhap.iter().map(|k| so(k, true)).collect();
+        if self.co_su_kien {
+            v.push(ONhap { khoa: "su_kien".into(), so: None, sheet: COT_SU_KIEN, ten: "Sự kiện", bat_buoc: false });
+        }
+        v.extend(self.nhap_them.iter().map(|k| so(k, false)));
+        v
+    }
+}
+
+/// Một ô nhập tay. `khoa` = `so<vị trí cột>` hoặc `su_kien`, cũng là khóa trong hàng chờ ghi Sheet (KHÔNG đổi).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ONhap {
+    pub khoa: String,
+    pub so: Option<usize>,
+    pub sheet: &'static str,
+    pub ten: &'static str,
+    pub bat_buoc: bool,
+}
+
+/// Tên hiện của một ô trong hàng chờ ghi Sheet.
+pub fn ten_o(kind: &str, khoa: &str) -> &'static str {
+    theo_kind(kind).and_then(|f| f.o_nhap().into_iter().find(|o| o.khoa == khoa)).map_or("Nội dung", |o| o.ten)
 }
 
 /// Cột Sheet phải có của một loại nguồn (rỗng nếu không phải Năng Lượng).

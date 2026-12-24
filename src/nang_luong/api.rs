@@ -1,11 +1,14 @@
 //! Kiểu dữ liệu và hàm server của Năng Lượng. Mỗi trang số liệu một hàm riêng để công tắc tính năng chặn đúng từng trang.
 
+use std::collections::BTreeMap;
+
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "ssr")]
 pub use crate::nang_luong::server::dong_bo::bong_bong;
 
+use crate::api::equipment::MutationResult;
 use crate::api::sheet_sync::SyncPreview;
 
 /// So với kỳ trước hoặc cùng kỳ năm trước.
@@ -84,6 +87,44 @@ pub struct SoLieu {
     pub ky: String,
     /// Mới nhất trên cùng
     pub ngay: Vec<Ngay>,
+    /// Nhập, sửa được trong app: có đúng một nguồn loại này đang bật
+    pub nhap: bool,
+    /// Hôm nay theo giờ Việt Nam, yyyy-mm-dd
+    pub hom_nay: String,
+    /// Số liệu đã nhập hoặc sửa trong app, chưa lên Sheet
+    pub cho: Vec<DongCho>,
+}
+
+/// Một việc đang chờ ghi lên Google Sheet.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DongCho {
+    pub id: String,
+    /// "24/12/2026"
+    pub ngay: String,
+    /// Ngày mới (tự ghi); không thì là sửa (chờ duyệt)
+    pub moi: bool,
+    pub xung_dot: bool,
+    /// "Chỉ số mới: 3.379" hoặc "Chỉ số mới: 3.379 → 3.380"
+    pub noi_dung: String,
+    pub loi: String,
+}
+
+/// Form Thêm ngày / Sửa: giá trị các ô theo khóa `cot::ONhap::khoa`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NhapNgay {
+    /// `FileNangLuong::slug`
+    pub loai: String,
+    /// yyyy-mm-dd
+    pub ngay: String,
+    pub sua: bool,
+    pub o: BTreeMap<String, String>,
+}
+
+/// Số liệu ngày gần nhất trước một ngày.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct NgayTruoc {
+    pub ngay: String,
+    pub so: Vec<Option<f64>>,
 }
 
 /// Trang Tổng quan. `None` = không có quyền.
@@ -128,4 +169,21 @@ pub async fn preview_energy_sync(source_id: String) -> Result<SyncPreview, Serve
 #[server(prefix = "/api/nangluong")]
 pub async fn commit_energy_sync(source_id: String, #[server(default)] confirm: bool) -> Result<SyncPreview, ServerFnError> {
     crate::nang_luong::server::dong_bo::bam_tay(source_id, true, confirm).await
+}
+
+/// Lưu form Thêm ngày / Sửa: ngày mới tự ghi lên Sheet, sửa chờ Admin duyệt.
+#[server(prefix = "/api/nangluong")]
+pub async fn nangluong_luu(nhap: NhapNgay) -> Result<MutationResult, ServerFnError> {
+    crate::nang_luong::server::nhap::bam_luu(nhap).await
+}
+
+#[server(prefix = "/api/nangluong")]
+pub async fn nangluong_truoc(loai: String, ngay: String) -> Result<Option<NgayTruoc>, ServerFnError> {
+    crate::nang_luong::server::nhap::ngay_truoc(loai, ngay).await
+}
+
+/// Bỏ một ngày mới chưa ghi được lên Sheet.
+#[server(prefix = "/api/nangluong")]
+pub async fn nangluong_bo(id: String) -> Result<MutationResult, ServerFnError> {
+    crate::nang_luong::server::nhap::bo(id).await
 }

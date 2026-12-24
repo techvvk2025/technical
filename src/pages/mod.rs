@@ -6,4 +6,5 @@ pub mod login;
 pub mod mau_giao_dien;
 pub mod my_department;
 pub mod not_found;
+pub mod quet_qr;
 pub mod settings;

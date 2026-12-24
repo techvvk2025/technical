@@ -14,7 +14,7 @@ use crate::server::databases::group_migrations::run_bundled_on;
 use crate::server::sheet_sources::SheetSourceRow;
 use crate::server::sheet_sync::db::SyncError;
 
-async fn dung() -> Option<(PgPool, Uuid)> {
+pub(super) async fn dung() -> Option<(PgPool, Uuid)> {
     let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
         eprintln!("Bỏ qua: chưa đặt TEST_DATABASE_URL");
         return None;
@@ -27,7 +27,7 @@ async fn dung() -> Option<(PgPool, Uuid)> {
     Some((p, me))
 }
 
-async fn nguon(p: &PgPool, kind: &str, ma: &str) -> SheetSourceRow {
+pub(super) async fn nguon(p: &PgPool, kind: &str, ma: &str) -> SheetSourceRow {
     let id: Uuid = sqlx::query_scalar("INSERT INTO sheet_sources (kind, label, sheet_id) VALUES ($1, $2, $3) RETURNING id")
         .bind(kind)
         .bind(format!("Nguồn {ma}"))

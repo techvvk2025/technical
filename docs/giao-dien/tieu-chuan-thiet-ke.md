@@ -97,8 +97,8 @@ Khi thêm ứng dụng mới:
 - Hình rơi và câu chúc hiện ở: trang đăng nhập (rơi liên tục), Trang chủ và Tổng quan của từng ứng dụng (rơi hai lượt rồi thôi), lúc chuyển trang hoặc chờ dữ liệu lâu. Trang bảng, form thì không.
 - Hình không chặn thao tác (`pointer-events: none`); câu chúc nằm trong trang, không đè nội dung. Máy đặt "giảm chuyển động" chỉ có câu chúc.
 - Trang Tổng quan của ứng dụng mới dùng `overview_page` và đường dẫn kết thúc bằng `/tong-quan` thì tự có, không phải làm thêm.
-- Admin: Quản trị › Cài đặt ứng dụng › Giao diện theo mùa: công tắc cho cả app; từng ngày lễ đổi được ngày, hình rơi, câu chúc, Xem thử 8 giây; **+ Thêm ngày lễ** (tối đa 50, lặp hằng năm hoặc một lần), xóa được ngày tự thêm, mùa có sẵn chỉ tắt. Mọi thay đổi có trong Nhật ký.
-- Mỗi người tự tắt ở Quản trị › Tài khoản của tôi.
+- Admin: Cài đặt › Cài đặt ứng dụng › Giao diện theo mùa: công tắc cho cả app; từng ngày lễ đổi được ngày, hình rơi, câu chúc, Xem thử 8 giây; **+ Thêm ngày lễ** (tối đa 50, lặp hằng năm hoặc một lần), xóa được ngày tự thêm, mùa có sẵn chỉ tắt. Mọi thay đổi có trong Nhật ký.
+- Mỗi người tự tắt ở Cài đặt › Tài khoản của tôi.
 - Tết và Trung thu theo âm lịch: Admin chọn ngày mỗi năm, chưa chọn thì chưa hiện. Trùng ngày thì ngày tự thêm được ưu tiên.
 
 ## 8. Công tắc
@@ -122,3 +122,13 @@ Người làm tự chọn, người dùng đã xem ảnh và chốt cả bản n
 - Khung lớn đứng yên, chỉ có bóng.
 - Độ cao khi nổi (2–4 px) và độ phóng to trong biểu đồ (2%).
 - Mốc 1024 px, 1600 px và cỡ chữ ở mục 4.
+
+## Quy tắc chung người dùng chốt 24/12/2026 (áp dụng cho cả hai app)
+
+> 🔒 "khi để chuôt hoặc dòng này được làm nổi thì hiện lên ảnh của thiết bị. khi ấn chuột hoặc chọn thì hiện lên bảng chi tiết. điều này áp dụng chung cho cả 2 app"
+> 🔒 "nếu có thẻ nội dung tổng quan luôn ưu tiên mở trước"
+> 🔒 "luôn tạo bong bóng thông báo. áp dụng cho 2 app"
+
+- Danh sách thiết bị: rê chuột vào dòng thì hiện ảnh, bấm chỗ nào trên dòng cũng mở chi tiết.
+- Ứng dụng có Tổng quan thì mở Tổng quan trước. Có test giữ ở `components::nav`.
+- Tính năng mới, dữ liệu mới phải có bong bóng. Cách làm: `quan-tri.md`, mục Bong bóng thông báo.

@@ -98,6 +98,8 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/apps") view=crate::pages::hub::HubPage/>
                 <Route path=path!("/login") view=LoginPage/>
                 <Route path=path!("/change-password") view=ChangePasswordPage/>
+                // Mở khi quét mã QR (Tool hỗ trợ › Tạo mã QR code)
+                <Route path=path!("/q/:mau") view=crate::pages::quet_qr::QuetQrPage/>
 
                 // Mọi trang còn lại nằm trong AppLayout (dock + thanh trên)
                 <ParentRoute path=path!("") view=AppLayout>
@@ -124,6 +126,8 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/nang-luong/chi-so-dien-toa-nha") view=crate::nang_luong::pages::ChiSoToaNhaPage/>
                     <Route path=path!("/sua-chua") view=crate::sua_chua::pages::SuaChuaPage/>
                     <Route path=path!("/tool/chuyen-doi") view=crate::tool::pages::ChuyenDoiPage/>
+                    <Route path=path!("/tool/ma-qr") view=crate::tool::pages::MaQrPage/>
+                    <Route path=path!("/tool/lich-su-ma-qr") view=crate::tool::pages::LichSuMaQrPage/>
                     <Route path=path!("/tool/du-lieu-chung") view=crate::tool::pages::DuLieuChungPage/>
                     <Route path=path!("/import-export") view=ImportExportPage/>
                     <Route path=path!("/settings") view=SettingsPage/>

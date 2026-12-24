@@ -78,11 +78,10 @@ pub fn DataSourcesPanel() -> impl IntoView {
     let search = use_location().search;
     let current = Signal::derive(move || o_from_search(&search.get()));
     // Hàng chờ ghi lên Sheet: số trên nút ở ô Bảo trì và màn hình "Chờ duyệt ghi Sheet" (`?xem=cho-duyet`) dùng chung
-    let o_bao_tri = Memo::new(move |_| current.get() == AppTab::BaoTri);
-    let xem_cho_duyet = Memo::new(move |_| o_bao_tri.get() && dang_xem(&search.get()));
+    let xem_cho_duyet = Memo::new(move |_| current.get() == AppTab::BaoTri && dang_xem(&search.get()));
     let ghi_rev = RwSignal::new(0u32);
     let ghi = Resource::new(
-        move || (ghi_rev.get(), refresh.get(), o_bao_tri.get()),
+        move || (ghi_rev.get(), refresh.get(), matches!(current.get(), AppTab::BaoTri | AppTab::DuLieuChung)),
         |(_, _, on)| async move { if on { sheet_cho_duyet().await } else { Ok(Default::default()) } },
     );
     // Mục C. Database: tạo ở đây (cùng chỗ với KeysCtx) để thứ tự Resource giữa máy chủ và trình duyệt khớp nhau khi
@@ -169,6 +168,7 @@ pub fn DataSourcesPanel() -> impl IntoView {
                                     .into_any()
                                 } else if tab == AppTab::DuLieuChung {
                                     view! {
+                                        <NutChoDuyet ds=ghi.await />
                                         <ODuLieuChung
                                             danh_sach=dlc.danh_sach.await
                                             items=items

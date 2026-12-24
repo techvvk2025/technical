@@ -28,7 +28,7 @@ Tài liệu này ghi lại giao diện các màn hình chức năng của ứng 
 ### Danh sách hồ sơ (`/ho-so`)
 
 - **Hàng tiêu đề:** "Danh sách hồ sơ" · ô tìm · ô chọn Loại hồ sơ · nút "+ Thêm file / hồ sơ".
-- **Nút lọc tình trạng:** Đã hết hạn · Sắp hết hạn (≤ N ngày; N theo cài đặt ở Quản trị → Nguồn dữ liệu → ô Hồ sơ, mặc định 60) · Còn hiệu lực · Chưa có hạn · Tổng hồ sơ. Số nằm **sau** chữ.
+- **Nút lọc tình trạng:** Đã hết hạn · Sắp hết hạn (≤ N ngày; N theo cài đặt ở Cài đặt → Nguồn dữ liệu → ô Hồ sơ, mặc định 60) · Còn hiệu lực · Chưa có hạn · Tổng hồ sơ. Số nằm **sau** chữ.
 - **Bảng:** STT · Danh mục · Loại · Tần suất · Hiệu lực đến · Tình trạng · nút "Xem hồ sơ ▸" / "+ File".
 - **STT:** đánh 1, 2, 3… theo thứ tự hàng đang hiển thị, **không lấy STT của Sheet**. Lọc thay đổi thì STT đánh lại. Ô tìm chỉ tìm theo tên, loại, ghi chú; không tìm theo STT (H2).
 - **Đã bỏ:** các chip TẤT CẢ / HẾT HẠN…, dòng "Hôm nay…", chú thích cuối bảng.

@@ -11,6 +11,7 @@ use crate::components::bong_bong::BongBongContext;
 #[component]
 pub fn TheoDoiBongBong() -> impl IntoView {
     let ctx = expect_context::<BongBongContext>();
+    let toasts = expect_context::<crate::components::toast::Toasts>();
     let path = use_location().pathname;
     let nhip = RwSignal::new(0u32);
     let lan = StoredValue::new(0u32);
@@ -36,7 +37,10 @@ pub fn TheoDoiBongBong() -> impl IntoView {
         lan.update_value(|n| *n += 1);
         let nay = lan.get_value();
         leptos::task::spawn_local(async move {
-            if let Ok(so) = bong_bong_so(app).await {
+            if let Ok(crate::api::bong_bong::SoMoi { so, tin }) = bong_bong_so(app).await {
+                for t in tin {
+                    toasts.push(true, t);
+                }
                 // Đã chuyển trang khác trong lúc chờ: bỏ kết quả cũ
                 if lan.try_get_value() == Some(nay) {
                     ctx.0.try_set(so);

@@ -25,7 +25,7 @@ use bang::{BangLichSu, LichSuSkeleton};
 use bo_loc::{cleared, BoLocLichSu, BoLocLichSuPlaceholder};
 use form_bao_tri::{FormBaoTri, FormBaoTriDangTai};
 use xoa::XoaLanBaoTri;
-use leptos_router::hooks::use_navigate;
+use leptos_router::hooks::{use_navigate, use_query_map};
 
 /// Path of this page, used by every block that rewrites the URL.
 pub(crate) const PATH: &str = "/maintenance/history";
@@ -56,6 +56,11 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
     let data = Resource::new(move || page_query(q.get()), history_page);
     let adding = RwSignal::new(false);
     let deleting = RwSignal::new(None::<HistoryItem>);
+    // Quét mã QR rồi chọn "Ghi bảo trì" (?them=<mã thiết bị>): mở sẵn form, đã chọn thiết bị. Chỉ mở trên trình duyệt.
+    let ma_san = StoredValue::new(use_query_map().with_untracked(|m| m.get("them")).unwrap_or_default());
+    if ma_san.with_value(|m| !m.is_empty()) {
+        Effect::new(move |_| adding.set(true));
+    }
     // Only calls the server while the add dialog is open (SSR: `adding` is false).
     let devices = Resource::new(
         move || adding.get(),
@@ -103,7 +108,7 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                                         <button
                                             type="button"
                                             class="flex h-[2.375rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-ui-accent-2 px-3 text-[0.8125rem] font-semibold text-ui-surface md:h-10 md:rounded-[10px] md:px-4 md:text-sm"
-                                            on:click=move |_| adding.set(true)
+                                            on:click=move |_| { ma_san.set_value(String::new()); adding.set(true) }
                                         >
                                             <span class="text-base leading-none" aria-hidden="true">"+"</span>
                                             "Thêm lần bảo trì"
@@ -173,6 +178,7 @@ pub fn LichSuBaoTriPage() -> impl IntoView {
                                             me=list.me
                                             helper_names=list.helpers
                                             load_failed=load_failed
+                                            ma_san=ma_san.get_value()
                                             today=today
                                             on_close=Callback::new(move |_| adding.set(false))
                                             on_saved=Callback::new(move |_| {

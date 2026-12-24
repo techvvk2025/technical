@@ -79,7 +79,7 @@ impl Gia {
 impl Bang for Gia {
     async fn doc(&self) -> Result<NoiDung, SheetError> {
         let ct = self.o.lock().unwrap().iter().map(|r| r.iter().map(|c| if c.starts_with('=') { c.clone() } else { String::new() }).collect()).collect();
-        Ok(NoiDung { chu: self.bang(), cong_thuc: ct })
+        Ok(NoiDung { chu: self.bang(), cong_thuc: ct, ..Default::default() })
     }
     async fn tab(&self) -> Result<Option<(i64, usize)>, SheetError> {
         Ok(Some((7, self.o.lock().unwrap().len())))

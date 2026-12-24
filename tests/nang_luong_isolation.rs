@@ -12,7 +12,12 @@ const DOORS: [&str; 6] = ["api", "cot", "pages", "ui", "http", "sync"];
 
 /// Phần còn lại của ứng dụng mà gói Năng Lượng được phép dùng (đường dẫn `crate::<nhóm>::<module>`).
 /// Muốn bám thêm vào module khác phải thêm dòng ở đây, để việc đó là có chủ ý.
-const ALLOWED_OUTWARD: [&str; 20] = [
+const ALLOWED_OUTWARD: [&str; 25] = [
+    "api::equipment",      // kết quả một lần lưu (MutationResult)
+    "components::modal",   // cửa sổ Thêm ngày / Sửa
+    "components::toast",   // báo đã lưu
+    "server::ghi_sheet",   // hàng chờ và lệnh ghi lên Google Sheet
+    "state::FeaturesContext", // nút theo quyền
     "api::auth",           // người dùng của yêu cầu hiện tại
     "api::export",         // tham số ghi nhật ký tải file
     "api::import",         // một dòng lỗi của Sheet

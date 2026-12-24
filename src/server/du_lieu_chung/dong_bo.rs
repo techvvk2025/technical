@@ -12,6 +12,7 @@ use super::{lich_su, NHOM};
 use crate::api::du_lieu_chung::{Cot, Kieu, KIND};
 use crate::api::sheet_sync::{SyncChange, SyncLine, SyncPreview, MAX_LIST};
 use crate::server::databases::routing;
+use crate::server::ghi_sheet;
 use crate::server::import::report::IssueCode;
 use crate::server::sheet_sources::{self, SheetSourceRow};
 use crate::server::sheet_sync::db::SyncError;
@@ -26,12 +27,12 @@ const KHUC_GHI: usize = 5_000;
 /// Các cột chữ của `dlc_muc` theo thứ tự ghi (sau `ma`).
 const COT_CHU: [&str; 7] = ["ma_cty", "du_an", "hang_muc", "loai", "ten", "model", "vi_tri"];
 /// Nội dung của một mục (so sánh, ghi đè). `ma` là khóa.
-const NOI_DUNG: &str = "ma_cty, ngay, du_an, hang_muc, loai, ten, model, vi_tri, them";
+pub(super) const NOI_DUNG: &str = "ma_cty, ngay, du_an, hang_muc, loai, ten, model, vi_tri, them";
 
-/// Biểu thức SQL gom nội dung một mục của bảng `b` thành `{khóa: chữ}` (không gồm mã).
+/// Biểu thức SQL gom nội dung một mục của bảng `b` thành `{khóa: chữ}`. Bản cũ lưu trước đợt 3 không có `ma`.
 pub(super) fn doi_tuong(b: &str) -> String {
     let v = NOI_DUNG.split(", ").filter(|c| *c != "them").map(|c| format!("'{c}', {b}.{c}::text")).collect::<Vec<_>>().join(", ");
-    format!("jsonb_build_object({v}) || {b}.them")
+    format!("jsonb_build_object('ma', {b}.ma, {v}) || {b}.them")
 }
 
 /// Khai báo của một nguồn: danh sách và ghép cột.
@@ -93,6 +94,21 @@ async fn vao_bang_tam(tx: &mut PgConnection, cot: &[Cot], dong: &[Dong]) -> Resu
     Ok(())
 }
 
+/// Mục còn thay đổi chưa ghi xong lên Sheet: coi như Sheet đang có đúng nội dung của app, nên lượt này không đụng tới.
+/// Ghi xong (hoặc bỏ thay đổi) thì lượt sau so lại bình thường.
+async fn giu_muc_cho_ghi(tx: &mut PgConnection, source: Uuid, ma: &[String]) -> Result<(), sqlx::Error> {
+    if ma.is_empty() {
+        return Ok(());
+    }
+    sqlx::query("DELETE FROM dlc_moi WHERE ma = ANY($1)").bind(ma).execute(&mut *tx).await?;
+    sqlx::query(&format!("INSERT INTO dlc_moi (ma, {NOI_DUNG}) SELECT ma, {NOI_DUNG} FROM dlc_muc WHERE source_id = $1 AND ma = ANY($2) AND NOT ngung"))
+        .bind(source)
+        .bind(ma)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}
+
 /// Đọc một mục thành `{khóa: chữ}` để so từng cột.
 pub(super) type O = Json<BTreeMap<String, Option<String>>>;
 
@@ -103,6 +119,10 @@ pub(super) fn doi_gi(cot: &[Cot], cu: &O, moi: &O, tung_ngung: bool) -> (String,
         chi_tiet.push("Tình trạng: \"Ngừng\" → \"Đang dùng\"".to_string());
     }
     for c in cot {
+        // Bản cũ không ghi mã: không coi là đổi mã
+        if c.key == "ma" && !(cu.0.contains_key("ma") && moi.0.contains_key("ma")) {
+            continue;
+        }
         let (a, b) = (cu.0.get(&c.key).cloned().flatten(), moi.0.get(&c.key).cloned().flatten());
         if a != b {
             let h = |v: Option<String>| v.map(|v| hien(c.kieu, &v)).unwrap_or_default();
@@ -135,6 +155,7 @@ async fn chay_trong(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, h: &Hang, 
         return Err(SyncError::Busy);
     }
     vao_bang_tam(&mut tx, &cot, &kq.dong).await?;
+    giu_muc_cho_ghi(&mut tx, src.id, &super::sua::ma_cho_ghi(pool, src.id).await?).await?;
     let m_nd = NOI_DUNG.split(", ").map(|c| format!("m.{c}")).collect::<Vec<_>>().join(", ");
     let c_nd = m_nd.replace("m.", "c.");
     let khac = format!("(c.ngung OR ({c_nd}) IS DISTINCT FROM ({m_nd}))");
@@ -195,7 +216,7 @@ async fn chay_trong(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, h: &Hang, 
         if commit && !xac_nhan {
             p.ok = false;
             p.message = format!(
-                "{} Cần người xác nhận: mở Quản trị → Nguồn dữ liệu → Đồng bộ app, xem trước, tick xác nhận rồi bấm Đồng bộ app. Chưa ghi gì.",
+                "{} Cần người xác nhận: mở Cài đặt → Nguồn dữ liệu → Đồng bộ app, xem trước, tick xác nhận rồi bấm Đồng bộ app. Chưa ghi gì.",
                 p.confirm_reason
             );
             tx.rollback().await?;
@@ -301,12 +322,19 @@ pub async fn chay_nguon(pool: &PgPool, actor: Uuid, src: &SheetSourceRow, commit
     let Some((h, ghep)) = khai_bao(pool, src.id).await? else {
         return Err(SyncError::Blocked("Nguồn này chưa thuộc danh sách nào. Bấm Sửa để khai lại.".into()));
     };
+    // Nguồn Hai chiều: đọc Sheet rồi lưu không được xen với một lượt ghi lên Sheet (nếu không app lưu lại bản Sheet cũ)
+    let co_ghi = commit && super::sua::hai_chieu(pool, src.id).await?;
+    let _khoa = if co_ghi { Some(ghi_sheet::khoa().await) } else { None };
     let tab = range_tab(&src.sheet_range).unwrap_or_default();
     let doc = doc_sheet::doc(&src.sheet_id, &tab, src.header_row.max(1) as usize, &h.cot(), &ghep).await;
     if doc.is_ok() {
         source_issues::ensure_gid(pool, src, false).await;
     }
-    chay_du_lieu(pool, actor, src, &h, doc, commit, xac_nhan, tu_dong).await
+    let kq = chay_du_lieu(pool, actor, src, &h, doc, commit, xac_nhan, tu_dong).await;
+    if co_ghi {
+        ghi_sheet::sau_dong_bo(pool, src).await;
+    }
+    kq
 }
 
 /// Nút "Kiểm tra dữ liệu" / "Đồng bộ app" và lượt đầu sau khi thêm nguồn. Người gọi đã kiểm quyền Admin.

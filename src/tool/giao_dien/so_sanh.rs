@@ -111,7 +111,7 @@ fn KetQua(s: SoSanh, so: RwSignal<LocSoSanh>, mo: RwSignal<bool>, dong_bo: RwSig
     let so_cot = cot.len().to_string();
     let (cot, dong) = (StoredValue::new(cot), StoredValue::new(s.dong));
     let features = expect_context::<FeaturesContext>();
-    let hai = StoredValue::new([NguonTom { id: l.a.clone(), ten: s.ten_a.clone() }, NguonTom { id: l.b.clone(), ten: s.ten_b.clone() }]);
+    let hai = StoredValue::new([NguonTom { id: l.a.clone(), ten: s.ten_a.clone(), ..Default::default() }, NguonTom { id: l.b.clone(), ten: s.ten_b.clone(), ..Default::default() }]);
     let nut_dong_bo = move || {
         feature_visible(features, Some("tool.dlc_sync")).then(|| {
             hai.get_value().map(|n| { let ten = format!("Đồng bộ lại {}", n.ten); view! { <button type="button" class=NUT_PHU on:click=move |_| dong_bo.set(Some(n.clone()))>{ten}</button> } }).collect_view()

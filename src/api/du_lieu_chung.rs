@@ -1,6 +1,6 @@
-//! Dữ liệu chung (Quản trị › Nguồn dữ liệu › Dữ liệu chung), đợt 1: danh sách do Admin đặt, nguồn Google Sheet CHỈ ĐỌC,
-//! đồng bộ vào app, xem và tìm mục. Mọi hàm chỉ dành cho Admin. Đã chốt: `docs/giao-dien/quan-tri.md`, "Ô Dữ liệu chung".
-//! Đợt 2 (so sánh nguồn, lịch sử): hàm máy chủ ở `src/tool/api.rs`, kiểu dữ liệu ở đây. Đợt 3: thêm / sửa mục, ghi ngược Sheet qua Chờ duyệt.
+//! Dữ liệu chung (Cài đặt › Nguồn dữ liệu › Dữ liệu chung): danh sách do Admin đặt, nguồn Google Sheet Chỉ đọc hoặc Hai chiều,
+//! đồng bộ vào app, xem, tìm, thêm, sửa, xóa mục, xử lý mã trùng. Mọi hàm chỉ dành cho Admin. Đã chốt: `docs/giao-dien/quan-tri.md`, "Ô Dữ liệu chung".
+//! So sánh nguồn, lịch sử, khôi phục: hàm máy chủ ở `src/tool/api.rs`, kiểu dữ liệu ở đây. Ghi ngược Sheet qua Chờ duyệt ghi Sheet.
 
 use std::collections::BTreeMap;
 
@@ -90,6 +90,10 @@ pub fn cot_goc(tim: Option<&[String]>) -> Vec<Cot> {
 pub struct NguonTom {
     pub id: String,
     pub ten: String,
+    /// "Hai chiều": thêm, sửa, xóa mục trong app được ghi lên Sheet
+    pub hai_chieu: bool,
+    /// Khóa các cột đã ghép (cột không ghép thì không có chỗ ghi trên Sheet)
+    pub cot: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -130,6 +134,7 @@ pub struct NguonInput {
     pub tu_dong_bo: i32,
     /// Khóa cột → tiêu đề trong Sheet (chỉ các cột có ghép).
     pub ghep: BTreeMap<String, String>,
+    pub hai_chieu: bool,
 }
 
 /// Kết quả "Kiểm tra kết nối" ở bước 1: danh sách tab, các tiêu đề, dòng mẫu, gợi ý ghép.
@@ -173,17 +178,20 @@ pub enum TinhTrang {
     TatCa,
     DangDung,
     TrungMa,
+    /// Có thay đổi chưa ghi xong lên Google Sheet
+    ChoGhi,
     Ngung,
 }
 
 impl TinhTrang {
-    pub const ALL: [TinhTrang; 4] = [TinhTrang::TatCa, TinhTrang::DangDung, TinhTrang::TrungMa, TinhTrang::Ngung];
+    pub const ALL: [TinhTrang; 5] = [TinhTrang::TatCa, TinhTrang::DangDung, TinhTrang::TrungMa, TinhTrang::ChoGhi, TinhTrang::Ngung];
 
     pub fn ten(self) -> &'static str {
         match self {
             TinhTrang::TatCa => "Tất cả",
             TinhTrang::DangDung => "Đang dùng",
             TinhTrang::TrungMa => "Trùng mã",
+            TinhTrang::ChoGhi => "Chờ ghi",
             TinhTrang::Ngung => "Ngừng",
         }
     }
@@ -193,6 +201,7 @@ impl TinhTrang {
             TinhTrang::TatCa => "tat_ca",
             TinhTrang::DangDung => "dang_dung",
             TinhTrang::TrungMa => "trung_ma",
+            TinhTrang::ChoGhi => "cho_ghi",
             TinhTrang::Ngung => "ngung",
         }
     }
@@ -231,7 +240,8 @@ pub struct Muc {
     /// Chữ hiển thị, cùng thứ tự với cột của danh sách
     pub o: Vec<String>,
     pub nguon: String,
-    /// `DangDung` | `TrungMa` | `Ngung`
+    pub nguon_id: String,
+    /// `DangDung` | `TrungMa` | `ChoGhi` | `Ngung`
     pub tinh_trang: TinhTrang,
 }
 
@@ -240,9 +250,53 @@ pub struct TrangMuc {
     pub danh_sach: DanhSach,
     pub muc: Vec<Muc>,
     /// Số mục theo từng tình trạng (thứ tự `TinhTrang::ALL`) của bộ lọc đang chọn
-    pub dem: [i64; 4],
+    pub dem: [i64; 5],
     pub loai: Vec<String>,
     pub du_an: Vec<String>,
+}
+
+/// Mục đang nhập ở cửa sổ Thêm mục / Sửa mục.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MucInput {
+    /// Rỗng = mục mới
+    pub id: String,
+    /// Nguồn sẽ ghi vào (mục mới)
+    pub nguon: String,
+    /// Khóa cột → chữ đã nhập (chỉ các cột đã ghép của nguồn)
+    pub o: BTreeMap<String, String>,
+}
+
+/// Một mã có ở từ hai nguồn trở lên.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NhomTrung {
+    pub ma: String,
+    /// Vị trí các cột khác nhau giữa các nguồn (theo cột của danh sách)
+    pub khac: Vec<usize>,
+    pub muc: Vec<Muc>,
+}
+
+/// Mã trùng trên một trang của "Xử lý mã trùng".
+pub const TRUNG_MOI_TRANG: i64 = 10;
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TrangTrung {
+    pub danh_sach: DanhSach,
+    pub nhom: Vec<NhomTrung>,
+    pub tong: i64,
+}
+
+/// Xem trước "Trả về trước lần này".
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TraVe {
+    pub ok: bool,
+    pub message: String,
+    /// Mục trở lại nội dung cũ
+    pub sua: usize,
+    /// Mục đã ngừng, dùng lại
+    pub them_lai: usize,
+    /// Mục tạo ở lần này, sẽ xóa
+    pub xoa: usize,
 }
 
 /// Bộ lọc của "Lịch sử và khôi phục".
@@ -276,6 +330,8 @@ pub struct Lan {
     pub sua: i32,
     pub ngung: i32,
     pub loi: i32,
+    /// Nguồn còn dùng và là "Hai chiều": trả về được
+    pub hai_chieu: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -300,6 +356,8 @@ pub struct BanCu {
     pub boi: String,
     pub doi: String,
     pub hien_tai: bool,
+    /// Để "Khôi phục bản này"; rỗng = không khôi phục được (bản hiện tại, bản đã ngừng)
+    pub khoa: String,
 }
 
 /// Lịch sử một mục (mã trùng ở hai nguồn thì mỗi nguồn một mục).
@@ -308,6 +366,7 @@ pub struct MucLichSu {
     pub ma: String,
     pub ten: String,
     pub nguon: String,
+    pub hai_chieu: bool,
     pub ban: Vec<BanCu>,
 }
 
@@ -467,6 +526,36 @@ pub async fn commit_common_sync(source_id: String, confirm: bool) -> Result<Sync
 pub async fn dlc_muc(loc: LocMuc) -> Result<Option<TrangMuc>, ServerFnError> {
     crate::api::auth::require_admin().await?;
     crate::server::du_lieu_chung::muc::trang(crate::server::db::pool(), &loc).await.map_err(loi_db)
+}
+
+/// Lưu, xóa mục chạy trong tác vụ riêng: người dùng đóng trang giữa chừng thì app và hàng chờ ghi Sheet vẫn khớp nhau.
+#[cfg(feature = "ssr")]
+pub async fn chay_het<T, F>(viec: F) -> Result<T, ServerFnError>
+where
+    T: Send + 'static,
+    F: std::future::Future<Output = Result<T, sqlx::Error>> + Send + 'static,
+{
+    match tokio::spawn(viec).await {
+        Ok(r) => r.map_err(loi_db),
+        Err(e) => {
+            tracing::error!("Dữ liệu chung: tác vụ dừng: {e}");
+            Err(ServerFnError::new("Lỗi hệ thống, vui lòng thử lại."))
+        }
+    }
+}
+
+/// Thêm mục (`id` rỗng) hoặc sửa mục của một nguồn Hai chiều.
+#[server]
+pub async fn dlc_luu_muc(muc: MucInput) -> Result<MutationResult, ServerFnError> {
+    let me = crate::api::auth::require_admin().await?;
+    chay_het(async move { crate::server::du_lieu_chung::sua::luu(crate::server::db::pool(), me.id, &muc).await }).await
+}
+
+/// Xóa mục: chờ duyệt ở "Chờ duyệt ghi Sheet".
+#[server]
+pub async fn dlc_xoa_muc(id: String) -> Result<MutationResult, ServerFnError> {
+    let me = crate::api::auth::require_admin().await?;
+    chay_het(async move { crate::server::du_lieu_chung::sua::xoa(crate::server::db::pool(), me.id, &id).await }).await
 }
 
 #[cfg(test)]

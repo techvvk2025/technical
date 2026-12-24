@@ -3,6 +3,10 @@
 pub mod doc;
 pub mod doc_sheet;
 pub mod dong_bo;
+pub mod ghi;
+#[cfg(test)]
+mod ghi_tests;
+pub mod nhap;
 #[cfg(test)]
 mod pg_tests;
 pub mod xuat_file;
