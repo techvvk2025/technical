@@ -28,12 +28,7 @@
 
 | Việc | Ở đâu | Trạng thái |
 |---|---|---|
-| Danh sách thiết bị: rê chuột xem ảnh, bấm cả dòng mở chi tiết; ảnh thiết bị; menu "Cài đặt"; Tổng quan mở trước; bong bóng khi có tính năng mới (người dùng yêu cầu 24/12/2026) | nhánh `thiet-bi-anh` | Xong code và ảnh. Test 24/12/2026: 794 đạt, 0 hỏng, 5 bỏ qua. **Chờ người dùng đồng ý merge** |
-| Năng Lượng: thêm ngày, sửa số liệu, ghi lên Google Sheet (người dùng yêu cầu 24/12/2026) | nhánh `nang-luong-nhap` (gồm `thiet-bi-anh`, `dlc-hoan-thanh`, `tool-qr`, `thiet-bi-sua`) | Xong code. Test 24/12/2026: 822 đạt, 0 hỏng, 5 bỏ qua; chạy thử thêm, sửa, duyệt trên app với Google Sheet giả có công thức, máy tính và khung iPhone. Chưa thử với Google Sheet thật. **Chờ người dùng xem ảnh và đồng ý merge** |
-| Sửa thiết bị ngay trong danh sách; ô Mã QR ở Chi tiết thiết bị (người dùng yêu cầu 24/12/2026) | nhánh `thiet-bi-sua` (gồm cả `dlc-hoan-thanh`, `tool-qr`) | Xong code, đã chạy thử trên app. **Chờ người dùng xem ảnh** (merge chung ở dòng Năng Lượng) |
-| Dữ liệu chung: nguồn Hai chiều, thêm / sửa / xóa mục, xử lý mã trùng, khôi phục (người dùng: "ưu tiên hoàn thành", 24/12/2026) | nhánh `dlc-hoan-thanh` (từ `thiet-bi-anh`) | Xong code. Test 24/12/2026: 800 đạt, 0 hỏng, 5 bỏ qua; đã chạy thử trên app với Google Sheet giả. **Chờ người dùng xem ảnh và đồng ý merge.** Chưa thử với Google Sheet thật |
-| **Tạo mã QR code, đợt 1** | nhánh `tool-qr` | Đã viết và kiểm: mẫu, danh sách mã, in tem, tải ảnh, lịch sử, quét mã (24/12/2026). Chờ người dùng xem ảnh, duyệt 13 điểm tự chọn, trả lời 3 câu hỏi (`tool-ho-tro.md` mục "code đợt 1") rồi merge. Còn: Form tự tạo. Merge cùng nhánh `xem-thu` thì đọc `read.md` mục 9r |
-| **Dữ liệu chung đợt 2, đợt 3** | nhánh `dlc-dot2` | Đợt 1 đã merge (mục 5). Đợt 2 phần 1 (So sánh nguồn, Lịch sử) đã viết và kiểm, chờ người dùng xem ảnh rồi merge. Phần 2 (Xử lý mã trùng, Khôi phục) chờ chốt cách chạy. **Chuyển đổi dữ liệu (23/12/2026):** đã viết đủ máy chủ và giao diện (4 bước, Lịch sử, Trả lại như cũ, hướng dẫn lấy khóa); kiểm thử đạt 792/792, người dùng xem ảnh và đồng ý merge 23/12/2026, đã vào `main`; chưa thử với Google Sheet thật. RAM dựng bản release: 5.913 MB (trước tool này 5.140 MB, trần 7 GB); phần sau phải để ý giảm. |
+| **Tách khối `khoi_the`** để giảm RAM khi dựng | chưa có nhánh | Đo 24/12/2026 sau khi ghép `xem-thu`: 3.503 MB, qua ngưỡng tách 3,5 GB (`quy-trinh-repo.md` mục 5.1), dưới trần 4 GB. Làm trước mọi phần mới của thẻ, Tool hỗ trợ |
 
 ## 3. Việc tiếp theo (thứ tự người dùng đồng ý 22/12/2026)
 
@@ -49,6 +44,8 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 ## 4. Chờ người dùng (không nhắc lại trong chat; chỉ ghi ở đây)
 
 - Đẩy dev `main` sang repo deploy và kiểm tra Render (mục 1).
+- Đổi quyền email khóa Google thành **Người chỉnh sửa** ở 4 file Năng Lượng và các file Dữ liệu chung đặt Hai chiều, rồi thử một ngày với Sheet thật.
+- **Đợt đổi ID và tên thiết bị:** đề xuất người dùng đưa bảng ID cũ, ID mới, tên mới; app cho xem trước rồi đổi một lượt, giữ lịch sử, ảnh, mã QR, phiếu sửa chữa. Chờ người dùng chốt cách đưa bảng.
 - Xác nhận các lỗi "Đã sửa, chờ người dùng xác nhận" trong `read.md`: L005, L007–L022, L025–L041. L006 chờ thử chạy local. L023 (Google 403) chờ kiểm chia sẻ Sheet/Drive; L024 (ExclusiveLock) chờ xem `DATABASE_URL` trên Render có `-pooler` không.
 - Duyệt 11 điểm tự chọn Năng Lượng (`nang-luong.md`, đầu file).
 - Duyệt 7 điểm tự chọn và bổ sung 5 phần để trống của ghi ngược Sheet (`quan-tri.md` mục 1).
@@ -77,6 +74,8 @@ Nhóm **C — chưa có code, phải hỏi kỹ từng phần trước khi viế
 
 | Ngày | Việc | Commit (dev `main`) |
 |---|---|---|
+| 24/12/2026 | **Xem thử đúng như tài khoản thật** ("Xem như người này"), chỉ xem. Test 825 đạt, 0 hỏng, 5 bỏ qua; so 28 trang + Nước thủy cục, Nước thải, Điện W Cafe, trang quét QR với đăng nhập thật của 2 tài khoản (Người theo dõi, Người quản trị): không lệch, database chỉ thêm dòng nhật ký. Migration 0055 | commit "Xem thử đúng như tài khoản thật" |
+| 24/12/2026 | Dữ liệu chung hai chiều (thêm / sửa / xóa mục, mã trùng, khôi phục) · Danh sách thiết bị: rê chuột xem ảnh, bấm cả dòng, Sửa ở từng dòng, ô Mã QR · Tạo mã QR code đợt 1 (còn: Form tự tạo) · Năng Lượng thêm ngày, sửa số liệu · menu "Cài đặt", Tổng quan mở trước, bong bóng tính năng mới. Test 822 đạt. Migration 0051–0054. **Chưa thử ghi với Google Sheet thật** | `60f42c3` |
 | 21/12 | Trình xem file trong app (PDF, ảnh, Word, Excel), L005 | merge `cb610b0` |
 | 21/12 | CHECKS-CC-DC Cài đặt: cách tính theo bộ phận, nút đồng bộ (Kiểm tra dữ liệu, Đồng bộ app, Đồng bộ Sheet), L025 | merge `bc76473` |
 | 21/12 | Bảng mã ô BEO O01–O28 (`docs/giao-dien/beo-o.md`) + kết quả chọn | `cfe7666`, `4a53d22`, `cf87079` |

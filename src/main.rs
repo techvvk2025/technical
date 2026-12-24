@@ -219,6 +219,8 @@ async fn main() {
         .layer(middleware::from_fn(maintenance_dashboard::server::apps::guard))
         // Chưa đăng nhập thì mọi trang (trừ /login, /healthz và file tĩnh) đều bị chuyển về /login
         .layer(middleware::from_fn(require_login))
+        // Admin đang "Xem thử như…": chỉ xem, chặn mọi thao tác ghi và xuất file
+        .layer(middleware::from_fn(maintenance_dashboard::server::auth::xem_thu::chan))
         // Lớp ngoài cùng: chặn yêu cầu ghi từ trang khác (CSRF) và gắn tiêu đề bảo mật cho mọi phản hồi
         .layer(middleware::from_fn(security_layer))
         // Ngoài cùng: đo thời gian xử lý mỗi yêu cầu (tiêu đề Server-Timing, log yêu cầu chậm)

@@ -163,7 +163,7 @@ async fn quyen_doc_tu_database() {
             .unwrap()
         }
     };
-    let au = |id: Uuid, role: Role, dept: Option<Uuid>| AuthUser { id, username: "thu".into(), full_name: "Tên Người Dùng Thử Dài".into(), role, must_change_password: false, department_id: dept };
+    let au = |id: Uuid, role: Role, dept: Option<Uuid>| AuthUser { id, username: "thu".into(), full_name: "Tên Người Dùng Thử Dài".into(), role, must_change_password: false, department_id: dept, xem_thu: false };
     let khong = add("khong_bo_phan", "VIEWER", None, false).await;
     assert_eq!(quyen::doc(&p, &au(khong, Role::Viewer, None)).await.unwrap_err(), quyen::KHONG_BO_PHAN);
     let ad = add("quan_tri_thu", "ADMIN", None, false).await;

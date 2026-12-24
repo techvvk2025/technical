@@ -19,15 +19,17 @@ pub async fn quet(pool: &PgPool, me: &AuthUser, mau: &str, ma: &str, duoc: &[&st
     let Some((ma, ten)) = sqlx::query_as::<_, (String, String)>("SELECT ma, ten FROM qr_ma WHERE mau_id = $1 AND ma = $2").bind(id).bind(ma).fetch_optional(pool).await? else {
         return loi("Mã này không còn trong danh sách của mẫu.");
     };
-    // Mở lại trang trong vòng 1 phút thì vẫn tính là một lần quét
-    sqlx::query("INSERT INTO qr_quet (mau_id, ma, ten, nguoi_id, nguoi) SELECT $1, $2, $3, $4, $5 WHERE NOT EXISTS (SELECT 1 FROM qr_quet WHERE luc > now() - interval '1 minute' AND mau_id = $1 AND ma = $2 AND nguoi_id = $4)")
-        .bind(id)
-        .bind(&ma)
-        .bind(&ten)
-        .bind(me.id)
-        .bind(&me.username)
-        .execute(pool)
-        .await?;
+    // Mở lại trang trong vòng 1 phút thì vẫn tính là một lần quét. Admin đang xem thử thì không ghi dưới tên người đó
+    if !me.xem_thu {
+        sqlx::query("INSERT INTO qr_quet (mau_id, ma, ten, nguoi_id, nguoi) SELECT $1, $2, $3, $4, $5 WHERE NOT EXISTS (SELECT 1 FROM qr_quet WHERE luc > now() - interval '1 minute' AND mau_id = $1 AND ma = $2 AND nguoi_id = $4)")
+            .bind(id)
+            .bind(&ma)
+            .bind(&ten)
+            .bind(me.id)
+            .bind(&me.username)
+            .execute(pool)
+            .await?;
+    }
     let tb: Option<(Uuid, String)> = sqlx::query_as("SELECT id, code FROM equipment WHERE deleted_at IS NULL AND upper(code) = upper($1)").bind(&ma).fetch_optional(pool).await?;
     let form = FORM
         .iter()

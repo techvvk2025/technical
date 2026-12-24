@@ -241,7 +241,7 @@ mod tests {
     use super::*;
 
     fn user(role: &str) -> Result<Option<CurrentUser>, ServerFnError> {
-        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false, card_order: Vec::new(), season_off: false }))
+        Ok(Some(CurrentUser { username: "u".into(), full_name: "U".into(), role: role.into(), must_change_password: false, card_order: Vec::new(), season_off: false, xem_thu: false }))
     }
 
     fn features(keys: &[&str]) -> Result<Vec<String>, ServerFnError> {

@@ -25,7 +25,8 @@ fn duoc_xem(snap: &apps::Snapshot, app: &str, who: &Who) -> bool {
 
 pub async fn so(user: &AuthUser, dang_mo: &str) -> Result<SoMoi, ServerFnError> {
     let main = db::pool();
-    let (cua_toi, tin) = da_xem(main, user.id, dang_mo).await.map_err(db_error)?;
+    // Xem thử: không ghi mốc "đã xem" của người đó
+    let (cua_toi, tin) = da_xem(main, user.id, dang_mo, !user.xem_thu).await.map_err(db_error)?;
     if cua_toi.is_empty() {
         return Ok(SoMoi { so: Vec::new(), tin });
     }
@@ -54,9 +55,10 @@ async fn dem_tin(main: &PgPool, app: &str, tu: DateTime<Utc>) -> Result<i64, sql
 type CuaToi = Vec<(String, DateTime<Utc>)>;
 
 /// Ghi "đã xem" cho ứng dụng đang mở và lấy tin tính năng mới của nó (mỗi người thấy một lần); trả các ứng dụng còn lại người này được nhận và mốc xem của từng ứng dụng.
-async fn da_xem(main: &PgPool, user: Uuid, dang_mo: &str) -> Result<(CuaToi, Vec<String>), sqlx::Error> {
+/// `ghi_moc` sai (xem thử): không ghi, cũng không trả tin, vì chưa ghi mốc thì tin lặp lại ở mỗi trang.
+async fn da_xem(main: &PgPool, user: Uuid, dang_mo: &str, ghi_moc: bool) -> Result<(CuaToi, Vec<String>), sqlx::Error> {
     let mut tin = Vec::new();
-    if !dang_mo.is_empty() {
+    if ghi_moc && !dang_mo.is_empty() {
         tin = sqlx::query_scalar(
             "WITH cu AS (SELECT xem_luc FROM bong_bong_nhan WHERE user_id = $1 AND ung_dung = $2 FOR UPDATE), \
              moi AS (UPDATE bong_bong_nhan SET xem_luc = now() WHERE user_id = $1 AND ung_dung = $2 AND EXISTS (SELECT 1 FROM cu)) \
@@ -161,9 +163,10 @@ mod tests {
         sqlx::query("INSERT INTO maintenance_history (user_id, entity_type, entity_id, action) SELECT $1, 'equipment', g, 'UPDATE' FROM (SELECT gen_random_uuid() g) x, generate_series(1, 2)").bind(a).execute(&pool).await.unwrap();
         assert_eq!((bao_tri(&pool, b, lau).await.unwrap(), bao_tri(&pool, a, lau).await.unwrap()), (2, 0));
         assert_eq!(dem_tin(&pool, "maintenance", lau).await.unwrap(), 1);
-        let (con, tin) = da_xem(&pool, b, "maintenance").await.unwrap();
+        assert!(da_xem(&pool, b, "maintenance", false).await.unwrap().1.is_empty(), "xem thử không lấy tin của người đó");
+        let (con, tin) = da_xem(&pool, b, "maintenance", true).await.unwrap();
         assert_eq!(tin.len(), 1);
-        assert!(da_xem(&pool, b, "maintenance").await.unwrap().1.is_empty(), "tin chỉ hiện một lần");
+        assert!(da_xem(&pool, b, "maintenance", true).await.unwrap().1.is_empty(), "tin chỉ hiện một lần");
         assert_eq!(con.iter().map(|c| c.0.as_str()).collect::<Vec<_>>(), ["hoso"]);
         let moc: DateTime<Utc> = sqlx::query_scalar("SELECT xem_luc FROM bong_bong_nhan WHERE user_id = $1 AND ung_dung = 'maintenance'").bind(b).fetch_one(&pool).await.unwrap();
         assert_eq!(bao_tri(&pool, b, moc).await.unwrap(), 0);

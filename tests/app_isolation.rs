@@ -181,3 +181,26 @@ fn every_app_function_belongs_to_a_feature_of_the_same_app() {
     }
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
 }
+
+/// "Xem thử như…" chỉ xem: hàm mới phải nói rõ là đọc hay ghi, để khi xem thử hàm ghi luôn bị chặn.
+#[test]
+fn every_server_function_is_read_or_write_for_preview() {
+    use maintenance_dashboard::server::auth::xem_thu::{DOC, GHI, PHIEN};
+    use std::collections::BTreeSet;
+    let khai: Vec<&str> = DOC.iter().chain(GHI).chain(PHIEN).copied().collect();
+    let co: BTreeSet<&str> = khai.iter().copied().collect();
+    assert_eq!(co.len(), khai.len(), "một hàm nằm ở hai danh sách");
+    let that = all_server_functions();
+    let that: BTreeSet<&str> = that.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(that.difference(&co).collect::<Vec<_>>(), Vec::<&&str>::new(), "hàm chưa khai báo ở src/server/auth/xem_thu.rs");
+    assert_eq!(co.difference(&that).collect::<Vec<_>>(), Vec::<&&str>::new(), "hàm không còn tồn tại");
+    // Tên có chữ của việc ghi thì không được nằm ở DOC
+    for f in DOC {
+        for chu in ["save", "luu", "delete", "xoa", "add_", "create", "update", "set_", "commit", "sync", "claim", "assign", "reset", "duyet_ghi", "chay"] {
+            let doc_that = ["repair_device_options", "history_device_options", "hoso_add_options", "suachua_assignees"].contains(f);
+            assert!(doc_that || !f.contains(chu), "{f} trông như hàm ghi");
+        }
+    }
+    let main = std::fs::read_to_string("src/main.rs").unwrap();
+    assert!(main.contains("from_fn(maintenance_dashboard::server::auth::xem_thu::chan)"), "phải gắn lớp chặn ghi khi xem thử");
+}

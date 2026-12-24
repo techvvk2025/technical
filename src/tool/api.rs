@@ -109,6 +109,9 @@ use super::kieu::{BangDb, KeXem, KetQua, KhopXem, Lenh, LocLichSu, LocSo, MotLan
 #[server(prefix = "/api/tool")]
 pub async fn tool_cd_mo(moi: bool) -> Result<Phien, ServerFnError> {
     let me = crate::api::auth::require_user().await?;
+    if me.xem_thu {
+        return cd::phien::xem(pool(), me.id).await.map_err(loi_db);
+    }
     cd::phien::dang_lam(pool(), me.id, moi).await.map_err(loi_db)
 }
 

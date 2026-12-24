@@ -53,6 +53,8 @@ pub struct AuthUser {
     pub must_change_password: bool,
     /// Bộ phận của người dùng (None = chưa phân bộ phận).
     pub department_id: Option<Uuid>,
+    /// Admin đang xem thử như người này: chỉ xem, máy chủ chặn mọi thao tác ghi (`auth/xem_thu.rs`).
+    pub xem_thu: bool,
 }
 
 #[derive(Debug)]
@@ -106,6 +108,7 @@ fn to_auth_user(row: UserRow) -> Option<AuthUser> {
         role: Role::parse(&role)?,
         must_change_password,
         department_id,
+        xem_thu: false,
     })
 }
 

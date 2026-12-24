@@ -14,6 +14,9 @@ pub struct CurrentUser {
     /// Người này đã tắt giao diện theo mùa cho riêng mình.
     #[serde(default)]
     pub season_off: bool,
+    /// Admin đang xem thử như người này (`xem_thu_bat`).
+    #[serde(default)]
+    pub xem_thu: bool,
 }
 
 fn first_upper(word: &str) -> String {
@@ -227,7 +230,31 @@ pub async fn current_user() -> Result<Option<CurrentUser>, ServerFnError> {
         must_change_password: u.must_change_password,
         card_order,
         season_off,
+        xem_thu: u.xem_thu,
     }))
+}
+
+/// "Xem thử như…": từ lúc này phiên của Admin thấy app đúng như tài khoản `user_id`, chỉ xem (`server/auth/xem_thu.rs`).
+#[server]
+pub async fn xem_thu_bat(user_id: String) -> Result<(), ServerFnError> {
+    use crate::server::{auth::xem_thu, db};
+
+    let me = require_admin().await?;
+    let id = sqlx::types::Uuid::parse_str(user_id.trim()).map_err(|_| ServerFnError::new("Tài khoản không hợp lệ"))?;
+    let token = request_token().await?.ok_or_else(|| ServerFnError::new("Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn"))?;
+    xem_thu::bat_dau(db::pool(), &token, &me, is_root_admin(&me), id).await.map_err(|e| match e {
+        Ok(cau) => ServerFnError::new(cau),
+        Err(e) => db_error(e),
+    })
+}
+
+/// Thoát xem thử, trở lại tài khoản Admin. Chỉ đụng tới phiên của chính trình duyệt này.
+#[server]
+pub async fn xem_thu_thoat() -> Result<(), ServerFnError> {
+    match request_token().await? {
+        Some(token) => crate::server::auth::xem_thu::thoat(crate::server::db::pool(), &token).await.map_err(db_error),
+        None => Ok(()),
+    }
 }
 
 /// Lưu thứ tự thẻ của chính người đang đăng nhập. `order`: khóa ứng dụng cách nhau bằng dấu phẩy; rỗng = về mặc định.
@@ -424,6 +451,7 @@ mod tests {
             must_change_password: false,
             card_order: Vec::new(),
             season_off: false,
+            xem_thu: false,
         }
     }
 

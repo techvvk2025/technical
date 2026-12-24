@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 /// Tự kiểm tra bên trong hàm (đăng nhập, đăng xuất, đổi mật khẩu, thông tin người dùng hiện tại;
 /// `db_schema_warning` tự kiểm Admin và trả `None` cho người khác thay vì báo lỗi).
-const SELF_CHECKED: &[&str] = &["current_user", "login", "logout", "change_password", "setup_first_password", "db_schema_warning", "am_root_admin",
+const SELF_CHECKED: &[&str] = &["current_user", "xem_thu_thoat", "login", "logout", "change_password", "setup_first_password", "db_schema_warning", "am_root_admin",
     "mua_hien_tai", // công khai: trang đăng nhập cần câu chúc theo mùa; không trả dữ liệu nào của app
 ];
 
@@ -167,6 +167,7 @@ const ADMIN: &[&str] = &[
     "set_feature_override",
     "list_feature_overrides",
     "preview_features_of",
+    "xem_thu_bat",
 ];
 
 /// Chỉ admin gốc (tài khoản trùng ADMIN_USERNAME): tab Quản trị › Nguồn dữ liệu › Cài đặt (A–E).

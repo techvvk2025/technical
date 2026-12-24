@@ -88,6 +88,7 @@ pub fn App() -> impl IntoView {
             // Vòng xoay duy nhất của cả ứng dụng: hiện khi có khung xương/dấu chuyển trang (data-slow-hint) nằm trên trang >= 2 giây
             <SlowSpinner />
             <HinhRoi is_routing />
+            <crate::components::xem_thu::ThanhXemThu />
             <crate::components::theo_doi_bong_bong::TheoDoiBongBong />
             // Đường dẫn không khớp route nào (và không phải file tĩnh) -> trang 404 trong khung giao diện
             <Routes fallback=|| view! { <crate::pages::not_found::NotFoundFrame /> }>

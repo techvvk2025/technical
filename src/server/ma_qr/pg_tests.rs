@@ -21,7 +21,7 @@ async fn dung() -> Option<(PgPool, AuthUser)> {
     sqlx::raw_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").execute(&p).await.unwrap();
     crate::server::db::run_migrations(&p).await.expect("chạy migration");
     let id: Uuid = sqlx::query_scalar("INSERT INTO users (username, full_name, password_hash, role) VALUES ('quan', 'quan', 'x', 'ADMIN') RETURNING id").fetch_one(&p).await.unwrap();
-    let me = AuthUser { id, username: "quan".into(), full_name: "quan".into(), role: Role::Admin, must_change_password: false, department_id: None };
+    let me = AuthUser { id, username: "quan".into(), full_name: "quan".into(), role: Role::Admin, must_change_password: false, department_id: None, xem_thu: false };
     sqlx::raw_sql(
         "INSERT INTO equipment_groups (name) VALUES ('Nhóm thử'); \
          INSERT INTO equipment (code, name, group_id, frequency_label) SELECT 'TB-' || i, 'Thiết bị ' || i, (SELECT id FROM equipment_groups LIMIT 1), '3 tháng' FROM generate_series(1, 3) i; \
@@ -103,6 +103,10 @@ async fn quet_va_xem_truoc_khi_in() {
     let id = luu(&p, &a, "", "Tem", &cau_hinh(), "").await.ma;
     let ngan: String = sqlx::query_scalar("SELECT ma_ngan FROM qr_mau").fetch_one(&p).await.unwrap();
 
+    // Admin đang xem thử như người này: vẫn mở được, không ghi lịch sử quét
+    let xem = AuthUser { xem_thu: true, ..a.clone() };
+    assert!(quet(&p, &xem, &ngan, "TB-2", &["bao_sua"]).await.unwrap().loi.is_empty());
+    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT count(*) FROM qr_quet").fetch_one(&p).await.unwrap(), 0);
     let q = quet(&p, &a, &ngan, "TB-2", &["bao_sua", "bao_tri"]).await.unwrap();
     assert_eq!((q.loi.as_str(), q.ten.as_str(), q.form.len()), ("", "Thiết bị 2", 2));
     assert!(q.form[0].1.starts_with("/sua-chua?bao-hong=") && q.form[1].1 == "/maintenance/history?them=TB-2");

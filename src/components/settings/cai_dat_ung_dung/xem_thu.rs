@@ -1,9 +1,10 @@
 //! "Xem thử như…" result frame: what the chosen person can use, grouped by app, following the real rule
-//! (`preview_features_of`). Nobody is logged in as them. Pure component: the data is loaded by the panel.
+//! (`preview_features_of`). "Xem như người này" opens the whole app exactly as they see it, read only (`xem_thu_bat`). Pure component: the data is loaded by the panel.
 
 use leptos::prelude::*;
 
 use super::chung::{ScopeData, SMALL_BUTTON_CLASS};
+use super::theo_mua::{BTN, BTN_MAIN};
 use super::thu_tu::{allowed_lines, AppTab, HIDDEN_APPS};
 use crate::api::apps::AppAdminItem;
 use crate::api::settings::role_label;
@@ -21,6 +22,15 @@ pub(super) fn XemThu(
         return ().into_any();
     };
     let dept = if account.department_name.is_empty() { "Chưa có bộ phận".to_string() } else { account.department_name.clone() };
+    // Mở app đúng như người này thấy: máy chủ đổi phiên sang chế độ xem thử rồi tải lại cả trang
+    let toasts = expect_context::<crate::components::toast::Toasts>();
+    let mo = Action::new(|id: &String| crate::api::auth::xem_thu_bat(id.clone()));
+    Effect::new(move |_| match mo.value().get() {
+        Some(Ok(())) => crate::browser::hard_navigate("/"),
+        Some(Err(e)) => toasts.push(false, crate::components::ui::err_text(&e)),
+        None => {}
+    });
+    let id_mo = account.id.clone();
     let is_admin = account.role == "ADMIN";
     // One pass: each group lists only displayed lines the person may use; the total is the sum of those lines (never counts
     // hidden keys, so it always matches the groups).
@@ -73,7 +83,17 @@ pub(super) fn XemThu(
                         total
                     )}
                 </p>
-                <button type="button" class=SMALL_BUTTON_CLASS on:click=move |_| person.set(String::new())>"Đóng ✕"</button>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        class=format!("{BTN} {BTN_MAIN}")
+                        disabled=move || mo.pending().get()
+                        on:click=move |_| { mo.dispatch(id_mo.clone()); }
+                    >
+                        "Xem như người này"
+                    </button>
+                    <button type="button" class=SMALL_BUTTON_CLASS on:click=move |_| person.set(String::new())>"Đóng ✕"</button>
+                </div>
             </div>
             <div class="mt-2.5 grid gap-2.5 md:grid-cols-2 lg:grid-cols-4">{groups}</div>
         </section>

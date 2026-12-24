@@ -225,6 +225,7 @@ Hệ quả bắt buộc:
 - Hàm lõi **không** có `prefix`.
 - Mỗi hàm server có tiền tố app phải có đúng một dòng trong `FEATURE_FNS`, trỏ tới tính năng **cùng app**.
 - Mọi hàm server mới phải thêm vào danh sách USER/EDITOR/ADMIN trong `tests/security_audit.rs` và gọi `require_*` tương ứng (test đó đọc mã nguồn và sẽ fail nếu thiếu).
+- Mọi hàm server mới cũng phải khai báo ở `DOC` (chỉ đọc) hoặc `GHI` trong `src/server/auth/xem_thu.rs`: khi Admin "Xem như người này", hàm không nằm ở `DOC` bị chặn. Hàm đọc mà có ghi dấu vết theo người (mốc đã xem, bản nháp) phải bỏ qua phần ghi khi `user.xem_thu`. `tests/app_isolation.rs` kiểm.
 
 ---
 
@@ -674,8 +675,8 @@ Câu trả lời chốt ở `docs/giao-dien/quan-tri.md` mục D ("Phần 2 – 
 - **Đọc lại** (`Ma::doc_lai`): dựng điểm in ở 203 dpi, phóng 3 lần như camera chụp rồi mới giải mã. Đừng đọc thẳng ảnh 203 dpi: tem 30 mm bị báo hỏng oan 200/200 mã (test `co_tem_nao_tu_20_mm_cung_doc_lai_duoc`).
 - **Quét** `/q/<mẫu>?m=<mã>`: `src/pages/quet_qr.rs`, `src/api/quet_qr.rs`, `src/server/quet_qr.rs`. Người quét không cần quyền Tool hỗ trợ; form hiện theo quyền của người quét. Chưa đăng nhập thì tới `/login?next=…`; `duong_quet` (`src/browser.rs`) chỉ nhận đường dẫn `/q/…`.
 - **Thêm form có sẵn:** thêm vào `FORM` ở `src/api/quet_qr.rs` và đường dẫn ở `src/server/quet_qr.rs`.
-- **RAM khi dựng bản chính thức** (đo 24/12/2026, phần máy chủ, `CARGO_BUILD_JOBS=1`): `khoi_the` cao nhất 3.475 MB (trước 2.967 MB), `khoi_nen` 2.188 MB (trước 1.969 MB). Dưới mức 4 GB nhưng sát ngưỡng 3,5 GB phải tách khối (`docs/quy-trinh-repo.md` mục 5.1): phần lớn tiếp theo của Tool hỗ trợ (Form tự tạo) nên tách khối trước. Đo lại trọn bộ sau khi ghép Dữ liệu chung hai chiều, mã QR, nhập Năng Lượng (24/12/2026, giới hạn cứng 4 GB, 40 phút, không bị dừng vì thiếu RAM): `khoi_the` 3.484 MB, khối Ứng dụng 2.395 MB, `khoi_nen` 2.065 MB, phần giao diện cao nhất 1.833 MB. **Tách `khoi_the` trước khi thêm phần lớn tiếp theo.**
-- **Khi merge với nhánh `xem-thu`:** khai báo các hàm `tool_qr_*`, `quet_qr` trong `DOC` / `GHI` của `src/server/auth/xem_thu.rs`; quét khi đang xem thử không được ghi lịch sử.
+- **RAM khi dựng bản chính thức** (đo 24/12/2026, phần máy chủ, `CARGO_BUILD_JOBS=1`): `khoi_the` cao nhất 3.475 MB (trước 2.967 MB), `khoi_nen` 2.188 MB (trước 1.969 MB). Dưới mức 4 GB nhưng sát ngưỡng 3,5 GB phải tách khối (`docs/quy-trinh-repo.md` mục 5.1): phần lớn tiếp theo của Tool hỗ trợ (Form tự tạo) nên tách khối trước. Đo lại trọn bộ sau khi ghép Dữ liệu chung hai chiều, mã QR, nhập Năng Lượng (24/12/2026, giới hạn cứng 4 GB, 40 phút, không bị dừng vì thiếu RAM): `khoi_the` 3.484 MB, khối Ứng dụng 2.395 MB, `khoi_nen` 2.065 MB, phần giao diện cao nhất 1.833 MB. Sau khi ghép `xem-thu`: `khoi_the` 3.503 MB, khối Ứng dụng 2.397 MB. **Đã qua ngưỡng 3,5 GB: tách `khoi_the` trước khi thêm phần mới.**
+- **Xem thử như…:** quét khi đang xem thử không ghi lịch sử (`src/server/quet_qr.rs`); tải ảnh, in tem bị chặn (`xem_thu.rs`, `la_xuat_file`).
 
 ## 10. Chạy test
 

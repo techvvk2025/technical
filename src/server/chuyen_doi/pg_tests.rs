@@ -26,7 +26,7 @@ async fn dung() -> Option<(PgPool, AuthUser, AuthUser)> {
 
 async fn nguoi(p: &PgPool, ten: &str, vai: &str) -> AuthUser {
     let id: Uuid = sqlx::query_scalar("INSERT INTO users (username, full_name, password_hash, role) VALUES ($1, $1, 'x', $2) RETURNING id").bind(ten).bind(vai).fetch_one(p).await.unwrap();
-    AuthUser { id, username: ten.into(), full_name: ten.into(), role: Role::parse(vai).unwrap(), must_change_password: false, department_id: None }
+    AuthUser { id, username: ten.into(), full_name: ten.into(), role: Role::parse(vai).unwrap(), must_change_password: false, department_id: None, xem_thu: false }
 }
 
 fn bang(loai: Loai, ten: &str, r: &[[&str; 3]]) -> Nguon {
@@ -64,7 +64,7 @@ async fn tao_bang(p: &PgPool, me: &AuthUser, ten: &str) -> String {
 }
 
 async fn noi_dung(p: &PgPool, ma: &str) -> Vec<Vec<String>> {
-    let me = AuthUser { id: Uuid::nil(), username: String::new(), full_name: String::new(), role: Role::Admin, must_change_password: false, department_id: None };
+    let me = AuthUser { id: Uuid::nil(), username: String::new(), full_name: String::new(), role: Role::Admin, must_change_password: false, department_id: None, xem_thu: false };
     nguon::doc_db(p, ma, &me, &[]).await.unwrap().luoi
 }
 

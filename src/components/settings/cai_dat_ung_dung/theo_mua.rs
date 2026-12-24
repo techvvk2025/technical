@@ -10,8 +10,8 @@ use crate::components::ui::{err_text, CongTac, NutAnHien};
 
 const FIELD: &str = "h-11 w-full min-w-0 rounded-lg border border-ui-line-strong bg-ui-surface px-2 text-base text-ui-ink md:h-9 md:text-sm";
 const LABEL: &str = "flex min-w-0 flex-col gap-1 text-xs text-ui-ink-3";
-const BTN: &str = "h-11 cursor-pointer whitespace-nowrap rounded-lg px-3 text-sm font-semibold disabled:cursor-not-allowed md:h-9";
-const BTN_MAIN: &str = "border-0 bg-ui-accent-2 text-ui-surface disabled:bg-ui-chip disabled:text-ui-faint";
+pub(super) const BTN: &str = "h-11 cursor-pointer whitespace-nowrap rounded-lg px-3 text-sm font-semibold disabled:cursor-not-allowed md:h-9";
+pub(super) const BTN_MAIN: &str = "border-0 bg-ui-accent-2 text-ui-surface disabled:bg-ui-chip disabled:text-ui-faint";
 const BTN_PLAIN: &str = "border border-ui-line-strong bg-ui-surface text-ui-ink";
 const PREVIEW_SECS: u64 = 8;
 

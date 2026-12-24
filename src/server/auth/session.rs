@@ -70,20 +70,24 @@ pub fn clear_cache() {
 }
 
 /// Tìm người dùng của một phiên còn hiệu lực. Tài khoản đã bị khóa thì không còn hiệu lực.
+/// Phiên của Admin đang xem thử (`xem_thu_id`): trả tài khoản ĐƯỢC XEM với `xem_thu = true`, kể cả khi tài khoản đó vừa bị khóa
+/// (không lặng lẽ trở lại quyền Admin giữa chừng). Mật khẩu tạm bỏ qua, vì trang đổi mật khẩu không xem thử được.
 pub async fn lookup(pool: &PgPool, token: &str) -> Result<Option<AuthUser>, sqlx::Error> {
     if let Some(user) = cached(token) {
         return Ok(Some(user));
     }
-    let row: Option<(Uuid, String, String, String, bool, Option<Uuid>)> = sqlx::query_as(
-        "SELECT u.id, u.username, u.full_name, u.role, u.must_change_password, u.department_id \
+    let row: Option<(Uuid, String, String, String, bool, Option<Uuid>, bool)> = sqlx::query_as(
+        "SELECT e.id, e.username, e.full_name, e.role, e.must_change_password AND x.id IS NULL, e.department_id, x.id IS NOT NULL \
          FROM sessions s JOIN users u ON u.id = s.user_id \
+         LEFT JOIN users x ON x.id = s.xem_thu_id AND u.role = 'ADMIN' \
+         JOIN users e ON e.id = COALESCE(x.id, u.id) \
          WHERE s.token_hash = encode(sha256(convert_to($1, 'UTF8')), 'hex') \
            AND s.expires_at > now() AND u.is_active AND u.deleted_at IS NULL",
     )
     .bind(token)
     .fetch_optional(pool)
     .await?;
-    let user = row.and_then(user_from_row);
+    let user = row.and_then(|(id, ten, ho_ten, vai, tam, bo_phan, xem_thu)| user_from_row((id, ten, ho_ten, vai, tam, bo_phan)).map(|u| AuthUser { xem_thu, ..u }));
     if let Some(u) = &user {
         remember(token, u);
     }
@@ -124,6 +128,7 @@ mod tests {
             role: Role::Viewer,
             must_change_password: false,
             department_id: None,
+            xem_thu: false,
         };
         let token = "t".repeat(64);
         assert!(cached(&token).is_none());

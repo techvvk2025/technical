@@ -21,3 +21,4 @@ pub mod ssr_once;
 pub mod toast;
 pub mod trinh_xem;
 pub mod ui;
+pub mod xem_thu;

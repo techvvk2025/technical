@@ -46,8 +46,14 @@ pub async fn dang_lam(pool: &PgPool, me: Uuid, moi: bool) -> Result<Phien, sqlx:
         sqlx::query("DELETE FROM cd_phien WHERE nguoi_id = $1 AND trang_thai = 'nhap'").bind(me).execute(pool).await?;
     }
     sqlx::query("INSERT INTO cd_phien (nguoi_id) VALUES ($1) ON CONFLICT (nguoi_id) WHERE trang_thai = 'nhap' DO NOTHING").bind(me).execute(pool).await?;
+    xem(pool, me).await
+}
+
+/// Chỉ đọc bản nháp đang làm, không tạo: chưa có thì trả bản trống.
+pub async fn xem(pool: &PgPool, me: Uuid) -> Result<Phien, sqlx::Error> {
     let mut tx = pool.begin().await?;
-    let id: Uuid = sqlx::query_scalar("SELECT id FROM cd_phien WHERE nguoi_id = $1 AND trang_thai = 'nhap'").bind(me).fetch_one(&mut *tx).await?;
+    let id: Option<Uuid> = sqlx::query_scalar("SELECT id FROM cd_phien WHERE nguoi_id = $1 AND trang_thai = 'nhap'").bind(me).fetch_optional(&mut *tx).await?;
+    let Some(id) = id else { return Ok(Phien::default()) };
     let m = mo(&mut tx, me, &id.to_string()).await?.ok_or(sqlx::Error::RowNotFound)?;
     tx.commit().await?;
     let cho = nguon::cho_ghi(pool).await?;
